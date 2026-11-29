@@ -347,7 +347,7 @@
   ];
   var RECIPES = [
     { id: 'compressed', name: '压缩便便', icon: '🧱', out: 1, cost: 10, mat: {}, tech: 'compress1', desc: '10 坨便便压成 1 块' },
-    { id: 'compressed3', name: '高压压缩', icon: '🏗️', out: 3, cost: 20, mat: {}, tech: 'compress2', desc: '20 坨便便一次压成 3 块' },
+    { id: 'compressed3', name: '高压压缩', icon: '🏗️', out: 3, cost: 20, outItem: 'compressed', mat: {}, tech: 'compress2', desc: '20 坨便便一次压成 3 块' },
     { id: 'dry', name: '干粪砖', icon: '🟤', out: 1, cost: 10, mat: { compressed: 3 }, tech: 'dry1', desc: '压缩便便 ×3 + 便便 ×10 烘干成 1 块' },
     { id: 'fertilizer', name: '有机肥', icon: '🌱', out: 1, cost: 20, mat: { dry: 2 }, tech: 'ferment1', desc: '干粪砖 ×2 + 便便 ×20 发酵成 1 袋' },
     { id: 'recycle', name: '残渣回收', icon: '♻️', out: 80, cost: 0, outItem: 'poop', mat: { compressed: 10 }, tech: 'recycle1', desc: '压缩便便 ×10 回收成 80 坨便便' },
