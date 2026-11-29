@@ -336,20 +336,67 @@
   /* rawPoop = 背包里可用于制作的便便；bag 是累计入袋数（分数/皮肤/等级依据），两者分开，压缩不扣分数 */
   var rawPoop = 0;
 
-  /* 技术：解锁后开放对应分区；初级压缩技术开放制作面板 */
+  /* 科技树：累计便便 + 前置科技 + 持有材料，三个条件同时满足才能解锁 */
   var TECH_NODES = [
-    { id: 'compress1', name: '初级大便压缩技术', icon: '🧱', desc: '解锁制作面板：把 10 坨便便压成 1 块压缩便便', need: 0 }
+    { id: 'compress1', name: '初级大便压缩技术', icon: '🧱', desc: '开放制作面板：10 坨便便压成 1 块压缩便便', need: 0, needTech: [], needItems: {} },
+    { id: 'compress2', name: '高压压缩技术', icon: '🏗️', desc: '更强压机：20 坨便便一次压成 3 块压缩便便', need: 60, needTech: ['compress1'], needItems: {} },
+    { id: 'dry1', name: '余热烘干技术', icon: '☀️', desc: '把压缩便便烘干成耐储存的干粪砖', need: 150, needTech: ['compress1'], needItems: { compressed: 3 } },
+    { id: 'ferment1', name: '腐熟发酵技术', icon: '🧪', desc: '干粪砖发酵成有机肥，是高级制作材料', need: 300, needTech: ['dry1'], needItems: { dry: 2 } },
+    { id: 'recycle1', name: '残渣回收技术', icon: '♻️', desc: '多余压缩便便可回收成可用便便（有损耗）', need: 500, needTech: ['compress2'], needItems: { compressed: 10 } },
+    { id: 'gold1', name: '黄金固化技术', icon: '✨', desc: '有机肥固化成稀有的黄金便便', need: 1000, needTech: ['ferment1'], needItems: { fertilizer: 1 } }
   ];
   var RECIPES = [
-    { id: 'compressed', name: '压缩便便', icon: '🧱', out: 1, cost: 10, tech: 'compress1', desc: '10 坨便便压成 1 块，方便储存和运输' }
+    { id: 'compressed', name: '压缩便便', icon: '🧱', out: 1, cost: 10, mat: {}, tech: 'compress1', desc: '10 坨便便压成 1 块' },
+    { id: 'compressed3', name: '高压压缩', icon: '🏗️', out: 3, cost: 20, mat: {}, tech: 'compress2', desc: '20 坨便便一次压成 3 块' },
+    { id: 'dry', name: '干粪砖', icon: '🟤', out: 1, cost: 10, mat: { compressed: 3 }, tech: 'dry1', desc: '压缩便便 ×3 + 便便 ×10 烘干成 1 块' },
+    { id: 'fertilizer', name: '有机肥', icon: '🌱', out: 1, cost: 20, mat: { dry: 2 }, tech: 'ferment1', desc: '干粪砖 ×2 + 便便 ×20 发酵成 1 袋' },
+    { id: 'recycle', name: '残渣回收', icon: '♻️', out: 80, cost: 0, outItem: 'poop', mat: { compressed: 10 }, tech: 'recycle1', desc: '压缩便便 ×10 回收成 80 坨便便' },
+    { id: 'gold', name: '黄金便便', icon: '✨', out: 1, cost: 50, mat: { fertilizer: 1 }, tech: 'gold1', desc: '有机肥 ×1 + 便便 ×50 固化成 1 块' }
   ];
   var tech = {};
   function techUnlocked(id) { return !!tech[id]; }
+  function techDef(id) {
+    for (var i = 0; i < TECH_NODES.length; i++) if (TECH_NODES[i].id === id) return TECH_NODES[i];
+    return null;
+  }
+  function techReqText(t) {
+    var parts = [];
+    if (t.need) parts.push('累计 ' + fmt(t.need) + ' 坨');
+    (t.needTech || []).forEach(function (id) {
+      var d = techDef(id);
+      if (d) parts.push('前置「' + d.name + '」');
+    });
+    Object.keys(t.needItems || {}).forEach(function (id) {
+      var d = bagItemDef(id);
+      parts.push('持有 ' + fmt(t.needItems[id]) + ' ' + (d ? d.icon + d.name : id));
+    });
+    return parts.length ? parts.join(' · ') : '无门槛';
+  }
+  function techLockReason(t) {
+    var miss = [];
+    if (bag < (t.need || 0)) miss.push('累计便便不足');
+    (t.needTech || []).forEach(function (id) {
+      if (!techUnlocked(id)) {
+        var d = techDef(id);
+        if (d) miss.push('未解锁「' + d.name + '」');
+      }
+    });
+    Object.keys(t.needItems || {}).forEach(function (id) {
+      if (bagCount(id) < t.needItems[id]) {
+        var d = bagItemDef(id);
+        miss.push((d ? d.icon + d.name : id) + '不足');
+      }
+    });
+    return miss.join('、');
+  }
 
   /* 背包物品：同类物品合并成一格（堆叠），便便显示的是可用存量 rawPoop */
   var BAG_ITEMS = [
     { id: 'poop', name: '便便', icon: '💩', tip: '冲水后自动入袋，可用于制作' },
-    { id: 'compressed', name: '压缩便便', icon: '🧱', tip: '由便便压缩而成，制作材料' }
+    { id: 'compressed', name: '压缩便便', icon: '🧱', tip: '由便便压缩而成，制作材料' },
+    { id: 'dry', name: '干粪砖', icon: '🟤', tip: '烘干后的压缩便便，发酵材料' },
+    { id: 'fertilizer', name: '有机肥', icon: '🌱', tip: '发酵完成的肥料，可固化成黄金便便' },
+    { id: 'gold', name: '黄金便便', icon: '✨', tip: '稀有收藏品，暂无其他用途' }
   ];
   var bagItems = {};
   function bagCount(id) { return id === 'poop' ? rawPoop : (bagItems[id] || 0); }
@@ -1372,6 +1419,7 @@
         '<div class="panel-stat"><label>待冲水</label><b>' + fmt(toilet) + ' / ' + fmt(v.cap) + '</b></div>' +
         '<div class="panel-stat"><label>当前容器</label><b>' + v.icon + ' ' + v.name + '</b></div>' +
         '<div class="panel-stat"><label>已解锁皮肤</label><b>' + SKINS.filter(unlocked).length + ' / ' + SKINS.length + '</b></div>' +
+        '<div class="panel-stat"><label>已解锁科技</label><b>' + TECH_NODES.filter(function (t) { return techUnlocked(t.id); }).length + ' / ' + TECH_NODES.length + '</b></div>' +
       '</div>';
     if (stacks.length) {
       html += '<div class="bag-grid">';
@@ -1463,17 +1511,23 @@
   }
 
   function renderTechPanel() {
-    $('techBody').innerHTML = '<p class="panel-note">解锁技术后会自动开放对应分区。初级压缩技术永久生效，重置账号才会清空。</p>' +
+    $('techBody').innerHTML = '<p class="panel-note">科技需同时满足累计便便、前置科技和持有材料三个条件；解锁后永久生效，重置账号才清空。</p>' +
       TECH_NODES.map(function (t) {
-        var done = techUnlocked(t.id);
-        var can = bag >= t.need;
-        return '<div class="tech-card' + (done ? ' done' : '') + '">' +
+        var done = techUnlocked(t.id), reason = done ? '' : techLockReason(t);
+        return '<div class="tech-card' + (done ? ' done' : ' locked') + '">' +
           '<span class="tech-ico">' + t.icon + '</span>' +
-          '<div class="tech-info"><b>' + t.name + '</b><span>' + t.desc + '</span></div>' +
+          '<div class="tech-info"><b>' + t.name + '</b><span>' + t.desc + '</span>' +
+          '<span class="tech-cond">条件：' + techReqText(t) + '</span></div>' +
           (done ? '<span class="tech-tag">已解锁</span>' :
-            '<button type="button" class="tech-btn primary" data-tech="' + t.id + '"' + (can ? '' : ' disabled') + '>' +
-            (can ? '解锁' : '需 ' + fmt(t.need) + ' 坨') + '</button>') + '</div>';
+            '<button type="button" class="tech-btn primary" data-tech="' + t.id + '"' + (reason ? ' disabled' : '') + '>' +
+            (reason ? '未达成' : '解锁') + '</button>') + '</div>';
       }).join('');
+  }
+
+  function craftTimes(r) {
+    var mats = r.mat || {}, max = r.cost ? Math.floor(rawPoop / r.cost) : 1000000000;
+    Object.keys(mats).forEach(function (id) { max = Math.min(max, Math.floor(bagCount(id) / mats[id])); });
+    return max;
   }
 
   function renderCraftPanel() {
@@ -1481,18 +1535,36 @@
       $('craftBody').innerHTML = '<div class="empty-state"><span class="em">🔒</span>需要先在科技树解锁「初级大便压缩技术」</div>';
       return;
     }
-    $('craftBody').innerHTML = '<p class="panel-note">制作只消耗背包里的可用便便，不影响累计分数、皮肤解锁和排行榜。</p>' +
-      RECIPES.map(function (r) {
-        var can = rawPoop >= r.cost;
-        var times = Math.floor(rawPoop / r.cost);
+    var list = RECIPES.filter(function (r) { return techUnlocked(r.tech); });
+    if (!list.length) {
+      $('craftBody').innerHTML = '<div class="empty-state"><span class="em">🧬</span>暂无已解锁配方，去科技树看看</div>';
+      return;
+    }
+    $('craftBody').innerHTML = '<p class="panel-note">制作只消耗背包里的可用便便和材料，不影响累计分数、皮肤解锁和排行榜。</p>' +
+      list.map(function (r) {
+        var mats = r.mat || {}, times = craftTimes(r), can = times >= 1;
+        var outDef = bagItemDef(r.outItem || r.id);
+        var formula = (r.cost ? '<span>💩 ×' + fmt(r.cost) + '</span>' : '') +
+          Object.keys(mats).map(function (id) {
+            var d = bagItemDef(id);
+            return '<span>' + d.icon + ' ×' + fmt(mats[id]) + '</span>';
+          }).join('') +
+          '<em>→</em><span>' + outDef.icon + ' ×' + fmt(r.out) + '</span>';
+        var own = '可用便便 <b>' + fmt(rawPoop) + '</b> 坨';
+        Object.keys(mats).forEach(function (id) {
+          var d = bagItemDef(id);
+          own += ' · ' + d.icon + ' ' + fmt(bagCount(id)) + ' / ' + fmt(mats[id]);
+        });
+        own += ' · 最多可做 <b>' + fmt(times >= 1000000000 ? 0 : times) + '</b> 次';
+        var verb = r.id === 'recycle' ? '回收' : (r.cost && !Object.keys(mats).length ? '压缩' : '制作');
         return '<div class="craft-card">' +
           '<div class="craft-head"><span class="craft-ico">' + r.icon + '</span>' +
           '<div><b>' + r.name + '</b><span>' + r.desc + '</span></div></div>' +
-          '<div class="craft-formula"><span>💩 ×' + r.cost + '</span><em>→</em><span>' + r.icon + ' ×' + r.out + '</span></div>' +
-          '<div class="craft-own">可用便便 <b>' + fmt(rawPoop) + '</b> 坨 · 已有压缩便便 <b>' + fmt(bagCount('compressed')) + '</b> 块 · 最多可做 <b>' + fmt(times) + '</b> 次</div>' +
+          '<div class="craft-formula">' + formula + '</div>' +
+          '<div class="craft-own">' + own + '</div>' +
           '<div class="craft-btns">' +
-          '<button type="button" class="primary" data-craft="' + r.id + '" data-n="1"' + (can ? '' : ' disabled') + '>压缩 1 次</button>' +
-          '<button type="button" class="ghost" data-craft="' + r.id + '" data-n="all"' + (can ? '' : ' disabled') + '>全部压缩</button>' +
+          '<button type="button" class="primary" data-craft="' + r.id + '" data-n="1"' + (can ? '' : ' disabled') + '>' + verb + ' 1 次</button>' +
+          '<button type="button" class="ghost" data-craft="' + r.id + '" data-n="all"' + (can ? '' : ' disabled') + '>全部' + verb + '</button>' +
           '</div></div>';
       }).join('');
   }
@@ -1503,11 +1575,12 @@
     var t = null;
     TECH_NODES.forEach(function (n) { if (n.id === btn.getAttribute('data-tech')) t = n; });
     if (!t || techUnlocked(t.id)) return;
-    if (bag < t.need) { toast('累计便便达到 ' + fmt(t.need) + ' 才能解锁'); return; }
+    var reason = techLockReason(t);
+    if (reason) { toast('解锁条件未达成：' + reason); return; }
     tech[t.id] = true;
-    persist(); buildRail(); renderTechPanel();
+    persist(); buildRail(); renderTechPanel(); renderBagPanel();
     banner('解锁 · ' + t.name); sfxUnlock(); confetti(anchor().x, anchor().y, 26);
-    toast(t.id === 'compress1' ? '制作面板已开放' : '技术已解锁');
+    toast(t.id === 'compress1' ? '制作面板已开放' : '已解锁 · ' + t.name);
   });
 
   $('craftBody').addEventListener('click', function (e) {
@@ -1516,13 +1589,25 @@
     var r = null;
     RECIPES.forEach(function (x) { if (x.id === btn.getAttribute('data-craft')) r = x; });
     if (!r || !techUnlocked(r.tech)) return;
-    var n = btn.getAttribute('data-n') === 'all' ? Math.floor(rawPoop / r.cost) : 1;
-    if (n < 1 || rawPoop < r.cost) { toast('可用便便不足 ' + r.cost + ' 坨'); return; }
-    rawPoop -= r.cost * n;
-    bagItems[r.id] = (bagItems[r.id] || 0) + r.out * n;
+    var mats = r.mat || {}, n = btn.getAttribute('data-n') === 'all' ? craftTimes(r) : 1;
+    if (n < 1 || n >= 1000000000 || (r.cost && rawPoop < r.cost * n)) { toast('制作材料不足'); return; }
+    Object.keys(mats).forEach(function (id) {
+      if (bagCount(id) < mats[id] * n) toast('材料不足：' + bagItemDef(id).name);
+    });
+    var lack = false;
+    Object.keys(mats).forEach(function (id) { if (bagCount(id) < mats[id] * n) lack = true; });
+    if (lack) return;
+    if (r.cost) rawPoop -= r.cost * n;
+    Object.keys(mats).forEach(function (id) {
+      bagItems[id] = clampInt((bagItems[id] || 0) - mats[id] * n, 0, 1000000000000000);
+      if (!bagItems[id]) delete bagItems[id];
+    });
+    var outItem = r.outItem || r.id, outDef = bagItemDef(outItem);
+    if (outItem === 'poop') rawPoop = clampInt(rawPoop + r.out * n, 0, 1000000000000000);
+    else bagItems[outItem] = clampInt((bagItems[outItem] || 0) + r.out * n, 0, 1000000000000000);
     persist(); renderCraftPanel(); renderBagPanel();
-    banner('压缩完成 · ' + r.icon + ' ×' + fmt(r.out * n));
-    sfxFlush(2); toast('得到 ' + fmt(r.out * n) + ' 块' + r.name);
+    banner((r.id === 'recycle' ? '回收完成 · ' : '制作完成 · ') + outDef.icon + ' ×' + fmt(r.out * n));
+    sfxFlush(2); toast('得到 ' + fmt(r.out * n) + ' ' + outDef.name);
   });
 
   var PANELS = [
