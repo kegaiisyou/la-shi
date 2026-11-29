@@ -11,5 +11,68 @@
 </head>
 <body>
 <iframe src="https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/" allow="autoplay; fullscreen" title="拉屎大作战"></iframe>
+<script>
+(function () {
+  var CLOUD = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
+  var CRED = 'ls_cred', CLEAR = 'ls_cred_cleared';
+  function read() {
+    var v = '', c = false;
+    try { v = localStorage.getItem(CRED) || ''; c = localStorage.getItem(CLEAR) === '1'; } catch (e) {}
+    return { value: v, cleared: c };
+  }
+  function write(v, cleared) {
+    try {
+      if (v) { localStorage.setItem(CRED, v); localStorage.removeItem(CLEAR); }
+      else { localStorage.removeItem(CRED); localStorage.setItem(CLEAR, '1'); }
+    } catch (e) {}
+  }
+  function outgoing(v, cleared) {
+    return { __lsBridge: 1, type: 'cred', value: String(v || ''), cleared: !!cleared, from: 'wrapper' };
+  }
+
+  /* 隐藏桥页模式：只同步凭据，不加载游戏本体 */
+  if (/[?&]bridge=1/.test(location.search)) {
+    function target() {
+      try {
+        if (location.ancestorOrigins && location.ancestorOrigins.length)
+          return location.ancestorOrigins[location.ancestorOrigins.length - 1] || CLOUD;
+      } catch (e) {}
+      return CLOUD;
+    }
+    function allowed(origin) {
+      var o = String(origin || '');
+      return o === CLOUD || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o);
+    }
+    function reply() {
+      var s = read();
+      try { parent.postMessage(outgoing(s.value, s.cleared), target()); } catch (e) {}
+    }
+    window.addEventListener('message', function (e) {
+      if (!allowed(e.origin) || e.source !== parent) return;
+      var d = e.data;
+      if (!d || d.__lsBridge !== 1 || d.from !== 'game') return;
+      if (d.type === 'request') { reply(); return; }
+      if (d.type === 'cred') write(d.value || '', true);
+    });
+    return;
+  }
+
+  /* 正常短地址模式：顶层 localStorage 是可靠的 first-party 存储 */
+  var iframe = document.querySelector('iframe');
+  var saved = read();
+  if (saved.value) iframe.src += (iframe.src.indexOf('#') >= 0 ? '&' : '#') + 'lscred=' + encodeURIComponent(saved.value);
+  iframe.addEventListener('load', function () {
+    var s = read();
+    if (!s.value && !s.cleared) return;
+    try { iframe.contentWindow.postMessage(outgoing(s.value, s.cleared), CLOUD); } catch (e) {}
+  });
+  window.addEventListener('message', function (e) {
+    if (e.origin !== CLOUD || e.source !== iframe.contentWindow) return;
+    var d = e.data;
+    if (!d || d.__lsBridge !== 1 || d.type !== 'cred' || d.from !== 'game') return;
+    write(d.value || '', true);
+  });
+})();
+</script>
 </body>
 </html>

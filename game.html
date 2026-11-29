@@ -453,6 +453,150 @@
   }
   .btns { display: flex; gap: 9px; justify-content: center; flex-wrap: wrap; }
 
+  /* ---------- 统一面板：左侧导航 + 右侧内容（银河奶牛式） ---------- */
+  .menu-overlay { padding: 0; align-items: stretch; }
+  .menu-shell {
+    width: min(100%, 480px); height: 100%;
+    display: flex; gap: 10px; padding: 14px 12px 12px;
+    background: linear-gradient(180deg, #FFFDF6 0%, #F4E3C6 100%);
+    animation: sheetIn .26s cubic-bezier(.2,1.3,.35,1);
+  }
+  .menu-rail {
+    width: 62px; flex: 0 0 62px; display: flex; flex-direction: column; gap: 5px;
+    overflow-y: auto; padding-right: 3px;
+  }
+  .menu-rail button {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    min-height: 56px; padding: 7px 2px; border-radius: 12px;
+    background: transparent; color: #8A6038; box-shadow: none;
+    font-size: 9.5px; letter-spacing: 0; line-height: 1.1;
+  }
+  .menu-rail button .ic { font-size: 18px; line-height: 1; }
+  .menu-rail button.on {
+    background: linear-gradient(180deg,#96602F,#744522); color: #FFF8EC;
+    box-shadow: 0 2px 6px rgba(120,80,40,.24);
+  }
+  .menu-main {
+    flex: 1; min-width: 0; display: flex; flex-direction: column;
+    border-radius: 18px; overflow: hidden;
+    background: rgba(255,255,255,.54); box-shadow: inset 0 1px 0 #fff;
+  }
+  .menu-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 11px 14px 8px; border-bottom: 1px solid rgba(160,115,65,.13);
+  }
+  .menu-head h2 { margin: 0; font-size: 15px; letter-spacing: 1px; color: #6B4222; }
+  .menu-close { padding: 5px 11px; font-size: 11px; }
+  .panel-scroll {
+    flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: 10px 14px 22px;
+  }
+  .panel-pane { display: none; }
+  .panel-pane.on { display: block; }
+  .panel-note { font-size: 11px; line-height: 1.65; color: var(--ink2); margin: 2px 0 12px; }
+  .panel-stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0 14px; }
+  .panel-stat { padding: 9px 10px; border-radius: 12px; background: #FFFBF2; border: 1px solid #E9D5B3; }
+  .panel-stat label { display: block; font-size: 10px; color: var(--ink2); }
+  .panel-stat b { display: block; margin-top: 3px; font-size: 15px; color: #7A4A22; font-variant-numeric: tabular-nums; }
+  .bag-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .bag-slot {
+    position: relative; aspect-ratio: 1; border-radius: 11px;
+    background: #FFF7E7; border: 1px solid #EAD3AC; box-shadow: inset 0 1px 0 #fff;
+  }
+  .bag-slot > span:first-child {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 24px; transform: translateY(-3px);
+  }
+  .bag-slot.empty { background: rgba(255,251,242,.55); border: 1px dashed #DFC7A1; box-shadow: none; }
+  .bag-slot .bag-count {
+    position: absolute; right: 2px; bottom: 2px; min-width: 18px; padding: 1px 4px;
+    border-radius: 9px; font-size: 9.5px; font-weight: 800; line-height: 1.45;
+    color: #FFF8EC; background: linear-gradient(180deg,#E9A33C,#C06A22);
+    box-shadow: 0 1px 3px rgba(120,80,40,.32); font-variant-numeric: tabular-nums;
+  }
+  .bag-slot .bag-count.long { font-size: 8px; padding: 1px 2px; }
+  .bag-slot-name { text-align: center; font-size: 10px; color: var(--ink2); margin-top: 3px; }
+  .bag-tip { text-align: center; font-size: 10px; color: var(--ink2); line-height: 1.6; margin-top: 10px; }
+  /* ---------- 装备栏（银河奶牛式槽位网格） ---------- */
+  .equip-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 240px; margin: 4px auto 16px; }
+  .equip-slot {
+    position: relative; aspect-ratio: 1; border-radius: 12px; padding: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    background: linear-gradient(180deg,#FFFDF7,#F6E8CC); color: #6B4222;
+    border: 1px solid #E0C9A4; box-shadow: inset 0 1px 0 #fff;
+  }
+  .equip-slot.has { border-color: #E9A33C; background: linear-gradient(180deg,#FFF3D8,#F7DCA9); }
+  .equip-slot .equip-ico { font-size: 24px; line-height: 1; }
+  .equip-slot .equip-label { font-size: 9px; color: var(--ink2); }
+  .equip-plus { position: absolute; left: 4px; top: 3px; font-size: 9px; font-weight: 800; color: #B05A12; }
+  .equip-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .equip-stat { padding: 8px 2px; border-radius: 11px; text-align: center; background: #FFFBF2; border: 1px solid #E9D5B3; }
+  .equip-stat b { display: block; font-size: 12px; color: #7A4A22; font-variant-numeric: tabular-nums; }
+  .equip-stat span { font-size: 9px; color: var(--ink2); }
+  .equip-back { padding: 5px 10px; font-size: 11px; margin-bottom: 10px; }
+  .equip-list { display: flex; flex-direction: column; gap: 7px; }
+  .equip-item {
+    display: flex; align-items: center; gap: 9px; padding: 9px 10px; border-radius: 12px;
+    text-align: left; background: #FFFBF2; color: #6B4222;
+    border: 1px solid #E9D5B3; box-shadow: none;
+  }
+  .equip-item.on { background: linear-gradient(180deg,#FFE9BE,#FFD99A); border-color: #E9A33C; }
+  .equip-item.locked { opacity: .62; }
+  .equip-item .ei-ico { font-size: 22px; }
+  .equip-item .ei-name { flex: 1; font-size: 12px; }
+  .equip-item .ei-cond { font-size: 10px; color: var(--ink2); }
+  .equip-unequip { width: 100%; margin-top: 12px; padding: 9px; font-size: 11.5px; }
+  /* ---------- 科技树 / 制作 ---------- */
+  .tech-card {
+    display: flex; align-items: center; gap: 10px; padding: 12px; margin-bottom: 9px;
+    border-radius: 13px; background: #FFFBF2; border: 1px solid #E9D5B3;
+  }
+  .tech-card.done { background: linear-gradient(180deg,#FFF3D8,#F7DCA9); border-color: #E9A33C; }
+  .tech-ico { font-size: 25px; line-height: 1; }
+  .tech-info { flex: 1; min-width: 0; }
+  .tech-info b { display: block; font-size: 12.5px; color: #6B4222; }
+  .tech-info span { display: block; margin-top: 3px; font-size: 10px; color: var(--ink2); line-height: 1.5; }
+  .tech-btn { padding: 7px 10px; font-size: 11px; flex: 0 0 auto; }
+  .tech-tag { font-size: 10px; color: #B05A12; font-weight: 800; flex: 0 0 auto; }
+  .craft-card {
+    padding: 14px; margin-bottom: 12px; border-radius: 14px;
+    background: #FFFBF2; border: 1px solid #E9D5B3;
+  }
+  .craft-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .craft-ico { font-size: 28px; line-height: 1; }
+  .craft-head b { display: block; font-size: 13px; color: #6B4222; }
+  .craft-head span { display: block; margin-top: 3px; font-size: 10px; color: var(--ink2); }
+  .craft-formula {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 10px 6px; margin-bottom: 11px; border-radius: 11px;
+    background: #F7E9D0; font-size: 13px; font-weight: 800; color: #7A4A22;
+  }
+  .craft-formula em { font-style: normal; font-size: 16px; }
+  .craft-own { text-align: center; font-size: 10.5px; color: var(--ink2); margin-bottom: 10px; }
+  .craft-own b { color: #7A4A22; font-variant-numeric: tabular-nums; }
+  .craft-btns { display: flex; gap: 8px; }
+  .craft-btns button { flex: 1; padding: 10px 6px; font-size: 11.5px; }
+  .vessel-list { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 14px; }
+  .vessel-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 8px 10px; border-radius: 11px; font-size: 11.5px; color: var(--ink2);
+    background: #FFFBF2; border: 1px solid #E9D5B3;
+  }
+  .vessel-row.cur {
+    background: linear-gradient(180deg,#FFE9BE,#FFD99A); border-color: #E9A33C;
+    color: #6B4222; font-weight: 800;
+  }
+  .vessel-row .cap { font-variant-numeric: tabular-nums; }
+  .vessel-row .tag { font-size: 9.5px; padding: 2px 7px; border-radius: 20px; background: #EAD3AC; color: #6B4222; }
+  .set-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 12px; margin-bottom: 8px; border-radius: 12px;
+    background: #FFFBF2; border: 1px solid #E9D5B3; font-size: 12px; color: #6B4222;
+  }
+  .set-row.danger button { color: #B05252; }
+  .empty-state { padding: 42px 12px; text-align: center; font-size: 12px; line-height: 1.8; color: var(--ink2); }
+  .empty-state .em { display: block; margin-bottom: 10px; font-size: 34px; opacity: .75; }
+
   /* ---------- 按钮 ---------- */
   button {
     border: 0; border-radius: 13px; padding: 11px 17px;
@@ -505,6 +649,13 @@
     background: #FFFDF9; outline: none; transition: border-color .16s, box-shadow .16s;
   }
   .field input:focus { border-color: #E9A33C; box-shadow: 0 0 0 3px rgba(233,163,60,.18); }
+  .remember { display: flex; align-items: center; gap: 7px; font-size: 11px; color: var(--ink2); margin: 0 0 8px; cursor: pointer; }
+  .remember input { width: 15px; height: 15px; accent-color: #C06A22; margin: 0; }
+  button.forget {
+    display: block; margin: -2px 0 8px; padding: 0; background: none; box-shadow: none;
+    color: #A2855F; font-size: 10.5px; font-weight: 500; text-decoration: underline;
+  }
+  button.forget:active { transform: none; filter: none; }
   .card-msg { min-height: 17px; font-size: 11.5px; color: #B05252; text-align: center; margin: 4px 0 8px; }
   .card .primary { width: 100%; margin-top: 2px; padding: 13px; }
   .card .close { width: 100%; margin-top: 12px; background: transparent; color: #96734E; box-shadow: none; font-size: 12.5px; }
@@ -718,11 +869,7 @@
     </div>
     <div class="msg" id="msg">🎒 背包：<span id="best">0</span> 坨 · 云端同步</div>
     <div class="btns">
-      <button id="autoToggle" class="ghost sm">🤖 自动：开</button>
-      <button id="upgrade" class="ghost">⬆️ 升级：水箱</button>
-      <button id="skin" class="ghost">🎨 皮肤</button>
-      <button id="rank" class="ghost">🏆 排行</button>
-      <button id="reset" class="ghost">重置账号</button>
+      <button id="menuBtn" class="ghost">📋 面板</button>
     </div>
     <a id="adBanner" class="ad-banner"></a>
   </footer>
@@ -742,6 +889,47 @@
   </div>
 </div>
 
+<!-- 统一面板：左侧导航 + 右侧内容（分区在 game.js 的 PANELS 注册） -->
+<div class="overlay menu-overlay" id="menuOverlay">
+  <div class="menu-shell">
+    <nav class="menu-rail" id="menuRail" aria-label="面板导航"></nav>
+    <div class="menu-main">
+      <div class="menu-head">
+        <h2 id="menuTitle">🎒 背包</h2>
+        <button id="menuClose" class="menu-close ghost" aria-label="关闭面板">关闭</button>
+      </div>
+      <div class="panel-scroll" id="panelScroll">
+        <section class="panel-pane on" id="panel-bag"><div id="bagBody"></div></section>
+        <section class="panel-pane" id="panel-equip"><div id="equipBody"></div></section>
+        <section class="panel-pane" id="panel-skin">
+          <p class="panel-note">攒够分数或达成连击成就即可解锁，点一下直接换上。</p>
+          <div class="skin-grid" id="skinGrid"></div>
+        </section>
+        <section class="panel-pane" id="panel-vessel">
+          <p class="panel-note">容器按容量从小到大排列；测试期可免费升级，升级后容量立即生效。</p>
+          <button id="upgrade" class="primary" style="margin-bottom:12px">⬆️ 升级容器</button>
+          <div class="vessel-list" id="vesselList"></div>
+        </section>
+        <section class="panel-pane" id="panel-tech">
+          <div id="techBody"></div>
+        </section>
+        <section class="panel-pane" id="panel-craft">
+          <div id="craftBody"></div>
+        </section>
+        <section class="panel-pane" id="panel-rank">
+          <div id="rankList"><div class="rank-empty">加载中…</div></div>
+        </section>
+        <section class="panel-pane" id="panel-set">
+          <p class="panel-note">本地设置与账号管理。</p>
+          <div class="set-row"><span>小屎崽自动产出</span><button id="autoToggle" class="ghost sm">🤖 自动：开</button></div>
+          <div class="set-row danger"><span>重置账号</span><button id="reset" class="ghost sm">重置</button></div>
+          <p class="panel-note">重置会清空背包、容器、皮肤解锁和排行榜，无法撤销。</p>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- 支持作者 -->
 <div class="overlay" id="supportOverlay">
   <div class="card">
@@ -750,15 +938,6 @@
     <div id="supportBody"></div>
     <div class="support-tip">游戏免费、无广告。你的支持就是更新的动力。</div>
     <button id="supportClose" class="close">关闭</button>
-  </div>
-</div>
-
-<!-- 皮肤 -->
-<div class="overlay" id="skinOverlay">
-  <div class="card">
-    <h2>🎨 选择你的屎</h2>
-    <div class="skin-grid" id="skinGrid"></div>
-    <button id="skinClose" class="close">关闭</button>
   </div>
 </div>
 
@@ -772,6 +951,8 @@
     </div>
     <div class="field"><label>用户名（2-20 字符）</label><input id="au" autocomplete="username" placeholder="用户名"></div>
     <div class="field"><label>密码（6-32 位）</label><input id="ap" type="password" autocomplete="current-password" placeholder="密码"></div>
+    <label class="remember"><input type="checkbox" id="authRemember" checked> 记住账号密码（两个入口共享，刷新后自动登录）</label>
+    <button type="button" id="authForget" class="forget" style="display:none">清除已记住的账号密码（两个入口都会清除）</button>
     <div class="card-msg" id="authMsg"></div>
     <button id="authSubmit" class="primary">登录</button>
     <button id="authClose" class="close">取消</button>
@@ -798,15 +979,6 @@
     <div class="support-note">清空背包、容器、皮肤解锁和排行榜。无法撤销。</div>
     <button id="resetConfirm" class="primary">确认重置</button>
     <button id="resetCancel" class="close">取消</button>
-  </div>
-</div>
-
-<!-- 排行榜 -->
-<div class="overlay" id="rankOverlay">
-  <div class="card">
-    <h2>🏆 排行榜</h2>
-    <div id="rankList"><div class="rank-empty">加载中…</div></div>
-    <button id="rankClose" class="close">关闭</button>
   </div>
 </div>
 

@@ -105,7 +105,7 @@
     }).catch(function (e) { return { ok: false, msg: errMsg(e) }; });
   }
 
-  function login(username, password) {
+  function login(username, password, remember) {
     var u = sanitize(username);
     if (!cloud) return Promise.resolve({ ok: false, msg: '未启用云端模式' });
     return ensureAuth().then(function () {
@@ -116,7 +116,8 @@
       return hash(password, rec.salt).then(function (h) {
         if (h !== rec.pass) return { ok: false, msg: '密码错误' };
         var me = { user: u, nickname: rec.nickname || u };
-        try { localStorage.setItem('ls_me', JSON.stringify(me)); } catch (e) {}
+        try { localStorage.setItem('ls_me', JSON.stringify(me)); localStorage.removeItem('ls_logout'); } catch (e) {}
+        if (remember === false) clearCred(); else saveCred(u, password);
         return claimDevice(u, password).then(function (bound) {
           return { ok: true, msg: '登录成功', me: me, bound: bound };
         });
@@ -124,7 +125,122 @@
     }).catch(function (e) { return { ok: false, msg: errMsg(e) }; });
   }
 
-  function logout() { try { localStorage.removeItem('ls_me'); } catch (e) {} }
+  /* 记住账号密码：编码后同步到短地址顶层，避免 iframe 被浏览器隔离后丢失；不是加密，公共设备请勿勾选 */
+  var CRED_KEY = 'ls_cred';
+  var CLEAR_KEY = 'ls_cred_cleared';
+  var PAGES_ORIGIN = 'https://kegaiisyou.github.io';
+  var bridgeFrame = null;
+
+  function encodeCred(c) { return btoa(encodeURIComponent(JSON.stringify({ u: c.u, p: c.p }))); }
+  function decodeCred(s) {
+    try {
+      if (!s) return null;
+      var o = JSON.parse(decodeURIComponent(atob(s)));
+      return (o && o.u && o.p) ? { u: o.u, p: o.p } : null;
+    } catch (e) { return null; }
+  }
+  function localCredString() { try { return localStorage.getItem(CRED_KEY) || ''; } catch (e) { return ''; } }
+  function isCleared() { try { return localStorage.getItem(CLEAR_KEY) === '1'; } catch (e) { return false; } }
+  function markCleared(on) {
+    try { if (on) localStorage.setItem(CLEAR_KEY, '1'); else localStorage.removeItem(CLEAR_KEY); } catch (e) {}
+  }
+  function allowedBridgeOrigin(origin) {
+    var o = String(origin || '');
+    return o === PAGES_ORIGIN || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o);
+  }
+  function parentOrigin() {
+    try {
+      if (location.ancestorOrigins && location.ancestorOrigins.length)
+        return location.ancestorOrigins[location.ancestorOrigins.length - 1] || PAGES_ORIGIN;
+    } catch (e) {}
+    return PAGES_ORIGIN;
+  }
+  function broadcastCred(value) {
+    var msg = { __lsBridge: 1, type: 'cred', value: String(value || ''), from: 'game' };
+    try { if (window.parent !== window) window.parent.postMessage(msg, parentOrigin()); } catch (e) {}
+    try { if (bridgeFrame && bridgeFrame.contentWindow) bridgeFrame.contentWindow.postMessage(msg, PAGES_ORIGIN); } catch (e) {}
+  }
+  function applyExternalCred(value, cleared, source) {
+    var v = String(value || ''), prevStr = localCredString(), prev = decodeCred(prevStr);
+    if (!v && !cleared) return; /* 顶层没有记忆不代表用户点过“忘记”，不要误清本机凭据 */
+    if (v === prevStr && !cleared) return;
+    try {
+      if (v) localStorage.setItem(CRED_KEY, v); else localStorage.removeItem(CRED_KEY);
+      markCleared(!!cleared || !v);
+    } catch (e) { return; }
+    try {
+      window.dispatchEvent(new CustomEvent('ls-cred-changed', {
+        detail: { cred: decodeCred(v), prev: prev, cleared: !!cleared, source: source }
+      }));
+    } catch (e) {}
+    broadcastCred(v);
+  }
+  function saveCred(u, p) {
+    var s;
+    try { s = encodeCred({ u: u, p: p }); localStorage.setItem(CRED_KEY, s); markCleared(false); }
+    catch (e) { return; }
+    broadcastCred(s);
+  }
+  function savedCred() { return decodeCred(localCredString()); }
+  function clearCred() {
+    try { localStorage.removeItem(CRED_KEY); markCleared(true); } catch (e) {}
+    broadcastCred('');
+  }
+
+  /* 退出不再阻止自动登录：只有“忘记账号”才清除凭据 */
+  function logout() {
+    try { localStorage.removeItem('ls_me'); localStorage.removeItem('ls_logout'); } catch (e) {}
+  }
+  function autoLoginAllowed() { return true; }
+
+  /* 短地址顶层 → iframe：首帧用 hash 注入凭据，避免 postMessage 晚于游戏启动 */
+  function readHashCred() {
+    var h = String(location.hash || '').replace(/^#/, '');
+    var m = /(?:^|&)lscred=([^&]*)/.exec(h);
+    if (!m) return;
+    var v = '';
+    try { v = decodeURIComponent(m[1]); } catch (e) { v = m[1]; }
+    applyExternalCred(v, false, 'hash');
+    try { history.replaceState(null, '', location.href.split('#')[0]); } catch (e) {}
+  }
+
+  /* 直接打开 CloudBase 域名时，用隐藏的短地址桥页按需拉取顶层凭据 */
+  function ensureBridge() {
+    if (bridgeFrame || window.parent !== window) return;
+    try {
+      var f = document.createElement('iframe');
+      f.setAttribute('aria-hidden', 'true');
+      f.style.cssText = 'position:absolute;width:0;height:0;border:0;left:-9999px;top:-9999px;';
+      f.src = PAGES_ORIGIN + '/la-shi/?bridge=1';
+      f.onload = function () {
+        if (!f.contentWindow) return;
+        var s = localCredString();
+        if (s) broadcastCred(s);
+        else if (isCleared()) broadcastCred('');
+        else f.contentWindow.postMessage({ __lsBridge: 1, type: 'request', from: 'game' }, PAGES_ORIGIN);
+      };
+      (document.body || document.documentElement).appendChild(f);
+      bridgeFrame = f;
+    } catch (e) {}
+  }
+
+  function installBridge() {
+    window.addEventListener('message', function (e) {
+      var d = e.data;
+      if (!d || d.__lsBridge !== 1 || d.type !== 'cred' || d.from !== 'wrapper') return;
+      var ok = false;
+      try {
+        if (e.source === window.parent && allowedBridgeOrigin(e.origin)) ok = true;
+        if (bridgeFrame && e.source === bridgeFrame.contentWindow && e.origin === PAGES_ORIGIN) ok = true;
+      } catch (err) {}
+      if (!ok) return;
+      applyExternalCred(d.value || '', !!d.cleared, e.source === window.parent ? 'parent' : 'bridge');
+    });
+    readHashCred();
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ensureBridge);
+    else ensureBridge();
+  }
+  installBridge();
 
   function me() {
     try { var s = localStorage.getItem('ls_me'); return s ? JSON.parse(s) : null; }
@@ -187,6 +303,7 @@
   window.CloudAuth = {
     init: init, isCloud: function () { return cloud; },
     register: register, login: login, logout: logout, me: me,
+    savedCred: savedCred, clearCred: clearCred, autoLoginAllowed: autoLoginAllowed,
     pullBest: pullBest, pushBest: pushBest, setBest: setBest, resetBest: resetBest,
     claimDevice: claimDevice, ranking: ranking
   };
