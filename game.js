@@ -339,8 +339,10 @@
   /* 科技树：累计便便 + 前置科技 + 持有材料，三个条件同时满足才能解锁 */
   var TECH_NODES = [
     { id: 'compress1', name: '初级大便压缩技术', icon: '🧱', desc: '开放制作面板：10 坨便便压成 1 块压缩便便', need: 10, needTech: [], needItems: {} },
+    { id: 'multi2', name: '双份挤压技术', icon: '⚡', desc: '肠腔分道：按住一次蓄满，同时挤出 2 坨便便', need: 45, needTech: [], needItems: {} },
     { id: 'compress2', name: '高压压缩技术', icon: '🏗️', desc: '更强压机：20 坨便便一次压成 3 块压缩便便', need: 60, needTech: ['compress1'], needItems: {} },
     { id: 'dry1', name: '余热烘干技术', icon: '☀️', desc: '把压缩便便烘干成耐储存的干粪砖', need: 150, needTech: ['compress1'], needItems: { compressed: 3 } },
+    { id: 'multi3', name: '三份挤压技术', icon: '🌪️', desc: '肠腔三分：一次蓄满同时挤出 3 坨便便', need: 220, needTech: ['multi2'], needItems: {} },
     { id: 'ferment1', name: '腐熟发酵技术', icon: '🧪', desc: '干粪砖发酵成有机肥，是高级制作材料', need: 300, needTech: ['dry1'], needItems: { dry: 2 } },
     { id: 'recycle1', name: '残渣回收技术', icon: '♻️', desc: '多余压缩便便可回收成可用便便（有损耗）', need: 500, needTech: ['compress2'], needItems: { compressed: 10 } },
     { id: 'gold1', name: '黄金固化技术', icon: '✨', desc: '有机肥固化成稀有的黄金便便', need: 1000, needTech: ['ferment1'], needItems: { fertilizer: 1 } }
@@ -355,6 +357,12 @@
   ];
   var tech = {};
   function techUnlocked(id) { return !!tech[id]; }
+  /* 一次蓄满能挤几坨：由「双份 / 三份挤压」两个科技叠加决定 */
+  function holdMult() {
+    if (techUnlocked('multi3')) return 3;
+    if (techUnlocked('multi2')) return 2;
+    return 1;
+  }
   function techDef(id) {
     for (var i = 0; i < TECH_NODES.length; i++) if (TECH_NODES[i].id === id) return TECH_NODES[i];
     return null;
@@ -978,7 +986,10 @@
   var comboEl = $('combo'), comboNum = $('comboNum');
 
   function burst(ev) {
-    if (toilet >= currentVessel().cap) { pressing = false; pq = 0; return; }
+    var cap = currentVessel().cap;
+    if (toilet >= cap) { pressing = false; pq = 0; return; }
+    /* 科技决定这一次出几坨；池子剩多少就装多少，不溢出 */
+    var mult = Math.max(1, Math.min(holdMult(), cap - toilet));
     var skin = skinById(curSkin);
     var c = anchor();
     var r = stage.getBoundingClientRect();
@@ -1002,21 +1013,26 @@
     pulse(combo >= 10 ? 9 : 0);
 
     /* 飞出瞬间的粒子爆发 */
-    drops(c.x, c.y + 30, skin, 2, 1.25);
-    if (!RM) sparks(c.x, c.y - 16, skin, combo >= 5 ? 3 : 2, 1.25);
-    ring(c.x, c.y + 26, 12, 'rgba(255,247,228,.72)', 3, 170, 2.4);
-    if (!RM) confetti(c.x, c.y + 6, combo >= 5 ? 8 : 5);
-    var flyEl = spawnLandedPoop(skin, combo, dir);
-    /* 原坨立刻消失，只留飞出去的这一坨 */
+    drops(c.x, c.y + 30, skin, 2 * mult, 1.25);
+    if (!RM) sparks(c.x, c.y - 16, skin, combo >= 5 ? 3 : 2, 1.25 * mult);
+    ring(c.x, c.y + 26, 12 + (mult - 1) * 7, 'rgba(255,247,228,.72)', 3, 170 + (mult - 1) * 60, 2.4);
+    if (!RM) confetti(c.x, c.y + 6, (combo >= 5 ? 8 : 5) + (mult - 1) * 3);
+    /* 一次挤多坨：每坨给一点角度差，落到不同位置，看得出「一次出了好几坨」 */
+    var flyEl = null;
+    for (var mi = 0; mi < mult; mi++) {
+      var fe = spawnLandedPoop(skin, combo, dir + (mi ? (mi % 2 ? 1 : -1) * mi * 0.22 : 0));
+      if (fe) {
+        fe.classList.add('charge');
+        (function (el) {
+          setTimeout(function () { el.classList.remove('charge'); }, 320);
+        })(fe);
+      }
+      if (mi === 0) flyEl = fe;
+    }
+    /* 原坨立刻消失，只留飞出去的 */
     resetToSeed();
 
-    /* 惊奇表情跟着飞出去的屎：张嘴 → 320ms 后恢复笑脸 */
-    if (flyEl) {
-      flyEl.classList.add('charge');
-      setTimeout(function () { flyEl.classList.remove('charge'); }, 320);
-    }
-
-    popNum('+1', skin, combo);
+    popNum('+' + mult, skin, combo);
     sfxTap(combo);
     if (combo > 0 && combo % 5 === 0 && navigator.vibrate) navigator.vibrate(12);
 
@@ -1035,8 +1051,8 @@
       if (combo === 30) { banner('手感火热！'); unlockByCombo('super'); }
     }
 
-    /* 便池：先存 5 坨，冲水后才进背包 */
-    toilet++;
+    /* 便池：先存着，冲水后才进背包 */
+    toilet += mult;
     persist();
     if (ADS.INTERSTITIAL && ADS.INTERSTITIAL.EVERY > 0) {
       adBurstCount++;
@@ -1046,7 +1062,7 @@
     }
     $('toiletPct').classList.remove('bump'); void $('toiletPct').offsetWidth;
     $('toiletPct').classList.add('bump');
-    if (toilet === currentVessel().cap) {
+    if (toilet >= currentVessel().cap) {
       var fullV = currentVessel();
       banner(fullV.name + '满了 · ' + fullV.label + '入袋！');
       toast('点「' + fullV.label + '」把 ' + fmt(toilet) + ' 坨收进背包');
@@ -1600,7 +1616,10 @@
     tech[t.id] = true;
     persist(); buildRail(); renderTechPanel(); renderBagPanel();
     banner('解锁 · ' + t.name); sfxUnlock(); confetti(anchor().x, anchor().y, 26);
-    toast(t.id === 'compress1' ? '制作面板已开放' : '已解锁 · ' + t.name);
+    toast(t.id === 'compress1' ? '制作面板已开放' :
+      (t.id === 'multi2' || t.id === 'multi3')
+        ? '已解锁 · 一次蓄满挤 ' + (t.id === 'multi3' ? '3' : '2') + ' 坨'
+        : '已解锁 · ' + t.name);
   });
 
   $('craftBody').addEventListener('click', function (e) {
