@@ -998,7 +998,7 @@
     }, 1150);
 
 
-    var hintEl = $('hint'); if (hintEl) hintEl.classList.add('gone');
+    var hintEl = $('hint'); if (hintEl) hintEl.classList.add('learned');
     pulse(combo >= 10 ? 9 : 0);
 
     /* 飞出瞬间的粒子爆发 */
@@ -1066,10 +1066,22 @@
       return;
     }
     pressing = true;
-    var h = $('hint'); if (h) h.classList.add('gone');
+    var h = $('hint'); if (h) h.classList.add('burst');
     if (!AC && !muted) { try { audioReady(); } catch (err) {} }
   }
-  function pressOff() { pressing = false; }
+  function pressOff() {
+    pressing = false;
+    var h = $('hint');
+    if (!h || !h.classList.contains('burst')) return;
+    /* 等这一节彻底缩回去，环再浮回来，避免环和残影叠在一起；
+       连挤好几分钟的玩家可能会出现 pq 长时间不为 0，加个 4 秒兜底 */
+    var tries = 0;
+    var timer = setInterval(function () {
+      tries++;
+      if (!pressing && pq < 0.02) { h.classList.remove('burst'); clearInterval(timer); }
+      else if (tries >= 40)      { h.classList.remove('burst'); clearInterval(timer); }
+    }, 100);
+  }
   poop.addEventListener('pointerdown', pressOn);
   window.addEventListener('pointerup', pressOff);
   window.addEventListener('pointercancel', pressOff);
@@ -1758,6 +1770,11 @@
   applySkin(false);
   fitCanvas();
   loadSave();
+  /* 老玩家已经有存货：不需要「这里按住」的提示，环直接淡下去 */
+  (function () {
+    var h = $('hint');
+    if (h && (bag > 0 || toilet > 0)) h.classList.add('learned');
+  })();
   buildRail();                          /* 存档读完后按已解锁技术渲染导航 */
   var offlineRes = settleAuto();        /* 离线补算：先算再摆屎堆，视觉直接是最终状态 */
   restorePile();

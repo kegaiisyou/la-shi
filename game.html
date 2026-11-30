@@ -247,19 +247,55 @@
     50%      { transform: rotate(2.2deg) scaleY(1.02); }
   }
 
+  /* 待机靶心：虚线圆环 + 环心一点 + 两行小字，告诉玩家「这里按住」
+     按住时环被顶开、撑大、淡成影子，让位给长出来的屎 */
   .hint {
-    position: absolute; left: 50%; bottom: 46%; z-index: 7;
-    transform: translateX(-50%);
-    display: flex; flex-direction: column; align-items: center; gap: 2px;
-    font-size: 12px; font-weight: 700; color: #A8763E;
-    letter-spacing: 1px; pointer-events: none;
-    animation: hintBob 1.9s ease-in-out infinite;
+    position: absolute; left: 50%; top: 58%; z-index: 7;
+    width: 196px; height: 196px; margin: -98px 0 0 -98px;
+    pointer-events: none;
+    transform: scale(1); opacity: 1;
+    transition: transform .26s cubic-bezier(.2,.9,.3,1), opacity .26s ease;
+    will-change: transform, opacity;
   }
-  .hint .hand { font-size: 20px; filter: drop-shadow(0 3px 4px rgba(140,95,50,.3)); }
-  @keyframes hintBob {
-    0%, 100% { transform: translate(-50%, 0); opacity: .75; }
-    50%      { transform: translate(-50%, 7px); opacity: 1; }
+  .hint svg {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+    animation: hintRing 2s ease-in-out infinite;
   }
+  @keyframes hintRing {
+    0%, 100% { transform: scale(1); opacity: .9; }
+    50%      { transform: scale(1.045); opacity: .6; }
+  }
+  .hint-dot {
+    position: absolute; left: 50%; top: 44%; width: 9px; height: 9px;
+    margin: -4.5px 0 0 -4.5px; border-radius: 50%;
+    background: #A8763E; box-shadow: 0 2px 6px rgba(140,95,50,.26);
+    animation: hintDot 1.25s ease-in-out infinite;
+    transition: opacity .12s ease;
+  }
+  @keyframes hintDot {
+    0%, 100% { transform: scale(1); opacity: .8; }
+    50%      { transform: scale(1.5); opacity: .3; }
+  }
+  .hint-tip {
+    position: absolute; left: 0; right: 0; top: 57.5%;
+    display: flex; flex-direction: column; align-items: center; gap: 1px;
+    font-size: 12.5px; font-weight: 700; color: #8A5F2E;
+    letter-spacing: 1px; line-height: 1.45;
+    text-shadow: 0 1px 0 rgba(255,250,240,.8);
+    transition: opacity .16s ease;
+  }
+  .hint-tip small { font-size: 11px; font-weight: 500; opacity: .88; letter-spacing: .5px; }
+  /* 学会之后：环留着（不然又变成空地没主体），只淡下去、不再呼吸；
+     文字和点也留一半，玩家回头再回来说得清「这儿按住」 */
+  .hint.learned svg { animation: none; opacity: .52; }
+  .hint.learned .hint-dot { animation: none; opacity: .55; }
+  .hint.learned .hint-tip { opacity: .62; }
+  /* 按住：环被顶开撑大、淡成影子；文字和点先让位 */
+  .hint.burst {
+    transform: scale(1.13); opacity: .13;
+    transition: transform .16s ease-out, opacity .16s ease-out;
+  }
+  .hint.burst .hint-tip, .hint.burst .hint-dot { opacity: 0; }
   .hint.gone { display: none; }
 
   /* ---------- 小屎崽助手：自动挤屎，容器满就停 ---------- */
@@ -845,7 +881,15 @@
       <div class="helper-drop">💩</div>
     </div>
     <div class="char-wrap">
-      <div class="hint" id="hint"><span class="hand">👇</span>按住不放，往上挤</div>
+      <div class="hint" id="hint" aria-hidden="true">
+        <svg viewBox="0 0 200 200">
+          <circle cx="100" cy="100" r="92" fill="rgba(255,250,240,.16)"/>
+          <circle cx="100" cy="100" r="96" fill="none" stroke="rgba(150,100,52,.5)"
+                  stroke-width="2.4" stroke-dasharray="8 7"/>
+        </svg>
+        <div class="hint-dot"></div>
+        <div class="hint-tip">按住不放<small>往上挤</small></div>
+      </div>
       <div class="char-shadow" id="charShadow"></div>
       <div class="poop" id="poop" role="button" tabindex="0" aria-label="按住挤出便便"></div>
       <div class="gauge" id="gauge" aria-hidden="true">
