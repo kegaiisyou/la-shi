@@ -338,7 +338,7 @@
 
   /* 科技树：累计便便 + 前置科技 + 持有材料，三个条件同时满足才能解锁 */
   var TECH_NODES = [
-    { id: 'compress1', name: '初级大便压缩技术', icon: '🧱', desc: '开放制作面板：10 坨便便压成 1 块压缩便便', need: 0, needTech: [], needItems: {} },
+    { id: 'compress1', name: '初级大便压缩技术', icon: '🧱', desc: '开放制作面板：10 坨便便压成 1 块压缩便便', need: 10, needTech: [], needItems: {} },
     { id: 'compress2', name: '高压压缩技术', icon: '🏗️', desc: '更强压机：20 坨便便一次压成 3 块压缩便便', need: 60, needTech: ['compress1'], needItems: {} },
     { id: 'dry1', name: '余热烘干技术', icon: '☀️', desc: '把压缩便便烘干成耐储存的干粪砖', need: 150, needTech: ['compress1'], needItems: { compressed: 3 } },
     { id: 'ferment1', name: '腐熟发酵技术', icon: '🧪', desc: '干粪砖发酵成有机肥，是高级制作材料', need: 300, needTech: ['dry1'], needItems: { dry: 2 } },
