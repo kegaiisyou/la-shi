@@ -1084,6 +1084,10 @@
 
   /* 重置账号：背包 / 容器 / 皮肤解锁 / 自动助手 / 云端排行榜全部归零 */
   function doReset() {
+    resetEpoch++;                       /* 让所有在途云端回调作废，避免旧分数回灌 */
+    if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+    syncing = false;
+    var epoch = resetEpoch;
     bag = 0; toilet = 0; lv = 1; best = 0; vesselLevel = 0; bagItems = {}; equipped = {};
     rawPoop = 0; tech = {};
     combo = 0; comboBest = 0; curSkin = 'classic';
@@ -1106,10 +1110,11 @@
     var me = window.CloudAuth.me();
     if (me && window.CloudAuth.resetBest) {
       window.CloudAuth.resetBest(me.user).then(function (ok) {
+        if (epoch !== resetEpoch) return;
         toast(ok ? '已重置 · 排行榜清零' : '已重置 · 请用原设备登录清榜');
       });
     } else {
-      toast('已重置本地 · 登录后可清排行榜');
+      toast('已重置本地 · 登录完成后会清除云端榜单');
     }
   }
   /* 冲容器：里面的 1~cap 坨一次性转入背包，并升容器 / 升等级 / 同步云端 */
@@ -1240,9 +1245,9 @@
   }
 
   /* 云端 best 与本地背包对齐：云端比本地高也要拉回来，否则榜单会一直显示旧值 */
-  var syncing = false, syncFailTip = 0;
+  var syncing = false, syncFailTip = 0, resetEpoch = 0;
   function syncBagToCloud() {
-    var me = window.CloudAuth.me();
+    var me = window.CloudAuth.me(), epoch = resetEpoch;
     if (!cloudOn || !me) return;
     if (syncing) { scheduleSave(); return; }   /* 同步中又冲水：排一次补同步 */
     syncing = true;
@@ -1255,17 +1260,20 @@
       }
     }
     window.CloudAuth.pullBest(me.user).then(function (b) {
+      if (epoch !== resetEpoch) { syncing = false; return; }  /* 重置后丢弃在途结果 */
       if (Number(b) === bag) { syncing = false; return; }
       window.CloudAuth.setBest(me.user, bag).then(function (ok) {
-        if (ok) syncing = false; else fail();
+        if (epoch === resetEpoch && !ok) fail(); else syncing = false;
       }).catch(fail);
     }).catch(fail);
   }
   function scheduleSave() {
-    var me = window.CloudAuth.me();
+    var me = window.CloudAuth.me(), epoch = resetEpoch;
     if (!cloudOn || !me) return;
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(syncBagToCloud, (window.LS_CONFIG && window.LS_CONFIG.SAVE_DEBOUNCE_MS) || 1500);
+    saveTimer = setTimeout(function () {
+      if (epoch === resetEpoch) syncBagToCloud();
+    }, (window.LS_CONFIG && window.LS_CONFIG.SAVE_DEBOUNCE_MS) || 1500);
   }
 
   /* ============================================================
@@ -1771,8 +1779,13 @@
   function tryAutoLogin(cred) {
     if (!cred || autoLoginTried || !window.CloudAuth) return;
     autoLoginTried = true;
-    var hadMe = !!window.CloudAuth.me();
+    var epoch = resetEpoch, hadMe = !!window.CloudAuth.me();
     window.CloudAuth.login(cred.u, cred.p, true).then(function (res) {
+      if (epoch !== resetEpoch) {
+        /* 重置期间登录完成：只清云榜，绝不能把旧分数拉回来 */
+        if (res.ok && window.CloudAuth.resetBest) window.CloudAuth.resetBest(res.me.user);
+        return;
+      }
       if (res.ok) {
         refreshUser();
         if (!hadMe) pullCloudBest(res.me);
@@ -1784,7 +1797,9 @@
     });
   }
   function pullCloudBest(m) {
+    var epoch = resetEpoch;
     window.CloudAuth.pullBest(m.user).then(function (b) {
+      if (epoch !== resetEpoch) return;
       if (b > bag) { var add = b - bag; bag = b; best = bag; rawPoop += add; persist(); render(); renderSkins(); renderBagPanel(); }
       else if (b < bag) scheduleSave();
     });
@@ -1793,9 +1808,10 @@
     if (cloudOn) return;
     if (!window.CloudAuth || !window.CloudAuth.init()) return;
     cloudOn = true;
+    var epoch = resetEpoch;
     var m = window.CloudAuth.me();
     refreshUser();
-    if (m) pullCloudBest(m);
+    if (m && epoch === resetEpoch) pullCloudBest(m);
     /* 有记住的凭据就静默重登一次：顺带把账号重新绑到当前匿名身份，避免刷新后同步失败 */
     tryAutoLogin(window.CloudAuth.savedCred && window.CloudAuth.savedCred());
   }
