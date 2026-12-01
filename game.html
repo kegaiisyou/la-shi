@@ -845,6 +845,31 @@
   .b-ally{overflow:visible;}
   .b-kids{display:block;margin-top:-44px;position:relative;z-index:2;}
 
+  /* 战斗结算 */
+  .b-result{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+    background:rgba(52,32,12,.08);}
+  .b-result.show{display:flex;}
+  #battle.fin .b-inner{opacity:.26;filter:blur(3px);}
+  .b-inner{transition:opacity .32s ease,filter .32s ease;}
+  .b-res-card{width:min(296px,76vw);border-radius:28px;padding:26px 24px 20px;text-align:center;
+    background:linear-gradient(180deg,#FFFCF4 0%,#FFF3DC 100%);
+    border:1px solid rgba(180,135,85,.35);
+    box-shadow:0 22px 50px rgba(50,28,8,.45);
+    transform:scale(.94) translateY(6px);opacity:0;
+    transition:transform .28s cubic-bezier(.2,1.35,.4,1),opacity .2s ease;}
+  .b-result.show .b-res-card{transform:scale(1) translateY(0);opacity:1;}
+  .b-res-title{font-size:19px;font-weight:800;letter-spacing:4px;color:#8A5A22;}
+  .b-res-num{margin-top:14px;font-size:13px;color:#8C6844;letter-spacing:1px;}
+  .b-res-num b{font-size:46px;font-weight:800;color:#C8802C;letter-spacing:1px;margin-right:5px;
+    text-shadow:0 2px 0 rgba(255,255,255,.75);}
+  .b-res-num small{font-size:15px;color:#B08A55;}
+  .b-res-sub{margin-top:9px;font-size:12px;color:#9A7A55;letter-spacing:.5px;}
+  .b-res-btn{margin-top:20px;width:100%;height:52px;border-radius:999px;font-size:16px;font-weight:800;
+    letter-spacing:2px;color:#fff;background:linear-gradient(180deg,#F5B45E 0%,#E08A28 100%);
+    border:1px solid #C97B27;box-shadow:0 4px 0 #B96F1C;
+    transition:transform .08s ease,box-shadow .08s ease;}
+  .b-res-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #B96F1C;}
+
   .toast {
     position: absolute; left: 50%; bottom: 132px; z-index: 62;
     transform: translate(-50%, 10px); opacity: 0; pointer-events: none;
@@ -968,6 +993,14 @@
       </div>
       <button class="b-hold" id="bHold">按住 · 往上顶</button>
       <div class="b-tips">顶满就把这团挤穿</div>
+    </div>
+    <div class="b-result" id="bResult">
+      <div class="b-res-card">
+        <div class="b-res-title">通 了</div>
+        <div class="b-res-num"><b id="bGain">5</b><small>坨 入袋</small></div>
+        <div class="b-res-sub">用时 <b id="bTime">0.0</b> 秒 · 堵点已清空</div>
+        <button class="b-res-btn" id="bTake">收下</button>
+      </div>
     </div>
   </div>
 

@@ -1191,7 +1191,7 @@
   $('flush').addEventListener('click', flushToilet);
 
   /* ================= 战斗：堵住了 ================= */
-  var btOpen = false, btDone = false, btP = 0, btHold = false, btShake = 0, btPulse = 0, btRaf = 0, btLast = 0;
+  var btOpen = false, btDone = false, btP = 0, btHold = false, btShake = 0, btPulse = 0, btRaf = 0, btLast = 0, btStart = 0;
 
   function btDrawArt() {
     var NS = 'http://www.w3.org/2000/svg';
@@ -1289,16 +1289,21 @@
     bag += 5; best = bag; rawPoop += 5;
     persist(); syncBagToCloud(); render();
     var c = anchor();
-    banner('堵点掉了 · +5 坨');
     ring(c.x, c.y + 20, 24, 'rgba(255,210,140,.95)', 8, 460, 1);
     confetti(c.x, c.y, 30);
-    setTimeout(closeBattle, 700);
+    $('bGain').textContent = '5';
+    $('bTime').textContent = ((performance.now() - btStart) / 1000).toFixed(1);
+    $('bResult').classList.add('show');
+    $('battle').classList.add('fin');
   }
 
   function openBattle() {
     if (btOpen) return;
     btDrawArt();
     btOpen = true; btDone = false; btP = 0; btHold = false; btShake = 0; btPulse = 1.4;
+    $('bResult').classList.remove('show');
+    $('battle').classList.remove('fin');
+    btStart = performance.now();
     $('battle').classList.add('show');
     $('bHold').textContent = '按住 · 往上顶';
     $('bHold').classList.remove('on');
@@ -1313,7 +1318,10 @@
     btOpen = false;
     cancelAnimationFrame(btRaf);
     $('battle').classList.remove('show');
+    $('bResult').classList.remove('show');
+    $('battle').classList.remove('fin');
   }
+  $('bTake').addEventListener('click', closeBattle);
 
   ['pointerdown'].forEach(function (ev) {
     $('bHold').addEventListener(ev, function () {
