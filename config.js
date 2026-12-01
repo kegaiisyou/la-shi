@@ -27,7 +27,7 @@ window.LS_CONFIG = {
      参考：夜壶约2.5L / 马桶水箱3~6L(老式12L) / 浴缸230~320L /
            家用蓄水池2~50m³ / 标准泳池约1890~2500吨
      最高三档收在 银河 → 星海 → 宇宙。
-     need  = 预留的未来升级条件（当前测试阶段由「升级容器」按钮免费推进）
+     need  = 容器科技逐级解锁门槛（累计便便达标后可在科技树解锁下一级）
      cap   = 当前容器最多暂存多少坨（冲水才进背包）
      label = 冲水按钮文案（尽量短，手机端放得下）
      fx    = 冲水特效档位：ripple / wave / surge / abyss / cosmic
@@ -54,6 +54,16 @@ window.LS_CONFIG = {
     { name:'星海',     short:'星海',   cap:343597383680,  need:85899345920,   verb:'回流', label:'星海回流', icon:'🌌', fx:'cosmic' },
     { name:'宇宙',     short:'宇宙',   cap:1374389534720, need:343597383680,  verb:'重启', label:'重启宇宙', icon:'🌌', fx:'cosmic' }
   ],
+  /* ===== 冲水堵点 =====
+     FULL_ONLY           : 只有满容器冲水才可能触发堵点
+     FULL_CHANCE         : 未学疏通技术时，满容器冲水的堵点概率
+     FULL_CHANCE_UNCLOG  : 学了疏通技术后的堵点概率（即提高不堵概率）
+  */
+  CLOG: {
+    FULL_ONLY: true,
+    FULL_CHANCE: 0.4,
+    FULL_CHANCE_UNCLOG: 0.12
+  },
   /* ===== 打赏 / 赞助入口（个人无执照可用；留空也不会报错）=====
      AFDIAN   : 爱发电主页链接，如 https://afdian.net/a/你的名字
      WECHAT_QR: 微信收款码图片，可填完整 URL，也可填 data:image/png;base64,...（改完跑 deploy.ps1 即可，无需单独传图）

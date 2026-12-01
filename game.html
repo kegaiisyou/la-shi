@@ -584,29 +584,30 @@
   .equip-unequip { width: 100%; margin-top: 12px; padding: 9px; font-size: 11.5px; }
   /* ---------- 科技树 / 制作 ---------- */
   .tech-card {
-    display: flex; align-items: center; gap: 10px; padding: 12px; margin-bottom: 9px;
-    border-radius: 13px; background: #FFFBF2; border: 1px solid #E9D5B3;
+    display: flex; align-items: center; gap: 7px; padding: 7px 9px; margin-bottom: 6px;
+    border-radius: 10px; background: #FFFBF2; border: 1px solid #E9D5B3;
   }
   .tech-card.done { background: linear-gradient(180deg,#FFF3D8,#F7DCA9); border-color: #E9A33C; }
-  .tech-ico { font-size: 25px; line-height: 1; }
+  .tech-ico { font-size: 19px; line-height: 1; }
   .tech-info { flex: 1; min-width: 0; }
-  .tech-info b { display: block; font-size: 12.5px; color: #6B4222; }
-  .tech-info span { display: block; margin-top: 3px; font-size: 10px; color: var(--ink2); line-height: 1.5; }
-  .tech-info .tech-need { margin-top: 4px; color: #B05A12; font-weight: 700; }
-  .tech-info .tech-pres { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-  .tech-info .tech-pre { display: inline-block; padding: 2px 6px; border-radius: 8px; font-size: 9.5px; line-height: 1.4; font-weight: 800; }
+  .tech-info b { display: block; font-size: 11.5px; color: #6B4222; }
+  .tech-info span { display: block; margin-top: 1px; font-size: 9px; color: var(--ink2); line-height: 1.35; }
+  .tech-info .tech-need { margin-top: 2px; color: #B05A12; font-weight: 700; }
+  .tech-info .tech-pres { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
+  .tech-info .tech-pre { display: inline-block; padding: 1px 5px; border-radius: 7px; font-size: 8.5px; line-height: 1.4; font-weight: 800; }
   .tech-info .tech-pre.ok { color: #2E7D32; background: #E6F4EA; border: 1px solid #A5D6A7; }
   .tech-info .tech-pre.miss { color: #B3261E; background: #FDECEA; border: 1px solid #F3B5AF; }
-  .tech-group { margin-bottom: 16px; }
+  .tech-group { margin-bottom: 10px; }
   .tech-group-title {
     display: flex; justify-content: space-between; align-items: center;
-    padding: 7px 10px; margin-bottom: 8px; border-radius: 10px;
-    background: #F1DFC2; color: #7A4A22; font-size: 12px; font-weight: 800;
+    padding: 5px 8px; margin-bottom: 5px; border-radius: 9px;
+    background: #F1DFC2; color: #7A4A22; font-size: 11px; font-weight: 800;
   }
-  .tech-group-title span { font-size: 10px; font-variant-numeric: tabular-nums; }
-  .tech-card.locked { opacity: .84; }
-  .tech-btn { padding: 7px 10px; font-size: 11px; flex: 0 0 auto; }
-  .tech-tag { font-size: 10px; color: #B05A12; font-weight: 800; flex: 0 0 auto; }
+  .tech-group-title span { font-size: 9px; font-variant-numeric: tabular-nums; }
+  .tech-card.locked { opacity: .86; }
+  .tech-empty { padding: 8px 10px; border-radius: 9px; background: rgba(255,255,255,.5); color: #A97B45; font-size: 9.5px; text-align: center; }
+  .tech-btn { padding: 5px 8px; font-size: 10px; flex: 0 0 auto; }
+  .tech-tag { font-size: 9px; color: #B05A12; font-weight: 800; flex: 0 0 auto; }
   .craft-card {
     padding: 14px; margin-bottom: 12px; border-radius: 14px;
     background: #FFFBF2; border: 1px solid #E9D5B3;
@@ -1046,11 +1047,6 @@
           <p class="panel-note">攒够分数或达成连击成就即可解锁，点一下直接换上。</p>
           <div class="skin-grid" id="skinGrid"></div>
         </section>
-        <section class="panel-pane" id="panel-vessel">
-          <p class="panel-note">容器按容量从小到大排列；升级已并入科技树，按前置与累计便便逐级解锁。</p>
-          <button id="upgrade" class="primary" style="margin-bottom:12px">⬆️ 升级容器</button>
-          <div class="vessel-list" id="vesselList"></div>
-        </section>
         <section class="panel-pane" id="panel-tech">
           <div id="techBody"></div>
         </section>
@@ -1124,8 +1120,8 @@
 </div>
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.js?v=20261201c"></script>
-<script src="cloud.js?v=20261201c"></script>
-<script src="game.js?v=20261201c"></script>
+<script src="config.js?v=20261201d"></script>
+<script src="cloud.js?v=20261201d"></script>
+<script src="game.js?v=20261201d"></script>
 </body>
 </html>

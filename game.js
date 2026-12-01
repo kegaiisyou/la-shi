@@ -331,6 +331,7 @@
   var SAVE_KEY = 'ls_save_v1';
   var VESSELS = (window.LS_CONFIG && window.LS_CONFIG.VESSELS) || [];
   if (!VESSELS.length) VESSELS = [{ name:'夜壶', short:'夜壶', cap:5, need:0, verb:'倒', label:'倒夜壶', icon:'🏺', fx:'ripple' }];
+  var CLOG = (window.LS_CONFIG && window.LS_CONFIG.CLOG) || {};
   var bag = 0, toilet = 0, lv = 1, best = 0, cloudOn = false, saveTimer = null;
   var vesselLevel = 0;   /* 手动升级的容器档位，默认蹲坑 */
   /* rawPoop = 背包里可用于制作的便便；bag 是累计入袋数（分数/皮肤/等级依据），两者分开，压缩不扣分数 */
@@ -341,6 +342,7 @@
     { id: 'multi2', name: '双份挤压技术', icon: '⚡', desc: '肠腔分道：按住一次蓄满，同时挤出 2 坨便便', need: 45, needTech: [], needItems: {}, group: 'squeeze' },
     { id: 'multi3', name: '三份挤压技术', icon: '🌪️', desc: '肠腔三分：一次蓄满同时挤出 3 坨便便', need: 220, needTech: ['multi2'], needItems: {}, group: 'squeeze' },
     { id: 'compress1', name: '初级大便压缩技术', icon: '🧱', desc: '开放制作面板：10 坨便便压成 1 块压缩便便', need: 10, needTech: [], needItems: {}, group: 'craft' },
+    { id: 'unclog1', name: '疏通技术', icon: '🪠', desc: '满容器冲水更顺：堵点概率 ' + Math.round(cfgNum(CLOG.FULL_CHANCE, 0.4, 0, 1) * 100) + '% → ' + Math.round(cfgNum(CLOG.FULL_CHANCE_UNCLOG, 0.12, 0, 1) * 100) + '%', need: 60, needTech: [], needItems: {}, group: 'flush' },
     { id: 'compress2', name: '高压压缩技术', icon: '🏗️', desc: '更强压机：20 坨便便一次压成 3 块压缩便便', need: 60, needTech: ['compress1'], needItems: {}, group: 'craft' },
     { id: 'dry1', name: '余热烘干技术', icon: '☀️', desc: '把压缩便便烘干成耐储存的干粪砖', need: 150, needTech: ['compress1'], needItems: { compressed: 3 }, group: 'craft' },
     { id: 'recycle1', name: '残渣回收技术', icon: '♻️', desc: '多余压缩便便可回收成可用便便（有损耗）', need: 500, needTech: ['compress2'], needItems: { compressed: 10 }, group: 'craft' },
@@ -361,6 +363,7 @@
   var TECH_GROUPS = [
     { id: 'squeeze', name: '💥 挤压产出' },
     { id: 'vessel', name: '🚽 容器扩容' },
+    { id: 'flush', name: '🚿 冲水疏通' },
     { id: 'craft', name: '🧱 压缩与制作' },
     { id: 'rare', name: '✨ 发酵与稀有' }
   ];
@@ -413,6 +416,21 @@
       }
     });
     return miss.join('、');
+  }
+  /* 垂直链：上一级没解锁时，下一级先不出现；上一级解锁后才露出下一级 */
+  function isTechVisible(t) {
+    if (techUnlocked(t.id)) return true;
+    var needTech = t.needTech || [];
+    if (!needTech.length) return true;
+    for (var i = 0; i < needTech.length; i++) {
+      if (!techUnlocked(needTech[i])) return false;
+    }
+    return true;
+  }
+  function clogChance() {
+    return techUnlocked('unclog1')
+      ? cfgNum(CLOG.FULL_CHANCE_UNCLOG, 0.12, 0, 1)
+      : cfgNum(CLOG.FULL_CHANCE, 0.4, 0, 1);
   }
 
   /* 背包物品：同类物品合并成一格（堆叠），便便显示的是可用存量 rawPoop */
@@ -1156,7 +1174,7 @@
     comboEl.classList.remove('on', 'hot', 'blaze');
     clearLanded();
     applySkin(false);
-    persist(); render(); renderSkins(); renderVesselPanel(); renderBagPanel(); buildRail();
+    persist(); render(); renderSkins(); renderBagPanel(); buildRail();
     if (curPanel === 'craft') openMenu('tech');
     var me = window.CloudAuth.me();
     if (me && window.CloudAuth.resetBest) {
@@ -1173,6 +1191,7 @@
     if (toilet <= 0) { toast(currentVessel().name + '是空的，先憋几坨～'); return; }
     var n = toilet, pileEl = $('poopPile'), c = anchor();
     var oldVessel = currentVessel(), vi = vesselIndex(oldVessel);
+    var wasFull = n >= oldVessel.cap;   /* 只有满容器冲水才可能堵 */
     landed.slice().forEach(function (el) { el.classList.add('flushed'); });
     if (pileEl) pileEl.classList.add('flushing');
     setTimeout(function () { clearLanded(); if (pileEl) pileEl.classList.remove('flushing'); }, 460);
@@ -1209,7 +1228,8 @@
       }
     }
     render();
-    setTimeout(openBattle, 760);
+    var allowClog = CLOG.FULL_ONLY === false || wasFull;
+    if (allowClog && Math.random() < clogChance()) setTimeout(openBattle, 760);
   }
   $('flush').addEventListener('click', flushToilet);
 
@@ -1361,8 +1381,7 @@
 
   try { window.__openBattle = openBattle; } catch (e) {}
 
-  /* 容器升级已并入科技树：容器面板按钮只负责跳转 */
-  $('upgrade').addEventListener('click', function () { openMenu('tech'); });
+  try { window.__clogChance = clogChance; } catch (e) {}
   $('reset').addEventListener('click', function () {
     function ask() { $('resetOverlay').classList.add('show'); }
     if (adValid(ADS.REVIVE)) { adAfterClose = ask; showAd(ADS.REVIVE, '继续游戏'); }
@@ -1400,14 +1419,7 @@
     fb.disabled = !has;                      /* 有 1~cap 坨就能冲，满容器只是高亮提示 */
     fb.classList.toggle('ready', toilet >= cap);
     fb.textContent = has ? v.icon + ' ' + v.label + ' +' + fmt(toilet) : v.icon + ' ' + v.label + ' 0/' + fmt(cap);
-    fb.title = v.name + ' · 容量 ' + fmt(cap);
-    var ub = $('upgrade');
-    if (vesselLevel >= VESSELS.length - 1) {
-      ub.disabled = true; ub.textContent = '⬆️ 已满级';
-    } else {
-      ub.disabled = false;
-      ub.textContent = '⬆️ 升级：' + VESSELS[vesselLevel + 1].name;
-    }
+    fb.title = v.name + ' · 容量 ' + fmt(cap) + (toilet >= cap ? ' · 满桶冲水可能堵，疏通科技可降低概率' : '');
     var at = $('autoToggle');
     if (at) at.textContent = autoOn ? '🤖 自动：开' : '🤖 自动：关';
     updateHelper();
@@ -1694,26 +1706,44 @@
     }
   });
 
-  function renderVesselPanel() {
-    $('vesselList').innerHTML = VESSELS.map(function (v, i) {
-      var cur = i === vesselLevel;
-      var tag = cur ? '使用中' : (i < vesselLevel ? '已用过' : fmt(v.cap) + ' 坨');
-      return '<div class="vessel-row' + (cur ? ' cur' : '') + '">' +
-        '<span>' + v.icon + ' ' + v.name + '</span>' +
-        '<span class="cap">' + fmt(v.cap) + ' 坨</span>' +
-        '<span class="tag">' + tag + '</span></div>';
-    }).join('');
-    var maxed = vesselLevel >= VESSELS.length - 1;
-    $('upgrade').disabled = maxed;
-    $('upgrade').textContent = maxed ? '✅ 已是最大容器' : '🧬 去科技树升级容器';
+  /* 容器是单链垂直升级：始终只显示当前档位和下一级，一级解锁后卡片自动推进 */
+  function renderVesselChainCard() {
+    var curV = VESSELS[vesselLevel] || VESSELS[0];
+    var next = VESSEL_TECH_NODES[vesselLevel];
+    if (!next) {
+      return '<div class="tech-card done">' +
+        '<span class="tech-ico">✅</span>' +
+        '<div class="tech-info"><b>容器扩容 · 已满级</b>' +
+        '<span>' + curV.icon + ' ' + curV.name + '（' + fmt(curV.cap) + ' 坨）</span>' +
+        '<span class="tech-need">无需继续升级</span></div>' +
+        '<span class="tech-tag">已到最大</span></div>';
+    }
+    var targetV = VESSELS[next.vesselLevel];
+    var reason = techLockReason(next);
+    var pres = '<span class="tech-pre ok">' + curV.icon + ' ' + curV.name + ' ✓</span>';
+    return '<div class="tech-card' + (reason ? ' locked' : '') + '">' +
+      '<span class="tech-ico">' + next.icon + '</span>' +
+      '<div class="tech-info"><b>容器扩容 · Lv.' + (vesselLevel + 1) + ' → Lv.' + (next.vesselLevel + 1) + '</b>' +
+      '<span>' + curV.icon + ' ' + curV.name + '（' + fmt(curV.cap) + ' 坨）→ ' +
+      targetV.icon + ' ' + targetV.name + '（' + fmt(targetV.cap) + ' 坨）</span>' +
+      '<span class="tech-pres">' + pres + '</span>' +
+      '<span class="tech-need">条件：累计 ' + fmt(next.need) + ' 坨</span></div>' +
+      '<button type="button" class="tech-btn primary" data-tech="' + next.id + '"' + (reason ? ' disabled' : '') + '>' +
+      (reason ? '未达成' : '解锁') + '</button></div>';
   }
 
   function renderTechPanel() {
-    var head = '<p class="panel-note">科技按类别分组；红色 🔒 表示前置未完成，绿色 ✓ 表示前置已达成。容器升级也已并入科技树。</p>';
+    var head = '<p class="panel-note">科技按类别分组；同一条升级链解锁上一级后才出现下一级。绿色 ✓ 表示前置已达成，容器升级已合并到科技树。</p>';
     var html = TECH_GROUPS.map(function (g) {
-      var list = TECH_NODES.filter(function (t) { return t.group === g.id; });
-      if (!list.length) return '';
-      var doneCount = list.filter(function (t) { return techUnlocked(t.id); }).length;
+      if (g.id === 'vessel') {
+        return '<div class="tech-group"><div class="tech-group-title">' + g.name +
+          '<span>' + (vesselLevel + 1) + ' / ' + VESSELS.length + '</span></div>' +
+          renderVesselChainCard() + '</div>';
+      }
+      var all = TECH_NODES.filter(function (t) { return t.group === g.id; });
+      if (!all.length) return '';
+      var list = all.filter(isTechVisible);
+      var doneCount = all.filter(function (t) { return techUnlocked(t.id); }).length;
       var cards = list.map(function (t) {
         var done = techUnlocked(t.id), reason = done ? '' : techLockReason(t);
         var pres = (t.needTech || []).map(function (id) {
@@ -1737,8 +1767,9 @@
             '<button type="button" class="tech-btn primary" data-tech="' + t.id + '"' + (reason ? ' disabled' : '') + '>' +
             (reason ? '未达成' : '解锁') + '</button>') + '</div>';
       }).join('');
+      if (!cards) cards = '<div class="tech-empty">🔒 前置科技解锁后显示</div>';
       return '<div class="tech-group"><div class="tech-group-title">' + g.name +
-        '<span>' + doneCount + ' / ' + list.length + '</span></div>' + cards + '</div>';
+        '<span>' + doneCount + ' / ' + all.length + '</span></div>' + cards + '</div>';
     }).join('');
     $('techBody').innerHTML = head + html;
   }
@@ -1802,7 +1833,7 @@
       settleAuto();
       render();
     }
-    persist(); buildRail(); renderTechPanel(); renderBagPanel(); renderVesselPanel();
+    persist(); buildRail(); renderTechPanel(); renderBagPanel();
     banner('解锁 · ' + t.name); sfxUnlock(); confetti(anchor().x, anchor().y, 26);
     toast(t.vesselLevel ? '容器升级 · ' + currentVessel().name :
       t.id === 'compress1' ? '制作面板已开放' :
@@ -1842,7 +1873,6 @@
     { id: 'bag',    icon: '🎒', label: '背包', title: '🎒 背包',     render: renderBagPanel },
     { id: 'equip',  icon: '🛡️', label: '装备', title: '🛡️ 装备栏',   render: renderEquipPanel },
     { id: 'skin',   icon: '🎨', label: '皮肤', title: '🎨 皮肤',     render: renderSkins },
-    { id: 'vessel', icon: '⬆️', label: '容器', title: '⬆️ 容器升级', render: renderVesselPanel },
     { id: 'tech',   icon: '🧬', label: '科技', title: '🧬 科技树',   render: renderTechPanel },
     { id: 'craft',  icon: '🧱', label: '制作', title: '🧱 制作',     render: renderCraftPanel, need: 'compress1' },
     { id: 'rank',   icon: '🏆', label: '排行', title: '🏆 排行榜',   render: renderRank },
