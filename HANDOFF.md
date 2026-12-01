@@ -1,4 +1,4 @@
-﻿# 拉屎大作战 — AI 协作交接文档
+# 拉屎大作战 — AI 协作交接文档
 
 > 面向接手的 AI：读完本文档即可独立改代码、验证、部署、推送、迭代。
 > 面向用户的简介见 `README.md`。
@@ -507,3 +507,10 @@ CREATE POLICY ls_update ON public.ls_users FOR UPDATE TO authenticated
 - 顺手把工作区里重新出现的科技计数收掉：分类标题只保留容器 `Lv.x` / 挂机上限，普通分组和顶部汇总都不再显示 `x / y`。
 
 **验证**：`_verify_retention.mjs` 本地 7/7 通过——3 连击触发 5 秒加速且 HUD 显示倒计时、科技标题与汇总无计数、自动冲水花 600 解锁并在满桶时转入背包且跳过堵点、三项任务进度齐全、领取只加可用便便且不能重复领、重置清档；0 pageerror / 0 consoleError。已部署 `game.html`、`game.js`、`cloud.js`、`config.js`。
+
+## 聊天表 ls_chat 维护铁律（2026-12-01）
+
+- **禁止 `DELETE FROM public.ls_chat` 全表清空**。曾两次为清理自测消息直接全表删除，把真实用户消息一起删了。
+- 自测消息统一用 `[t]` 前缀（例：`[t] 刚上线，先占个楼`），清理时只按前缀删：
+  `DELETE FROM public.ls_chat WHERE body LIKE '[t]%'`
+- 聊天记录本身没有自动清理策略，会长期保留；前端 `chatList(30)` 只拉最近 30 条，更早的不显示但仍在库里。
