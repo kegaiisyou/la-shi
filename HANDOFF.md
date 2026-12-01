@@ -494,3 +494,16 @@ CREATE POLICY ls_update ON public.ls_users FOR UPDATE TO authenticated
 **配置**：`AUTO.OFFLINE_TECH` 去掉 `need` 只留 `cost`；`VESSELS[].need` 保留为花费基数（实际 cost = need/2），不再作为累计门槛。`RECIPES` 的制作材料是配方本身，不属于科技解锁条件，保持不变。
 
 **验证**：`_verify_cost_only.mjs` Playwright 本地与线上各 8/8 通过——分类标题无计数、11 张科技卡全显示且条件行只有「花费 X 可用便便」、`gold1` 在 `bag=0` 且无材料时仍能花 150 解锁、只扣 `rawPoop`、挂机/容器链卡只花 15/3 并推进档位、重置清档；本地与线上均 0 pageerror / 0 consoleError。已部署 `game.html → /index.html`、`game.js`、`config.js`。
+
+## 23. 连击增益 + 自动冲水 + 每日任务（2026-12-01）
+
+**用户确认要做**：连击短时加速、自动冲水科技、每日任务面板。
+
+**实现**：
+- `config.js` 新增 `COMBO`（`BUFF_MS=5000`，`TIERS=3/8/18 → +10%/20%/30%`）与 `DAILY`（冲水 3 奖 20、入袋 100 奖 30、解锁 2 科技奖 40）。
+- 连击：`comboBuffUntil/comboBuffLv` 控制 5 秒窗口；`squeezeRate()` 在节奏科技基础上再乘连击增益；`#comboBuff` 在连击 HUD 内显示 `⚡x.xs`，不新增界面。重置与刷新都清掉。
+- 自动冲水：新增 `autoflush1`（cost 600，group `flush`）。`maybeAutoFlush()` 在满桶时调用 `flushToilet(true)`，复用原来的入账、`persist()`、`syncBagToCloud()`、升级/皮肤播报链路，但 `auto=true` 时跳过堵点小游戏。`settleAuto()`、`burst()` 和解锁瞬间都会尝试自动冲水；`autoFlushing` 防递归。`#flush` 点击改为显式无参调用，避免把事件对象当成 `auto`。
+- 每日任务：新增「📜 任务」面板与 `PANELS` 入口。`daily` 存档含本地日期、三项进度和领取标记；跨天自动重置，`doReset()` 清空。冲水与科技解锁分别累计进度，`TECH_NODES` 全解锁时“今日解锁”直接达标。`renderTaskPanel()` 用进度条 + 领取按钮，奖励只加 `rawPoop`。
+- 顺手把工作区里重新出现的科技计数收掉：分类标题只保留容器 `Lv.x` / 挂机上限，普通分组和顶部汇总都不再显示 `x / y`。
+
+**验证**：`_verify_retention.mjs` 本地 7/7 通过——3 连击触发 5 秒加速且 HUD 显示倒计时、科技标题与汇总无计数、自动冲水花 600 解锁并在满桶时转入背包且跳过堵点、三项任务进度齐全、领取只加可用便便且不能重复领、重置清档；0 pageerror / 0 consoleError。已部署 `game.html`、`game.js`、`cloud.js`、`config.js`。
