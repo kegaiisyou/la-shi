@@ -484,3 +484,13 @@ CREATE POLICY ls_update ON public.ls_users FOR UPDATE TO authenticated
 - `renderTechPanel()` 的 `title()` 不再接收 `countText`，容器组与常规组都不再拼接 `doneCount / all.length`；`game.html` 删除 `.tech-group-title > span:last-child` 和 `#offUpgrade` 样式。
 
 **验证**：`_verify_idle_tech.mjs` Playwright 真机 13/13 通过——六个分类标题无计数、挂机分组只有一张链卡、初始 10→30 分钟、条件不足禁用、解锁扣 15 可用便便且 `bag` 不变、上限写 30 分钟、刷新后保留、老档 1 小时自动折算为 `idle_1/idle_2` 并露出 4 小时卡、重置清档、离线卡只剩「收下」且仍显示 11 分 0 秒/+5 坨、0 pageerror / 0 consoleError。
+
+## 22. 科技解锁只保留花费（2026-12-01）
+
+**用户反馈**：门槛太多会复杂，「去掉所有的门槛，有花费就够了」。
+
+**改动**：科技节点不再有 `need`（累计便便）、`needTech`（前置科技）、`needItems`（材料）三个条件，只保留 `cost`；`techLockReason()` 只判断 `rawPoop < cost`。`techReqText()`、`isTechVisible()`、`techDef()` 及渲染里的前置徽标/材料文案全部删除，科技卡只显示「花费 X 可用便便」，可用便便不足时按钮禁用。容器扩容与挂机升级仍用单卡渐进推进，但同样只看花费。
+
+**配置**：`AUTO.OFFLINE_TECH` 去掉 `need` 只留 `cost`；`VESSELS[].need` 保留为花费基数（实际 cost = need/2），不再作为累计门槛。`RECIPES` 的制作材料是配方本身，不属于科技解锁条件，保持不变。
+
+**验证**：`_verify_cost_only.mjs` Playwright 本地与线上各 8/8 通过——分类标题无计数、11 张科技卡全显示且条件行只有「花费 X 可用便便」、`gold1` 在 `bag=0` 且无材料时仍能花 150 解锁、只扣 `rawPoop`、挂机/容器链卡只花 15/3 并推进档位、重置清档；本地与线上均 0 pageerror / 0 consoleError。已部署 `game.html → /index.html`、`game.js`、`config.js`。

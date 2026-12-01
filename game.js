@@ -336,39 +336,36 @@
   var lastAutoAt = Date.now();          /* 上次结算的墙钟时刻 */
   var holdSince = 0;                    /* 容器满/助手关闭而暂停的起点，冲水后顺延而不是重置倒计时 */
 
-  /* 科技树：累计门槛 + 前置科技 + 资源消耗，三个条件同时满足才能解锁；按 group 分组展示 */
+  /* 科技树：只花可用便便解锁；容器/挂机仍用单卡渐进展示，普通科技全部显示 */
   var BASE_TECH_NODES = [
-    { id: 'multi2', name: '双份挤压技术', icon: '⚡', desc: '肠腔分道：按住一次蓄满，同时挤出 2 坨便便', need: 45, cost: 20, needTech: [], needItems: {}, group: 'squeeze' },
-    { id: 'multi3', name: '三份挤压技术', icon: '🌪️', desc: '肠腔三分：一次蓄满同时挤出 3 坨便便', need: 220, cost: 80, needTech: ['multi2'], needItems: {}, group: 'squeeze' },
-    { id: 'compress1', name: '初级大便压缩技术', icon: '🧱', desc: '开放制作面板：10 坨便便压成 1 块压缩便便', need: 10, cost: 10, needTech: [], needItems: {}, group: 'craft' },
-    { id: 'unclog1', name: '疏通技术', icon: '🪠', desc: '满容器冲水更顺：堵点概率 ' + Math.round(cfgNum(CLOG.FULL_CHANCE, 0.4, 0, 1) * 100) + '% → ' + Math.round(cfgNum(CLOG.FULL_CHANCE_UNCLOG, 0.12, 0, 1) * 100) + '%', need: 60, cost: 30, needTech: [], needItems: {}, group: 'flush' },
-    { id: 'compress2', name: '高压压缩技术', icon: '🏗️', desc: '更强压机：20 坨便便一次压成 3 块压缩便便', need: 60, cost: 40, needTech: ['compress1'], needItems: {}, group: 'craft' },
-    { id: 'dry1', name: '余热烘干技术', icon: '☀️', desc: '把压缩便便烘干成耐储存的干粪砖', need: 150, cost: 50, needTech: ['compress1'], needItems: { compressed: 3 }, group: 'craft' },
-    { id: 'recycle1', name: '残渣回收技术', icon: '♻️', desc: '多余压缩便便可回收成可用便便（有损耗）', need: 500, cost: 80, needTech: ['compress2'], needItems: { compressed: 10 }, group: 'craft' },
-    { id: 'ferment1', name: '腐熟发酵技术', icon: '🧪', desc: '干粪砖发酵成有机肥，是高级制作材料', need: 300, cost: 100, needTech: ['dry1'], needItems: { dry: 2 }, group: 'rare' },
-    { id: 'gold1', name: '黄金固化技术', icon: '✨', desc: '有机肥固化成稀有的黄金便便', need: 1000, cost: 150, needTech: ['ferment1'], needItems: { fertilizer: 1 }, group: 'rare' }
+    { id: 'multi2', name: '双份挤压技术', icon: '⚡', desc: '肠腔分道：按住一次蓄满，同时挤出 2 坨便便', cost: 20, group: 'squeeze' },
+    { id: 'multi3', name: '三份挤压技术', icon: '🌪️', desc: '肠腔三分：一次蓄满同时挤出 3 坨便便', cost: 80, group: 'squeeze' },
+    { id: 'compress1', name: '初级大便压缩技术', icon: '🧱', desc: '开放制作面板：10 坨便便压成 1 块压缩便便', cost: 10, group: 'craft' },
+    { id: 'unclog1', name: '疏通技术', icon: '🪠', desc: '满容器冲水更顺：堵点概率 ' + Math.round(cfgNum(CLOG.FULL_CHANCE, 0.4, 0, 1) * 100) + '% → ' + Math.round(cfgNum(CLOG.FULL_CHANCE_UNCLOG, 0.12, 0, 1) * 100) + '%', cost: 30, group: 'flush' },
+    { id: 'compress2', name: '高压压缩技术', icon: '🏗️', desc: '更强压机：20 坨便便一次压成 3 块压缩便便', cost: 40, group: 'craft' },
+    { id: 'dry1', name: '余热烘干技术', icon: '☀️', desc: '把压缩便便烘干成耐储存的干粪砖', cost: 50, group: 'craft' },
+    { id: 'recycle1', name: '残渣回收技术', icon: '♻️', desc: '多余压缩便便可回收成可用便便（有损耗）', cost: 80, group: 'craft' },
+    { id: 'ferment1', name: '腐熟发酵技术', icon: '🧪', desc: '干粪砖发酵成有机肥，是高级制作材料', cost: 100, group: 'rare' },
+    { id: 'gold1', name: '黄金固化技术', icon: '✨', desc: '有机肥固化成稀有的黄金便便', cost: 150, group: 'rare' }
   ];
   /* 挂机升级：第 1 档初始就有，后面每级只露下一张卡；解锁后写回 autoOfflineMs */
   var OFFLINE_TECH_CFG = (AUTO.OFFLINE_TECH && AUTO.OFFLINE_TECH.length ? AUTO.OFFLINE_TECH : []);
   var IDLE_TECH_NODES = OFFLINE_TIERS.slice(1).map(function (ms, i) {
     var c = OFFLINE_TECH_CFG[i] || {};
-    var tNeed = cfgNum(c.need, Math.round(ms / 60000), 0, 1000000000000000);
     return {
       id: 'idle_' + (i + 1), name: '挂机升级 · ' + fmtCap(ms), icon: '🤖',
-      desc: '小屎崽离线补算上限 ' + fmtCap(ms), need: tNeed,
-      cost: cfgNum(c.cost, Math.ceil(tNeed / 2), 0, 1000000000000000),
-      needTech: i === 0 ? [] : ['idle_' + i], needItems: {},
+      desc: '小屎崽离线补算上限 ' + fmtCap(ms),
+      cost: cfgNum(c.cost, Math.max(1, Math.round(ms / 120000)), 1, 1000000000000000),
       group: 'idle', offlineMs: ms
     };
   });
-  /* 容器升级并入科技树：need 是累计门槛，cost 是解锁时消耗的可用便便 */
+  /* 容器升级并入科技树：cost 是解锁时消耗的可用便便，VESSELS.need 只作为花费基数 */
   var VESSEL_TECH_NODES = VESSELS.slice(1).map(function (v, i) {
     var lv = i + 1;
     return {
       id: 'vessel_' + lv, name: v.name + '扩容', icon: v.icon,
-      desc: '容器容量提升到 ' + fmt(v.cap) + ' 坨', need: v.need,
+      desc: '容器容量提升到 ' + fmt(v.cap) + ' 坨',
       cost: Math.max(1, Math.ceil(v.need / 2)),
-      needTech: lv === 1 ? [] : ['vessel_' + (lv - 1)], needItems: {},
       group: 'vessel', vesselLevel: lv
     };
   });
@@ -397,51 +394,9 @@
     if (techUnlocked('multi2')) return 2;
     return 1;
   }
-  function techDef(id) {
-    for (var i = 0; i < TECH_NODES.length; i++) if (TECH_NODES[i].id === id) return TECH_NODES[i];
-    return null;
-  }
-  function techReqText(t) {
-    var parts = [];
-    if (t.need) parts.push('累计 ' + fmt(t.need) + ' 坨');
-    if (t.cost) parts.push('花费 ' + fmt(t.cost) + ' 可用便便');
-    (t.needTech || []).forEach(function (id) {
-      var d = techDef(id);
-      if (d) parts.push('前置「' + d.name + '」');
-    });
-    Object.keys(t.needItems || {}).forEach(function (id) {
-      var d = bagItemDef(id);
-      parts.push('消耗 ' + fmt(t.needItems[id]) + ' ' + (d ? d.icon + ' ' + d.name : id));
-    });
-    return parts.length ? parts.join(' · ') : '无门槛';
-  }
+  /* 解锁只看花费：可用便便够就能点，不再检查累计/前置/材料 */
   function techLockReason(t) {
-    var miss = [];
-    if (bag < (t.need || 0)) miss.push('累计便便不足');
-    if (rawPoop < (t.cost || 0)) miss.push('可用便便不足');
-    (t.needTech || []).forEach(function (id) {
-      if (!techUnlocked(id)) {
-        var d = techDef(id);
-        if (d) miss.push('未解锁「' + d.name + '」');
-      }
-    });
-    Object.keys(t.needItems || {}).forEach(function (id) {
-      if (bagCount(id) < t.needItems[id]) {
-        var d = bagItemDef(id);
-        miss.push((d ? d.icon + d.name : id) + '不足');
-      }
-    });
-    return miss.join('、');
-  }
-  /* 垂直链：上一级没解锁时，下一级先不出现；上一级解锁后才露出下一级 */
-  function isTechVisible(t) {
-    if (techUnlocked(t.id)) return true;
-    var needTech = t.needTech || [];
-    if (!needTech.length) return true;
-    for (var i = 0; i < needTech.length; i++) {
-      if (!techUnlocked(needTech[i])) return false;
-    }
-    return true;
+    return rawPoop < (t.cost || 0) ? '可用便便不足' : '';
   }
   function clogChance() {
     return techUnlocked('unclog1')
@@ -1739,7 +1694,7 @@
       '<span>' + curV.icon + ' ' + curV.name + '（' + fmt(curV.cap) + ' 坨）→ ' +
       targetV.icon + ' ' + targetV.name + '（' + fmt(targetV.cap) + ' 坨）</span>' +
       '<span class="tech-pres">' + pres + '</span>' +
-      '<span class="tech-need">条件：累计 ' + fmt(next.need) + ' 坨 · 花费 ' + fmt(next.cost || 0) + ' 可用便便</span></div>' +
+      '<span class="tech-need">花费 ' + fmt(next.cost || 0) + ' 可用便便</span></div>' +
       '<button type="button" class="tech-btn primary" data-tech="' + next.id + '"' + (reason ? ' disabled' : '') + '>' +
       (reason ? '未达成' : '解锁') + '</button></div>';
   }
@@ -1764,7 +1719,7 @@
       '<div class="tech-info"><b>小屎崽 · 挂机升级 Lv.' + idx + ' → Lv.' + (idx + 1) + '</b>' +
       '<span>离线补算 ' + fmtCap(autoOfflineMs) + ' → ' + fmtCap(next.offlineMs) + '</span>' +
       '<span class="tech-pres">' + pres + '</span>' +
-      '<span class="tech-need">条件：累计 ' + fmt(next.need) + ' 坨 · 花费 ' + fmt(next.cost || 0) + ' 可用便便</span></div>' +
+      '<span class="tech-need">花费 ' + fmt(next.cost || 0) + ' 可用便便</span></div>' +
       '<button type="button" class="tech-btn primary" data-tech="' + next.id + '"' + (reason ? ' disabled' : '') + '>' +
       (reason ? '未达成' : '解锁') + '</button></div>';
   }
@@ -1786,32 +1741,17 @@
       }
       var all = TECH_NODES.filter(function (t) { return t.group === g.id; });
       if (!all.length) return '';
-      var list = all.filter(isTechVisible);
-      var cards = list.map(function (t) {
+      var cards = all.map(function (t) {
         var done = techUnlocked(t.id), reason = done ? '' : techLockReason(t);
-        var pres = (t.needTech || []).map(function (id) {
-          var d = techDef(id), ok = techUnlocked(id);
-          return '<span class="tech-pre' + (ok ? ' ok' : ' miss') + '">' +
-            (d ? d.icon + ' ' + d.name : id) + (ok ? ' ✓' : ' 🔒') + '</span>';
-        }).join('');
-        var needs = [];
-        if (t.need) needs.push('累计 ' + fmt(t.need) + ' 坨');
-        if (t.cost) needs.push('花费 ' + fmt(t.cost) + ' 可用便便');
-        Object.keys(t.needItems || {}).forEach(function (id) {
-          var d = bagItemDef(id);
-          needs.push('消耗 ' + fmt(t.needItems[id]) + ' ' + (d ? d.icon + ' ' + d.name : id));
-        });
-        if (!needs.length) needs.push('无门槛');
         return '<div class="tech-card' + (done ? ' done' : ' locked') + '">' +
           '<span class="tech-ico">' + t.icon + '</span>' +
           '<div class="tech-info"><b>' + t.name + '</b><span>' + t.desc + '</span>' +
-          (pres ? '<span class="tech-pres">' + pres + '</span>' : '') +
-          '<span class="tech-need">条件：' + needs.join(' · ') + '</span></div>' +
+          '<span class="tech-need">花费 ' + fmt(t.cost || 0) + ' 可用便便</span></div>' +
           (done ? '<span class="tech-tag">已解锁</span>' :
             '<button type="button" class="tech-btn primary" data-tech="' + t.id + '"' + (reason ? ' disabled' : '') + '>' +
             (reason ? '未达成' : '解锁') + '</button>') + '</div>';
       }).join('');
-      if (!cards) cards = '<div class="tech-empty">🔒 前置科技解锁后显示</div>';
+      if (!cards) cards = '<div class="tech-empty">暂无科技</div>';
       var body = collapsed ? '' : cards;
       return '<div class="tech-group' + (collapsed ? ' collapsed' : '') + '">' +
         title() + body + '</div>';
@@ -1882,11 +1822,6 @@
     if (reason) { toast('解锁条件未达成：' + reason); return; }
     tech[t.id] = true;
     if (t.cost) rawPoop = Math.max(0, rawPoop - t.cost);
-    Object.keys(t.needItems || {}).forEach(function (id) {
-      var n = t.needItems[id];
-      if (id === 'poop') rawPoop = Math.max(0, rawPoop - n);
-      else bagItems[id] = Math.max(0, (bagItems[id] || 0) - n);
-    });
     if (typeof t.offlineMs === 'number') {
       autoOfflineMs = cfgNum(t.offlineMs, autoOfflineMs, 0, 604800000);
       if (lastOfflineRes) renderOfflineCard();

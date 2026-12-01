@@ -15,7 +15,7 @@ window.LS_CONFIG = {
      INTERVAL_MS   : 在线每多少毫秒挤出一坨（原型先给 2 分钟，方便看效果）
      OFFLINE_CAP_MS  : 玩家离开时最多补算多久的产出（当前 10 分钟）
      OFFLINE_TIERS   : 离线上限档位；第 1 档是初始值，后面由「挂机升级」科技逐级解锁
-     OFFLINE_TECH    : 与 OFFLINE_TIERS.slice(1) 对齐的科技门槛（need=累计便便，cost=可用便便）
+     OFFLINE_TECH    : 与 OFFLINE_TIERS.slice(1) 对齐的科技花费（cost=可用便便）
      满容器会立即停产且不攒进度；冲水/升级容器后重新计时。
   */
   AUTO: {
@@ -24,17 +24,17 @@ window.LS_CONFIG = {
     OFFLINE_CAP_MS: 600000,
     OFFLINE_TIERS: [600000, 1800000, 3600000, 14400000, 86400000],
     OFFLINE_TECH: [
-      { need: 30,   cost: 15 },
-      { need: 120,  cost: 60 },
-      { need: 480,  cost: 240 },
-      { need: 1440, cost: 720 }
+      { cost: 15 },
+      { cost: 60 },
+      { cost: 240 },
+      { cost: 720 }
     ]
   },
   /* ===== 容器阶级：按真实容量从小到大排序 =====
      参考：夜壶约2.5L / 马桶水箱3~6L(老式12L) / 浴缸230~320L /
            家用蓄水池2~50m³ / 标准泳池约1890~2500吨
      最高三档收在 银河 → 星海 → 宇宙。
-     need  = 容器科技逐级解锁门槛（累计便便达标后可在科技树解锁下一级）
+     need  = 容器科技的花费基数（不再是累计门槛，实际花费取 need/2）
      cap   = 当前容器最多暂存多少坨（冲水才进背包）
      label = 冲水按钮文案（尽量短，手机端放得下）
      fx    = 冲水特效档位：ripple / wave / surge / abyss / cosmic
