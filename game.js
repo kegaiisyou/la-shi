@@ -2122,9 +2122,20 @@
       }
     });
   }
+  function chatSyncWho(w) {
+    var el = $('chatWho');
+    if (!el || !w) return;
+    var logged = String(w.uid || '').indexOf('u:') === 0;
+    el.className = 'chat-who' + (logged ? '' : ' anon');
+    el.innerHTML = '你：' + esc(w.name) + (logged ? '' : '<i> 未登录</i>');
+  }
   function openChat() {
     $('chatPage').classList.add('show');
-    if (chatCloudOk()) CloudAuth.chatSelf().then(function (w) { chatMine = w.name; refreshChat(); });
+    if (chatCloudOk()) CloudAuth.chatSelf().then(function (w) {
+      chatMine = w.name;
+      chatSyncWho(w);
+      refreshChat();
+    });
     $('ceDot').classList.remove('on');
     chatSyncBtn();
     refreshChat(true);
@@ -2157,6 +2168,7 @@
       if (r.ok) {
         $('chatInput').value = '';
         chatMine = r.name || chatMine;
+        if (chatCloudOk()) CloudAuth.chatSelf().then(chatSyncWho);
         chatMarkSent();
         refreshChat(true);
       } else {
@@ -2165,11 +2177,17 @@
       chatSyncBtn();
     });
   });
+  $('chatWho').addEventListener('click', function () {
+    if (!this.classList.contains('anon')) return;
+    closeChat();
+    var btn = $('login');
+    if (btn) btn.click();
+  });
   $('chatInput').addEventListener('input', function () {
     if ($('chatBtn').textContent === '…') chatSyncBtn();
   });
   chatCoolTick = setInterval(chatSyncBtn, 1000);
-  CloudAuth.chatSelf && CloudAuth.chatSelf().then(function (w) { chatMine = w.name; });
+  CloudAuth.chatSelf && CloudAuth.chatSelf().then(function (w) { chatMine = w.name; chatSyncWho(w); });
   setTimeout(function () { refreshChat(); }, 900);
   setInterval(function () { if (document.hidden || $('chatPage').classList.contains('show')) return; refreshChat(); }, 12000);
 

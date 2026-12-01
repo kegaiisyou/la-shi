@@ -518,6 +518,10 @@
   }
   .chat-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
   .chat-head b { font-size: 15px; color: #6B3E16; letter-spacing: 1px; }
+  .chat-who { margin-left: auto; margin-right: 10px; font-size: 10.5px; color: #8A6A46;
+    max-width: 132px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chat-who i { font-style: normal; color: #C0703A; }
+  .chat-who.anon { color: #A8845E; cursor: pointer; text-decoration: underline dotted rgba(168,132,94,.6); }
   .chat-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; padding-right: 2px; }
   .cm { display: flex; gap: 7px; align-items: flex-start; }
   .cm .cav { width: 26px; height: 26px; border-radius: 50%; background: #F2DFC2;
@@ -1121,7 +1125,7 @@
 
   <div class="chat-page" id="chatPage">
     <div class="chat-inner">
-      <div class="chat-head"><b>💬 世界频道</b><button id="chatClose" class="sm ghost">关闭</button></div>
+      <div class="chat-head"><b>💬 世界频道</b><span class="chat-who" id="chatWho">你：…</span><button id="chatClose" class="sm ghost">关闭</button></div>
       <div class="chat-list" id="chatList"><div class="chat-note">正在连接…</div></div>
       <div class="chat-bar">
         <input id="chatInput" maxlength="40" placeholder="说点什么…" autocomplete="off">
