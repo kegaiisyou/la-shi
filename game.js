@@ -1551,7 +1551,7 @@
       toast(res.bound === false ? '登录成功 · 设备绑定失败' : '欢迎回来，' + (res.me ? res.me.nickname : ''));
       if (res.me && cloudOn) {
         window.CloudAuth.pullBest(res.me.user).then(function (b) {
-          if (b > bag) { var add = b - bag; bag = b; best = bag; rawPoop += add; persist(); render(); renderSkins(); renderBagPanel(); }
+          if (b > bag) { var add = b - bag; bag = b; best = bag; rawPoop += add; lv = levelFrom(bag); persist(); render(); renderSkins(); renderBagPanel(); }
           else if (b < bag) scheduleSave();
         });
       }
@@ -1986,7 +1986,7 @@
     var epoch = resetEpoch;
     window.CloudAuth.pullBest(m.user).then(function (b) {
       if (epoch !== resetEpoch) return;
-      if (b > bag) { var add = b - bag; bag = b; best = bag; rawPoop += add; persist(); render(); renderSkins(); renderBagPanel(); }
+      if (b > bag) { var add = b - bag; bag = b; best = bag; rawPoop += add; lv = levelFrom(bag); persist(); render(); renderSkins(); renderBagPanel(); }
       else if (b < bag) scheduleSave();
     });
   }
