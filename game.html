@@ -493,20 +493,19 @@
 
   /* ---------- 底部收成一条（状态行 + 一个夜壶） ---------- */
   .foot { padding: 0 18px 15px; }
-  /* ---------- 世界频道 ---------- */
-  .chat-peek {
-    position: absolute; left: 50%; top: 17.6%; transform: translateX(-50%);
-    z-index: 6; width: min(296px, 76vw); padding: 9px 14px 10px; border-radius: 18px;
-    background: rgba(255,252,244,.72); border: 1px solid rgba(203,169,126,.34);
-    box-shadow: 0 6px 18px rgba(120,80,40,.1);
-    -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
-    cursor: pointer; transition: transform .16s ease, background .16s ease;
+  /* ---------- 世界频道：底部状态行上的一个小入口 ---------- */
+  .statline .right { display: flex; align-items: center; gap: 9px; }
+  .chat-entry {
+    display: flex; align-items: center; gap: 5px; padding: 4px 9px;
+    border-radius: 12px; background: rgba(255,252,244,.82);
+    border: 1px solid rgba(203,169,126,.34);
+    font-size: 10.5px; color: #8A6A46; letter-spacing: .3px;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: transform .14s ease;
   }
-  .chat-peek:active { transform: translateX(-50%) scale(.97); }
-  .cp-top { display: flex; align-items: center; gap: 6px; font-size: 10.5px; color: #A8845E; letter-spacing: .5px; }
-  .cp-top .dot { width: 6px; height: 6px; border-radius: 50%; background: #63BE7B; }
-  .cp-msg { margin-top: 5px; font-size: 12px; color: #5C3A1A;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chat-entry:active { transform: scale(.95); }
+  .ce-dot { width: 6px; height: 6px; border-radius: 50%; background: #CBB394; }
+  .ce-dot.on { background: #E4703E; box-shadow: 0 0 0 3px rgba(228,112,62,.16); }
   .chat-page { position: fixed; inset: 0; z-index: 80; display: none; align-items: flex-end;
     background: rgba(58,36,14,.5); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
   .chat-page.show { display: flex; }
@@ -1095,10 +1094,6 @@
         <div class="gauge-track"><i class="gauge-fill" id="gaugeFill"></i></div>
       </div>
     </div>
-    <div class="chat-peek" id="chatPeek" role="button" aria-label="世界频道">
-      <div class="cp-top"><span class="dot"></span><span>世界频道</span></div>
-      <div class="cp-msg" id="cpMsg">还没人说话，来第一句？</div>
-    </div>
     <div class="combo" id="combo" aria-hidden="true"><span class="x">连击</span><span class="n" id="comboNum">1</span><small class="buff" id="comboBuff"></small></div>
     <canvas id="fx" class="fx" aria-hidden="true"></canvas>
   </div>
@@ -1106,7 +1101,12 @@
   <footer class="foot">
     <div class="statline">
       <span class="lv"><b id="barLv">Lv.1</b><i class="lvbar"><i id="bar"></i></i><em id="barPct">0 / 10</em></span>
-      <span class="bag">🎒 <span id="best">0</span></span>
+      <span class="right">
+        <span class="chat-entry" id="chatPeek" role="button" aria-label="世界频道">
+          <i class="ce-dot" id="ceDot"></i>世界频道
+        </span>
+        <span class="bag">🎒 <span id="best">0</span></span>
+      </span>
     </div>
     <div class="pod" id="toiletRow">
       <div class="pod-l">
@@ -1127,7 +1127,7 @@
         <input id="chatInput" maxlength="40" placeholder="说点什么…" autocomplete="off">
         <button id="chatBtn">发送</button>
       </div>
-      <div class="chat-note">每人每条间隔 12 秒 · 最多 40 字</div>
+      <div class="chat-note">每人每条间隔 12 秒 · 最多 40 字 · 未登录显示为「路人×××」，登录后自动用账号名</div>
     </div>
   </div>
 

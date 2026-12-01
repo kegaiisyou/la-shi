@@ -2064,7 +2064,10 @@
 
   /* ===================== 世界频道 ===================== */
   var CHAT_COOL_KEY = 'ls_chat_last', CHAT_GAP = 12;
-  var chatPollTimer = 0, chatCoolTick = 0, chatMine = '';
+  var chatPollTimer = 0, chatCoolTick = 0, chatMine = '', chatMaxId = 0;
+  var CHAT_SEEN_KEY = 'ls_chat_seen';
+  function chatSeenId() { try { return parseInt(localStorage.getItem(CHAT_SEEN_KEY) || '0', 10) || 0; } catch (e) { return 0; } }
+  function chatMarkSeen(id) { if (id > 0) { try { localStorage.setItem(CHAT_SEEN_KEY, String(id)); } catch (e) {} } }
 
   function chatCloudOk() {
     return !!(window.CloudAuth && CloudAuth.isCloud && CloudAuth.isCloud());
@@ -2100,13 +2103,7 @@
   var chatBootTry = 0;
   function refreshChat(scroll) {
     if (!chatCloudOk()) {
-      if (chatBootTry < 8) {
-        chatBootTry++;
-        $('cpMsg').textContent = '连接世界频道…';
-        setTimeout(function () { refreshChat(); }, 1200);
-      } else {
-        $('cpMsg').textContent = '云端没连上，点这里重试';
-      }
+      if (chatBootTry < 8) { chatBootTry++; setTimeout(function () { refreshChat(); }, 1200); }
       return;
     }
     chatBootTry = 0;
@@ -2117,14 +2114,18 @@
         box.innerHTML = chatBubbles(list);
         if (scroll || atBottom) box.scrollTop = box.scrollHeight;
       }
-      $('cpMsg').textContent = list.length
-        ? list[list.length - 1].name + '：' + list[list.length - 1].body
-        : '还没人说话，来第一句？';
+      chatMaxId = list.length ? list[list.length - 1].id : 0;
+      var dot = $('ceDot');
+      if (dot) {
+        var unread = chatMaxId > chatSeenId() && chatMaxId > 0;
+        dot.classList.toggle('on', unread && !$('chatPage').classList.contains('show'));
+      }
     });
   }
   function openChat() {
     $('chatPage').classList.add('show');
-    $('chatPeek').style.visibility = 'hidden';
+    if (chatCloudOk()) CloudAuth.chatSelf().then(function (w) { chatMine = w.name; refreshChat(); });
+    $('ceDot').classList.remove('on');
     chatSyncBtn();
     refreshChat(true);
     clearInterval(chatPollTimer);
@@ -2134,7 +2135,7 @@
   }
   function closeChat() {
     $('chatPage').classList.remove('show');
-    $('chatPeek').style.visibility = '';
+    chatMarkSeen(chatMaxId);
     clearInterval(chatPollTimer);
     refreshChat();
   }
@@ -2170,7 +2171,7 @@
   chatCoolTick = setInterval(chatSyncBtn, 1000);
   CloudAuth.chatSelf && CloudAuth.chatSelf().then(function (w) { chatMine = w.name; });
   setTimeout(function () { refreshChat(); }, 900);
-  setInterval(function () { if (document.hidden || $('chatPage').classList.contains('show')) return; refreshChat(); }, 30000);
+  setInterval(function () { if (document.hidden || $('chatPage').classList.contains('show')) return; refreshChat(); }, 12000);
 
   /* 点左下角小屎崽 → 直接跳到科技树的「挂机升级」组，不再单开一个面板 */
   $('helper').addEventListener('click', function () {
