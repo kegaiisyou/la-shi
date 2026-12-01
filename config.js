@@ -14,14 +14,21 @@ window.LS_CONFIG = {
      ENABLED       : 首次进入时默认开/关，玩家可在底部按钮随时切换
      INTERVAL_MS   : 在线每多少毫秒挤出一坨（原型先给 2 分钟，方便看效果）
      OFFLINE_CAP_MS  : 玩家离开时最多补算多久的产出（当前 10 分钟）
-     OFFLINE_TIERS   : 离线时长可升级档位（测试期免费点，和容器升级一样先跑通）
+     OFFLINE_TIERS   : 离线上限档位；第 1 档是初始值，后面由「挂机升级」科技逐级解锁
+     OFFLINE_TECH    : 与 OFFLINE_TIERS.slice(1) 对齐的科技门槛（need=累计便便，cost=可用便便）
      满容器会立即停产且不攒进度；冲水/升级容器后重新计时。
   */
   AUTO: {
     ENABLED: true,
     INTERVAL_MS: 120000,
     OFFLINE_CAP_MS: 600000,
-    OFFLINE_TIERS: [600000, 1800000, 3600000, 14400000, 86400000]
+    OFFLINE_TIERS: [600000, 1800000, 3600000, 14400000, 86400000],
+    OFFLINE_TECH: [
+      { need: 30,   cost: 15 },
+      { need: 120,  cost: 60 },
+      { need: 480,  cost: 240 },
+      { need: 1440, cost: 720 }
+    ]
   },
   /* ===== 容器阶级：按真实容量从小到大排序 =====
      参考：夜壶约2.5L / 马桶水箱3~6L(老式12L) / 浴缸230~320L /

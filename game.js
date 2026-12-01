@@ -249,7 +249,7 @@
     var res = settleAuto(); applyAuto(res, quiet); return res;
   }
 
-  /* ---- 离线归来结算卡：时长 / 产量 / 是否撞上限 / 可见的升级入口 ---- */
+  /* ---- 离线归来结算卡：极简，只显示离开时长和收益 ---- */
   var lastOfflineRes = null;
   function fmtAway(ms) {
     var s = Math.floor(Math.max(0, ms) / 1000), h = Math.floor(s / 3600);
@@ -263,40 +263,21 @@
     if (m >= 60) return (Math.round(m / 6) / 10) + ' 小时';
     return m + ' 分钟';
   }
-  function nextOfflineTier() {
-    for (var i = 0; i < OFFLINE_TIERS.length; i++) if (OFFLINE_TIERS[i] > autoOfflineMs) return OFFLINE_TIERS[i];
-    return 0;
-  }
   function renderOfflineCard() {
     var res = lastOfflineRes; if (!res) return;
     $('offMade').innerHTML = '+' + res.made + ' 坨<small>这次离线收获</small>';
     $('offAway').textContent = fmtAway(res.awayMs);
-    /* 撞上限时才露出升级入口，平时卡片只留时长和收益 */
-    var btn = $('offUpgrade'), next = nextOfflineTier();
-    if (res.clamped && next) {
-      btn.style.display = '';
-      btn.textContent = '⬆️ 离线升级 → ' + fmtCap(next);
-    } else {
-      btn.style.display = 'none';
-    }
   }
   function maybeShowOfflineCard(res) {
     if (!res || !autoOn) return;
     var away = res.awayMs || 0;
     if (away < 60000 || !(res.made > 0 || res.clamped || res.full)) return;
     lastOfflineRes = res;
-    render(); renderOfflineCard();   /* 补算后的容器数字要先刷，否则按钮还是旧状态 */
+    render(); renderOfflineCard();   /* 补算后的容器数字要先刷 */
     setTimeout(function () { $('offlineOverlay').classList.add('show'); }, 460);
   }
   $('offClose').onclick = function () { $('offlineOverlay').classList.remove('show'); };
   $('offlineOverlay').addEventListener('click', function (e) { if (e.target === this) $('offClose').click(); });
-  $('offUpgrade').onclick = function () {
-    var next = nextOfflineTier();
-    if (!next) return;
-    autoOfflineMs = next;
-    persist(); render(); renderOfflineCard();
-    sfxUnlock(); toast('离线上限已升级到 ' + fmtCap(autoOfflineMs));
-  };
 
   /* 一坨飞走后，原地回到初始种子状态，等待玩家重新捏下一坨 */
   function resetToSeed() {
@@ -343,6 +324,18 @@
   /* rawPoop = 背包里可用于制作的便便；bag 是累计入袋数（分数/皮肤/等级依据），两者分开，压缩不扣分数 */
   var rawPoop = 0;
 
+  /* ---- 小屎崽助手：墙钟计时，不依赖 rAF（后台标签页 rAF 会暂停） ----
+     计时变量提前到科技节点之前，让挂机升级科技能直接复用同一份档位配置。 */
+  var AUTO = (window.LS_CONFIG && window.LS_CONFIG.AUTO) || {};
+  function cfgNum(v, d, lo, hi) { v = Number(v); if (!isFinite(v)) return d; return Math.max(lo, Math.min(hi, v)); }
+  var autoIntervalMs = cfgNum(AUTO.INTERVAL_MS, 120000, 1000, 86400000);
+  var autoOfflineMs  = cfgNum(AUTO.OFFLINE_CAP_MS, 600000, 0, 604800000);
+  var OFFLINE_TIERS = (AUTO.OFFLINE_TIERS && AUTO.OFFLINE_TIERS.length ? AUTO.OFFLINE_TIERS : [600000, 1800000, 3600000, 14400000, 86400000])
+    .map(function (v) { return cfgNum(v, 600000, 0, 604800000); }).sort(function (a, b) { return a - b; });
+  var autoOn = AUTO.ENABLED !== false;
+  var lastAutoAt = Date.now();          /* 上次结算的墙钟时刻 */
+  var holdSince = 0;                    /* 容器满/助手关闭而暂停的起点，冲水后顺延而不是重置倒计时 */
+
   /* 科技树：累计门槛 + 前置科技 + 资源消耗，三个条件同时满足才能解锁；按 group 分组展示 */
   var BASE_TECH_NODES = [
     { id: 'multi2', name: '双份挤压技术', icon: '⚡', desc: '肠腔分道：按住一次蓄满，同时挤出 2 坨便便', need: 45, cost: 20, needTech: [], needItems: {}, group: 'squeeze' },
@@ -355,6 +348,19 @@
     { id: 'ferment1', name: '腐熟发酵技术', icon: '🧪', desc: '干粪砖发酵成有机肥，是高级制作材料', need: 300, cost: 100, needTech: ['dry1'], needItems: { dry: 2 }, group: 'rare' },
     { id: 'gold1', name: '黄金固化技术', icon: '✨', desc: '有机肥固化成稀有的黄金便便', need: 1000, cost: 150, needTech: ['ferment1'], needItems: { fertilizer: 1 }, group: 'rare' }
   ];
+  /* 挂机升级：第 1 档初始就有，后面每级只露下一张卡；解锁后写回 autoOfflineMs */
+  var OFFLINE_TECH_CFG = (AUTO.OFFLINE_TECH && AUTO.OFFLINE_TECH.length ? AUTO.OFFLINE_TECH : []);
+  var IDLE_TECH_NODES = OFFLINE_TIERS.slice(1).map(function (ms, i) {
+    var c = OFFLINE_TECH_CFG[i] || {};
+    var tNeed = cfgNum(c.need, Math.round(ms / 60000), 0, 1000000000000000);
+    return {
+      id: 'idle_' + (i + 1), name: '挂机升级 · ' + fmtCap(ms), icon: '🤖',
+      desc: '小屎崽离线补算上限 ' + fmtCap(ms), need: tNeed,
+      cost: cfgNum(c.cost, Math.ceil(tNeed / 2), 0, 1000000000000000),
+      needTech: i === 0 ? [] : ['idle_' + i], needItems: {},
+      group: 'idle', offlineMs: ms
+    };
+  });
   /* 容器升级并入科技树：need 是累计门槛，cost 是解锁时消耗的可用便便 */
   var VESSEL_TECH_NODES = VESSELS.slice(1).map(function (v, i) {
     var lv = i + 1;
@@ -366,9 +372,10 @@
       group: 'vessel', vesselLevel: lv
     };
   });
-  var TECH_NODES = BASE_TECH_NODES.concat(VESSEL_TECH_NODES);
+  var TECH_NODES = BASE_TECH_NODES.concat(IDLE_TECH_NODES, VESSEL_TECH_NODES);
   var TECH_GROUPS = [
     { id: 'squeeze', name: '💥 挤压产出' },
+    { id: 'idle', name: '🤖 挂机升级' },
     { id: 'vessel', name: '🚽 容器扩容' },
     { id: 'flush', name: '🚿 冲水疏通' },
     { id: 'craft', name: '🧱 压缩与制作' },
@@ -503,16 +510,6 @@
   }
   function equipUnlocked(it) { return bag >= it.need; }
 
-  /* ---- 小屎崽助手：墙钟计时，不依赖 rAF（后台标签页 rAF 会暂停） ---- */
-  var AUTO = (window.LS_CONFIG && window.LS_CONFIG.AUTO) || {};
-  function cfgNum(v, d, lo, hi) { v = Number(v); if (!isFinite(v)) return d; return Math.max(lo, Math.min(hi, v)); }
-  var autoIntervalMs = cfgNum(AUTO.INTERVAL_MS, 120000, 1000, 86400000);
-  var autoOfflineMs  = cfgNum(AUTO.OFFLINE_CAP_MS, 600000, 0, 604800000);
-  var OFFLINE_TIERS = (AUTO.OFFLINE_TIERS && AUTO.OFFLINE_TIERS.length ? AUTO.OFFLINE_TIERS : [600000, 1800000, 3600000, 14400000, 86400000])
-    .map(function (v) { return cfgNum(v, 600000, 0, 604800000); }).sort(function (a, b) { return a - b; });
-  var autoOn = AUTO.ENABLED !== false;
-  var lastAutoAt = Date.now();          /* 上次结算的墙钟时刻 */
-  var holdSince = 0;                    /* 容器满/助手关闭而暂停的起点，冲水后顺延而不是重置倒计时 */
   function need(n) { return 10 * n * n; }
   function levelFrom(n) { var l = 1; while (n >= need(l)) l++; return l; }
   function currentVessel() {
@@ -571,6 +568,11 @@
         if (typeof o.autoOn === 'boolean') autoOn = o.autoOn;
         if (typeof o.lastAutoAt === 'number' && isFinite(o.lastAutoAt) && o.lastAutoAt > 0) lastAutoAt = o.lastAutoAt;
         if (typeof o.autoOfflineMs === 'number') autoOfflineMs = cfgNum(o.autoOfflineMs, autoOfflineMs, 0, 604800000);
+        /* 老档可能点过离线卡里的免费升级：按已有上限补科技，避免同一档重复解锁 */
+        IDLE_TECH_NODES.forEach(function (t) {
+          if (autoOfflineMs >= t.offlineMs) tech[t.id] = true;
+          else if (tech[t.id]) autoOfflineMs = Math.max(autoOfflineMs, t.offlineMs);
+        });
         holdSince = (typeof o.holdSince === 'number' && isFinite(o.holdSince) && o.holdSince > 0) ? o.holdSince : 0;
       }
     } catch (e) {}
@@ -1742,23 +1744,49 @@
       (reason ? '未达成' : '解锁') + '</button></div>';
   }
 
+  /* 挂机升级也是单链垂直升级：只显示当前档位和下一级 */
+  function renderIdleChainCard() {
+    var idx = 0;
+    while (idx < IDLE_TECH_NODES.length && techUnlocked(IDLE_TECH_NODES[idx].id)) idx++;
+    var next = IDLE_TECH_NODES[idx];
+    if (!next) {
+      return '<div class="tech-card done">' +
+        '<span class="tech-ico">✅</span>' +
+        '<div class="tech-info"><b>🤖 挂机升级 · 已满级</b>' +
+        '<span>离线补算上限 ' + fmtCap(autoOfflineMs) + '</span>' +
+        '<span class="tech-need">无需继续升级</span></div>' +
+        '<span class="tech-tag">已到最大</span></div>';
+    }
+    var reason = techLockReason(next);
+    var pres = '<span class="tech-pre ok">⏱ 当前 ' + fmtCap(autoOfflineMs) + ' ✓</span>';
+    return '<div class="tech-card' + (reason ? ' locked' : '') + '">' +
+      '<span class="tech-ico">' + next.icon + '</span>' +
+      '<div class="tech-info"><b>小屎崽 · 挂机升级 Lv.' + idx + ' → Lv.' + (idx + 1) + '</b>' +
+      '<span>离线补算 ' + fmtCap(autoOfflineMs) + ' → ' + fmtCap(next.offlineMs) + '</span>' +
+      '<span class="tech-pres">' + pres + '</span>' +
+      '<span class="tech-need">条件：累计 ' + fmt(next.need) + ' 坨 · 花费 ' + fmt(next.cost || 0) + ' 可用便便</span></div>' +
+      '<button type="button" class="tech-btn primary" data-tech="' + next.id + '"' + (reason ? ' disabled' : '') + '>' +
+      (reason ? '未达成' : '解锁') + '</button></div>';
+  }
+
   function renderTechPanel() {
     var html = TECH_GROUPS.map(function (g) {
       var collapsed = !!techCollapsed[g.id];
-      function title(countText) {
+      function title() {
         return '<div class="tech-group-title" data-group="' + g.id + '" role="button" aria-expanded="' + (!collapsed ? 'true' : 'false') + '">' +
-          '<span class="group-name"><i class="tech-caret">' + (collapsed ? '▶' : '▼') + '</i>' + g.name + '</span>' +
-          '<span>' + countText + '</span></div>';
+          '<span class="group-name"><i class="tech-caret">' + (collapsed ? '▶' : '▼') + '</i>' + g.name + '</span></div>';
+      }
+      if (g.id === 'idle') {
+        return '<div class="tech-group' + (collapsed ? ' collapsed' : '') + '">' +
+          title() + (collapsed ? '' : renderIdleChainCard()) + '</div>';
       }
       if (g.id === 'vessel') {
         return '<div class="tech-group' + (collapsed ? ' collapsed' : '') + '">' +
-          title((vesselLevel + 1) + ' / ' + VESSELS.length) +
-          (collapsed ? '' : renderVesselChainCard()) + '</div>';
+          title() + (collapsed ? '' : renderVesselChainCard()) + '</div>';
       }
       var all = TECH_NODES.filter(function (t) { return t.group === g.id; });
       if (!all.length) return '';
       var list = all.filter(isTechVisible);
-      var doneCount = all.filter(function (t) { return techUnlocked(t.id); }).length;
       var cards = list.map(function (t) {
         var done = techUnlocked(t.id), reason = done ? '' : techLockReason(t);
         var pres = (t.needTech || []).map(function (id) {
@@ -1786,7 +1814,7 @@
       if (!cards) cards = '<div class="tech-empty">🔒 前置科技解锁后显示</div>';
       var body = collapsed ? '' : cards;
       return '<div class="tech-group' + (collapsed ? ' collapsed' : '') + '">' +
-        title(doneCount + ' / ' + all.length) + body + '</div>';
+        title() + body + '</div>';
     }).join('');
     $('techBody').innerHTML = html;
   }
@@ -1859,6 +1887,10 @@
       if (id === 'poop') rawPoop = Math.max(0, rawPoop - n);
       else bagItems[id] = Math.max(0, (bagItems[id] || 0) - n);
     });
+    if (typeof t.offlineMs === 'number') {
+      autoOfflineMs = cfgNum(t.offlineMs, autoOfflineMs, 0, 604800000);
+      if (lastOfflineRes) renderOfflineCard();
+    }
     if (typeof t.vesselLevel === 'number') {
       vesselLevel = clampInt(t.vesselLevel, 0, VESSELS.length - 1);
       settleAuto();
@@ -1867,6 +1899,7 @@
     persist(); buildRail(); renderTechPanel(); renderBagPanel();
     banner('解锁 · ' + t.name); sfxUnlock(); confetti(anchor().x, anchor().y, 26);
     toast(t.vesselLevel ? '容器升级 · ' + currentVessel().name :
+      t.offlineMs ? '挂机时长 · ' + fmtCap(t.offlineMs) :
       t.id === 'compress1' ? '制作面板已开放' :
       (t.id === 'multi2' || t.id === 'multi3')
         ? '已解锁 · 一次蓄满挤 ' + (t.id === 'multi3' ? '3' : '2') + ' 坨'

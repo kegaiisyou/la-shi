@@ -471,3 +471,16 @@ CREATE POLICY ls_update ON public.ls_users FOR UPDATE TO authenticated
 **用户操作**：新设备打开游戏 → 点「退出」（如果已登录旧态）→ 用原来的用户名密码登录一次 → 自动重绑，之后分数正常同步。
 
 **验证**：`_verify_claim.mjs` 真机 9/9 通过——设备 A 注册并写 42、设备 B（全新匿名身份）登录自动重绑、B 读到 42 并写 77、A 读到 77、错误密码重绑失败、0 pageerror。验证后清理了测试账号行。
+
+## 21. 挂机时长并入科技树 + 分类标题去计数（2026-12-01）
+
+**用户要求**：小屎崽的挂机时长升级做成科技；科技树分类标签右边不要 `x / y`。
+
+**实现**：
+- `config.js` 的 `AUTO.OFFLINE_TECH` 与 `OFFLINE_TIERS.slice(1)` 对齐，四档门槛/花费为 `30/15`、`120/60`、`480/240`、`1440/720`（need/cost）。`game.js` 把 `AUTO` 与 `cfgNum` 提前到科技节点定义之前，让节点能直接复用档位配置。
+- 新增 `IDLE_TECH_NODES`（`idle_1`~`idle_4`），`needTech` 串成垂直链；新增 `TECH_GROUPS` 的 `idle` 分组（排在挤压产出之后）。渲染复用容器扩容思路：`renderIdleChainCard()` 只显示「当前上限 → 下一档」一张卡，解锁后 `autoOfflineMs` 写回下一档并 `persist()`，卡片自动推进；满级显示「无需继续升级」。
+- 删除离线卡 `#offUpgrade` 按钮与 `nextOfflineTier()`，卡片重新回到极简两行；`fmtCap()` 保留给链卡复用。
+- 老档迁移：`loadSave()` 里按已有 `autoOfflineMs` 补齐 `idle_*` 科技，避免以前免费点过的上限在科技树里重复出现；反向也按科技标记补回上限，防止存档不一致。`doReset()` 已清空 `tech` 并把上限恢复为 `OFFLINE_CAP_MS`。
+- `renderTechPanel()` 的 `title()` 不再接收 `countText`，容器组与常规组都不再拼接 `doneCount / all.length`；`game.html` 删除 `.tech-group-title > span:last-child` 和 `#offUpgrade` 样式。
+
+**验证**：`_verify_idle_tech.mjs` Playwright 真机 13/13 通过——六个分类标题无计数、挂机分组只有一张链卡、初始 10→30 分钟、条件不足禁用、解锁扣 15 可用便便且 `bag` 不变、上限写 30 分钟、刷新后保留、老档 1 小时自动折算为 `idle_1/idle_2` 并露出 4 小时卡、重置清档、离线卡只剩「收下」且仍显示 11 分 0 秒/+5 坨、0 pageerror / 0 consoleError。
