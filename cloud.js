@@ -300,11 +300,51 @@
     }).catch(function () { return []; });
   }
 
+  /* ===== 世界频道 =====
+     写入走 ls_chat 表；服务端触发器再拦一道 12 秒间隔，前端冷却只是体验层 */
+  function self() {
+    var m = me();
+    return ensureAuth().then(function () { return anonUid(); }).then(function (uid) {
+      if (m && m.user) return { uid: 'u:' + m.user, name: m.nickname || m.user };
+      var tag = String(uid || '').replace(/[^a-z0-9]/gi, '').slice(-4).toUpperCase() || '0000';
+      return { uid: 'a:' + (uid || 'x'), name: '路人' + tag };
+    });
+  }
+
+  function chatList(limit) {
+    limit = limit || 30;
+    if (!cloud) return Promise.resolve([]);
+    return ensureAuth().then(function () {
+      return send(db.from('ls_chat').select('id,name,body,created_at')
+        .eq('room', 'world').order('created_at', { ascending: false }).limit(limit));
+    }).then(function (res) {
+      return (res.data || []).slice().reverse().map(function (r) {
+        return { id: r.id, name: r.name || '路人', body: r.body || '', t: r.created_at };
+      });
+    }).catch(function () { return []; });
+  }
+
+  function chatSend(text) {
+    var v = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    if (!v) return Promise.resolve({ ok: false, msg: '先说点什么' });
+    if (!cloud) return Promise.resolve({ ok: false, msg: '云端没连上，刷新一下' });
+    return self().then(function (w) {
+      return send(db.from('ls_chat').insert([{ room: 'world', uid: w.uid, name: w.name, body: v }]))
+        .then(function () { return { ok: true, name: w.name }; });
+    }).catch(function (e) {
+      var m2 = errMsg(e);
+      if (/SLOW_DOWN/.test(m2)) return { ok: false, msg: '上一条还没到 12 秒，喘口气' };
+      if (/EMPTY/.test(m2)) return { ok: false, msg: '空消息发不出去' };
+      return { ok: false, msg: m2 };
+    });
+  }
+
   window.CloudAuth = {
     init: init, isCloud: function () { return cloud; },
     register: register, login: login, logout: logout, me: me,
     savedCred: savedCred, clearCred: clearCred, autoLoginAllowed: autoLoginAllowed,
     pullBest: pullBest, pushBest: pushBest, setBest: setBest, resetBest: resetBest,
-    claimDevice: claimDevice, ranking: ranking
+    claimDevice: claimDevice, ranking: ranking,
+    chatList: chatList, chatSend: chatSend, chatSelf: self
   };
 })();

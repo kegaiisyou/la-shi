@@ -1,4 +1,4 @@
-﻿(function () {
+(function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var RM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -203,6 +203,7 @@
     var awayMs = elapsed;                 /* 真实离开时长，结算卡要用 */
     var clamped = elapsed > autoOfflineMs;
     if (clamped) elapsed = autoOfflineMs;
+    if (techUnlocked('autoflush1') && toilet >= currentVessel().cap) maybeAutoFlush();
     var room = Math.max(0, currentVessel().cap - toilet);
     if (!autoOn || room === 0) {
       if (!holdSince) { holdSince = now; persist(); }   /* 暂停期间冻结进度，不清零 */
@@ -219,6 +220,7 @@
       /* 被容量截断：不保留零散进度，冲水/扩容后重新计时 */
       lastAutoAt = made < n ? now : now - (elapsed % autoIntervalMs);
       persist();
+      maybeAutoFlush();
     } else if (clamped) {
       lastAutoAt = now - (elapsed % autoIntervalMs);
     }
@@ -335,6 +337,34 @@
   var autoOn = AUTO.ENABLED !== false;
   var lastAutoAt = Date.now();          /* 上次结算的墙钟时刻 */
   var holdSince = 0;                    /* 容器满/助手关闭而暂停的起点，冲水后顺延而不是重置倒计时 */
+  var autoFlushing = false;             /* 防止自动冲水在 settleAuto 里递归 */
+
+  /* 连击增益：达到档位后给一段短时蓄力加速，只影响节奏，不碰累计分 */
+  var COMBO_CFG = (window.LS_CONFIG && window.LS_CONFIG.COMBO) || {};
+  var COMBO_BUFF_MS = cfgNum(COMBO_CFG.BUFF_MS, 5000, 1000, 60000);
+  var COMBO_TIERS = (COMBO_CFG.TIERS && COMBO_CFG.TIERS.length ? COMBO_CFG.TIERS : [
+    { combo: 3, bonus: 0.10 }, { combo: 8, bonus: 0.20 }, { combo: 18, bonus: 0.30 }
+  ]);
+  var comboBuffUntil = 0, comboBuffLv = 0;
+
+  /* 每日小目标：纯本地日期与进度，奖励只给可用便便 */
+  var DAILY_CFG = (window.LS_CONFIG && window.LS_CONFIG.DAILY) || {};
+  var DAILY_DEFS = [
+    { id: 'flush', icon: '🚽', name: '今日冲水', goal: cfgNum(DAILY_CFG.FLUSH && DAILY_CFG.FLUSH.goal, 3, 1, 1000000), reward: cfgNum(DAILY_CFG.FLUSH && DAILY_CFG.FLUSH.reward, 20, 1, 1000000) },
+    { id: 'gain',  icon: '💩', name: '今日入袋', goal: cfgNum(DAILY_CFG.GAIN && DAILY_CFG.GAIN.goal, 100, 1, 1000000000000), reward: cfgNum(DAILY_CFG.GAIN && DAILY_CFG.GAIN.reward, 30, 1, 1000000) },
+    { id: 'tech',  icon: '🧬', name: '今日解锁', goal: cfgNum(DAILY_CFG.TECH && DAILY_CFG.TECH.goal, 2, 1, 1000000), reward: cfgNum(DAILY_CFG.TECH && DAILY_CFG.TECH.reward, 40, 1, 1000000) }
+  ];
+  function todayKey() {
+    var d = new Date();
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+  function freshDaily() { return { date: todayKey(), flush: 0, gain: 0, tech: 0, claimed: {} }; }
+  var daily = freshDaily();
+  function ensureDaily() {
+    if (daily && daily.date === todayKey()) return;
+    daily = freshDaily();
+    persist();
+  }
 
   /* 科技树：只花可用便便解锁；容器/挂机仍用单卡渐进展示，普通科技全部显示 */
   var BASE_TECH_NODES = [
@@ -342,6 +372,7 @@
     { id: 'multi3', name: '三份挤压技术', icon: '🌪️', desc: '肠腔三分：一次蓄满同时挤出 3 坨便便', cost: 80, group: 'squeeze' },
     { id: 'compress1', name: '初级大便压缩技术', icon: '🧱', desc: '开放制作面板：10 坨便便压成 1 块压缩便便', cost: 10, group: 'craft' },
     { id: 'unclog1', name: '疏通技术', icon: '🪠', desc: '满容器冲水更顺：堵点概率 ' + Math.round(cfgNum(CLOG.FULL_CHANCE, 0.4, 0, 1) * 100) + '% → ' + Math.round(cfgNum(CLOG.FULL_CHANCE_UNCLOG, 0.12, 0, 1) * 100) + '%', cost: 30, group: 'flush' },
+    { id: 'autoflush1', name: '自动冲水', icon: '🚰', desc: '容器满了自动转入背包，小屎崽不再停工', cost: 600, group: 'flush', autoFlush: true },
     { id: 'compress2', name: '高压压缩技术', icon: '🏗️', desc: '更强压机：20 坨便便一次压成 3 块压缩便便', cost: 40, group: 'craft' },
     { id: 'dry1', name: '余热烘干技术', icon: '☀️', desc: '把压缩便便烘干成耐储存的干粪砖', cost: 50, group: 'craft' },
     { id: 'recycle1', name: '残渣回收技术', icon: '♻️', desc: '多余压缩便便可回收成可用便便（有损耗）', cost: 80, group: 'craft' },
@@ -369,9 +400,33 @@
       group: 'vessel', vesselLevel: lv
     };
   });
-  var TECH_NODES = BASE_TECH_NODES.concat(IDLE_TECH_NODES, VESSEL_TECH_NODES);
+  /* 挤压节奏：把小屎崽「憋得更快」做成科技，每级 +8% 蓄满速度 */
+  function sqTime(n) { return (1 / (1.15 * (1 + 0.08 * n))).toFixed(2); }
+  var PACE_COSTS = [12, 30, 70, 160, 360, 800, 1800, 4000];
+  var PACE_TECH_NODES = PACE_COSTS.map(function (c, i) {
+    var lv = i + 1;
+    return { id: 'pace_' + lv, name: '挤压节奏 · Lv.' + lv, icon: '⚡',
+      desc: '憋满一坨 ' + sqTime(lv - 1) + 's → ' + sqTime(lv) + 's',
+      cost: c, group: 'pace', paceLv: lv };
+  });
+  function paceLv() {
+    var n = 0;
+    for (var i = 1; i <= PACE_COSTS.length; i++) if (tech['pace_' + i]) n = i;
+    return n;
+  }
+  function comboBuffBonus() {
+    if (Date.now() >= comboBuffUntil) return 0;
+    var bonus = 0;
+    for (var i = 0; i < COMBO_TIERS.length; i++) {
+      if (comboBuffLv >= COMBO_TIERS[i].combo) bonus = Math.max(bonus, cfgNum(COMBO_TIERS[i].bonus, 0, 0, 1));
+    }
+    return bonus;
+  }
+  function squeezeRate() { return 1.15 * (1 + 0.08 * paceLv()) * (1 + comboBuffBonus()); }
+  var TECH_NODES = BASE_TECH_NODES.concat(PACE_TECH_NODES, IDLE_TECH_NODES, VESSEL_TECH_NODES);
   var TECH_GROUPS = [
     { id: 'squeeze', name: '💥 挤压产出' },
+    { id: 'pace', name: '⚡ 挤压节奏' },
     { id: 'idle', name: '🤖 挂机升级' },
     { id: 'vessel', name: '🚽 容器扩容' },
     { id: 'flush', name: '🚿 冲水疏通' },
@@ -529,6 +584,15 @@
           else if (tech[t.id]) autoOfflineMs = Math.max(autoOfflineMs, t.offlineMs);
         });
         holdSince = (typeof o.holdSince === 'number' && isFinite(o.holdSince) && o.holdSince > 0) ? o.holdSince : 0;
+        if (o.daily && typeof o.daily === 'object' && o.daily.date === todayKey()) {
+          daily.flush = clampInt(o.daily.flush, 0, 1000000);
+          daily.gain = clampInt(o.daily.gain, 0, 1000000000000);
+          daily.tech = clampInt(o.daily.tech, 0, 1000000);
+          daily.claimed = {};
+          if (o.daily.claimed && typeof o.daily.claimed === 'object') {
+            DAILY_DEFS.forEach(function (t) { daily.claimed[t.id] = !!o.daily.claimed[t.id]; });
+          }
+        }
       }
     } catch (e) {}
     var oldBest = localBest();                 /* 旧版单局最高分迁移为背包起始值，不丢老进度 */
@@ -545,7 +609,7 @@
   function persist() {
     try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 4, bag: bag, toilet: toilet, vesselLevel: vesselLevel,
       autoOn: autoOn, lastAutoAt: lastAutoAt, autoOfflineMs: autoOfflineMs, holdSince: holdSince,
-      items: bagItems, equipped: equipped, rawPoop: rawPoop, tech: tech })); } catch (e) {}
+      items: bagItems, equipped: equipped, rawPoop: rawPoop, tech: tech, daily: daily })); } catch (e) {}
     setLocalBest(bag);
   }
 
@@ -712,12 +776,13 @@
     if (pageHidden) { lastT = 0; return; }
     var dt = lastT ? Math.min((now - lastT) / 1000, .05) : .016;
     lastT = now; tsec += dt;
+    updateComboBuffHud();
     var d = dt * 60;
 
     /* 按住 → 一节一节往外挤；松手 → 原路退回，屎又被憋回去 */
     var pressActive = false;
     if (pressing) {
-      pq += dt * 1.15;
+      pq += dt * squeezeRate();
       pressActive = true;
       if (pq >= 1) { pq = 0; burst(null, true); }
     } else if (pq > 0) {
@@ -990,7 +1055,18 @@
      7. 点击主循环
      ============================================================ */
   var combo = 0, comboTimer = null, comboT = 0;
-  var comboEl = $('combo'), comboNum = $('comboNum');
+  var comboEl = $('combo'), comboNum = $('comboNum'), comboBuffEl = $('comboBuff');
+  function updateComboBuffHud() {
+    if (!comboBuffEl) return;
+    var left = comboBuffUntil - Date.now();
+    if (left > 0) {
+      comboEl.classList.add('boost');
+      comboBuffEl.textContent = '⚡' + (left / 1000).toFixed(1) + 's';
+    } else {
+      comboEl.classList.remove('boost');
+      if (comboBuffEl.textContent) comboBuffEl.textContent = '';
+    }
+  }
 
   function burst(ev) {
     var cap = currentVessel().cap;
@@ -1049,6 +1125,11 @@
       comboEl.classList.toggle('on', true);
       comboEl.classList.toggle('hot', combo >= 8 && combo < 18);
       comboEl.classList.toggle('blaze', combo >= 18);
+      if (combo === 3 || combo === 8 || combo === 18) {
+        comboBuffUntil = Date.now() + COMBO_BUFF_MS;
+        comboBuffLv = combo;
+        banner('蓄力加速 +' + Math.round(comboBuffBonus() * 100) + '%');
+      }
       if (combo === 8 || combo === 18) {
         var c2 = anchor();
         ring(c2.x, c2.y + 10, 30, combo >= 18 ? 'rgba(255,150,70,.95)' : 'rgba(255,214,140,.95)', 6, 320, 1.3);
@@ -1061,6 +1142,7 @@
     /* 便池：先存着，冲水后才进背包 */
     toilet += mult;
     persist();
+    maybeAutoFlush();
     if (ADS.INTERSTITIAL && ADS.INTERSTITIAL.EVERY > 0) {
       adBurstCount++;
       if (adBurstCount % ADS.INTERSTITIAL.EVERY === 0) {
@@ -1125,7 +1207,9 @@
     var epoch = resetEpoch;
     bag = 0; toilet = 0; lv = 1; best = 0; vesselLevel = 0; bagItems = {}; equipped = {};
     rawPoop = 0; tech = {};
+    daily = freshDaily();
     combo = 0; comboBest = 0; curSkin = 'classic';
+    comboBuffUntil = 0; comboBuffLv = 0; updateComboBuffHud();
     autoOn = AUTO.ENABLED !== false;
     autoOfflineMs = cfgNum(AUTO.OFFLINE_CAP_MS, 600000, 0, 604800000);
     autoIntervalMs = cfgNum(AUTO.INTERVAL_MS, 120000, 1000, 86400000);
@@ -1153,9 +1237,19 @@
       toast('已重置本地 · 登录完成后会清除云端榜单');
     }
   }
+  /* 满容器自动冲水：复用 flushToilet 的入账/同步链路，但跳过堵点小游戏 */
+  function maybeAutoFlush() {
+    if (autoFlushing || !techUnlocked('autoflush1')) return;
+    if (toilet < currentVessel().cap) return;
+    autoFlushing = true;
+    try { flushToilet(true); } finally { autoFlushing = false; }
+  }
   /* 冲容器：里面的 1~cap 坨一次性转入背包，并升容器 / 升等级 / 同步云端 */
-  function flushToilet() {
-    if (toilet <= 0) { toast(currentVessel().name + '是空的，先憋几坨～'); return; }
+  function flushToilet(auto) {
+    if (toilet <= 0) {
+      if (!auto) toast(currentVessel().name + '是空的，先憋几坨～');
+      return;
+    }
     var n = toilet, pileEl = $('poopPile'), c = anchor();
     var oldVessel = currentVessel(), vi = vesselIndex(oldVessel);
     var wasFull = n >= oldVessel.cap;   /* 只有满容器冲水才可能堵 */
@@ -1166,6 +1260,9 @@
     settleAuto();                 /* 满容器暂停过就顺延倒计时，不重新计时 */
     var oldBag = bag;
     bag += n; best = bag; rawPoop += n;   /* 累计分数和可制作存量都增加 */
+    ensureDaily();
+    daily.flush += 1;
+    daily.gain += n;
     persist(); syncBagToCloud();          /* 冲水立刻同步，不等 1.5s 防抖 */
     var rc = oldVessel.fx === 'cosmic' ? 'rgba(195,155,255,.95)' :
              oldVessel.fx === 'abyss' ? 'rgba(110,170,255,.95)' :
@@ -1174,7 +1271,7 @@
     confetti(c.x, c.y + 10, Math.min(22 + vi * 4, 80));
     sfxFlush(vi); pulse(11 + Math.min(vi, 10));
     if (navigator.vibrate) navigator.vibrate([24, 40, 18]);
-    banner(oldVessel.label + '！+' + fmt(n) + ' 入袋');
+    banner((auto ? '小屎崽代冲 · ' : oldVessel.label + '！') + '+' + fmt(n) + ' 入袋');
     var newLv = levelFrom(bag);
     if (newLv > lv) {
       lv = newLv;
@@ -1195,10 +1292,10 @@
       }
     }
     render();
-    var allowClog = CLOG.FULL_ONLY === false || wasFull;
+    var allowClog = !auto && (CLOG.FULL_ONLY === false || wasFull);
     if (allowClog && Math.random() < clogChance()) setTimeout(openBattle, 760);
   }
-  $('flush').addEventListener('click', flushToilet);
+  $('flush').addEventListener('click', function () { flushToilet(); });
 
   /* ================= 战斗：堵住了 ================= */
   var btOpen = false, btDone = false, btP = 0, btHold = false, btShake = 0, btPulse = 0, btRaf = 0, btLast = 0, btStart = 0;
@@ -1389,6 +1486,7 @@
     fb.title = v.name + ' · 容量 ' + fmt(cap) + (toilet >= cap ? ' · 满桶冲水可能堵，疏通科技可降低概率' : '');
     var at = $('autoToggle');
     if (at) at.textContent = autoOn ? '🤖 自动：开' : '🤖 自动：关';
+    updateComboBuffHud();
     updateHelper();
   }
 
@@ -1694,9 +1792,9 @@
       '<span>' + curV.icon + ' ' + curV.name + '（' + fmt(curV.cap) + ' 坨）→ ' +
       targetV.icon + ' ' + targetV.name + '（' + fmt(targetV.cap) + ' 坨）</span>' +
       '<span class="tech-pres">' + pres + '</span>' +
-      '<span class="tech-need">花费 ' + fmt(next.cost || 0) + ' 可用便便</span></div>' +
-      '<button type="button" class="tech-btn primary" data-tech="' + next.id + '"' + (reason ? ' disabled' : '') + '>' +
-      (reason ? '未达成' : '解锁') + '</button></div>';
+      '</div>' +
+      '<button type="button" class="tech-btn ' + (reason ? 'pay' : 'primary') + '" data-tech="' + next.id + '"' + (reason ? ' disabled' : '') + '>' +
+      (reason ? '💩' : '解锁') + (reason ? fmt(next.cost || 0) : '') + '</button></div>';
   }
 
   /* 挂机升级也是单链垂直升级：只显示当前档位和下一级 */
@@ -1719,42 +1817,57 @@
       '<div class="tech-info"><b>小屎崽 · 挂机升级 Lv.' + idx + ' → Lv.' + (idx + 1) + '</b>' +
       '<span>离线补算 ' + fmtCap(autoOfflineMs) + ' → ' + fmtCap(next.offlineMs) + '</span>' +
       '<span class="tech-pres">' + pres + '</span>' +
-      '<span class="tech-need">花费 ' + fmt(next.cost || 0) + ' 可用便便</span></div>' +
-      '<button type="button" class="tech-btn primary" data-tech="' + next.id + '"' + (reason ? ' disabled' : '') + '>' +
-      (reason ? '未达成' : '解锁') + '</button></div>';
+      '</div>' +
+      '<button type="button" class="tech-btn ' + (reason ? 'pay' : 'primary') + '" data-tech="' + next.id + '"' + (reason ? ' disabled' : '') + '>' +
+      (reason ? '💩' : '解锁') + (reason ? fmt(next.cost || 0) : '') + '</button></div>';
   }
 
   function renderTechPanel() {
-    var html = TECH_GROUPS.map(function (g) {
+    var ov = TECH_NODES.map(function (t) {
+      return '<i class="' + (techUnlocked(t.id) ? 'on' : (techLockReason(t) ? '' : 'next')) + '"></i>';
+    }).join('');
+    var head = '<div class="tech-overview">' + ov + '</div>' +
+      '<div class="tech-sum"><span>可用便便 <b>' + fmt(rawPoop) + '</b> 坨</span></div>';
+
+    var html = head + TECH_GROUPS.map(function (g) {
       var collapsed = !!techCollapsed[g.id];
-      function title() {
-        return '<div class="tech-group-title" data-group="' + g.id + '" role="button" aria-expanded="' + (!collapsed ? 'true' : 'false') + '">' +
-          '<span class="group-name"><i class="tech-caret">' + (collapsed ? '▶' : '▼') + '</i>' + g.name + '</span></div>';
-      }
+      var all = TECH_NODES.filter(function (t) { return t.group === g.id; });
+      var prog = '';
+      if (g.id === 'vessel') prog = 'Lv.' + (vesselLevel + 1);
+      else if (g.id === 'idle') prog = fmtCap(autoOfflineMs);
+      var title = '<div class="tech-group-title" data-group="' + g.id + '" role="button" aria-expanded="' + (!collapsed ? 'true' : 'false') + '">' +
+        '<span class="group-name"><i class="tech-caret">' + (collapsed ? '▶' : '▼') + '</i>' + g.name + '</span>' +
+        (prog ? '<span class="gn">' + prog + '</span>' : '') + '</div>';
+
       if (g.id === 'idle') {
-        return '<div class="tech-group' + (collapsed ? ' collapsed' : '') + '">' +
-          title() + (collapsed ? '' : renderIdleChainCard()) + '</div>';
+        return '<div class="tech-group' + (collapsed ? ' collapsed' : '') + '">' + title +
+          (collapsed ? '' : renderIdleChainCard()) + '</div>';
       }
       if (g.id === 'vessel') {
-        return '<div class="tech-group' + (collapsed ? ' collapsed' : '') + '">' +
-          title() + (collapsed ? '' : renderVesselChainCard()) + '</div>';
+        return '<div class="tech-group' + (collapsed ? ' collapsed' : '') + '">' + title +
+          (collapsed ? '' : renderVesselChainCard()) + '</div>';
       }
-      var all = TECH_NODES.filter(function (t) { return t.group === g.id; });
       if (!all.length) return '';
-      var cards = all.map(function (t) {
+      /* 组内渐进：已解锁的全列出来，锁住的只露第一张，别一屏堆四张灰卡 */
+      var shown = [], lockedShown = false;
+      all.forEach(function (t) {
+        if (techUnlocked(t.id)) shown.push(t);
+        else if (!lockedShown) { lockedShown = true; shown.push(t); }
+      });
+      var cards = shown.map(function (t) {
         var done = techUnlocked(t.id), reason = done ? '' : techLockReason(t);
         return '<div class="tech-card' + (done ? ' done' : ' locked') + '">' +
           '<span class="tech-ico">' + t.icon + '</span>' +
-          '<div class="tech-info"><b>' + t.name + '</b><span>' + t.desc + '</span>' +
-          '<span class="tech-need">花费 ' + fmt(t.cost || 0) + ' 可用便便</span></div>' +
-          (done ? '<span class="tech-tag">已解锁</span>' :
-            '<button type="button" class="tech-btn primary" data-tech="' + t.id + '"' + (reason ? ' disabled' : '') + '>' +
-            (reason ? '未达成' : '解锁') + '</button>') + '</div>';
+          '<div class="tech-info"><b>' + t.name + '</b><span>' + t.desc + '</span></div>' +
+          (done ? '<span class="tech-tag">✓</span>' :
+            '<button type="button" class="tech-btn ' + (reason ? 'pay' : 'primary') +
+            '" data-tech="' + t.id + '"' + (reason ? ' disabled' : '') +
+            '>💩' + fmt(t.cost || 0) + '</button>') +
+          '</div>';
       }).join('');
       if (!cards) cards = '<div class="tech-empty">暂无科技</div>';
-      var body = collapsed ? '' : cards;
-      return '<div class="tech-group' + (collapsed ? ' collapsed' : '') + '">' +
-        title() + body + '</div>';
+      return '<div class="tech-group' + (collapsed ? ' collapsed' : '') + '">' + title +
+        (collapsed ? '' : cards) + '</div>';
     }).join('');
     $('techBody').innerHTML = html;
   }
@@ -1822,6 +1935,8 @@
     if (reason) { toast('解锁条件未达成：' + reason); return; }
     tech[t.id] = true;
     if (t.cost) rawPoop = Math.max(0, rawPoop - t.cost);
+    ensureDaily();
+    daily.tech++;
     if (typeof t.offlineMs === 'number') {
       autoOfflineMs = cfgNum(t.offlineMs, autoOfflineMs, 0, 604800000);
       if (lastOfflineRes) renderOfflineCard();
@@ -1831,9 +1946,11 @@
       settleAuto();
       render();
     }
+    if (t.autoFlush) maybeAutoFlush();
     persist(); buildRail(); renderTechPanel(); renderBagPanel();
     banner('解锁 · ' + t.name); sfxUnlock(); confetti(anchor().x, anchor().y, 26);
     toast(t.vesselLevel ? '容器升级 · ' + currentVessel().name :
+      t.autoFlush ? '满桶自动冲水已开启' :
       t.offlineMs ? '挂机时长 · ' + fmtCap(t.offlineMs) :
       t.id === 'compress1' ? '制作面板已开放' :
       (t.id === 'multi2' || t.id === 'multi3')
@@ -1868,11 +1985,47 @@
     sfxFlush(2); toast('得到 ' + fmt(r.out * n) + ' ' + outDef.name);
   });
 
+  function renderTaskPanel() {
+    ensureDaily();
+    var techGoal = DAILY_DEFS[2].goal;
+    if (TECH_NODES.every(function (t) { return techUnlocked(t.id); })) {
+      daily.tech = Math.max(daily.tech, techGoal);
+    }
+    var html = '<p class="panel-note">每天 3 个小目标，完成领可用便便；跨天自动刷新，不影响排行榜分数。</p>';
+    DAILY_DEFS.forEach(function (t) {
+      var p = Math.min(daily[t.id] || 0, t.goal);
+      var done = p >= t.goal, claimed = !!daily.claimed[t.id];
+      var pct = Math.min(100, p / t.goal * 100).toFixed(1);
+      html += '<div class="task-card' + (claimed ? ' done' : '') + '">' +
+        '<div class="task-head"><span class="task-ico">' + t.icon + '</span>' +
+        '<div><b>' + t.name + '</b><span>' + fmt(p) + ' / ' + fmt(t.goal) + '</span></div></div>' +
+        '<div class="task-bar"><i style="width:' + pct + '%"></i></div>' +
+        '<div class="task-foot"><span>奖励 💩 ' + fmt(t.reward) + '</span>' +
+        (claimed ? '<span class="task-tag">已领取</span>' :
+          done ? '<button type="button" class="primary" data-task="' + t.id + '">领取</button>' :
+          '<span>进行中</span>') + '</div></div>';
+    });
+    $('taskBody').innerHTML = html;
+  }
+  $('taskBody').addEventListener('click', function (e) {
+    var btn = e.target.closest ? e.target.closest('[data-task]') : null;
+    if (!btn) return;
+    var id = btn.getAttribute('data-task'), def = null;
+    DAILY_DEFS.forEach(function (t) { if (t.id === id) def = t; });
+    ensureDaily();
+    if (!def || daily.claimed[id] || (daily[id] || 0) < def.goal) return;
+    daily.claimed[id] = true;
+    rawPoop = clampInt(rawPoop + def.reward, 0, 1000000000000000);
+    persist(); renderTaskPanel(); renderBagPanel(); renderTechPanel();
+    sfxUnlock(); toast('领取 · 💩 ' + fmt(def.reward));
+  });
+
   var PANELS = [
     { id: 'bag',    icon: '🎒', label: '背包', title: '🎒 背包',     render: renderBagPanel },
     { id: 'equip',  icon: '🛡️', label: '装备', title: '🛡️ 装备栏',   render: renderEquipPanel },
     { id: 'skin',   icon: '🎨', label: '皮肤', title: '🎨 皮肤',     render: renderSkins },
     { id: 'tech',   icon: '🧬', label: '科技', title: '🧬 科技树',   render: renderTechPanel },
+    { id: 'task',   icon: '📜', label: '任务', title: '📜 每日任务', render: renderTaskPanel },
     { id: 'craft',  icon: '🧱', label: '制作', title: '🧱 制作',     render: renderCraftPanel, need: 'compress1' },
     { id: 'rank',   icon: '🏆', label: '排行', title: '🏆 排行榜',   render: renderRank },
     { id: 'set',    icon: '⚙️', label: '设置', title: '⚙️ 设置',     render: function () {} }
@@ -1908,6 +2061,129 @@
     });
   }
   $('menuBtn').onclick = function () { openMenu(); };
+
+  /* ===================== 世界频道 ===================== */
+  var CHAT_COOL_KEY = 'ls_chat_last', CHAT_GAP = 12;
+  var chatPollTimer = 0, chatCoolTick = 0, chatMine = '';
+
+  function chatCloudOk() {
+    return !!(window.CloudAuth && CloudAuth.isCloud && CloudAuth.isCloud());
+  }
+  function chatCoolLeft() {
+    var t = 0;
+    try { t = parseInt(localStorage.getItem(CHAT_COOL_KEY) || '0', 10) || 0; } catch (e) { t = 0; }
+    return Math.max(0, CHAT_GAP - Math.floor((Date.now() - t) / 1000));
+  }
+  function chatMarkSent() { try { localStorage.setItem(CHAT_COOL_KEY, String(Date.now())); } catch (e) {} }
+  function chatSyncBtn() {
+    var btn = $('chatBtn'), left = chatCoolLeft();
+    if (!btn) return;
+    btn.disabled = left > 0;
+    btn.textContent = left > 0 ? left + 's' : '发送';
+  }
+  function chatAv(name) {
+    var c = (name || '路')[0];
+    return '<span class="cav">' + c + '</span>';
+  }
+  function chatBubbles(list) {
+    if (!list.length) return '<div class="chat-note">还没人说话，来第一句？</div>';
+    return list.map(function (m) {
+      return '<div class="cm' + (m.name === chatMine ? ' me' : '') + '">' + chatAv(m.name) +
+        '<div class="cbd"><span class="cnm">' + m.name + '</span><span class="ctx">' + esc(m.body) + '</span></div></div>';
+    }).join('');
+  }
+  function esc(t) {
+    return String(t || '').replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+  var chatBootTry = 0;
+  function refreshChat(scroll) {
+    if (!chatCloudOk()) {
+      if (chatBootTry < 8) {
+        chatBootTry++;
+        $('cpMsg').textContent = '连接世界频道…';
+        setTimeout(function () { refreshChat(); }, 1200);
+      } else {
+        $('cpMsg').textContent = '云端没连上，点这里重试';
+      }
+      return;
+    }
+    chatBootTry = 0;
+    CloudAuth.chatList(30).then(function (list) {
+      var box = $('chatList');
+      if (box) {
+        var atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+        box.innerHTML = chatBubbles(list);
+        if (scroll || atBottom) box.scrollTop = box.scrollHeight;
+      }
+      $('cpMsg').textContent = list.length
+        ? list[list.length - 1].name + '：' + list[list.length - 1].body
+        : '还没人说话，来第一句？';
+    });
+  }
+  function openChat() {
+    $('chatPage').classList.add('show');
+    $('chatPeek').style.visibility = 'hidden';
+    chatSyncBtn();
+    refreshChat(true);
+    clearInterval(chatPollTimer);
+    chatPollTimer = setInterval(function () {
+      if (!document.hidden && $('chatPage').classList.contains('show')) refreshChat();
+    }, 8000);
+  }
+  function closeChat() {
+    $('chatPage').classList.remove('show');
+    $('chatPeek').style.visibility = '';
+    clearInterval(chatPollTimer);
+    refreshChat();
+  }
+  $('chatPeek').addEventListener('click', openChat);
+  $('chatClose').addEventListener('click', closeChat);
+  $('chatPage').addEventListener('click', function (e) {
+    if (e.target === this) closeChat();
+  });
+  $('chatInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); $('chatBtn').click(); }
+  });
+  $('chatBtn').addEventListener('click', function () {
+    if (chatCoolLeft() > 0) return;
+    var v = ($('chatInput').value || '').trim();
+    if (!v) { toast('先说点什么'); return; }
+    $('chatBtn').disabled = true;
+    $('chatBtn').textContent = '…';
+    CloudAuth.chatSend(v).then(function (r) {
+      if (r.ok) {
+        $('chatInput').value = '';
+        chatMine = r.name || chatMine;
+        chatMarkSent();
+        refreshChat(true);
+      } else {
+        toast(r.msg || '发送失败');
+      }
+      chatSyncBtn();
+    });
+  });
+  $('chatInput').addEventListener('input', function () {
+    if ($('chatBtn').textContent === '…') chatSyncBtn();
+  });
+  chatCoolTick = setInterval(chatSyncBtn, 1000);
+  CloudAuth.chatSelf && CloudAuth.chatSelf().then(function (w) { chatMine = w.name; });
+  setTimeout(function () { refreshChat(); }, 900);
+  setInterval(function () { if (document.hidden || $('chatPage').classList.contains('show')) return; refreshChat(); }, 30000);
+
+  /* 点左下角小屎崽 → 直接跳到科技树的「挂机升级」组，不再单开一个面板 */
+  $('helper').addEventListener('click', function () {
+    openMenu('tech');
+    setTimeout(function () {
+      var el = document.querySelector('.tech-group-title[data-group="idle"]');
+      if (!el) return;
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      el.classList.add('flash');
+      setTimeout(function () { el.classList.remove('flash'); }, 2400);
+    }, 300);
+    toast('小屎崽的成长都在科技树里');
+  });
   $('menuClose').onclick = function () { $('menuOverlay').classList.remove('show'); };
   $('menuOverlay').addEventListener('click', function (e) { if (e.target === this) $('menuClose').click(); });
   function showBagItem(id) {
