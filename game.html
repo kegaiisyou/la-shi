@@ -602,8 +602,13 @@
     display: flex; justify-content: space-between; align-items: center;
     padding: 5px 8px; margin-bottom: 5px; border-radius: 9px;
     background: #F1DFC2; color: #7A4A22; font-size: 11px; font-weight: 800;
+    cursor: pointer; user-select: none;
   }
-  .tech-group-title span { font-size: 9px; font-variant-numeric: tabular-nums; }
+  .tech-group-title:hover { background: #EAD2A9; }
+  .tech-group-title .group-name { display: flex; align-items: center; gap: 5px; }
+  .tech-caret { font-style: normal; font-size: 9px; color: #B05A12; }
+  .tech-group-title > span:last-child { font-size: 9px; font-variant-numeric: tabular-nums; }
+  .tech-group.collapsed .tech-group-title { margin-bottom: 0; }
   .tech-card.locked { opacity: .86; }
   .tech-empty { padding: 8px 10px; border-radius: 9px; background: rgba(255,255,255,.5); color: #A97B45; font-size: 9.5px; text-align: center; }
   .tech-btn { padding: 5px 8px; font-size: 10px; flex: 0 0 auto; }
@@ -1120,8 +1125,8 @@
 </div>
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.js?v=20261201d"></script>
-<script src="cloud.js?v=20261201d"></script>
-<script src="game.js?v=20261201d"></script>
+<script src="config.js?v=20261201e"></script>
+<script src="cloud.js?v=20261201e"></script>
+<script src="game.js?v=20261201e"></script>
 </body>
 </html>
