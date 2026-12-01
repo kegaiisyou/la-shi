@@ -305,9 +305,10 @@
   function self() {
     var m = me();
     return ensureAuth().then(function () { return anonUid(); }).then(function (uid) {
-      if (m && m.user) return { uid: 'u:' + m.user, name: m.nickname || m.user };
+      var anonId = 'a:' + (uid || 'x');
+      if (m && m.user) return { uid: 'u:' + m.user, anonId: anonId, name: m.nickname || m.user, logged: true };
       var tag = String(uid || '').replace(/[^a-z0-9]/gi, '').slice(-4).toUpperCase() || '0000';
-      return { uid: 'a:' + (uid || 'x'), name: '路人' + tag };
+      return { uid: anonId, anonId: anonId, name: '路人' + tag, logged: false };
     });
   }
 
@@ -315,11 +316,11 @@
     limit = limit || 30;
     if (!cloud) return Promise.resolve([]);
     return ensureAuth().then(function () {
-      return send(db.from('ls_chat').select('id,name,body,created_at')
+      return send(db.from('ls_chat').select('id,name,body,created_at,uid')
         .eq('room', 'world').order('created_at', { ascending: false }).limit(limit));
     }).then(function (res) {
       return (res.data || []).slice().reverse().map(function (r) {
-        return { id: r.id, name: r.name || '路人', body: r.body || '', t: r.created_at };
+        return { id: r.id, name: r.name || '路人', body: r.body || '', uid: r.uid || '', t: r.created_at };
       });
     }).catch(function () { return []; });
   }

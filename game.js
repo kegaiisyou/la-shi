@@ -2065,6 +2065,7 @@
   /* ===================== 世界频道 ===================== */
   var CHAT_COOL_KEY = 'ls_chat_last', CHAT_GAP = 12;
   var chatPollTimer = 0, chatCoolTick = 0, chatMine = '', chatMaxId = 0;
+  var chatAnonId = '', chatLogged = false;
   var CHAT_SEEN_KEY = 'ls_chat_seen';
   function chatSeenId() { try { return parseInt(localStorage.getItem(CHAT_SEEN_KEY) || '0', 10) || 0; } catch (e) { return 0; } }
   function chatMarkSeen(id) { if (id > 0) { try { localStorage.setItem(CHAT_SEEN_KEY, String(id)); } catch (e) {} } }
@@ -2088,11 +2089,28 @@
     var c = (name || '路')[0];
     return '<span class="cav">' + c + '</span>';
   }
+  function chatTime(t) {
+    var s = String(t || '');
+    var m = /(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(s);
+    if (!m) return '';
+    var now = new Date();
+    var sameDay = (+m[1] === now.getFullYear() && +m[2] === now.getMonth() + 1 && +m[3] === now.getDate());
+    var hhmm = m[4] + ':' + m[5];
+    if (sameDay) return hhmm;
+    var yest = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+    if (+m[1] === yest.getFullYear() && +m[2] === yest.getMonth() + 1 && +m[3] === yest.getDate()) return '昨天 ' + hhmm;
+    return (+m[2]) + '-' + (+m[3]) + ' ' + hhmm;
+  }
   function chatBubbles(list) {
     if (!list.length) return '<div class="chat-note">还没人说话，来第一句？</div>';
     return list.map(function (m) {
-      return '<div class="cm' + (m.name === chatMine ? ' me' : '') + '">' + chatAv(m.name) +
-        '<div class="cbd"><span class="cnm">' + m.name + '</span><span class="ctx">' + esc(m.body) + '</span></div></div>';
+      /* 登录后把本机匿名期发的消息归到自己名下，看起来不割裂 */
+      var mine = chatLogged && chatAnonId && m.uid === chatAnonId;
+      var nm = mine ? chatMine : m.name;
+      var self = nm === chatMine;
+      return '<div class="cm' + (self ? ' me' : '') + '">' + chatAv(nm) +
+        '<div class="cbd"><span class="cnm">' + esc(nm) + '<i class="ct">' + chatTime(m.t) + '</i></span>' +
+        '<span class="ctx">' + esc(m.body) + '</span></div></div>';
     }).join('');
   }
   function esc(t) {
@@ -2133,6 +2151,8 @@
     $('chatPage').classList.add('show');
     if (chatCloudOk()) CloudAuth.chatSelf().then(function (w) {
       chatMine = w.name;
+      chatAnonId = w.anonId || '';
+      chatLogged = !!w.logged;
       chatSyncWho(w);
       refreshChat();
     });
@@ -2187,7 +2207,9 @@
     if ($('chatBtn').textContent === '…') chatSyncBtn();
   });
   chatCoolTick = setInterval(chatSyncBtn, 1000);
-  CloudAuth.chatSelf && CloudAuth.chatSelf().then(function (w) { chatMine = w.name; chatSyncWho(w); });
+  CloudAuth.chatSelf && CloudAuth.chatSelf().then(function (w) {
+    chatMine = w.name; chatAnonId = w.anonId || ''; chatLogged = !!w.logged; chatSyncWho(w);
+  });
   setTimeout(function () { refreshChat(); }, 900);
   setInterval(function () { if (document.hidden || $('chatPage').classList.contains('show')) return; refreshChat(); }, 12000);
 
