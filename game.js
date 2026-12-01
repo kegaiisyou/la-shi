@@ -186,6 +186,12 @@
   }
   function updateHelper() {
     if (!helperEl) return;
+    var hName = $('helperName');
+    if (hName) {
+      var cnt = helperCount();
+      var txt = cnt > 1 ? '小屎崽 ×' + cnt : '小屎崽';
+      if (hName.textContent !== txt) hName.textContent = txt;
+    }
     var full = toilet >= currentVessel().cap;
     helperEl.classList.toggle('off', !autoOn);
     helperEl.classList.toggle('full', autoOn && full);
@@ -194,7 +200,8 @@
     var elapsed = Math.max(0, Date.now() - lastAutoAt);
     var p = ((elapsed % autoIntervalMs) / autoIntervalMs) * 360;
     helperRing.style.setProperty('--p', p.toFixed(1) + 'deg');
-    helperTime.textContent = '下坨 ' + fmtDur(autoIntervalMs - (elapsed % autoIntervalMs));
+    var step = autoStep();
+    helperTime.textContent = '下坨 ' + fmtDur(step - (elapsed % step));
   }
   /* made = 本次补出的坨数；clamped = 离线时长撞到上限 */
   function settleAuto() {
@@ -214,20 +221,20 @@
       holdSince = 0;
       persist();
     }
-    var n = Math.floor(elapsed / autoIntervalMs), made = Math.min(n, room);
+    var step = autoStep(), n = Math.floor(elapsed / step) * helperCount(), made = Math.min(n, room);
     if (made > 0) {
       toilet += made;
       /* 被容量截断：不保留零散进度，冲水/扩容后重新计时 */
-      lastAutoAt = made < n ? now : now - (elapsed % autoIntervalMs);
+      lastAutoAt = made < n ? now : now - (elapsed % step);
       persist();
       maybeAutoFlush();
     } else if (clamped) {
-      lastAutoAt = now - (elapsed % autoIntervalMs);
+      lastAutoAt = now - (elapsed % step);
     }
     return { made: made, clamped: clamped, full: false, clipped: made < n, awayMs: awayMs, countedMs: elapsed, capMs: autoOfflineMs };
   }
   function autoMsg(res) {
-    return '小屎崽趁你不在挤了 ' + res.made + ' 坨' +
+    return '小屎崽' + (helperCount() > 1 ? '×' + helperCount() : '') + '趁你不在挤了 ' + res.made + ' 坨' +
       (res.clamped ? '（离线最多 ' + Math.round(autoOfflineMs / 60000) + ' 分钟）' : '');
   }
   function applyAuto(res, quiet) {
@@ -423,10 +430,44 @@
     return bonus;
   }
   function squeezeRate() { return 1.15 * (1 + 0.08 * paceLv()) * (1 + comboBuffBonus()); }
-  var TECH_NODES = BASE_TECH_NODES.concat(PACE_TECH_NODES, IDLE_TECH_NODES, VESSEL_TECH_NODES);
+
+  /* 挂机产屎速度：每档间隔 -12%，越往后越贵 */
+  var AUTO_SPEED_COSTS = [25, 60, 150, 380, 900, 2200];
+  var AUTO_SPEED_TECH_NODES = AUTO_SPEED_COSTS.map(function (c, i) {
+    var lv = i + 1;
+    return { id: 'aspeed_' + lv, name: '产屎速度 · Lv.' + lv, icon: '⏱',
+      desc: '每坨 ' + fmtDur(Math.round(autoIntervalMs / (1 + 0.12 * (lv - 1)))) +
+            ' → ' + fmtDur(Math.round(autoIntervalMs / (1 + 0.12 * lv))),
+      cost: c, group: 'auto', speedLv: lv };
+  });
+  function autoSpeedLv() {
+    var n = 0;
+    for (var i = 1; i <= AUTO_SPEED_COSTS.length; i++) if (tech['aspeed_' + i]) n = i;
+    return n;
+  }
+  /* 实际挂机间隔（受速度科技影响）；autoIntervalMs 保留为基准值 */
+  function autoStep() { return Math.max(800, autoIntervalMs / (1 + 0.12 * autoSpeedLv())); }
+
+  /* 小屎崽数量：最多 5 只，每只都独立产，离线结算按只数乘 */
+  var HELPER_CNT_COSTS = [150, 700, 2600, 9000];
+  var HELPER_CNT_TECH_NODES = HELPER_CNT_COSTS.map(function (c, i) {
+    var lv = i + 1;
+    return { id: 'team_' + lv, name: '小屎崽 · ' + (lv + 1) + ' 只', icon: '🐣',
+      desc: '同时挂机 ' + lv + ' 只 → ' + (lv + 1) + ' 只，产屎翻倍快',
+      cost: c, group: 'team', teamLv: lv };
+  });
+  function helperCount() {
+    var n = 1;
+    for (var i = 1; i <= HELPER_CNT_COSTS.length; i++) if (tech['team_' + i]) n = i + 1;
+    return n;
+  }
+
+  var TECH_NODES = BASE_TECH_NODES.concat(PACE_TECH_NODES, AUTO_SPEED_TECH_NODES, HELPER_CNT_TECH_NODES, IDLE_TECH_NODES, VESSEL_TECH_NODES);
   var TECH_GROUPS = [
     { id: 'squeeze', name: '💥 挤压产出' },
     { id: 'pace', name: '⚡ 挤压节奏' },
+    { id: 'auto', name: '⏱ 产屎速度' },
+    { id: 'team', name: '🐣 小屎崽' },
     { id: 'idle', name: '🤖 挂机升级' },
     { id: 'vessel', name: '🚽 容器扩容' },
     { id: 'flush', name: '🚿 冲水疏通' },
@@ -1785,16 +1826,13 @@
     }
     var targetV = VESSELS[next.vesselLevel];
     var reason = techLockReason(next);
-    var pres = '<span class="tech-pre ok">' + curV.icon + ' ' + curV.name + ' ✓</span>';
     return '<div class="tech-card' + (reason ? ' locked' : '') + '">' +
       '<span class="tech-ico">' + next.icon + '</span>' +
       '<div class="tech-info"><b>容器扩容 · Lv.' + (vesselLevel + 1) + ' → Lv.' + (next.vesselLevel + 1) + '</b>' +
       '<span>' + curV.icon + ' ' + curV.name + '（' + fmt(curV.cap) + ' 坨）→ ' +
       targetV.icon + ' ' + targetV.name + '（' + fmt(targetV.cap) + ' 坨）</span>' +
-      '<span class="tech-pres">' + pres + '</span>' +
       '</div>' +
-      '<button type="button" class="tech-btn ' + (reason ? 'pay' : 'primary') + '" data-tech="' + next.id + '"' + (reason ? ' disabled' : '') + '>' +
-      (reason ? '💩' : '解锁') + (reason ? fmt(next.cost || 0) : '') + '</button></div>';
+      '<button type="button" class="tech-btn ' + (reason ? 'pay' : 'primary') + '" data-tech="' + next.id + '"' + (reason ? ' disabled' : '') + '>💩' + fmt(next.cost || 0) + '</button></div>';
   }
 
   /* 挂机升级也是单链垂直升级：只显示当前档位和下一级 */
@@ -1811,15 +1849,12 @@
         '<span class="tech-tag">已到最大</span></div>';
     }
     var reason = techLockReason(next);
-    var pres = '<span class="tech-pre ok">⏱ 当前 ' + fmtCap(autoOfflineMs) + ' ✓</span>';
     return '<div class="tech-card' + (reason ? ' locked' : '') + '">' +
       '<span class="tech-ico">' + next.icon + '</span>' +
       '<div class="tech-info"><b>小屎崽 · 挂机升级 Lv.' + idx + ' → Lv.' + (idx + 1) + '</b>' +
       '<span>离线补算 ' + fmtCap(autoOfflineMs) + ' → ' + fmtCap(next.offlineMs) + '</span>' +
-      '<span class="tech-pres">' + pres + '</span>' +
       '</div>' +
-      '<button type="button" class="tech-btn ' + (reason ? 'pay' : 'primary') + '" data-tech="' + next.id + '"' + (reason ? ' disabled' : '') + '>' +
-      (reason ? '💩' : '解锁') + (reason ? fmt(next.cost || 0) : '') + '</button></div>';
+      '<button type="button" class="tech-btn ' + (reason ? 'pay' : 'primary') + '" data-tech="' + next.id + '"' + (reason ? ' disabled' : '') + '>💩' + fmt(next.cost || 0) + '</button></div>';
   }
 
   function renderTechPanel() {
@@ -1835,6 +1870,8 @@
       var prog = '';
       if (g.id === 'vessel') prog = 'Lv.' + (vesselLevel + 1);
       else if (g.id === 'idle') prog = fmtCap(autoOfflineMs);
+      else if (g.id === 'auto') prog = fmtDur(Math.round(autoStep()));
+      else if (g.id === 'team') prog = '×' + helperCount();
       var title = '<div class="tech-group-title" data-group="' + g.id + '" role="button" aria-expanded="' + (!collapsed ? 'true' : 'false') + '">' +
         '<span class="group-name"><i class="tech-caret">' + (collapsed ? '▶' : '▼') + '</i>' + g.name + '</span>' +
         (prog ? '<span class="gn">' + prog + '</span>' : '') + '</div>';
@@ -2147,14 +2184,27 @@
     el.className = 'chat-who' + (logged ? '' : ' anon');
     el.innerHTML = '你：' + esc(w.name) + (logged ? '' : '<i> 未登录</i>');
   }
+  function ensureChatIdentity(cb) {
+    var m = window.CloudAuth && CloudAuth.me && CloudAuth.me();
+    if (m || !window.CloudAuth) return cb();
+    var cred = CloudAuth.savedCred && CloudAuth.savedCred();
+    if (!cred) return cb();
+    CloudAuth.login(cred.u, cred.p, true).then(function (r) {
+      if (r && r.ok && typeof refreshUser === 'function') refreshUser();
+      cb();
+    }).catch(function () { cb(); });
+  }
   function openChat() {
     $('chatPage').classList.add('show');
-    if (chatCloudOk()) CloudAuth.chatSelf().then(function (w) {
-      chatMine = w.name;
-      chatAnonId = w.anonId || '';
-      chatLogged = !!w.logged;
-      chatSyncWho(w);
-      refreshChat();
+    ensureChatIdentity(function () {
+      if (!chatCloudOk()) return;
+      CloudAuth.chatSelf().then(function (w) {
+        chatMine = w.name;
+        chatAnonId = w.anonId || '';
+        chatLogged = !!w.logged;
+        chatSyncWho(w);
+        refreshChat();
+      });
     });
     $('ceDot').classList.remove('on');
     chatSyncBtn();
