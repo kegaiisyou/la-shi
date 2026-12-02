@@ -514,3 +514,14 @@ CREATE POLICY ls_update ON public.ls_users FOR UPDATE TO authenticated
 - 自测消息统一用 `[t]` 前缀（例：`[t] 刚上线，先占个楼`），清理时只按前缀删：
   `DELETE FROM public.ls_chat WHERE body LIKE '[t]%'`
 - 聊天记录本身没有自动清理策略，会长期保留；前端 `chatList(30)` 只拉最近 30 条，更早的不显示但仍在库里。
+
+
+## 2026-12-02 铁律：CDN 按路径缓存，`?v=` 不生效
+
+CloudBase 静态托管 + CDN 是**按文件路径**缓存的，改 query（`game.js?v=xxx`）不会绕过去。
+实测：部署新 game.js 后，带新 query 请求仍返回旧内容。
+
+**发布规则**：每次改 game.js / cloud.js / config.js，必须换新文件名（递增版本），
+index.html 里同步改引用，再部署新文件名 + index.html。
+- 当前：config.v3.js / cloud.v3.js / game.v4.js
+- 下次改：game.v5.js（或 cloud.v4.js）

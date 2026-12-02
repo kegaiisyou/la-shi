@@ -1608,9 +1608,25 @@
       $('userinfo').innerHTML = '<span class="name">' + me.nickname + '</span> <span class="badge">' + (cloudOn ? '云端' : '本地') + '</span>';
       $('useracts').innerHTML = '<button id="logout" class="sm ghost">退出</button>';
       $('logout').onclick = function () {
-        window.CloudAuth.logout();
-        refreshUser(); render(); renderSkins();
-        toast('已退出 · 下次打开会自动恢复；登录框里可彻底忘记');
+        /* 退出前先把最新进度推上云；推成功了才清本地，避免断网时丢档 */
+        var raw = null;
+        try { raw = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) {}
+        var finish = function (pushed) {
+          /* 真退出：连"记住账号"一起清掉，否则刷新后会被自动登录又拉回来 */
+          try { if (window.CloudAuth.clearCred) CloudAuth.clearCred(); } catch (e) {}
+          window.CloudAuth.logout();
+          if (pushed) {
+            ['ls_save_v1', 'ls_best', 'ls_combo_best', 'ls_skin', 'ls_save_owner'].forEach(function (k) {
+              try { localStorage.removeItem(k); } catch (e) {}
+            });
+            toast('已退出 · 本机进度已清空，下次登录自动恢复');
+          } else {
+            toast('已退出 · 云端暂未同步，本机进度先留着');
+          }
+          setTimeout(function () { location.reload(); }, 950);
+        };
+        if (raw && window.CloudAuth.savePush) window.CloudAuth.savePush(raw).then(finish).catch(function () { finish(false); });
+        else finish(true);
       };
     } else {
       $('userinfo').innerHTML = '未登录 <span class="badge" id="mode">' + (cloudOn ? '云端' : '本地') + '</span>';
@@ -2253,13 +2269,16 @@
       cloudSwitchTo(u);
       return;
     }
-    ownerSet(u);                       /* 同账号或首次登录：本地有进度就以本地为准 */
-    if (localTechCount() > 0) { cloudSaveNow(); return; }
+    ownerSet(u);                       /* 同账号或首次登录：云端和本地比一比，谁的进度更全用谁的 */
     CloudAuth.savePull().then(function (d) {
-      if (d && d.tech && Object.keys(d.tech).length > 0) {
+      var cloudN = (d && d.tech) ? Object.keys(d.tech).length : 0;
+      var localN = localTechCount();
+      if (cloudN > localN) {
         try { localStorage.setItem(SAVE_KEY, JSON.stringify(d)); } catch (e) {}
         reloadSoon('已从云端恢复存档');
+        return;
       }
+      if (localN > 0) cloudSaveNow();
     });
   }
   setTimeout(watchAccount, 1600);
