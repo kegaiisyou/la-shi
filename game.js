@@ -829,7 +829,7 @@
       maxHp: fl.hp, hp: fl.hp, atk: fl.atk, def: fl.def,
       boss: !!fl.boss,
       reward: fl.reward, rr: fl.rr, stars: fl.stars,
-      log: ['⚔ 进入 ' + fl.name + ' 的战斗！'],
+      log: ['开战 · ' + fl.name],
       playerHp: 200 + Math.floor(bag / 1000), playerMaxHp: 200 + Math.floor(bag / 1000),
       playerAtk: 10 + Math.floor(bag / 500), playerDef: 0,
       turn: 0
@@ -2916,7 +2916,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.48';
+  var LS_VER = '2026.12.02.49';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
