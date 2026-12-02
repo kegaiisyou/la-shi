@@ -806,6 +806,7 @@
   var towerCleared = {};            /* { [floorIndex]: true } */
   var towerBattle = null;           /* 当前战斗状态，null=未开战 */
   var towerRafId = null;            /* requestAnimationFrame ID */
+  var towerTimer = null;            /* 自动回合计时器 */
 
   function getTowerTicketCost(fIdx) { return Math.max(1, Math.floor((fIdx + 1) * 2)); }
 
@@ -822,14 +823,23 @@
       boss: !!fl.boss,
       reward: fl.reward, rr: fl.rr, stars: fl.stars,
       log: ['⚔ 进入 ' + fl.name + ' 的战斗！'],
-      playerHp: 200, playerMaxHp: 200,
+      playerHp: 200 + Math.floor(bag / 1000), playerMaxHp: 200 + Math.floor(bag / 1000),
       playerAtk: 10 + Math.floor(bag / 500), playerDef: 0,
       turn: 0
     };
     openMenu('tower');
     renderTowerPanel();
+    towerTickStart();
     toast('挑战开始！');
     return true;
+  }
+
+  function towerTickStart() {
+    towerTickStop();
+    towerTimer = setInterval(battleTick, TOWER_TICK_MS);
+  }
+  function towerTickStop() {
+    if (towerTimer) { clearInterval(towerTimer); towerTimer = null; }
   }
 
   function battleTick() {
@@ -850,6 +860,7 @@
   }
 
   function battleWin() {
+    towerTickStop();
     var b = towerBattle;
     var fi = b.floor;
     towerCleared[fi] = true;
@@ -871,6 +882,7 @@
   }
 
   function battleLose() {
+    towerTickStop();
     var b = towerBattle;
     b.log.push('❌ 你被打败了...');
     renderTowerPanel();
@@ -880,13 +892,49 @@
 
   function closeTowerBattle(forced) {
     if (towerRafId) { cancelAnimationFrame(towerRafId); towerRafId = null; }
+    towerTickStop();
     towerBattle = null;
     openMenu(curPanel || 'tech');
+  }
+  /* 战斗中面板渲染：敌人血条 / 我方血条 / 最近几条战斗日志 */
+  function renderTowerBattle() {
+    var box = $('towerBody'); if (!box) return;
+    var t = towerBattle, fl = TOWER_FLOORS[t.floor];
+    var ePct = Math.max(0, Math.min(100, t.hp / t.maxHp * 100));
+    var pPct = Math.max(0, Math.min(100, t.playerHp / t.playerMaxHp * 100));
+    var bar = function (pct, color) {
+      return '<div style="height:9px;border-radius:5px;background:#F1E3C8;overflow:hidden;margin:5px 0 6px">' +
+        '<i style="display:block;height:100%;width:' + pct.toFixed(1) + '%;border-radius:5px;' +
+        'background:' + color + ';transition:width .35s"></i></div>';
+    };
+    var logs = t.log.slice(-5).map(function (x) { return '<div class="set-sub" style="margin:2px 0">' + esc(x) + '</div>'; }).join('');
+    box.innerHTML =
+      '<div class="set-row" style="display:block;border-color:#E3CBA6">' +
+        '<div style="display:flex;align-items:baseline;gap:6px"><b>' + esc(t.name) + '</b>' +
+          (t.boss ? '<span class="b-tag" style="font-size:10px">Boss</span>' : '') +
+          '<span class="set-sub" style="margin-left:auto">第 ' + (t.floor + 1) + ' 层 · 回合 ' + t.turn + '</span></div>' +
+        bar(ePct, 'linear-gradient(90deg,#F0A64B,#D9542A)') +
+        '<span class="set-sub">HP ' + Math.max(0, Math.round(t.hp)) + ' / ' + t.maxHp +
+          ' · ATK ' + t.atk + ' · DEF ' + t.def + '</span>' +
+      '</div>' +
+      '<div class="set-row" style="display:block;border-color:#E3CBA6">' +
+        '<div style="display:flex;align-items:baseline;gap:6px"><b>你</b>' +
+          '<span class="set-sub" style="margin-left:auto">攻击 ' + t.playerAtk + '</span></div>' +
+        bar(pPct, 'linear-gradient(90deg,#8FD08A,#2E9B55)') +
+        '<span class="set-sub">HP ' + Math.max(0, Math.round(t.playerHp)) + ' / ' + t.playerMaxHp + '</span>' +
+      '</div>' +
+      '<div class="cap-note" style="max-height:132px;overflow:auto">' + logs + '</div>' +
+      '<div style="display:flex;gap:8px;margin-top:10px">' +
+        '<button class="ghost sm" id="tpRetreat" style="flex:1">🏃 撤退（门票不退）</button>' +
+      '</div>';
+    var rb = document.getElementById('tpRetreat');
+    if (rb) rb.onclick = function () { towerTickStop(); towerBattle = null; toast('已撤退'); renderTowerPanel(); };
   }
 
   function renderTowerPanel() {
     var b = $('towerBody');
     if (!b) return;
+    if (towerBattle) return renderTowerBattle();
     var unlocked = techUnlocked('tower1');
     if (!unlocked) {
       b.innerHTML = '<p class="panel-note">解锁「挑战塔准入」科技后可进入挑战塔。</p>'
@@ -2771,6 +2819,11 @@
   }
   function openMenu(id) {
     var p = panelById(id || curPanel);
+    if (towerBattle && p.id !== 'tower') {          /* 离开挑战塔就中断战斗，避免看不见还在打 */
+      towerTickStop();
+      towerBattle = null;
+      toast('战斗中断 · 门票不退');
+    }
     curPanel = p.id;
     if (p.id === 'equip') equipSlot = null;
     $('menuTitle').textContent = p.title;
