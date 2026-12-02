@@ -509,10 +509,18 @@
     for (var i = 1; i <= PACE_COSTS.length; i++) if (tech['pace_' + i]) n = i;
     return n;
   }
+  /* 连击加速要先解锁「连击手感」科技，解锁到第几级就享受第几档 */
+  function comboUnlockLv() {
+    var n = 0;
+    for (var i = 1; i <= COMBO_TECH_NODES.length; i++) if (techUnlocked('combo_' + i)) n = i;
+    return n;
+  }
   function comboBuffBonus() {
+    if (!comboUnlockLv()) return 0;                 /* 没解锁：连击只是数字，不加速 */
     if (Date.now() >= comboBuffUntil) return 0;
-    var bonus = 0;
+    var bonus = 0, cap = comboUnlockLv();
     for (var i = 0; i < COMBO_TIERS.length; i++) {
+      if (i >= cap) break;                          /* 只结算已解锁的档位 */
       if (comboBuffLv >= COMBO_TIERS[i].combo) bonus = Math.max(bonus, cfgNum(COMBO_TIERS[i].bonus, 0, 0, 1));
     }
     return bonus;
@@ -640,6 +648,12 @@
     }
   }
 
+  /* 连击科技：不点就只是数字，点了才有加速——3/8/18 连击三档分别要三级科技 */
+  var COMBO_TECH_NODES = [
+    { id: 'combo_1', name: '连击手感 · 入门', icon: '🔥', desc: '解锁连击加速：3 连击 → 蓄力 +10% · 5 秒', cost: 120,  group: 'squeeze', comboLv: 1 },
+    { id: 'combo_2', name: '连击手感 · 进阶', icon: '🔥', desc: '8 连击 → 蓄力 +20% · 5 秒',              cost: 600,  group: 'squeeze', comboLv: 2 },
+    { id: 'combo_3', name: '连击手感 · 大师', icon: '🔥', desc: '18 连击 → 蓄力 +30% · 5 秒',             cost: 2600, group: 'squeeze', comboLv: 3 }
+  ];
   /* 扩展科技：补足中后期可选项，其中 4 项是机制型（不是纯 +X%） */
   var EXTRA_TECH_NODES = [
     { id: 'multi4',    name: '四份挤压技术', icon: '🔥', desc: '肠腔四分流：一次蓄满同时挤出 4 坨便便', cost: 2600, group: 'squeeze' },
@@ -647,7 +661,7 @@
     { id: 'unclog2',   name: '高压疏通',     icon: '🚿', desc: '满容器冲水的堵点概率再降到 5%', cost: 1200, group: 'vessel' },
     { id: 'goldboost', name: '黄金回炉',     icon: '🏆', desc: '把黄金工艺回炉进产线：永久 +12% 挤压速度', cost: 8000, group: 'craft' }
   ];
-  var TECH_NODES = BASE_TECH_NODES.concat(PACE_TECH_NODES, BURST_TECH_NODES, AUTO_SPEED_TECH_NODES, HELPER_CNT_TECH_NODES, HELPER_YIELD_TECH_NODES, SCOOP_TECH_NODES, IDLE_TECH_NODES, VESSEL_TECH_NODES, EXTRA_TECH_NODES);
+  var TECH_NODES = BASE_TECH_NODES.concat(PACE_TECH_NODES, COMBO_TECH_NODES, BURST_TECH_NODES, AUTO_SPEED_TECH_NODES, HELPER_CNT_TECH_NODES, HELPER_YIELD_TECH_NODES, SCOOP_TECH_NODES, IDLE_TECH_NODES, VESSEL_TECH_NODES, EXTRA_TECH_NODES);
   var TECH_GROUPS = [
     { id: 'squeeze', name: '💥 挤压产出' },
     { id: 'pace', name: '⚡ 挤压节奏' },
@@ -1340,6 +1354,12 @@
   }
   function updateComboBuffHud() {
     if (!comboBuffEl) return;
+    if (!comboUnlockLv()) {                       /* 没解锁连击科技：不显示加速倒计时 */
+      comboEl.classList.remove('boost');
+      if (comboBuffEl.textContent) comboBuffEl.textContent = '';
+      setMood(0);
+      return;
+    }
     var left = comboBuffUntil - Date.now();
     if (left > 0) {
       var lv = moodLv();
@@ -1413,7 +1433,7 @@
       comboEl.classList.toggle('hot', combo >= 8 && combo < 18);
       comboEl.classList.toggle('blaze', combo >= 18);
       if (combo === 3 || combo === 8 || combo === 18) {
-        comboBuffUntil = Date.now() + COMBO_BUFF_MS * (techUnlocked('comboext') ? 1.8 : 1);
+        if (comboUnlockLv()) comboBuffUntil = Date.now() + COMBO_BUFF_MS * (techUnlocked('comboext') ? 1.8 : 1);
         comboBuffLv = combo;
         updateComboBuffHud();
         if (combo === 3) { tone(540, 810, .2, 'sine', .07); }
@@ -2552,7 +2572,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.30';
+  var LS_VER = '2026.12.02.31';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -2818,21 +2838,33 @@
     setTimeout(function () { location.reload(); }, 1100);
   }
   /* 换账号：本地是上一个账号的档，不能带过去 */
+  /* 存档换人后就地重画：不再整页刷新，玩家只看到一次加载页 */
+  function refreshSaveView() {
+    try { clearLanded(); restorePile(); } catch (e) {}
+    try { render(); } catch (e) {}
+    try { renderSkins(); } catch (e) {}
+    try { renderBagPanel(); } catch (e) {}
+    try { renderTechPanel(); } catch (e) {}
+    try { if (typeof refreshChat === 'function') refreshChat(true); } catch (e) {}
+  }
   function cloudSwitchTo(u) {
     CloudAuth.savePull().then(function (d) {
       var n = (d && d.tech) ? Object.keys(d.tech).length : 0;
       ownerSet(u);
       if (n > 0) {
         try { localStorage.setItem(SAVE_KEY, JSON.stringify(d)); } catch (e) {}
-        reloadSoon('已切换到该账号的存档');
+        applySaveToMemory(d);
+        refreshSaveView();
+        toast('已切换到该账号的存档');
       } else {
         /* 这个账号云端还没有档：开新档，别把上个账号的进度算到它头上 */
-        try {
-          localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 4, bag: 0, toilet: 0, vesselLevel: 0,
-            autoOn: true, lastAutoAt: Date.now(), autoOfflineMs: 600000, holdSince: 0,
-            items: {}, equipped: {}, rawPoop: 0, tech: {}, daily: null }));
-        } catch (e) {}
-        reloadSoon('新账号 · 从头开始');
+        var blank = { v: 4, bag: 0, toilet: 0, vesselLevel: 0,
+          autoOn: true, lastAutoAt: Date.now(), autoOfflineMs: 600000, holdSince: 0,
+          items: {}, equipped: {}, rawPoop: 0, tech: {}, daily: null };
+        try { localStorage.setItem(SAVE_KEY, JSON.stringify(blank)); } catch (e) {}
+        applySaveToMemory(blank);
+        refreshSaveView();
+        toast('新账号 · 从头开始');
       }
     });
   }
@@ -2857,7 +2889,9 @@
       var localN = localTechCount();
       if (cloudN > localN) {
         try { localStorage.setItem(SAVE_KEY, JSON.stringify(d)); } catch (e) {}
-        reloadSoon('已从云端恢复存档');
+        applySaveToMemory(d);
+        refreshSaveView();
+        toast('已从云端恢复存档');
         return;
       }
       if (localN > 0) cloudSaveNow();

@@ -1,5 +1,5 @@
 const {chromium}=require('playwright-core');
-const URL='https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.02.29.html?t='+Date.now();
+const URL='https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.02.30.html?t='+Date.now();
 (async()=>{
 const b=await chromium.launch({executablePath:'/opt/browser/chrome',args:['--no-sandbox','--disable-gpu']});
 const ctx=await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,
