@@ -7,19 +7,23 @@
      1. 皮肤：手工调色板（同一个矢量角色，换配色而不是滤镜）
      ============================================================ */
   var SKINS = [
-    { id:'classic', name:'经典屎',  need:0,   body:'#A9713C', dark:'#6E421F', light:'#C78B51', blush:'#E98B7A' },
-    { id:'gold',    name:'黄金屎',  need:50,    body:'#E5B945', dark:'#9E7414', light:'#FFE59A', blush:'#FFB987' },
-    { id:'jade',    name:'翡翠屎',  need:200,   body:'#5CB48A', dark:'#2E7A56', light:'#A5E3C1', blush:'#F2A3A3' },
-    { id:'ice',     name:'冰爽屎',  need:600,   body:'#8CCDEC', dark:'#447796', light:'#DCF2FF', blush:'#A8D8F5' },
-    { id:'grape',   name:'紫晶屎',  need:1500,  body:'#A88BD8', dark:'#5E4A93', light:'#D8C7F2', blush:'#EAA0D2' },
-    { id:'lava',    name:'岩浆屎',  need:4000,  body:'#C74E2B', dark:'#78220F', light:'#FF9B4A', blush:'#FF7A45' },
-    { id:'rainbow', name:'彩虹屎',  need:10000, body:'#D06ABA', dark:'#7A3A78', light:'#FFC7EF', blush:'#FF8FD2', rainbow:true },
-    { id:'shades',  name:'墨镜屎',  need:25000, needC:25, body:'#A9713C', dark:'#6E421F', light:'#C78B51', blush:'#E98B7A', deco:'shades' },
-    { id:'super',   name:'超人屎',  need:60000, needC:40, body:'#A9713C', dark:'#6E421F', light:'#C78B51', blush:'#E98B7A', deco:'super' }
+    { id:'classic', name:'经典屎',  need:0,   body:'#A9713C', dark:'#6E421F', light:'#C78B51', blush:'#E98B7A', worth:1 },
+    { id:'gold',    name:'黄金屎',  need:50,    body:'#E5B945', dark:'#9E7414', light:'#FFE59A', blush:'#FFB987', worth:1.3 },
+    { id:'jade',    name:'翡翠屎',  need:200,   body:'#5CB48A', dark:'#2E7A56', light:'#A5E3C1', blush:'#F2A3A3', worth:1.6 },
+    { id:'ice',     name:'冰爽屎',  need:600,   body:'#8CCDEC', dark:'#447796', light:'#DCF2FF', blush:'#A8D8F5', worth:2 },
+    { id:'grape',   name:'紫晶屎',  need:1500,  body:'#A88BD8', dark:'#5E4A93', light:'#D8C7F2', blush:'#EAA0D2', worth:2.5 },
+    { id:'lava',    name:'岩浆屎',  need:4000,  body:'#C74E2B', dark:'#78220F', light:'#FF9B4A', blush:'#FF7A45', worth:3.2 },
+    { id:'rainbow', name:'彩虹屎',  need:10000, body:'#D06ABA', dark:'#7A3A78', light:'#FFC7EF', blush:'#FF8FD2', rainbow:true, worth:10 },
+    { id:'shades',  name:'墨镜屎',  need:25000, needC:25, body:'#A9713C', dark:'#6E421F', light:'#C78B51', blush:'#E98B7A', deco:'shades', worth:12 },
+    { id:'super',   name:'超人屎',  need:60000, needC:40, body:'#A9713C', dark:'#6E421F', light:'#C78B51', blush:'#E98B7A', deco:'super', worth:15 }
   ];
   var curSkin = 'classic';
   try { curSkin = localStorage.getItem('ls_skin') || 'classic'; } catch (e) {}
   function skinById(id) { for (var i = 0; i < SKINS.length; i++) if (SKINS[i].id === id) return SKINS[i]; return SKINS[0]; }
+  function skinWorth(id) {
+    var s = skinById(id || curSkin);
+    return Math.max(1, numOf(s.worth) || 1);
+  }
 
   /* ---- 角色：四段软体（底层 / 中层带脸 / 上层 / 卷尖），各自独立形变 ---- */
   function tierShade(rx, ry, cy) {
@@ -31,7 +35,8 @@
              '" opacity=".12" transform="rotate(-16 ' + (105 - rx * 0.5) + ' ' + (cy - ry * 0.05) + ')" style="filter:blur(5px)"/>';
   }
   function tiers() {
-    return '<g class="tier t4"><ellipse class="p-t4" cx="105" cy="164" rx="68" ry="38"/>' + tierShade(68, 38, 164) + '</g>' +
+    /* 披风跟在 t4 这一层里：待机缩小、生长放大、消失，都和角色同一个形变 */
+    return '<g class="tier t4">' + capeMarkup() + '<ellipse class="p-t4" cx="105" cy="164" rx="68" ry="38"/>' + tierShade(68, 38, 164) + '</g>' +
       '<g class="tier t3"><ellipse class="p-t3" cx="105" cy="126" rx="46" ry="30"/>' + tierShade(46, 30, 126) +
         face() + decoShades() + decoSuper() + '</g>' +
       '<g class="tier t2"><ellipse class="p-t2" cx="105" cy="98" rx="29" ry="20"/>' + tierShade(29, 20, 98) + '</g>' +
@@ -106,25 +111,34 @@
     '</g>';
   }
   function decoSuper() {
+    /* 红色眼罩：包住两只眼睛但把眼白露出来，比整块红布盖脸可爱得多 */
     return '<g class="deco deco-super">' +
-      '<ellipse cx="88" cy="118" rx="10" ry="8.5" fill="#D9433F"/>' +
-      '<ellipse cx="122" cy="118" rx="10" ry="8.5" fill="#D9433F"/>' +
-      '<rect x="96" y="113" width="18" height="7" fill="#D9433F"/>' +
-      '<path d="M85 115 L91 117" stroke="#FFE8DC" stroke-width="2.6" opacity=".95"/>' +
-      '<path d="M119 115 L125 117" stroke="#FFE8DC" stroke-width="2.6" opacity=".95"/>' +
+      '<path d="M70 116 C72 105 80 101 89 101 C99 101 104 107 105 115 C106 107 111 101 121 101 ' +
+        'C130 101 138 105 140 116 C142 128 134 133 122 133 C111 133 106 128 105 125 ' +
+        'C104 128 99 133 88 133 C76 133 68 128 70 116 Z" fill="#D9433F"/>' +
+      '<path d="M74 112 C79 105 85 103 92 103" fill="none" stroke="#F58C7C" stroke-width="2.2" opacity=".8"/>' +
+      '<path d="M118 103 C125 103 131 105 136 112" fill="none" stroke="#F58C7C" stroke-width="2.2" opacity=".8"/>' +
+      '<ellipse cx="89" cy="119" rx="6.2" ry="7.4" fill="#FFF6E8"/>' +
+      '<ellipse cx="121" cy="119" rx="6.2" ry="7.4" fill="#FFF6E8"/>' +
+      '<ellipse cx="89.7" cy="120" rx="4.2" ry="5.2" fill="#2E1C0F"/>' +
+      '<ellipse cx="120.3" cy="120" rx="4.2" ry="5.2" fill="#2E1C0F"/>' +
+      '<ellipse cx="87.8" cy="117.2" rx="1.8" ry="2" fill="#FFFFFF"/>' +
+      '<ellipse cx="118.4" cy="117.2" rx="1.8" ry="2" fill="#FFFFFF"/>' +
     '</g>';
   }
   /* 披风：单独一层，只在超人皮肤显示 */
   function capeMarkup() {
+    /* 两条贴身小披风，从肩后垂到地，不超出角色轮廓 */
     return '<g class="capeSlot">' +
-      '<path d="M62 202 C60 162 86 132 132 118 C158 90 184 64 200 56 C206 104 204 158 196 209 Z" fill="#D9433F"/>' +
-      '<path d="M62 202 C60 162 86 132 132 118 C120 148 112 176 112 209 L58 209 Z" fill="#B3332F" opacity=".45"/>' +
+      '<path d="M76 132 C52 134 28 143 24 160 C30 173 50 177 66 171 C60 158 62 142 76 132 Z" fill="#D9433F" opacity=".95"/>' +
+      '<path d="M134 132 C158 134 182 143 186 160 C180 173 160 177 144 171 C150 158 148 142 134 132 Z" fill="#C13A36" opacity=".95"/>' +
+      '<path d="M68 140 C46 147 32 158 30 168" fill="none" stroke="#F0776A" stroke-width="2.2" opacity=".8"/>' +
+      '<path d="M142 140 C164 147 178 158 180 168" fill="none" stroke="#E8635C" stroke-width="2.2" opacity=".8"/>' +
     '</g>';
   }
 
   function charMarkup() {
     return '<svg class="poop-svg" viewBox="0 0 210 210" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
-      capeMarkup() +
       tiers() +
     '</svg>';
   }
@@ -433,8 +447,8 @@
   /* 连击增益：达到档位后给一段短时蓄力加速，只影响节奏，不碰累计分 */
   var COMBO_CFG = (window.LS_CONFIG && window.LS_CONFIG.COMBO) || {};
   var COMBO_BUFF_MS = cfgNum(COMBO_CFG.BUFF_MS, 5000, 1000, 60000);
-  var COMBO_TIERS = (COMBO_CFG.TIERS && COMBO_CFG.TIERS.length ? COMBO_CFG.TIERS : [
-    { combo: 3, bonus: 0.10 }, { combo: 8, bonus: 0.20 }, { combo: 18, bonus: 0.30 }
+  var COMBO_TIERS = (COMBO_CFG.TIERS && COMBO_CFG.TIERS.length >= 4 ? COMBO_CFG.TIERS : [
+    { combo: 3, bonus: 0.10 }, { combo: 8, bonus: 0.20 }, { combo: 18, bonus: 0.30 }, { combo: 28, bonus: 0.42 }
   ]);
   var comboBuffUntil = 0, comboBuffLv = 0;
 
@@ -510,14 +524,16 @@
     return n;
   }
   function comboBuffBonus() {
+    if (!comboUnlockLv()) return 0;                 /* 没解锁：连击只是数字，不加速 */
     if (Date.now() >= comboBuffUntil) return 0;
-    var bonus = 0;
+    var bonus = 0, cap = comboUnlockLv();
     for (var i = 0; i < COMBO_TIERS.length; i++) {
+      if (i >= cap) break;                          /* 只结算已解锁的档位 */
       if (comboBuffLv >= COMBO_TIERS[i].combo) bonus = Math.max(bonus, cfgNum(COMBO_TIERS[i].bonus, 0, 0, 1));
     }
-    return bonus;
+    return bonus + 0.04 * comboBonusLv();           /* 连击加成科技独立叠加 */
   }
-  function squeezeRate() { return 1.15 * (1 + 0.08 * paceLv()) * (1 + comboBuffBonus()) * (techUnlocked('goldboost') ? 1.12 : 1) * (burstActive() ? burstMult() : 1); }
+  function squeezeRate() { return 1.15 * (1 + 0.08 * paceLv()) * (1 + comboBuffBonus()) * (1 + 0.05 * sqLv()) * (techUnlocked('goldboost') ? 1.12 : 1) * (burstActive() ? burstMult() : 1); }
 
   /* 挂机产屎速度：每档间隔 -12%，越往后越贵 */
   var AUTO_SPEED_COSTS = [25, 60, 150, 380, 900, 2200, 5000, 12000];
@@ -640,17 +656,79 @@
     }
   }
 
+  /* ===== 连击科技：三轴 =====
+     ① combo_1..4  解锁多段（3 / 8 / 18 / 28 连击各一段）
+     ② cb_1..5     连击加成：每级额外 +4%（叠在段位加成上）
+     ③ cw_1..4     连击窗口：判定间隔每级 +0.15 秒，更容易连上
+     comboext 仍是延时，但只对已解锁的档位生效 */
+  var CB_COSTS = [300, 1200, 4500, 16000, 55000];
+  var CW_COSTS = [500, 2000, 7000, 20000];
+  var COMBO_TECH_NODES = [
+    { id: 'combo_1', name: '解锁第 1 段连击', icon: '🔥', desc: '连 3 下 → 蓄力 +10% · 5 秒（连击从这里开始）', cost: 120,  group: 'combo' },
+    { id: 'combo_2', name: '解锁第 2 段连击', icon: '🔥', desc: '连 8 下 → 蓄力 +20% · 5 秒',                 cost: 600,  group: 'combo' },
+    { id: 'combo_3', name: '解锁第 3 段连击', icon: '🔥', desc: '连 18 下 → 蓄力 +30% · 5 秒',                cost: 2600, group: 'combo' },
+    { id: 'combo_4', name: '解锁第 4 段连击', icon: '🌋', desc: '连 28 下 → 蓄力 +42% · 5 秒',                cost: 9000, group: 'combo' }
+  ].concat(CB_COSTS.map(function (c, i) {
+    var lv = i + 1;
+    return { id: 'cb_' + lv, name: '连击加成 · Lv.' + lv, icon: '💢',
+      desc: '连击加速额外 +' + (4 * lv) + '%（叠加在段位加成上）',
+      cost: c, group: 'combo', comboBonus: lv };
+  })).concat(CW_COSTS.map(function (c, i) {
+    var lv = i + 1;
+    return { id: 'cw_' + lv, name: '连击判定 · Lv.' + lv, icon: '⏲',
+      desc: '两次挤压的连击窗口 ' + ((1150 + 150 * (lv - 1)) / 1000).toFixed(2) + ' 秒 → ' + ((1150 + 150 * lv) / 1000).toFixed(2) + ' 秒',
+      cost: c, group: 'combo', comboWin: lv };
+  }));
+  function comboUnlockLv() {
+    var n = 0;
+    for (var i = 1; i <= COMBO_TIERS.length; i++) if (techUnlocked('combo_' + i)) n = i;
+    return n;
+  }
+  function comboBonusLv() {
+    var n = 0;
+    for (var i = 1; i <= CB_COSTS.length; i++) if (techUnlocked('cb_' + i)) n = i;
+    return n;
+  }
+  function comboWinLv() {
+    var n = 0;
+    for (var i = 1; i <= CW_COSTS.length; i++) if (techUnlocked('cw_' + i)) n = i;
+    return n;
+  }
+  function comboWindow() { return 1150 + 150 * comboWinLv(); }
+
+  /* 挤压微调：细水长流型，一级 +5%，六段磨到 +30% */
+  var SQ_COSTS = [60, 300, 1200, 4500, 16000, 60000];
+  var SQUEEZE_TECH_NODES = SQ_COSTS.map(function (c, i) {
+    var lv = i + 1;
+    return { id: 'sq_' + lv, name: '挤压微调 · Lv.' + lv, icon: '💥',
+      desc: '蓄力产出 +5%（累计 +' + (5 * lv) + '%）', cost: c, group: 'squeeze', sqLv: lv };
+  });
+  function sqLv() {
+    var n = 0;
+    for (var i = 1; i <= SQ_COSTS.length; i++) if (techUnlocked('sq_' + i)) n = i;
+    return n;
+  }
+
+  /* 多份挤压：从 5 坨一直开到一次 10 坨，是纯产量台阶 */
+  var MULTI_MORE_COSTS = [9000, 22000, 55000, 130000, 320000, 800000];
+  var MULTI_MORE_TECH_NODES = MULTI_MORE_COSTS.map(function (c, i) {
+    var n = i + 5;
+    return { id: 'multi' + n, name: n + ' 份挤压技术', icon: '💠',
+      desc: '一次蓄满同时挤出 ' + n + ' 坨便便', cost: c, group: 'squeeze', multiN: n };
+  });
+
   /* 扩展科技：补足中后期可选项，其中 4 项是机制型（不是纯 +X%） */
   var EXTRA_TECH_NODES = [
     { id: 'multi4',    name: '四份挤压技术', icon: '🔥', desc: '肠腔四分流：一次蓄满同时挤出 4 坨便便', cost: 2600, group: 'squeeze' },
-    { id: 'comboext',  name: '连击延时',     icon: '🔗', desc: '连击触发的蓄力加速由 5 秒延长到 9 秒', cost: 900,  group: 'squeeze' },
+    { id: 'comboext',  name: '连击延时',     icon: '🔗', desc: '连击加速时长 5 秒 → 9 秒（需先解锁连击）', cost: 900,  group: 'combo' },
     { id: 'unclog2',   name: '高压疏通',     icon: '🚿', desc: '满容器冲水的堵点概率再降到 5%', cost: 1200, group: 'vessel' },
     { id: 'goldboost', name: '黄金回炉',     icon: '🏆', desc: '把黄金工艺回炉进产线：永久 +12% 挤压速度', cost: 8000, group: 'craft' },
     { id: 'tower1',   name: '挑战塔准入',   icon: '⚔',  desc: '开放挑战塔面板：消耗压缩便便门票，击败敌人获取稀有材料与精华', cost: 800, group: 'battle' }
   ];
-  var TECH_NODES = BASE_TECH_NODES.concat(PACE_TECH_NODES, BURST_TECH_NODES, AUTO_SPEED_TECH_NODES, HELPER_CNT_TECH_NODES, HELPER_YIELD_TECH_NODES, SCOOP_TECH_NODES, IDLE_TECH_NODES, VESSEL_TECH_NODES, EXTRA_TECH_NODES);
+  var TECH_NODES = BASE_TECH_NODES.concat(SQUEEZE_TECH_NODES, MULTI_MORE_TECH_NODES, PACE_TECH_NODES, COMBO_TECH_NODES, BURST_TECH_NODES, AUTO_SPEED_TECH_NODES, HELPER_CNT_TECH_NODES, HELPER_YIELD_TECH_NODES, SCOOP_TECH_NODES, IDLE_TECH_NODES, VESSEL_TECH_NODES, EXTRA_TECH_NODES);
   var TECH_GROUPS = [
     { id: 'squeeze', name: '💥 挤压产出' },
+    { id: 'combo', name: '🔥 连击' },
     { id: 'pace', name: '⚡ 挤压节奏' },
     { id: 'burst', name: '💊 药理冲刺' },
     { id: 'auto', name: '⏱ 产屎速度' },
@@ -671,10 +749,9 @@
   function techUnlocked(id) { return !!tech[id]; }
   /* 一次蓄满能挤几坨：由「双份 / 三份挤压」两个科技叠加决定 */
   function holdMult() {
-    if (techUnlocked('multi4')) return 4;
-    if (techUnlocked('multi3')) return 3;
-    if (techUnlocked('multi2')) return 2;
-    return 1;
+    var n = 1;
+    for (var i = 2; i <= 10; i++) if (techUnlocked('multi' + i)) n = i;
+    return n;
   }
   /* 解锁只看花费：可用便便够就能点，不再检查累计/前置/材料 */
   function techLockReason(t) {
@@ -1478,13 +1555,18 @@
     }
   }
   function moodLv() {
-    if (comboBuffLv >= 18) return 3;
-    if (comboBuffLv >= 8) return 2;
-    if (comboBuffLv >= 3) return 1;
-    return 0;
+    var n = 0;
+    for (var i = 0; i < COMBO_TIERS.length; i++) if (comboBuffLv >= COMBO_TIERS[i].combo) n = i + 1;
+    return Math.min(3, n);
   }
   function updateComboBuffHud() {
     if (!comboBuffEl) return;
+    if (!comboUnlockLv()) {                       /* 没解锁连击科技：不显示加速倒计时 */
+      comboEl.classList.remove('boost');
+      if (comboBuffEl.textContent) comboBuffEl.textContent = '';
+      setMood(0);
+      return;
+    }
     var left = comboBuffUntil - Date.now();
     if (left > 0) {
       var lv = moodLv();
@@ -1514,12 +1596,13 @@
 
     /* 连击计时 */
     var now = performance.now();
-    if (now - comboT < 1150) combo++; else combo = 1;
+    var cwin = comboWindow();
+    if (now - comboT < cwin) combo++; else combo = 1;
     comboT = now;
     clearTimeout(comboTimer);
     comboTimer = setTimeout(function () {
       combo = 0; comboEl.classList.remove('on', 'hot', 'blaze');
-    }, 1150);
+    }, cwin);
 
 
     var hintEl = $('hint'); if (hintEl) hintEl.classList.add('learned');
@@ -1549,30 +1632,37 @@
     sfxTap(combo);
     if (combo > 0 && combo % 5 === 0 && navigator.vibrate) navigator.vibrate(12);
 
-    /* 连击 UI */
-    if (combo >= 3) {
-      ensureDaily();
-      daily.combo = Math.max(daily.combo, combo);
+    /* 连击计数（每日任务、皮肤捷径都要用，与是否解锁无关） */
+    if (combo >= 3) { ensureDaily(); daily.combo = Math.max(daily.combo, combo); }
+    if (combo === 15) unlockByCombo('shades');
+    if (combo === 30) { banner('手感火热！'); unlockByCombo('super'); }
+    /* 连击 UI：没解锁科技时，连击数、加成、光效一律不出现 */
+    var unlockLv = comboUnlockLv();
+    if (combo >= 3 && unlockLv) {
       comboNum.textContent = combo;
       comboEl.classList.toggle('on', true);
       comboEl.classList.toggle('hot', combo >= 8 && combo < 18);
       comboEl.classList.toggle('blaze', combo >= 18);
-      if (combo === 3 || combo === 8 || combo === 18) {
+      /* 打到哪一段就吃到哪一段的加速（只结算已解锁的段位） */
+      var tierHit = 0;
+      for (var ti = 0; ti < COMBO_TIERS.length; ti++) {
+        if (ti >= unlockLv) break;
+        if (combo === COMBO_TIERS[ti].combo) tierHit = ti + 1;
+      }
+      if (tierHit) {
         comboBuffUntil = Date.now() + COMBO_BUFF_MS * (techUnlocked('comboext') ? 1.8 : 1);
         comboBuffLv = combo;
         updateComboBuffHud();
-        if (combo === 3) { tone(540, 810, .2, 'sine', .07); }
-        else if (combo === 8) { tone(430, 250, .24, 'triangle', .07); }
+        if (tierHit === 1) { tone(540, 810, .2, 'sine', .07); }
+        else if (tierHit === 2) { tone(430, 250, .24, 'triangle', .07); }
         else { tone(660, 990, .3, 'triangle', .07); setTimeout(function () { tone(880, 1320, .28, 'sine', .05); }, 130); }
         banner('蓄力加速 +' + Math.round(comboBuffBonus() * 100) + '%');
       }
-      if (combo === 8 || combo === 18) {
+      if (tierHit >= 2) {
         var c2 = anchor();
-        ring(c2.x, c2.y + 10, 30, combo >= 18 ? 'rgba(255,150,70,.95)' : 'rgba(255,214,140,.95)', 6, 320, 1.3);
-        pulse(combo >= 18 ? 12 : 7);
+        ring(c2.x, c2.y + 10, 30, tierHit >= 3 ? 'rgba(255,150,70,.95)' : 'rgba(255,214,140,.95)', 6, 320, 1.3);
+        pulse(tierHit >= 3 ? 12 : 7);
       }
-      if (combo === 15) unlockByCombo('shades');
-      if (combo === 30) { banner('手感火热！'); unlockByCombo('super'); }
     }
 
     /* 便池：先存着，冲水后才进背包 */
@@ -1697,6 +1787,8 @@
     }
     var n = toilet, pileEl = $('poopPile'), c = anchor();
     var bonus = Math.floor(n * 0.08 * scoopLv());   /* 铲屎效率：额外铲出来的部分 */
+    var worth = skinWorth();                        /* 皮肤倍率：稀有皮肤一坨顶好几坨 */
+    var paid = Math.floor(n * worth) + bonus;
     var oldVessel = currentVessel(), vi = vesselIndex(oldVessel);
     var wasFull = n >= oldVessel.cap;   /* 只有满容器冲水才可能堵 */
     landed.slice().forEach(function (el) { el.classList.add('flushed'); });
@@ -1705,7 +1797,7 @@
     toilet = 0;
     settleAuto();                 /* 满容器暂停过就顺延倒计时，不重新计时 */
     var oldBag = bag;
-    bag += n + bonus; best = bag; addRaw(n + bonus);   /* 累计分数和可制作存量都增加，铲屎加成同步进账 */
+    bag += paid; best = bag; addRaw(paid);   /* 累计分数和可制作存量都增加，铲屎加成同步进账 */
     ensureDaily();
     if (wasFull) daily.fullFlush += 1;
     persist(); syncBagToCloud();          /* 冲水立刻同步，不等 1.5s 防抖 */
@@ -1716,7 +1808,9 @@
     confetti(c.x, c.y + 10, Math.min(22 + vi * 4, 80));
     sfxFlush(vi); pulse(11 + Math.min(vi, 10));
     if (navigator.vibrate) navigator.vibrate([24, 40, 18]);
-    banner((auto ? '小屎崽代冲 · ' : oldVessel.label + '！') + '+' + fmt(n + bonus) + ' 入袋' + (bonus ? '（铲屎 +' + fmt(bonus) + '）' : ''));
+    banner((auto ? '小屎崽代冲 · ' : oldVessel.label + '！') + '+' + fmt(paid) + ' 入袋' +
+           (worth > 1 ? '（' + skinById(curSkin).name + ' ×' + worth + '）' : '') +
+           (bonus ? ' 铲屎 +' + fmt(bonus) : ''));
     var newLv = levelFrom(bag);
     if (newLv > lv) {
       lv = newLv;
@@ -1742,7 +1836,17 @@
   }
   $('flush').addEventListener('click', function () { flushToilet(); });
   var burstBtnEl = $('burstBtn');
-  if (burstBtnEl) burstBtnEl.addEventListener('click', function () { doBurst(); });
+  if (burstBtnEl) {
+    /* 按钮在挤压舞台内：先掐掉指针事件，别让它被「按住出屎」和 iOS 长按吞掉 */
+    ['pointerdown', 'mousedown', 'touchstart'].forEach(function (ev) {
+      burstBtnEl.addEventListener(ev, function (e) { e.stopPropagation(); }, { passive: true });
+    });
+    burstBtnEl.addEventListener('click', function (e) {
+      if (e && e.preventDefault) e.preventDefault();
+      if (e && e.stopPropagation) e.stopPropagation();
+      doBurst();
+    });
+  }
 
   /* ================= 战斗：堵住了 ================= */
   var btOpen = false, btDone = false, btP = 0, btHold = false, btShake = 0, btPulse = 0, btRaf = 0, btLast = 0, btStart = 0;
@@ -2041,7 +2145,7 @@
       return '<div class="' + cls + '" data-skin="' + s.id + '">' + lock +
         '<span class="pv">' + skinPreview(s) + '</span>' +
         '<div class="skin-name">' + s.name + '</div>' +
-        '<div class="skin-cond">' + cond + '</div></div>';
+        '<div class="skin-cond">' + cond + (s.worth > 1 ? ' · ×' + s.worth : '') + '</div></div>';
     }).join('');
     Array.prototype.forEach.call($('skinGrid').querySelectorAll('[data-skin]'), function (item) {
       item.onclick = function () {
@@ -2694,7 +2798,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.28';
+  var LS_VER = '2026.12.02.40';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -2778,7 +2882,11 @@
       } catch (e) {}
     }
     window.addEventListener('error', function (ev) {
-      if (ev && ev.target && ev.target.tagName === 'SCRIPT' && !ev.message) return; /* 单个资源挂了不算致命 */
+      /* 单个资源挂了不算致命：脚本、图片、以及隐藏的同步桥 iframe（国内经常连不上） */
+      if (ev && ev.target && ev.target.tagName &&
+          (ev.target.tagName === 'SCRIPT' || ev.target.tagName === 'IFRAME' ||
+           ev.target.tagName === 'IMG' || ev.target.tagName === 'LINK')) return;
+      if (!ev || !ev.message) return;
       showErr();
     }, true);
   })();
@@ -2962,21 +3070,33 @@
     setTimeout(function () { location.reload(); }, 1100);
   }
   /* 换账号：本地是上一个账号的档，不能带过去 */
+  /* 存档换人后就地重画：不再整页刷新，玩家只看到一次加载页 */
+  function refreshSaveView() {
+    try { clearLanded(); restorePile(); } catch (e) {}
+    try { render(); } catch (e) {}
+    try { renderSkins(); } catch (e) {}
+    try { renderBagPanel(); } catch (e) {}
+    try { renderTechPanel(); } catch (e) {}
+    try { if (typeof refreshChat === 'function') refreshChat(true); } catch (e) {}
+  }
   function cloudSwitchTo(u) {
     CloudAuth.savePull().then(function (d) {
       var n = (d && d.tech) ? Object.keys(d.tech).length : 0;
       ownerSet(u);
       if (n > 0) {
         try { localStorage.setItem(SAVE_KEY, JSON.stringify(d)); } catch (e) {}
-        reloadSoon('已切换到该账号的存档');
+        applySaveToMemory(d);
+        refreshSaveView();
+        toast('已切换到该账号的存档');
       } else {
         /* 这个账号云端还没有档：开新档，别把上个账号的进度算到它头上 */
-        try {
-          localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 4, bag: 0, toilet: 0, vesselLevel: 0,
-            autoOn: true, lastAutoAt: Date.now(), autoOfflineMs: 600000, holdSince: 0,
-            items: {}, equipped: {}, rawPoop: 0, tech: {}, daily: null }));
-        } catch (e) {}
-        reloadSoon('新账号 · 从头开始');
+        var blank = { v: 4, bag: 0, toilet: 0, vesselLevel: 0,
+          autoOn: true, lastAutoAt: Date.now(), autoOfflineMs: 600000, holdSince: 0,
+          items: {}, equipped: {}, rawPoop: 0, tech: {}, daily: null };
+        try { localStorage.setItem(SAVE_KEY, JSON.stringify(blank)); } catch (e) {}
+        applySaveToMemory(blank);
+        refreshSaveView();
+        toast('新账号 · 从头开始');
       }
     });
   }
@@ -3001,7 +3121,9 @@
       var localN = localTechCount();
       if (cloudN > localN) {
         try { localStorage.setItem(SAVE_KEY, JSON.stringify(d)); } catch (e) {}
-        reloadSoon('已从云端恢复存档');
+        applySaveToMemory(d);
+        refreshSaveView();
+        toast('已从云端恢复存档');
         return;
       }
       if (localN > 0) cloudSaveNow();
@@ -3399,7 +3521,7 @@
     st.addEventListener('touchstart', function (e) {
       var t = e.target;
       /* 小屎崽 / 频道入口是点按目标，别把它们的 click 一起吞掉 */
-      if (t && t.closest && t.closest('.helper')) return;
+      if (t && t.closest && t.closest('.helper, .burst-btn')) return;
       if (e.cancelable) e.preventDefault();
     }, { passive: false });
     st.addEventListener('contextmenu', function (e) { e.preventDefault(); });
@@ -3450,32 +3572,53 @@
       }
       if (res.ok) {
         refreshUser();
-        if (!hadMe) pullCloudBest(res.me);
+        var syncP = hadMe ? Promise.resolve() : pullCloudBest(res.me);
+        Promise.resolve(syncP).then(function () { bootGateResolve(); }, function () { bootGateResolve(); });
       } else if (res.msg === '密码错误' || res.msg === '用户不存在') {
+        bootGateResolve();
         window.CloudAuth.clearCred();
         if (!hadMe) toast('记住的账号已失效，请重新登录');
       }
       /* 网络类错误保留凭据，下次启动再试 */
-    });
+      if (!res.ok) bootGateResolve();
+    }, function () { bootGateResolve(); });
   }
   function pullCloudBest(m) {
     var epoch = resetEpoch;
-    window.CloudAuth.pullBest(m.user).then(function (b) {
+    if (!m || !m.user) { bootGateResolve(); return Promise.resolve(); }
+    return window.CloudAuth.pullBest(m.user).then(function (b) {
       if (epoch !== resetEpoch) return;
       if (b > bag) { var add = b - bag; bag = b; best = bag; rawPoop += add; lv = levelFrom(bag); persist(); render(); renderSkins(); renderBagPanel(); }
       else if (b < bag) scheduleSave();
-    });
+    }).catch(function () {});
   }
+  var bootGateDone = false, bootGateCbs = [];
+  function bootGateResolve() {
+    if (bootGateDone) return;
+    bootGateDone = true;
+    var cbs = bootGateCbs.splice(0);
+    cbs.forEach(function (f) { try { f(); } catch (e) {} });
+  }
+  function bootGateThen(fn) {
+    if (bootGateDone) { try { fn(); } catch (e) {} return; }
+    bootGateCbs.push(fn);
+  }
+
   function bootCloud() {
     if (cloudOn) return;
-    if (!window.CloudAuth || !window.CloudAuth.init()) return;
+    if (!window.CloudAuth || !window.CloudAuth.init()) { bootGateResolve(); return; }
     cloudOn = true;
     var epoch = resetEpoch;
     var m = window.CloudAuth.me();
     refreshUser();
-    if (m && epoch === resetEpoch) pullCloudBest(m);
+    if (m && epoch === resetEpoch) {
+      var preP = pullCloudBest(m);
+      Promise.resolve(preP).then(bootGateResolve, bootGateResolve);   /* 已有登录态：等这次拉档完成 */
+    }
     /* 有记住的凭据就静默重登一次：顺带把账号重新绑到当前匿名身份，避免刷新后同步失败 */
-    tryAutoLogin(window.CloudAuth.savedCred && window.CloudAuth.savedCred());
+    var cred = window.CloudAuth.savedCred && window.CloudAuth.savedCred();
+    if (!cred) { bootGateResolve(); return; }   /* 没记住账号：不用等，直接放人 */
+    tryAutoLogin(cred);                         /* 闸门在 tryAutoLogin / 拉档完成时打开 */
   }
   window.addEventListener('ls-cred-changed', function (e) {
     var c = e && e.detail && e.detail.cred, prev = e && e.detail && e.detail.prev;
@@ -3506,8 +3649,10 @@
   best = bag;
   render(); renderSkins();
 
-  /* ===== 加载页退场：首帧渲染完就走，最短展示 700ms，避免一闪而过 ===== */
+  /* ===== 启动闸门：有记住的账号时，先把云端进度拉下来再放玩家进来 =====
+     没记住账号 → 立刻放行；有账号 → 等自动登录 + 拉榜完成，最多等 4 秒（超时也放行，不卡死） */
   var BOOT_T0 = Date.now();
+  setTimeout(bootGateResolve, 4000);   /* 兜底：网络再烂也不能把玩家锁在门外 */
   /* 加载页排队：3→2→1 由 CSS 动画自己走（不依赖脚本，脚本晚到也不会卡住进度） */
   function bootQueueDone() {
     var kids = Array.prototype.slice.call(document.querySelectorAll('#boot .qkid'));
@@ -3523,6 +3668,19 @@
   function hideBoot() {
     var el = document.getElementById('boot');
     if (!el || el.getAttribute('data-gone')) return;
+    /* 还没同步完：停在加载页，文案换成同步中，队列小人先定格（别让 CSS 把它们排完） */
+    if (!bootGateDone) {
+      if (el.getAttribute('data-waiting') !== '1') {
+        el.setAttribute('data-waiting', '1');
+        var tipEl = el.querySelector('.boot-tip');
+        if (tipEl) tipEl.textContent = '正在同步云端存档…';
+        Array.prototype.forEach.call(el.querySelectorAll('#boot .qkid, .qkid'), function (k) {
+          k.style.animation = 'none'; k.style.opacity = '1';
+        });
+      }
+      bootGateThen(function () { hideBoot(); });
+      return;
+    }
     el.setAttribute('data-gone', '1');
     bootQueueDone();
     var wait = Math.max(0, 700 - (Date.now() - BOOT_T0));
