@@ -386,6 +386,14 @@
     }).catch(function () { return false; });
   }
 
+  function saveClear() {
+    if (!cloud) return Promise.resolve(false);
+    return self().then(function (w) {
+      if (!w || !w.logged) return false;
+      return send(db.from('ls_save').delete().eq('uid', w.uid)).then(function () { return true; });
+    }).catch(function () { return false; });
+  }
+
   function savePull() {
     if (!cloud) return Promise.resolve(null);
     return self().then(function (w) {
@@ -405,6 +413,6 @@
     claimDevice: claimDevice, ranking: ranking,
     chatList: chatList, chatSend: chatSend, chatSelf: self,
     fbSend: fbSend, fbList: fbList, fbHandle: fbHandle,
-    savePush: savePush, savePull: savePull
+    savePush: savePush, savePull: savePull, saveClear: saveClear
   };
 })();
