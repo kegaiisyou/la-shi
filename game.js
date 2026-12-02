@@ -129,9 +129,10 @@
   function capeMarkup() {
     /* 两条贴身小披风，从肩后垂到地，不超出角色轮廓 */
     return '<g class="capeSlot">' +
-      '<path d="M84 120 C70 150 68 182 76 198 L108 198 C100 176 98 146 100 122 Z" fill="#D9433F" opacity=".92"/>' +
-      '<path d="M126 120 C140 150 142 182 134 198 L102 198 C110 176 112 146 110 122 Z" fill="#B3332F" opacity=".9"/>' +
-      '<path d="M84 122 C78 146 76 176 80 194" fill="none" stroke="#E8635C" stroke-width="2.4" opacity=".7"/>' +
+      '<path d="M74 148 C50 150 26 160 22 178 C28 191 48 195 64 189 C58 176 60 160 74 148 Z" fill="#D9433F" opacity=".95"/>' +
+      '<path d="M136 148 C160 150 184 160 188 178 C182 191 162 195 146 189 C152 176 150 160 136 148 Z" fill="#C13A36" opacity=".95"/>' +
+      '<path d="M66 156 C44 164 30 176 28 186" fill="none" stroke="#F0776A" stroke-width="2.2" opacity=".8"/>' +
+      '<path d="M144 156 C166 164 180 176 182 186" fill="none" stroke="#E8635C" stroke-width="2.2" opacity=".8"/>' +
     '</g>';
   }
 
@@ -2644,7 +2645,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.37';
+  var LS_VER = '2026.12.02.38';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
