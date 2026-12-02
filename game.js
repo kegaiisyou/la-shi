@@ -1611,20 +1611,22 @@
         /* 退出前先把最新进度推上云；推成功了才清本地，避免断网时丢档 */
         var raw = null;
         try { raw = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) {}
+        var done = false;
         var finish = function (pushed) {
+          if (done) return;
+          done = true;
           /* 真退出：连"记住账号"一起清掉，否则刷新后会被自动登录又拉回来 */
           try { if (window.CloudAuth.clearCred) CloudAuth.clearCred(); } catch (e) {}
           window.CloudAuth.logout();
-          if (pushed) {
-            ['ls_save_v1', 'ls_best', 'ls_combo_best', 'ls_skin', 'ls_save_owner'].forEach(function (k) {
-              try { localStorage.removeItem(k); } catch (e) {}
-            });
-            toast('已退出 · 本机进度已清空，下次登录自动恢复');
-          } else {
-            toast('已退出 · 云端暂未同步，本机进度先留着');
-          }
-          setTimeout(function () { location.reload(); }, 950);
+          /* 不管推没推上，本机一律清干净：退出就该是不留痕迹的数据 */
+          ['ls_save_v1', 'ls_best', 'ls_combo_best', 'ls_skin', 'ls_save_owner', 'ls_me', 'ls_cred'].forEach(function (k) {
+            try { localStorage.removeItem(k); } catch (e) {}
+          });
+          try { sessionStorage.clear(); } catch (e) {}
+          toast(pushed ? '已退出 · 本机已清空，下次登录自动恢复' : '已退出 · 本机已清空（云端可能少最后一次同步）');
+          setTimeout(function () { location.reload(); }, 900);
         };
+        setTimeout(function () { finish(false); }, 4000);   /* 断网也不许把退出卡住 */
         if (raw && window.CloudAuth.savePush) window.CloudAuth.savePush(raw).then(finish).catch(function () { finish(false); });
         else finish(true);
       };
@@ -1782,6 +1784,9 @@
       $('rankList').innerHTML = '<div class="rank-empty">未启用云端模式，暂无排行榜</div>';
       return;
     }
+    ensureLoggedIn(function () { renderRankRows(); });
+  }
+  function renderRankRows() {
     var me = window.CloudAuth.me();
     function renderRows(rows) {
       if (!rows.length) { $('rankList').innerHTML = '<div class="rank-empty">暂无云端记录 · 登录后点击即可上榜</div>'; return; }
@@ -2162,8 +2167,17 @@
     { id: 'task',   icon: '📜', label: '任务', title: '📜 每日任务', render: renderTaskPanel },
     { id: 'craft',  icon: '🧱', label: '制作', title: '🧱 制作',     render: renderCraftPanel, need: 'compress1' },
     { id: 'rank',   icon: '🏆', label: '排行', title: '🏆 排行榜',   render: renderRank },
-    { id: 'set',    icon: '⚙️', label: '设置', title: '⚙️ 设置',     render: function () {} }
+    { id: 'set',    icon: '⚙️', label: '设置', title: '⚙️ 设置',     render: renderDiag }
   ];
+  function renderDiag() {
+    var d = $('diagNote');
+    if (!d) return;
+    var inFrame = window.parent !== window;
+    var st = (window.CloudAuth && CloudAuth.storageOk) ? CloudAuth.storageOk() : false;
+    var m = (window.CloudAuth && CloudAuth.me) ? CloudAuth.me() : null;
+    d.textContent = '版本 ' + LS_VER + ' · ' + (inFrame ? '壳内打开' : '直接打开') +
+      ' · 存储' + (st ? '正常' : '受限') + ' · 账号 ' + (m ? m.user : '未登录');
+  }
   var curPanel = 'bag';
   function panelById(id) {
     for (var i = 0; i < PANELS.length; i++) if (PANELS[i].id === id) return PANELS[i];
@@ -2198,7 +2212,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.6';
+  var LS_VER = '2026.12.02.7';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -2233,6 +2247,11 @@
     }
   });
   setTimeout(function () { checkUpdate(true); }, 4000);
+  /* 从后台/后退恢复时浏览器可能直接复用内存里的旧页面（连 reload 都不走），
+     这时强制重载一次，比“每次打开都强刷”温和得多 */
+  window.addEventListener('pageshow', function (e) {
+    if (e.persisted) { try { location.reload(); } catch (err) {} }
+  });
 
   /* ===================== 云存档（防丢档 + 账号隔离） ===================== */
   var cloudSaveTimer = 0, curSyncUser = '', accWatchTimer = 0;
@@ -2506,15 +2525,27 @@
     el.className = 'chat-who' + (logged ? '' : ' anon');
     el.innerHTML = '你：' + esc(w.name) + (logged ? '' : '<i> 未登录</i>');
   }
-  function ensureChatIdentity(cb) {
+  /* 统一的“等登录态就绪”门：聊天、排行榜、设置都先过这道，
+     否则自动登录还没回来时打开面板，会误显示“未登录” */
+  function ensureLoggedIn(cb) {
     var m = window.CloudAuth && CloudAuth.me && CloudAuth.me();
-    if (m || !window.CloudAuth) return cb();
+    if (m || !window.CloudAuth) return cb(!!m);
     var cred = CloudAuth.savedCred && CloudAuth.savedCred();
-    if (!cred) return cb();
+    if (!cred) return cb(false);
+    if (typeof refreshUser === 'function') refreshUser();   /* 先显示“恢复中”*/
     CloudAuth.login(cred.u, cred.p, true).then(function (r) {
-      if (r && r.ok && typeof refreshUser === 'function') refreshUser();
-      cb();
-    }).catch(function () { cb(); });
+      var ok = !!(r && r.ok);
+      if (ok) { if (typeof refreshUser === 'function') refreshUser(); refreshChatWho(); }
+      cb(ok);
+    }).catch(function () { cb(false); });
+  }
+  function ensureChatIdentity(cb) { ensureLoggedIn(function () { cb(); }); }
+  function refreshChatWho() {
+    if (!$('chatPage').classList.contains('show') || !chatCloudOk()) return;
+    window.CloudAuth.chatSelf().then(function (w) {
+      chatMine = w.name; chatAnonId = w.anonId || ''; chatLogged = !!w.logged;
+      chatSyncWho(w);
+    }).catch(function () {});
   }
   function openChat() {
     $('chatPage').classList.add('show');

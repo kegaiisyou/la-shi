@@ -57,6 +57,9 @@
     return;
   }
 
+  /* 从后台/后退恢复时给一次干净重载：否则可能一直停留在旧版本页面 */
+  window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
+
   /* 正常短地址模式：顶层 localStorage 是可靠的 first-party 存储 */
   var iframe = document.querySelector('iframe');
   var saved = read();

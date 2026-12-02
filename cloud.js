@@ -116,7 +116,8 @@
       return hash(password, rec.salt).then(function (h) {
         if (h !== rec.pass) return { ok: false, msg: '密码错误' };
         var me = { user: u, nickname: rec.nickname || u };
-        try { localStorage.setItem('ls_me', JSON.stringify(me)); localStorage.removeItem('ls_logout'); } catch (e) {}
+        setMe(me);
+        try { localStorage.removeItem('ls_logout'); } catch (e) {}
         if (remember === false) clearCred(); else saveCred(u, password);
         return claimDevice(u, password).then(function (bound) {
           return { ok: true, msg: '登录成功', me: me, bound: bound };
@@ -139,7 +140,11 @@
       return (o && o.u && o.p) ? { u: o.u, p: o.p } : null;
     } catch (e) { return null; }
   }
-  function localCredString() { try { return localStorage.getItem(CRED_KEY) || ''; } catch (e) { return ''; } }
+  var memCred = '';
+  function localCredString() {
+    try { var v = localStorage.getItem(CRED_KEY); if (v) { memCred = v; return v; } } catch (e) {}
+    return memCred || '';
+  }
   function isCleared() { try { return localStorage.getItem(CLEAR_KEY) === '1'; } catch (e) { return false; } }
   function markCleared(on) {
     try { if (on) localStorage.setItem(CLEAR_KEY, '1'); else localStorage.removeItem(CLEAR_KEY); } catch (e) {}
@@ -164,10 +169,11 @@
     var v = String(value || ''), prevStr = localCredString(), prev = decodeCred(prevStr);
     if (!v && !cleared) return; /* 顶层没有记忆不代表用户点过“忘记”，不要误清本机凭据 */
     if (v === prevStr && !cleared) return;
+    memCred = v;   /* 存储不可用也要留住，本次会话内仍可登录 */
     try {
       if (v) localStorage.setItem(CRED_KEY, v); else localStorage.removeItem(CRED_KEY);
       markCleared(!!cleared || !v);
-    } catch (e) { return; }
+    } catch (e) {}
     try {
       window.dispatchEvent(new CustomEvent('ls-cred-changed', {
         detail: { cred: decodeCred(v), prev: prev, cleared: !!cleared, source: source }
@@ -177,19 +183,22 @@
   }
   function saveCred(u, p) {
     var s;
-    try { s = encodeCred({ u: u, p: p }); localStorage.setItem(CRED_KEY, s); markCleared(false); }
-    catch (e) { return; }
+    s = encodeCred({ u: u, p: p });
+    memCred = s;
+    try { localStorage.setItem(CRED_KEY, s); markCleared(false); } catch (e) {}
     broadcastCred(s);
   }
   function savedCred() { return decodeCred(localCredString()); }
   function clearCred() {
+    memCred = '';
     try { localStorage.removeItem(CRED_KEY); markCleared(true); } catch (e) {}
     broadcastCred('');
   }
 
   /* 退出不再阻止自动登录：只有“忘记账号”才清除凭据 */
   function logout() {
-    try { localStorage.removeItem('ls_me'); localStorage.removeItem('ls_logout'); } catch (e) {}
+    setMe(null);
+    try { localStorage.removeItem('ls_logout'); } catch (e) {}
   }
   function autoLoginAllowed() { return true; }
 
@@ -242,9 +251,27 @@
   }
   installBridge();
 
+  /* 内存兜底：iframe 的 localStorage 在 iOS / App 内嵌浏览器里可能被清空或隔离，
+     只要本次会话拿到过登录态，就继续认它，不因为存储读不到而显示“未登录” */
+  var memMe = null, memMeLoaded = false;
   function me() {
-    try { var s = localStorage.getItem('ls_me'); return s ? JSON.parse(s) : null; }
-    catch (e) { return null; }
+    if (memMeLoaded) return memMe;
+    memMeLoaded = true;
+    try { var s = localStorage.getItem('ls_me'); memMe = s ? JSON.parse(s) : null; }
+    catch (e) { memMe = null; }
+    return memMe;
+  }
+  function setMe(m) {
+    memMe = m; memMeLoaded = true;
+    try { if (m) localStorage.setItem('ls_me', JSON.stringify(m)); else localStorage.removeItem('ls_me'); } catch (e) {}
+  }
+  function storageOk() {
+    try {
+      localStorage.setItem('ls_probe', '1');
+      var ok = localStorage.getItem('ls_probe') === '1';
+      localStorage.removeItem('ls_probe');
+      return ok;
+    } catch (e) { return false; }
   }
 
   function pullBest(username) {
@@ -406,7 +433,7 @@
 
   window.CloudAuth = {
     init: init, isCloud: function () { return cloud; },
-    register: register, login: login, logout: logout, me: me,
+    register: register, login: login, logout: logout, me: me, setMe: setMe, storageOk: storageOk,
     savedCred: savedCred, clearCred: clearCred, autoLoginAllowed: autoLoginAllowed,
     pullBest: pullBest, pushBest: pushBest, setBest: setBest, resetBest: resetBest,
     claimDevice: claimDevice, ranking: ranking,
