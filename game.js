@@ -257,7 +257,7 @@
       holdSince = 0;
       persist();
     }
-    var step = autoStep(), n = Math.floor(elapsed / step) * helperCount(), made = Math.min(n, room);
+    var step = autoStep(), n = Math.floor(elapsed / step) * helperCount() * (1 + helperYieldLv()), made = Math.min(n, room);
     if (made > 0) {
       toilet += made;
       /* 被容量截断：不保留零散进度，冲水/扩容后重新计时 */
@@ -420,7 +420,10 @@
   function cfgNum(v, d, lo, hi) { v = Number(v); if (!isFinite(v)) return d; return Math.max(lo, Math.min(hi, v)); }
   var autoIntervalMs = cfgNum(AUTO.INTERVAL_MS, 120000, 1000, 86400000);
   var autoOfflineMs  = cfgNum(AUTO.OFFLINE_CAP_MS, 600000, 0, 604800000);
-  var OFFLINE_TIERS = (AUTO.OFFLINE_TIERS && AUTO.OFFLINE_TIERS.length ? AUTO.OFFLINE_TIERS : [600000, 1800000, 3600000, 14400000, 86400000])
+  /* config 若仍是被 CDN 缓存的旧版本（只有 5 档），用内置 7 档兜底，保证新档位立刻可用 */
+  var OFFLINE_TIERS_DEFAULT = [600000, 1800000, 3600000, 14400000, 86400000, 259200000, 604800000];
+  var OFFLINE_TIERS = (AUTO.OFFLINE_TIERS && AUTO.OFFLINE_TIERS.length >= OFFLINE_TIERS_DEFAULT.length)
+    ? AUTO.OFFLINE_TIERS : OFFLINE_TIERS_DEFAULT
     .map(function (v) { return cfgNum(v, 600000, 0, 604800000); }).sort(function (a, b) { return a - b; });
   var autoOn = AUTO.ENABLED !== false;
   var lastAutoAt = Date.now();          /* 上次结算的墙钟时刻 */
@@ -469,7 +472,9 @@
     { id: 'gold1', name: '黄金固化技术', icon: '✨', desc: '有机肥固化成稀有的黄金便便', cost: 150, group: 'craft' }
   ];
   /* 挂机升级：第 1 档初始就有，后面每级只露下一张卡；解锁后写回 autoOfflineMs */
-  var OFFLINE_TECH_CFG = (AUTO.OFFLINE_TECH && AUTO.OFFLINE_TECH.length ? AUTO.OFFLINE_TECH : []);
+  var OFFLINE_TECH_DEFAULT = [{cost:15},{cost:60},{cost:240},{cost:720},{cost:2400},{cost:6000}];
+  var OFFLINE_TECH_CFG = (AUTO.OFFLINE_TECH && AUTO.OFFLINE_TECH.length >= OFFLINE_TECH_DEFAULT.length)
+    ? AUTO.OFFLINE_TECH : OFFLINE_TECH_DEFAULT;
   var IDLE_TECH_NODES = OFFLINE_TIERS.slice(1).map(function (ms, i) {
     var c = OFFLINE_TECH_CFG[i] || {};
     return {
@@ -532,7 +537,7 @@
   function autoStep() { return Math.max(800, autoIntervalMs / (1 + 0.12 * autoSpeedLv())); }
 
   /* 小屎崽数量：最多 5 只，每只都独立产，离线结算按只数乘 */
-  var HELPER_CNT_COSTS = [150, 700, 2600, 9000];
+  var HELPER_CNT_COSTS = [150, 700, 2600, 9000, 30000, 100000, 300000];
   var HELPER_CNT_TECH_NODES = HELPER_CNT_COSTS.map(function (c, i) {
     var lv = i + 1;
     return { id: 'team_' + lv, name: '小屎崽 · ' + (lv + 1) + ' 只', icon: '🐣',
@@ -545,6 +550,34 @@
     return n;
   }
 
+  /* 挂机产量：每只崽每次多挤 1 坨 */
+  var HELPER_YIELD_COSTS = [400, 1800, 7000];
+  var HELPER_YIELD_TECH_NODES = HELPER_YIELD_COSTS.map(function (c, i) {
+    var lv = i + 1;
+    return { id: 'yield_' + lv, name: '小屎崽产量 · +' + lv, icon: '📦',
+      desc: '每只崽每次产 1 → ' + (lv + 1) + ' 坨',
+      cost: c, group: 'idle', yieldLv: lv };
+  });
+  function helperYieldLv() {
+    var n = 0;
+    for (var i = 1; i <= HELPER_YIELD_COSTS.length; i++) if (tech['yield_' + i]) n = i;
+    return n;
+  }
+
+  /* 铲屎效率：冲水入袋时多铲出一部分（同时进 bag 与可用便便，保持经济守恒） */
+  var SCOOP_COSTS = [600, 2500, 10000];
+  var SCOOP_TECH_NODES = SCOOP_COSTS.map(function (c, i) {
+    var lv = i + 1;
+    return { id: 'scoop_' + lv, name: '铲屎效率 · Lv.' + lv, icon: '🧹',
+      desc: '冲水入袋 +' + (lv * 8) + '%（每坨都不浪费）',
+      cost: c, group: 'idle', scoopLv: lv };
+  });
+  function scoopLv() {
+    var n = 0;
+    for (var i = 1; i <= SCOOP_COSTS.length; i++) if (tech['scoop_' + i]) n = i;
+    return n;
+  }
+
   /* 扩展科技：补足中后期可选项，其中 4 项是机制型（不是纯 +X%） */
   var EXTRA_TECH_NODES = [
     { id: 'multi4',    name: '四份挤压技术', icon: '🔥', desc: '肠腔四分流：一次蓄满同时挤出 4 坨便便', cost: 2600, group: 'squeeze' },
@@ -552,7 +585,7 @@
     { id: 'unclog2',   name: '高压疏通',     icon: '🚿', desc: '满容器冲水的堵点概率再降到 5%', cost: 1200, group: 'vessel' },
     { id: 'goldboost', name: '黄金回炉',     icon: '🏆', desc: '把黄金工艺回炉进产线：永久 +12% 挤压速度', cost: 8000, group: 'craft' }
   ];
-  var TECH_NODES = BASE_TECH_NODES.concat(PACE_TECH_NODES, AUTO_SPEED_TECH_NODES, HELPER_CNT_TECH_NODES, IDLE_TECH_NODES, VESSEL_TECH_NODES, EXTRA_TECH_NODES);
+  var TECH_NODES = BASE_TECH_NODES.concat(PACE_TECH_NODES, AUTO_SPEED_TECH_NODES, HELPER_CNT_TECH_NODES, HELPER_YIELD_TECH_NODES, SCOOP_TECH_NODES, IDLE_TECH_NODES, VESSEL_TECH_NODES, EXTRA_TECH_NODES);
   var TECH_GROUPS = [
     { id: 'squeeze', name: '💥 挤压产出' },
     { id: 'pace', name: '⚡ 挤压节奏' },
@@ -1449,6 +1482,7 @@
       return;
     }
     var n = toilet, pileEl = $('poopPile'), c = anchor();
+    var bonus = Math.floor(n * 0.08 * scoopLv());   /* 铲屎效率：额外铲出来的部分 */
     var oldVessel = currentVessel(), vi = vesselIndex(oldVessel);
     var wasFull = n >= oldVessel.cap;   /* 只有满容器冲水才可能堵 */
     landed.slice().forEach(function (el) { el.classList.add('flushed'); });
@@ -1457,7 +1491,7 @@
     toilet = 0;
     settleAuto();                 /* 满容器暂停过就顺延倒计时，不重新计时 */
     var oldBag = bag;
-    bag += n; best = bag; addRaw(n);   /* 累计分数和可制作存量都增加 */
+    bag += n + bonus; best = bag; addRaw(n + bonus);   /* 累计分数和可制作存量都增加，铲屎加成同步进账 */
     ensureDaily();
     if (wasFull) daily.fullFlush += 1;
     persist(); syncBagToCloud();          /* 冲水立刻同步，不等 1.5s 防抖 */
@@ -1468,7 +1502,7 @@
     confetti(c.x, c.y + 10, Math.min(22 + vi * 4, 80));
     sfxFlush(vi); pulse(11 + Math.min(vi, 10));
     if (navigator.vibrate) navigator.vibrate([24, 40, 18]);
-    banner((auto ? '小屎崽代冲 · ' : oldVessel.label + '！') + '+' + fmt(n) + ' 入袋');
+    banner((auto ? '小屎崽代冲 · ' : oldVessel.label + '！') + '+' + fmt(n + bonus) + ' 入袋' + (bonus ? '（铲屎 +' + fmt(bonus) + '）' : ''));
     var newLv = levelFrom(bag);
     if (newLv > lv) {
       lv = newLv;
@@ -2083,6 +2117,8 @@
       if (g.id === 'idle') {
         return '<div class="tech-group' + (collapsed ? ' collapsed' : '') + '">' + title +
           (collapsed ? '' : renderChainCard(HELPER_CNT_TECH_NODES, '数量') +
+            renderChainCard(HELPER_YIELD_TECH_NODES, '产量') +
+            renderChainCard(SCOOP_TECH_NODES, '铲屎') +
             renderChainCard(IDLE_TECH_NODES, '时长')) + '</div>';
       }
       if (g.id === 'vessel') {
@@ -2435,7 +2471,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.25';
+  var LS_VER = '2026.12.02.26';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {

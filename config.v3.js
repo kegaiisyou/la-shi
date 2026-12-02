@@ -22,12 +22,14 @@ window.LS_CONFIG = {
     ENABLED: true,
     INTERVAL_MS: 120000,
     OFFLINE_CAP_MS: 600000,
-    OFFLINE_TIERS: [600000, 1800000, 3600000, 14400000, 86400000],
+    OFFLINE_TIERS: [600000, 1800000, 3600000, 14400000, 86400000, 259200000, 604800000],
     OFFLINE_TECH: [
       { cost: 15 },
       { cost: 60 },
       { cost: 240 },
-      { cost: 720 }
+      { cost: 720 },
+      { cost: 2400 },
+      { cost: 6000 }
     ]
   },
   /* ===== 连击短时增益：达到指定连击后给 5 秒蓄力加速，HUD 显示倒计时 ===== */
