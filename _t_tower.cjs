@@ -1,5 +1,5 @@
 const {chromium}=require('playwright-core');
-const U='https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.02.41.html?t='+Date.now();
+const U='https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.02.42.html?t='+Date.now();
 (async()=>{
 const b=await chromium.launch({executablePath:'/opt/browser/chrome',args:['--no-sandbox','--disable-gpu']});
 const p=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:2});
@@ -10,7 +10,7 @@ await p.evaluate(()=>{ let o={}; try{o=JSON.parse(localStorage.getItem('ls_save_
   o.bag=60000; o.rawPoop=60000; localStorage.setItem('ls_save_v1',JSON.stringify(o)); }).catch(()=>{});
 await p.goto(U,{waitUntil:'domcontentloaded'}); await p.waitForTimeout(8000);
 // 打开菜单
-await p.evaluate(()=>{const m=document.getElementById('menuBtn'); if(m)m.click();});
+await p.evaluate(()=>{const m=document.getElementById('menuBtn'); if(m) m.dispatchEvent(new MouseEvent('click',{bubbles:true}));});
 await p.waitForTimeout(600);
 const rail=await p.evaluate(()=>[...document.querySelectorAll('#menuRail button')].map(b=>b.textContent.trim()));
 console.log('rail:',JSON.stringify(rail));

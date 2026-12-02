@@ -808,6 +808,10 @@
   var towerRafId = null;            /* requestAnimationFrame ID */
   var towerTimer = null;            /* 自动回合计时器 */
 
+  /* 4 回合内击破所需的最低便量（玩家攻击 = 10 + bag/500） */
+  function towerRecBag(fl) {
+    return Math.max(0, Math.ceil((fl.hp / 4 - 10) * 500 / 100) * 100);
+  }
   function getTowerTicketCost(fIdx) { return Math.max(1, Math.floor((fIdx + 1) * 2)); }
 
   function towerEnter(fIdx) {
@@ -843,7 +847,7 @@
   }
 
   function battleTick() {
-    if (!towerBattle) return;
+    if (!towerBattle || towerBattle.ended) return;
     var b = towerBattle;
     b.turn++;
     // Player attacks
@@ -872,6 +876,7 @@
     });
     addRaw(b.rr);
     persist(); renderBagPanel();
+    b.ended = 'win';
     b.log.push('✅ 胜利！获得 ' + b.rr + ' 可用便便 与 ' +
                b.reward.items.map(function(x){return x.n+'x'+bagItemDef(x.id).name}).join(', ') );
     renderTowerPanel();
@@ -884,6 +889,7 @@
   function battleLose() {
     towerTickStop();
     var b = towerBattle;
+    b.ended = 'lose';
     b.log.push('❌ 你被打败了...');
     renderTowerPanel();
     toast('挑战失败，再接再厉');
@@ -907,7 +913,7 @@
         '<i style="display:block;height:100%;width:' + pct.toFixed(1) + '%;border-radius:5px;' +
         'background:' + color + ';transition:width .35s"></i></div>';
     };
-    var logs = t.log.slice(-5).map(function (x) { return '<div class="set-sub" style="margin:2px 0">' + esc(x) + '</div>'; }).join('');
+    var logs = t.log.slice(-6).map(function (x) { return '<div class="set-sub" style="margin:2px 0">' + esc(x) + '</div>'; }).join('');
     box.innerHTML =
       '<div class="set-row" style="display:block;border-color:#E3CBA6">' +
         '<div style="display:flex;align-items:baseline;gap:6px"><b>' + esc(t.name) + '</b>' +
@@ -915,20 +921,26 @@
           '<span class="set-sub" style="margin-left:auto">第 ' + (t.floor + 1) + ' 层 · 回合 ' + t.turn + '</span></div>' +
         bar(ePct, 'linear-gradient(90deg,#F0A64B,#D9542A)') +
         '<span class="set-sub">HP ' + Math.max(0, Math.round(t.hp)) + ' / ' + t.maxHp +
-          ' · ATK ' + t.atk + ' · DEF ' + t.def + '</span>' +
+          ' · ATK ' + t.atk + ' · DEF ' + t.def +
+          (t.ended ? '' : ' · 再 ' + Math.max(1, Math.ceil(t.hp / Math.max(1, t.playerAtk - t.def))) + ' 回合可击破') + '</span>' +
       '</div>' +
       '<div class="set-row" style="display:block;border-color:#E3CBA6">' +
         '<div style="display:flex;align-items:baseline;gap:6px"><b>你</b>' +
           '<span class="set-sub" style="margin-left:auto">攻击 ' + t.playerAtk + '</span></div>' +
         bar(pPct, 'linear-gradient(90deg,#8FD08A,#2E9B55)') +
-        '<span class="set-sub">HP ' + Math.max(0, Math.round(t.playerHp)) + ' / ' + t.playerMaxHp + '</span>' +
+        '<span class="set-sub">HP ' + Math.max(0, Math.round(t.playerHp)) + ' / ' + t.playerMaxHp +
+          (t.ended ? '' : ' · 还能挨 ' + Math.max(0, Math.ceil(t.playerHp / Math.max(1, t.atk))) + ' 下') + '</span>' +
       '</div>' +
       '<div class="cap-note" style="max-height:132px;overflow:auto">' + logs + '</div>' +
       '<div style="display:flex;gap:8px;margin-top:10px">' +
-        '<button class="ghost sm" id="tpRetreat" style="flex:1">🏃 撤退（门票不退）</button>' +
+        (t.ended
+          ? '<button class="sm" id="tpBack" style="flex:1">' + (t.ended === 'win' ? '✅ 返回楼层列表' : '↩ 返回楼层列表') + '</button>'
+          : '<button class="ghost sm" id="tpRetreat" style="flex:1">🏃 撤退（门票不退）</button>') +
       '</div>';
     var rb = document.getElementById('tpRetreat');
     if (rb) rb.onclick = function () { towerTickStop(); towerBattle = null; toast('已撤退'); renderTowerPanel(); };
+    var bk = document.getElementById('tpBack');
+    if (bk) bk.onclick = function () { towerTickStop(); towerBattle = null; renderTowerPanel(); };
   }
 
   function renderTowerPanel() {
@@ -954,7 +966,8 @@
       var label = cleared ? '✅ ' : (locked ? '🔒 ' : '') + '第 ' + (i+1) + ' 层';
       html += '<div class="set-row" style="gap:6px">';
       html += '<span style="flex:1"><b>' + label + '</b> ' + fl.name + (fl.boss ? ' 【Boss】' : '') +
-              '<br><span class="set-sub">HP ' + fl.hp + ' / ATK ' + fl.atk + ' / DEF ' + fl.def + ' · 门票 ×' + cost + '</span></span>';
+              '<br><span class="set-sub">HP ' + fl.hp + ' / ATK ' + fl.atk + ' / DEF ' + fl.def +
+              ' · 门票 ×' + cost + ' · 建议便量 ≈ ' + towerRecBag(fl) + '</span></span>';
       if (!locked && !cleared) {
         html += '<button class="' + cls + '" data-tower="' + i + '" ' + (!have ? 'disabled' : '') + '>⚔ 挑战</button>';
       } else if (cleared) {
