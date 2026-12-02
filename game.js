@@ -2917,6 +2917,8 @@
       }
     }
     best = bag; lv = levelFrom(bag);
+    towerBest = numOf(d.towerBest) || 0; towerStars = numOf(d.towerStars) || 0;
+    towerCleared = (d.towerCleared && typeof d.towerCleared === 'object') ? d.towerCleared : {};
   }
   function cloudSaveNow() {
     if (!window.CloudAuth || !CloudAuth.isCloud || !CloudAuth.isCloud()) return;
