@@ -502,13 +502,13 @@ CREATE POLICY ls_update ON public.ls_users FOR UPDATE TO authenticated
 **用户确认要做**：连击短时加速、自动冲水科技、每日任务面板。
 
 **实现**：
-- `config.v3.js` 新增 `COMBO`（`BUFF_MS=5000`，`TIERS=3/8/18 → +10%/20%/30%`）与 `DAILY`（冲水 3 奖 20、入袋 100 奖 30、解锁 2 科技奖 40）。
+- `config.v3.js` 新增 `COMBO`（`BUFF_MS=5000`，`TIERS=3/8/18 → +10%/20%/30%`）与 `DAILY`；2026.12.02.24 起 DAILY 改为核心循环四项：`CRAFT` 1 次奖 20、`FULL_FLUSH` 1 次奖 30、`COMBO` 3 连击奖 40、`AUTO_FLUSH` 1 次奖 50。
 - 连击：`comboBuffUntil/comboBuffLv` 控制 5 秒窗口；`squeezeRate()` 在节奏科技基础上再乘连击增益；`#comboBuff` 在连击 HUD 内显示 `⚡x.xs`，不新增界面。重置与刷新都清掉。
 - 自动冲水：新增 `autoflush1`（cost 600，group `vessel`）。`maybeAutoFlush()` 在满桶时调用 `flushToilet(true)`，复用原来的入账、`persist()`、`syncBagToCloud()`、升级/皮肤播报链路；2026.12.02.23 起自动冲水不再跳过堵点，而是按 `CLOG.AUTO_CHANCE`（默认 8%）判定，`unclog1` 把它降到 `AUTO_CHANCE_UNCLOG`（2%）。`settleAuto()`、`burst()` 和解锁瞬间都会尝试自动冲水；`autoFlushing` 防递归。`#flush` 点击显式无参调用，避免把事件对象当成 `auto`。
-- 每日任务：新增「📜 任务」面板与 `PANELS` 入口。`daily` 存档含本地日期、三项进度和领取标记；跨天自动重置，`doReset()` 清空。冲水与科技解锁分别累计进度，`TECH_NODES` 全解锁时“今日解锁”直接达标。`renderTaskPanel()` 用进度条 + 领取按钮，奖励只加 `rawPoop`。
+- 每日任务：「📜 任务」面板与 `PANELS` 入口。`daily` 存档含本地日期、`craft/fullFlush/combo/autoFlush` 四项进度和领取标记；跨天自动重置，`doReset()` 清空。制作、满桶冲水、连击、自动冲水分别累计进度；`TECH_NODES` 全解锁不再自动达标。旧档当天 `flush` 折算到 `fullFlush`，`claimed.flush` 折算到 `claimed.fullFlush`。`renderTaskPanel()` 用进度条 + 领取按钮，奖励只加 `rawPoop`。
 - 顺手把工作区里重新出现的科技计数收掉：分类标题只保留容器 `Lv.x` / 挂机上限，普通分组和顶部汇总都不再显示 `x / y`。
 
-**验证**：`_verify_retention.mjs` 本地 7/7 通过；2026.12.02.23 起改为 `tests/conservation.test.mjs`（8/8）+ Playwright 真机验证——手动堵点 40%/疏通 12%，自动堵点 8%/疏通 2%，自动冲水仍复用冲水链路，云合并旧档不回刷材料；0 pageerror / 0 consoleError。发布走 `release.sh`，不再直接部署裸 `game.js` / `cloud.js`。
+**验证**：`_verify_retention.mjs` 本地 7/7 通过；2026.12.02.24 起改为 `tests/conservation.test.mjs`（9/9）+ Playwright 真机验证——手动堵点 40%/疏通 12%，自动堵点 8%/疏通 2%，云合并旧档不回刷材料，四项任务达标后各有领取按钮、领取只加 `rawPoop`、旧档 `flush` 迁移为“满桶冲水”；0 pageerror / 0 consoleError。发布走 `release.sh`，不再直接部署裸 `game.js` / `cloud.js`。
 
 ## 聊天表 ls_chat 维护铁律（2026-12-01）
 

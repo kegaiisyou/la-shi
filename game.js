@@ -438,15 +438,16 @@
   /* 每日小目标：纯本地日期与进度，奖励只给可用便便 */
   var DAILY_CFG = (window.LS_CONFIG && window.LS_CONFIG.DAILY) || {};
   var DAILY_DEFS = [
-    { id: 'flush', icon: '🚽', name: '今日冲水', goal: cfgNum(DAILY_CFG.FLUSH && DAILY_CFG.FLUSH.goal, 3, 1, 1000000), reward: cfgNum(DAILY_CFG.FLUSH && DAILY_CFG.FLUSH.reward, 20, 1, 1000000) },
-    { id: 'gain',  icon: '💩', name: '今日入袋', goal: cfgNum(DAILY_CFG.GAIN && DAILY_CFG.GAIN.goal, 100, 1, 1000000000000), reward: cfgNum(DAILY_CFG.GAIN && DAILY_CFG.GAIN.reward, 30, 1, 1000000) },
-    { id: 'tech',  icon: '🧬', name: '今日解锁', goal: cfgNum(DAILY_CFG.TECH && DAILY_CFG.TECH.goal, 2, 1, 1000000), reward: cfgNum(DAILY_CFG.TECH && DAILY_CFG.TECH.reward, 40, 1, 1000000) }
+    { id: 'craft',     icon: '🧪', name: '今日制作',   goal: cfgNum(DAILY_CFG.CRAFT && DAILY_CFG.CRAFT.goal, 1, 1, 1000000), reward: cfgNum(DAILY_CFG.CRAFT && DAILY_CFG.CRAFT.reward, 20, 1, 1000000) },
+    { id: 'fullFlush', icon: '🚽', name: '满桶冲水',   goal: cfgNum(DAILY_CFG.FULL_FLUSH && DAILY_CFG.FULL_FLUSH.goal, 1, 1, 1000000), reward: cfgNum(DAILY_CFG.FULL_FLUSH && DAILY_CFG.FULL_FLUSH.reward, 30, 1, 1000000) },
+    { id: 'combo',     icon: '🔥', name: '连击手感',   goal: cfgNum(DAILY_CFG.COMBO && DAILY_CFG.COMBO.goal, 3, 1, 1000000), reward: cfgNum(DAILY_CFG.COMBO && DAILY_CFG.COMBO.reward, 40, 1, 1000000) },
+    { id: 'autoFlush', icon: '🤖', name: '小屎崽代冲', goal: cfgNum(DAILY_CFG.AUTO_FLUSH && DAILY_CFG.AUTO_FLUSH.goal, 1, 1, 1000000), reward: cfgNum(DAILY_CFG.AUTO_FLUSH && DAILY_CFG.AUTO_FLUSH.reward, 50, 1, 1000000) }
   ];
   function todayKey() {
     var d = new Date();
     return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
   }
-  function freshDaily() { return { date: todayKey(), flush: 0, gain: 0, tech: 0, claimed: {} }; }
+  function freshDaily() { return { date: todayKey(), craft: 0, fullFlush: 0, combo: 0, autoFlush: 0, claimed: {} }; }
   var daily = freshDaily();
   function ensureDaily() {
     if (daily && daily.date === todayKey()) return;
@@ -721,12 +722,18 @@
         });
         holdSince = (typeof o.holdSince === 'number' && isFinite(o.holdSince) && o.holdSince > 0) ? o.holdSince : 0;
         if (o.daily && typeof o.daily === 'object' && o.daily.date === todayKey()) {
-          daily.flush = clampInt(o.daily.flush, 0, 1000000);
-          daily.gain = clampInt(o.daily.gain, 0, 1000000000000);
-          daily.tech = clampInt(o.daily.tech, 0, 1000000);
+          var d = o.daily;
+          ['craft', 'fullFlush', 'combo', 'autoFlush'].forEach(function (k) {
+            daily[k] = clampInt(d[k], 0, k === 'combo' ? 1000000 : 1000000);
+          });
+          /* 老档当天进度：旧「冲水」折算到「满桶冲水」，避免刷新后白做 */
+          if (!daily.fullFlush && typeof d.flush === 'number') {
+            daily.fullFlush = Math.min(clampInt(d.flush, 0, 1000000), DAILY_DEFS[1].goal);
+          }
           daily.claimed = {};
-          if (o.daily.claimed && typeof o.daily.claimed === 'object') {
-            DAILY_DEFS.forEach(function (t) { daily.claimed[t.id] = !!o.daily.claimed[t.id]; });
+          if (d.claimed && typeof d.claimed === 'object') {
+            DAILY_DEFS.forEach(function (t) { daily.claimed[t.id] = !!d.claimed[t.id]; });
+            if (d.claimed.flush) daily.claimed.fullFlush = true;
           }
         }
       }
@@ -1302,6 +1309,8 @@
 
     /* 连击 UI */
     if (combo >= 3) {
+      ensureDaily();
+      daily.combo = Math.max(daily.combo, combo);
       comboNum.textContent = combo;
       comboEl.classList.toggle('on', true);
       comboEl.classList.toggle('hot', combo >= 8 && combo < 18);
@@ -1431,7 +1440,7 @@
     if (autoFlushing || !techUnlocked('autoflush1')) return;
     if (toilet < currentVessel().cap) return;
     autoFlushing = true;
-    try { flushToilet(true); } finally { autoFlushing = false; }
+    try { flushToilet(true); ensureDaily(); daily.autoFlush += 1; } finally { autoFlushing = false; }
   }
   /* 冲容器：里面的 1~cap 坨一次性转入背包，并升容器 / 升等级 / 同步云端 */
   function flushToilet(auto) {
@@ -1450,8 +1459,7 @@
     var oldBag = bag;
     bag += n; best = bag; addRaw(n);   /* 累计分数和可制作存量都增加 */
     ensureDaily();
-    daily.flush += 1;
-    daily.gain += n;
+    if (wasFull) daily.fullFlush += 1;
     persist(); syncBagToCloud();          /* 冲水立刻同步，不等 1.5s 防抖 */
     var rc = oldVessel.fx === 'cosmic' ? 'rgba(195,155,255,.95)' :
              oldVessel.fx === 'abyss' ? 'rgba(110,170,255,.95)' :
@@ -2159,8 +2167,6 @@
     if (reason) { toast('解锁条件未达成：' + reason); return; }
     tech[t.id] = true;
     if (t.cost) takeRaw(t.cost);
-    ensureDaily();
-    daily.tech++;
     if (typeof t.offlineMs === 'number') {
       autoOfflineMs = cfgNum(t.offlineMs, autoOfflineMs, 0, 604800000);
       if (lastOfflineRes) renderOfflineCard();
@@ -2201,6 +2207,7 @@
     var outItem = r.outItem || r.id, outDef = bagItemDef(outItem);
     if (outItem === 'poop') addRaw(r.out * n);
     else addItem(outItem, r.out * n);
+    ensureDaily(); daily.craft += 1;
     persist(); renderCraftPanel(); renderBagPanel();
     banner((r.id === 'recycle' ? '回收完成 · ' : '制作完成 · ') + outDef.icon + ' ×' + fmt(r.out * n));
     sfxFlush(2); toast('得到 ' + fmt(r.out * n) + ' ' + outDef.name);
@@ -2208,11 +2215,7 @@
 
   function renderTaskPanel() {
     ensureDaily();
-    var techGoal = DAILY_DEFS[2].goal;
-    if (TECH_NODES.every(function (t) { return techUnlocked(t.id); })) {
-      daily.tech = Math.max(daily.tech, techGoal);
-    }
-    var html = '<p class="panel-note">每天 3 个小目标，完成领可用便便；跨天自动刷新，不影响排行榜分数。</p>';
+    var html = '<p class="panel-note">每天 4 个核心循环目标，完成领可用便便；跨天自动刷新，不影响排行榜分数。</p>';
     DAILY_DEFS.forEach(function (t) {
       var p = Math.min(daily[t.id] || 0, t.goal);
       var done = p >= t.goal, claimed = !!daily.claimed[t.id];
@@ -2620,13 +2623,18 @@
     });
     var da = (local.daily && typeof local.daily === 'object') ? local.daily : {};
     var db = (remote.daily && typeof remote.daily === 'object') ? remote.daily : {};
+    function dailyNum(o, k, legacy) { return objNum(o, k) || (legacy ? objNum(o, legacy) : 0); }
     out.daily = { date: todayKey(),
-      flush: Math.max(objNum(da, 'flush'), objNum(db, 'flush')),
-      gain: Math.max(objNum(da, 'gain'), objNum(db, 'gain')),
-      tech: Math.max(objNum(da, 'tech'), objNum(db, 'tech')),
+      craft: Math.max(dailyNum(da, 'craft'), dailyNum(db, 'craft')),
+      fullFlush: Math.max(dailyNum(da, 'fullFlush', 'flush'), dailyNum(db, 'fullFlush', 'flush')),
+      combo: Math.max(dailyNum(da, 'combo'), dailyNum(db, 'combo')),
+      autoFlush: Math.max(dailyNum(da, 'autoFlush'), dailyNum(db, 'autoFlush')),
       claimed: {} };
     [da, db].forEach(function (o) {
-      if (o.claimed && typeof o.claimed === 'object') Object.keys(o.claimed).forEach(function (k) { if (o.claimed[k]) out.daily.claimed[k] = true; });
+      if (o.claimed && typeof o.claimed === 'object') {
+        Object.keys(o.claimed).forEach(function (k) { if (o.claimed[k]) out.daily.claimed[k] = true; });
+        if (o.claimed.flush) out.daily.claimed.fullFlush = true;
+      }
     });
     return out;
   }
@@ -2637,7 +2645,18 @@
     autoOn = d.autoOn !== false; lastAutoAt = numOf(d.lastAutoAt) || Date.now();
     autoOfflineMs = numOf(d.autoOfflineMs) || autoOfflineMs; holdSince = numOf(d.holdSince);
     bagItems = d.items || {}; equipped = d.equipped || {};
-    rawPoop = numOf(d.rawPoop) || bag; loadResCounters(d); tech = d.tech || {}; daily = d.daily || daily;
+    rawPoop = numOf(d.rawPoop) || bag; loadResCounters(d); tech = d.tech || {};
+    if (d.daily && d.daily.date === todayKey()) {
+      daily = freshDaily();
+      ['craft', 'fullFlush', 'combo', 'autoFlush'].forEach(function (k) { daily[k] = clampInt(d.daily[k], 0, 1000000); });
+      if (!daily.fullFlush && typeof d.daily.flush === 'number') {
+        daily.fullFlush = Math.min(clampInt(d.daily.flush, 0, 1000000), DAILY_DEFS[1].goal);
+      }
+      if (d.daily.claimed && typeof d.daily.claimed === 'object') {
+        DAILY_DEFS.forEach(function (t) { daily.claimed[t.id] = !!d.daily.claimed[t.id]; });
+        if (d.daily.claimed.flush) daily.claimed.fullFlush = true;
+      }
+    }
     best = bag; lv = levelFrom(bag);
   }
   function cloudSaveNow() {

@@ -39,11 +39,12 @@ window.LS_CONFIG = {
       { combo: 18, bonus: 0.30 }
     ]
   },
-  /* ===== 每日小目标：纯本地日期与进度，奖励只给可用便便，不碰累计分 ===== */
+  /* ===== 每日小目标：围绕核心循环，进度纯本地按日期存，奖励只给可用便便 ===== */
   DAILY: {
-    FLUSH: { goal: 3,   reward: 20 },
-    GAIN:  { goal: 100, reward: 30 },
-    TECH:  { goal: 2,   reward: 40 }
+    CRAFT:      { goal: 1, reward: 20 },
+    FULL_FLUSH: { goal: 1, reward: 30 },
+    COMBO:      { goal: 3, reward: 40 },
+    AUTO_FLUSH: { goal: 1, reward: 50 }
   },
   /* ===== 容器阶级：按真实容量从小到大排序 =====
      参考：夜壶约2.5L / 马桶水箱3~6L(老式12L) / 浴缸230~320L /

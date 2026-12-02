@@ -146,3 +146,15 @@ test('配置里存在自动冲水专用堵点概率', () => {
   assert.match(cfgSrc, /AUTO_CHANCE:\s*0\.08/);
   assert.match(cfgSrc, /AUTO_CHANCE_UNCLOG:\s*0\.02/);
 });
+
+test('每日任务改为核心循环，且不再全科技自动达标', () => {
+  const cfgSrc = readFileSync(path.join(root, 'config.v3.js'), 'utf8');
+  ['CRAFT', 'FULL_FLUSH', 'COMBO', 'AUTO_FLUSH'].forEach(k => assert.match(cfgSrc, new RegExp(`${k}:`)));
+  assert.doesNotMatch(cfgSrc, /FLUSH:\s*\{ goal: 3/);
+  assert.match(src, /craft: 0, fullFlush: 0, combo: 0, autoFlush: 0/);
+  assert.match(src, /daily\.craft \+= 1/);
+  assert.match(src, /if \(wasFull\) daily\.fullFlush \+= 1/);
+  assert.match(src, /daily\.combo = Math\.max\(daily\.combo, combo\)/);
+  assert.match(src, /daily\.autoFlush \+= 1/);
+  assert(!src.includes('daily.tech = Math.max(daily.tech, techGoal)'), '不能再靠全科技解锁白拿任务奖励');
+});
