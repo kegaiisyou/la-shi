@@ -33,6 +33,9 @@ for f in "game.${VER}.js" "main.${VER}.html" version.json version.js; do
   $TCB hosting deploy "$f" "/$f" -e "$ENV_ID" >/dev/null 2>&1 && echo "  ok $f" || { echo "  FAIL $f"; exit 1; }
 done
 
+echo "[4/5] 同步数据库版本（不被 CDN 缓存，游戏内 1~2 秒就能知道新版本）"
+$TCB db execute -e "$ENV_ID" --sql "INSERT INTO public.ls_meta (key, value) VALUES ('version', '{\\"v\\":\\"$VER\\",\\"main\\":\\"/main.$VER.html\\"}') ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()" >/dev/null 2>&1 && echo "  ok ls_meta.version" || echo "  WARN 数据库版本未更新"
+
 echo "[4/5] 线上校验"
 got=$(curl -s "$CLOUD/version.js?t=$(date +%s)")
 echo "  $got"

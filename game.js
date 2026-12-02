@@ -2363,7 +2363,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.13';
+  var LS_VER = '2026.12.02.14';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -2379,24 +2379,36 @@
       if (done) return; done = true;
       if (note) note.textContent = '当前版本 ' + LS_VER + '（云端响应超时，可稍后再试）';
     }, 6000);
-    fetch(CLOUD_HOST + '/version.json?t=' + Date.now(), { cache: 'no-store' })
-      .then(function (r) { return r.json(); })
-      .then(function (v) {
-        if (!v || !v.v) return;
-        latestVer = v.v; latestMain = v.main || '';
-        var newer = v.v !== LS_VER;
-        if (note) note.textContent = '当前版本 ' + LS_VER + ' · 云端 ' + v.v + (newer ? '（有新版本）' : '（已是最新）');
-        if (newer) {
-          var btn = $('verBtn');
-          if (btn) btn.textContent = '⬆ 更新到 ' + v.v;
-          if (!silent) toast('有新版本 ' + v.v + '，去设置里点更新');
-        }
-      })
-      .then(function () { done = true; clearTimeout(timer); })
-      .catch(function () {
-        done = true; clearTimeout(timer);
-        if (note) note.textContent = '当前版本 ' + LS_VER + '（无法连接云端）';
-      });
+    /* 先问数据库（不被 CDN 缓存），拿不到再退回静态 version.json */
+    function applyVer(v) {
+      if (!v || !v.v) return;
+      latestVer = v.v; latestMain = v.main || '';
+      var newer = v.v !== LS_VER;
+      if (note) note.textContent = '当前版本 ' + LS_VER + ' · 云端 ' + v.v + (newer ? '（有新版本）' : '（已是最新）');
+      if (newer) {
+        var btn = $('verBtn');
+        if (btn) btn.textContent = '⬆ 更新到 ' + v.v;
+        if (!silent) toast('有新版本 ' + v.v + '，去设置里点更新');
+      }
+    }
+    function finish() { done = true; clearTimeout(timer); }
+    function fromJson() {
+      fetch(CLOUD_HOST + '/version.json?t=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (v) { applyVer(v); finish(); })
+        .catch(function () {
+          finish();
+          if (note) note.textContent = '当前版本 ' + LS_VER + '（无法连接云端）';
+        });
+    }
+    var dbCall = (window.CloudAuth && CloudAuth.metaGet) ? CloudAuth.metaGet('version') : null;
+    if (dbCall && dbCall.then) {
+      dbCall.then(function (v) {
+        if (v && v.v) { applyVer(v); finish(); } else { fromJson(); }
+      }).catch(fromJson);
+    } else {
+      fromJson();
+    }
   }
   $('verBtn').addEventListener('click', function () {
     if (latestMain && latestVer && latestVer !== LS_VER) {

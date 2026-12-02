@@ -314,6 +314,18 @@
   /* 重置账号分数：排行榜按 best 排序，清成 0 即从榜上消失 */
   function resetBest(username) { return setBest(username, 0); }
 
+  /* 版本信息走数据库：静态托管的 version.json 受 CDN 路径缓存，最多滞后 5–10 分钟 */
+  function metaGet(key) {
+    if (!cloud) return Promise.resolve(null);
+    return ensureAuth().then(function () {
+      return send(db.from('ls_meta').select('value').eq('key', String(key || 'version')).limit(1));
+    }).then(function (res) {
+      var r = (res.data || [])[0];
+      if (!r || !r.value) return null;
+      try { return JSON.parse(r.value); } catch (e) { return null; }
+    }).catch(function () { return null; });
+  }
+
   function ranking(limit) {
     limit = limit || 10;
     if (!cloud) return Promise.resolve([]);
@@ -436,7 +448,7 @@
     register: register, login: login, logout: logout, me: me, setMe: setMe, storageOk: storageOk,
     savedCred: savedCred, clearCred: clearCred, autoLoginAllowed: autoLoginAllowed,
     pullBest: pullBest, pushBest: pushBest, setBest: setBest, resetBest: resetBest,
-    claimDevice: claimDevice, ranking: ranking,
+    claimDevice: claimDevice, ranking: ranking, metaGet: metaGet,
     chatList: chatList, chatSend: chatSend, chatSelf: self,
     fbSend: fbSend, fbList: fbList, fbHandle: fbHandle,
     savePush: savePush, savePull: savePull, saveClear: saveClear
