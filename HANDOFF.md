@@ -624,3 +624,22 @@ index.html 里同步改引用，再部署新文件名 + index.html。
 **教训**：发版前先 `git fetch` 看 origin/main 是否已前进，避免同版本号互相覆盖。
 
 **注意**：`config.v3.js` 依旧是固定文件名，改 `VESSELS/PACE` 这类配置仍需靠版本号换名间接生效（game.js 内联了大部分数值，本次不受影响）。
+
+## 挂机层扩量（v26 · 2026.12.02.26）
+
+四条一起加，全部挂在「小屎崽」组，组内变成 4 张链式卡（数量 / 产量 / 铲屎 / 时长）：
+
+1. **只数 5 → 8**：`HELPER_CNT_COSTS = [150,700,2600,9000,30000,100000,300000]`（tech id `team_1..7`）
+2. **产量**：`HELPER_YIELD_COSTS=[400,1800,7000]`（`yield_1..3`），每只崽每次 1 → 4 坨；
+   结算 `settleAuto` 的 `n` 改为 `floor(elapsed/step) * helperCount() * (1 + helperYieldLv())`
+3. **铲屎效率**：`SCOOP_COSTS=[600,2500,10000]`（`scoop_1..3`），冲水入袋 +8%/级；
+   `flushToilet` 里算 `bonus = floor(toilet*0.08*scoopLv())`，**同时加进 bag 与 rawPoop**（否则破坏守恒）
+4. **离线时长 7 档**：`OFFLINE_TIERS` 追加 72h / 168h，花费 2400 / 6000；
+   `OFFLINE_TECH_CFG` 与 `OFFLINE_TIERS` 都改成「config 不足条数就用内置默认」——config.v3.js 是固定文件名，
+   被 CDN 缓存的旧 config 只有 5 档，不兜底会导致新档位一天内都不可见。
+
+**并发冲突（第二次）**：远端并行提交 `2a9ab9d`（每日任务改核心循环，daily 结构从 flush/gain/tech 换成
+craft/fullFlush/combo/autoFlush）与 `880f4b8`（同样发 2026.12.02.25）。
+处理：`git reset --hard origin/main` → 重跑 patch（注意 `daily.gain` 已不存在，锚点必须改）→ 发 v26；
+随后把仓库里的 v25 三件套重新部署回云端。
+**流程已改**：发版前强制 `git fetch` + 比对 `origin/main` 与 `HEAD`，不一致就不发。
