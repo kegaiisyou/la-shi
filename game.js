@@ -7,19 +7,23 @@
      1. 皮肤：手工调色板（同一个矢量角色，换配色而不是滤镜）
      ============================================================ */
   var SKINS = [
-    { id:'classic', name:'经典屎',  need:0,   body:'#A9713C', dark:'#6E421F', light:'#C78B51', blush:'#E98B7A' },
-    { id:'gold',    name:'黄金屎',  need:50,    body:'#E5B945', dark:'#9E7414', light:'#FFE59A', blush:'#FFB987' },
-    { id:'jade',    name:'翡翠屎',  need:200,   body:'#5CB48A', dark:'#2E7A56', light:'#A5E3C1', blush:'#F2A3A3' },
-    { id:'ice',     name:'冰爽屎',  need:600,   body:'#8CCDEC', dark:'#447796', light:'#DCF2FF', blush:'#A8D8F5' },
-    { id:'grape',   name:'紫晶屎',  need:1500,  body:'#A88BD8', dark:'#5E4A93', light:'#D8C7F2', blush:'#EAA0D2' },
-    { id:'lava',    name:'岩浆屎',  need:4000,  body:'#C74E2B', dark:'#78220F', light:'#FF9B4A', blush:'#FF7A45' },
-    { id:'rainbow', name:'彩虹屎',  need:10000, body:'#D06ABA', dark:'#7A3A78', light:'#FFC7EF', blush:'#FF8FD2', rainbow:true },
-    { id:'shades',  name:'墨镜屎',  need:25000, needC:25, body:'#A9713C', dark:'#6E421F', light:'#C78B51', blush:'#E98B7A', deco:'shades' },
-    { id:'super',   name:'超人屎',  need:60000, needC:40, body:'#A9713C', dark:'#6E421F', light:'#C78B51', blush:'#E98B7A', deco:'super' }
+    { id:'classic', name:'经典屎',  need:0,   body:'#A9713C', dark:'#6E421F', light:'#C78B51', blush:'#E98B7A', worth:1 },
+    { id:'gold',    name:'黄金屎',  need:50,    body:'#E5B945', dark:'#9E7414', light:'#FFE59A', blush:'#FFB987', worth:1.3 },
+    { id:'jade',    name:'翡翠屎',  need:200,   body:'#5CB48A', dark:'#2E7A56', light:'#A5E3C1', blush:'#F2A3A3', worth:1.6 },
+    { id:'ice',     name:'冰爽屎',  need:600,   body:'#8CCDEC', dark:'#447796', light:'#DCF2FF', blush:'#A8D8F5', worth:2 },
+    { id:'grape',   name:'紫晶屎',  need:1500,  body:'#A88BD8', dark:'#5E4A93', light:'#D8C7F2', blush:'#EAA0D2', worth:2.5 },
+    { id:'lava',    name:'岩浆屎',  need:4000,  body:'#C74E2B', dark:'#78220F', light:'#FF9B4A', blush:'#FF7A45', worth:3.2 },
+    { id:'rainbow', name:'彩虹屎',  need:10000, body:'#D06ABA', dark:'#7A3A78', light:'#FFC7EF', blush:'#FF8FD2', rainbow:true, worth:10 },
+    { id:'shades',  name:'墨镜屎',  need:25000, needC:25, body:'#A9713C', dark:'#6E421F', light:'#C78B51', blush:'#E98B7A', deco:'shades', worth:12 },
+    { id:'super',   name:'超人屎',  need:60000, needC:40, body:'#A9713C', dark:'#6E421F', light:'#C78B51', blush:'#E98B7A', deco:'super', worth:15 }
   ];
   var curSkin = 'classic';
   try { curSkin = localStorage.getItem('ls_skin') || 'classic'; } catch (e) {}
   function skinById(id) { for (var i = 0; i < SKINS.length; i++) if (SKINS[i].id === id) return SKINS[i]; return SKINS[0]; }
+  function skinWorth(id) {
+    var s = skinById(id || curSkin);
+    return Math.max(1, numOf(s.worth) || 1);
+  }
 
   /* ---- 角色：四段软体（底层 / 中层带脸 / 上层 / 卷尖），各自独立形变 ---- */
   function tierShade(rx, ry, cy) {
@@ -695,6 +699,14 @@
     return n;
   }
 
+  /* 多份挤压：从 5 坨一直开到一次 10 坨，是纯产量台阶 */
+  var MULTI_MORE_COSTS = [9000, 22000, 55000, 130000, 320000, 800000];
+  var MULTI_MORE_TECH_NODES = MULTI_MORE_COSTS.map(function (c, i) {
+    var n = i + 5;
+    return { id: 'multi' + n, name: n + ' 份挤压技术', icon: '💠',
+      desc: '一次蓄满同时挤出 ' + n + ' 坨便便', cost: c, group: 'squeeze', multiN: n };
+  });
+
   /* 扩展科技：补足中后期可选项，其中 4 项是机制型（不是纯 +X%） */
   var EXTRA_TECH_NODES = [
     { id: 'multi4',    name: '四份挤压技术', icon: '🔥', desc: '肠腔四分流：一次蓄满同时挤出 4 坨便便', cost: 2600, group: 'squeeze' },
@@ -702,7 +714,7 @@
     { id: 'unclog2',   name: '高压疏通',     icon: '🚿', desc: '满容器冲水的堵点概率再降到 5%', cost: 1200, group: 'vessel' },
     { id: 'goldboost', name: '黄金回炉',     icon: '🏆', desc: '把黄金工艺回炉进产线：永久 +12% 挤压速度', cost: 8000, group: 'craft' }
   ];
-  var TECH_NODES = BASE_TECH_NODES.concat(SQUEEZE_TECH_NODES, PACE_TECH_NODES, COMBO_TECH_NODES, BURST_TECH_NODES, AUTO_SPEED_TECH_NODES, HELPER_CNT_TECH_NODES, HELPER_YIELD_TECH_NODES, SCOOP_TECH_NODES, IDLE_TECH_NODES, VESSEL_TECH_NODES, EXTRA_TECH_NODES);
+  var TECH_NODES = BASE_TECH_NODES.concat(SQUEEZE_TECH_NODES, MULTI_MORE_TECH_NODES, PACE_TECH_NODES, COMBO_TECH_NODES, BURST_TECH_NODES, AUTO_SPEED_TECH_NODES, HELPER_CNT_TECH_NODES, HELPER_YIELD_TECH_NODES, SCOOP_TECH_NODES, IDLE_TECH_NODES, VESSEL_TECH_NODES, EXTRA_TECH_NODES);
   var TECH_GROUPS = [
     { id: 'squeeze', name: '💥 挤压产出' },
     { id: 'combo', name: '🔥 连击' },
@@ -725,10 +737,9 @@
   function techUnlocked(id) { return !!tech[id]; }
   /* 一次蓄满能挤几坨：由「双份 / 三份挤压」两个科技叠加决定 */
   function holdMult() {
-    if (techUnlocked('multi4')) return 4;
-    if (techUnlocked('multi3')) return 3;
-    if (techUnlocked('multi2')) return 2;
-    return 1;
+    var n = 1;
+    for (var i = 2; i <= 10; i++) if (techUnlocked('multi' + i)) n = i;
+    return n;
   }
   /* 解锁只看花费：可用便便够就能点，不再检查累计/前置/材料 */
   function techLockReason(t) {
@@ -1616,6 +1627,8 @@
     }
     var n = toilet, pileEl = $('poopPile'), c = anchor();
     var bonus = Math.floor(n * 0.08 * scoopLv());   /* 铲屎效率：额外铲出来的部分 */
+    var worth = skinWorth();                        /* 皮肤倍率：稀有皮肤一坨顶好几坨 */
+    var paid = Math.floor(n * worth) + bonus;
     var oldVessel = currentVessel(), vi = vesselIndex(oldVessel);
     var wasFull = n >= oldVessel.cap;   /* 只有满容器冲水才可能堵 */
     landed.slice().forEach(function (el) { el.classList.add('flushed'); });
@@ -1624,7 +1637,7 @@
     toilet = 0;
     settleAuto();                 /* 满容器暂停过就顺延倒计时，不重新计时 */
     var oldBag = bag;
-    bag += n + bonus; best = bag; addRaw(n + bonus);   /* 累计分数和可制作存量都增加，铲屎加成同步进账 */
+    bag += paid; best = bag; addRaw(paid);   /* 累计分数和可制作存量都增加，铲屎加成同步进账 */
     ensureDaily();
     if (wasFull) daily.fullFlush += 1;
     persist(); syncBagToCloud();          /* 冲水立刻同步，不等 1.5s 防抖 */
@@ -1635,7 +1648,9 @@
     confetti(c.x, c.y + 10, Math.min(22 + vi * 4, 80));
     sfxFlush(vi); pulse(11 + Math.min(vi, 10));
     if (navigator.vibrate) navigator.vibrate([24, 40, 18]);
-    banner((auto ? '小屎崽代冲 · ' : oldVessel.label + '！') + '+' + fmt(n + bonus) + ' 入袋' + (bonus ? '（铲屎 +' + fmt(bonus) + '）' : ''));
+    banner((auto ? '小屎崽代冲 · ' : oldVessel.label + '！') + '+' + fmt(paid) + ' 入袋' +
+           (worth > 1 ? '（' + skinById(curSkin).name + ' ×' + worth + '）' : '') +
+           (bonus ? ' 铲屎 +' + fmt(bonus) : ''));
     var newLv = levelFrom(bag);
     if (newLv > lv) {
       lv = newLv;
@@ -1969,7 +1984,7 @@
       return '<div class="' + cls + '" data-skin="' + s.id + '">' + lock +
         '<span class="pv">' + skinPreview(s) + '</span>' +
         '<div class="skin-name">' + s.name + '</div>' +
-        '<div class="skin-cond">' + cond + '</div></div>';
+        '<div class="skin-cond">' + cond + (s.worth > 1 ? ' · ×' + s.worth : '') + '</div></div>';
     }).join('');
     Array.prototype.forEach.call($('skinGrid').querySelectorAll('[data-skin]'), function (item) {
       item.onclick = function () {
@@ -2621,7 +2636,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.34';
+  var LS_VER = '2026.12.02.35';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
