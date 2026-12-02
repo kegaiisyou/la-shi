@@ -2365,7 +2365,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.20';
+  var LS_VER = '2026.12.02.21';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -3101,36 +3101,15 @@
 
   /* ===== 加载页退场：首帧渲染完就走，最短展示 700ms，避免一闪而过 ===== */
   var BOOT_T0 = Date.now();
-  /* 加载页排队：一人一人进门，队列逐个消失就是在加载 */
-  var BOOT_Q = { timer: 0, left: 0, kids: [] };
-  (function bootQueue() {
-    var wrap = document.getElementById('boot');
-    if (!wrap) return;
-    BOOT_Q.kids = Array.prototype.slice.call(wrap.querySelectorAll('.qkid'));
-    BOOT_Q.left = BOOT_Q.kids.length;
-    var n = document.getElementById('bootQn');
-    if (n) n.textContent = String(BOOT_Q.left);
-    if (!BOOT_Q.left) return;
-    BOOT_Q.timer = setInterval(function () {
-      if (BOOT_Q.left <= 0) { clearInterval(BOOT_Q.timer); BOOT_Q.timer = 0; return; }
-      var el = BOOT_Q.kids[BOOT_Q.kids.length - BOOT_Q.left];
-      BOOT_Q.left--;
-      if (el) {
-        el.style.transition = 'opacity .3s ease, transform .3s ease';
-        el.style.opacity = '0';
-        el.style.transform = 'translateY(-7px)';
-      }
-      if (n) n.textContent = String(BOOT_Q.left);
-    }, 640);
-  })();
+  /* 加载页排队：3→2→1 由 CSS 动画自己走（不依赖脚本，脚本晚到也不会卡住进度） */
   function bootQueueDone() {
-    if (BOOT_Q.timer) { clearInterval(BOOT_Q.timer); BOOT_Q.timer = 0; }
-    BOOT_Q.kids.forEach(function (k) {
+    var kids = Array.prototype.slice.call(document.querySelectorAll('#boot .qkid'));
+    kids.forEach(function (k) {
       k.style.transition = 'opacity .28s ease';
       k.style.opacity = '0';
     });
-    var n = document.getElementById('bootQn');
-    if (n) n.textContent = '0';
+    var q = document.querySelector('#boot .boot-q');
+    if (q) { q.style.transition = 'opacity .25s ease'; q.style.opacity = '0'; }
     var tip = document.querySelector('#boot .boot-tip');
     if (tip) tip.textContent = '轮到你啦';
   }
