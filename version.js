@@ -1,1 +1,1 @@
-window.__LS_VER={"v":"2026.12.02.36","main":"/main.2026.12.02.36.html"};
+window.__LS_VER={"v":"2026.12.02.37","main":"/main.2026.12.02.37.html"};
