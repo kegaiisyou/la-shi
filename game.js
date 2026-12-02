@@ -56,6 +56,37 @@
         '<ellipse cx="105" cy="146" rx="9" ry="10.5" fill="#3B2213"/>' +
         '<ellipse cx="105" cy="151.5" rx="5.2" ry="4.2" fill="#E2797A" opacity=".9"/>' +
       '</g>' +
+      '<g class="mood mood-shy">' +
+        '<path d="M82 121 Q89 112 96 121" fill="none" stroke="#2E1C0F" stroke-width="3.4" stroke-linecap="round"/>' +
+        '<path d="M114 121 Q121 112 128 121" fill="none" stroke="#2E1C0F" stroke-width="3.4" stroke-linecap="round"/>' +
+        '<ellipse cx="71" cy="136" rx="11" ry="6" fill="#F2808C" opacity=".6"/>' +
+        '<ellipse cx="139" cy="136" rx="11" ry="6" fill="#F2808C" opacity=".6"/>' +
+        '<path d="M148 92 c2.4-5.6 9.6-5.6 9.6 .6 0 4.4-5.2 8.8-9.6 12.2-4.4-3.4-9.6-7.8-9.6-12.2 0-6.2 7.2-6.2 9.6-.6z" fill="#F07A9A" opacity=".92"/>' +
+      '</g>' +
+      '<g class="mood mood-angry">' +
+        '<path d="M78 111 L96 118" stroke="#4A2312" stroke-width="4.2" stroke-linecap="round"/>' +
+        '<path d="M132 111 L114 118" stroke="#4A2312" stroke-width="4.2" stroke-linecap="round"/>' +
+        '<g transform="translate(147,94)" stroke="#D93A2E" stroke-width="2.8" fill="none" stroke-linecap="round">' +
+          '<path d="M0 7 q4 -7 9 -1"/><path d="M11 3 q7 3 3 9"/><path d="M9 13 q-4 7 -9 1"/><path d="M-1 11 q-7 -3 -3 -9"/>' +
+        '</g>' +
+        '<ellipse cx="89" cy="123" rx="4.6" ry="5.4" fill="#C2392E"/>' +
+        '<ellipse cx="121" cy="123" rx="4.6" ry="5.4" fill="#C2392E"/>' +
+        '<path d="M96 147 Q105 139 114 147" fill="none" stroke="#2E1C0F" stroke-width="3.4" stroke-linecap="round"/>' +
+        '<path d="M95 103 q7 -11 14 -4" fill="none" stroke="#FFF6E6" stroke-width="3" opacity=".8"/>' +
+        '<path d="M125 103 q-7 -11 -14 -4" fill="none" stroke="#FFF6E6" stroke-width="3" opacity=".8"/>' +
+      '</g>' +
+      '<g class="mood mood-fire">' +
+        '<g transform="translate(104,2)">' +
+          '<path d="M0 48 c4-15 13-19 17-9 3-9 13-10 15 0 1 7-4 12-9 15z" fill="#FF9A3C" opacity=".92"/>' +
+          '<path d="M4 48 c3-9 9-12 11-5 2-5 8-4 9 2 -1 5-5 8-9 9z" fill="#FFD46B" opacity=".95"/>' +
+        '</g>' +
+        '<ellipse cx="89" cy="121" rx="5.2" ry="6.2" fill="#FF8A3C"/>' +
+        '<ellipse cx="121" cy="121" rx="5.2" ry="6.2" fill="#FF8A3C"/>' +
+        '<ellipse cx="89" cy="120" rx="1.8" ry="2.2" fill="#FFF3D0"/>' +
+        '<ellipse cx="121" cy="120" rx="1.8" ry="2.2" fill="#FFF3D0"/>' +
+        '<ellipse cx="105" cy="146" rx="9" ry="10.5" fill="#3B2213"/>' +
+        '<ellipse cx="105" cy="151.5" rx="5.2" ry="4.2" fill="#E2797A" opacity=".9"/>' +
+      '</g>' +
     '</g>';
   }
   function decoShades() {
@@ -649,6 +680,7 @@
       autoOn: autoOn, lastAutoAt: lastAutoAt, autoOfflineMs: autoOfflineMs, holdSince: holdSince,
       items: bagItems, equipped: equipped, rawPoop: rawPoop, tech: tech, daily: daily })); } catch (e) {}
     setLocalBest(bag);
+    cloudSaveSoon();
   }
 
   /* ============================================================
@@ -1094,15 +1126,33 @@
      ============================================================ */
   var combo = 0, comboTimer = null, comboT = 0;
   var comboEl = $('combo'), comboNum = $('comboNum'), comboBuffEl = $('comboBuff');
+  /* 增益期间的心情：3 害羞、8 上火、18 火力全开，只在持续时间内出现 */
+  function setMood(lv) {
+    var el = $('poop');
+    if (!el) return;
+    el.classList.remove('mood-shy', 'mood-angry', 'mood-fire');
+    if (lv >= 3) el.classList.add('mood-fire');
+    else if (lv === 2) el.classList.add('mood-angry');
+    else if (lv === 1) el.classList.add('mood-shy');
+  }
+  function moodLv() {
+    if (comboBuffLv >= 18) return 3;
+    if (comboBuffLv >= 8) return 2;
+    if (comboBuffLv >= 3) return 1;
+    return 0;
+  }
   function updateComboBuffHud() {
     if (!comboBuffEl) return;
     var left = comboBuffUntil - Date.now();
     if (left > 0) {
+      var lv = moodLv();
       comboEl.classList.add('boost');
-      comboBuffEl.textContent = '⚡' + (left / 1000).toFixed(1) + 's';
+      comboBuffEl.textContent = (lv === 3 ? '🔥' : lv === 2 ? '😤' : '😊') + (left / 1000).toFixed(1) + 's';
+      setMood(lv);
     } else {
       comboEl.classList.remove('boost');
       if (comboBuffEl.textContent) comboBuffEl.textContent = '';
+      setMood(0);
     }
   }
 
@@ -1166,6 +1216,7 @@
       if (combo === 3 || combo === 8 || combo === 18) {
         comboBuffUntil = Date.now() + COMBO_BUFF_MS;
         comboBuffLv = combo;
+        updateComboBuffHud();
         banner('蓄力加速 +' + Math.round(comboBuffBonus() * 100) + '%');
       }
       if (combo === 8 || combo === 18) {
@@ -2110,6 +2161,44 @@
   }
   $('menuBtn').onclick = function () { openMenu(); };
 
+  /* ===================== 云存档（防丢档） ===================== */
+  var cloudSaveTimer = 0, cloudRestoreDone = false;
+  function cloudUser() {
+    var m = window.CloudAuth && CloudAuth.me && CloudAuth.me();
+    return (m && m.user) ? m.user : '';
+  }
+  function cloudSaveSoon() {
+    if (!window.CloudAuth || !CloudAuth.isCloud || !CloudAuth.isCloud() || !cloudUser()) return;
+    if (cloudSaveTimer) return;
+    cloudSaveTimer = setTimeout(function () {
+      cloudSaveTimer = 0;
+      var raw = null;
+      try { raw = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) {}
+      if (raw) CloudAuth.savePush(raw);
+    }, 5000);
+  }
+  function cloudRestore() {
+    if (cloudRestoreDone) return;
+    if (!window.CloudAuth || !CloudAuth.isCloud || !CloudAuth.isCloud() || !cloudUser()) return;
+    cloudRestoreDone = true;
+    var o = null;
+    try { o = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) {}
+    var localTech = (o && o.tech) ? Object.keys(o.tech).length : 0;
+    if (localTech > 0) { cloudSaveSoon(); return; }   /* 本地有进度，直接备份上去 */
+    CloudAuth.savePull().then(function (d) {
+      if (!d) return;
+      var n = (d.tech && typeof d.tech === 'object') ? Object.keys(d.tech).length : 0;
+      if (n <= 0) return;
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(d));
+        toast('已从云端恢复存档');
+        setTimeout(function () { location.reload(); }, 1100);
+      } catch (e) {}
+    });
+  }
+  setTimeout(cloudRestore, 2200);
+  window.addEventListener('cloudbase-ready', function () { setTimeout(cloudRestore, 300); });
+
   /* ===================== 玩家反馈 ===================== */
   var FB_ADMIN = '管理猿', fbKind = 'bug', fbCache = [];
 
@@ -2191,7 +2280,18 @@
     var isAdmin = fbWho() === FB_ADMIN;
     box.style.display = isAdmin ? '' : 'none';
     if (isAdmin) loadFeedback();
+    fbBadge();
   }
+  function fbBadge() {
+    var btn = $('menuBtn');
+    if (!btn) return;
+    if (fbWho() !== FB_ADMIN) { btn.classList.remove('dot'); return; }
+    CloudAuth.fbList(40).then(function (list) {
+      var n = list.filter(function (f) { return !f.handled; }).length;
+      btn.classList.toggle('dot', n > 0);
+    });
+  }
+  setTimeout(fbBadge, 3200);
   $('fbRefresh').addEventListener('click', loadFeedback);
 
   /* ===================== 世界频道 ===================== */

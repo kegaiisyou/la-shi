@@ -372,6 +372,31 @@
     }).then(function () { return true; }).catch(function () { return false; });
   }
 
+  /* ===== 云存档：登录用户的完整进度备份，防止清缓存/换设备丢档 ===== */
+  function savePush(data) {
+    if (!cloud) return Promise.resolve(false);
+    return self().then(function (w) {
+      if (!w || !w.logged) return false;
+      var row = { uid: w.uid, data: data || {}, updated_at: new Date().toISOString() };
+      return send(db.from('ls_save').update({ data: row.data, updated_at: row.updated_at })
+        .eq('uid', w.uid).select('uid')).then(function (res) {
+        if (((res.data || []).length) > 0) return true;
+        return send(db.from('ls_save').insert([row]).select('uid')).then(function () { return true; });
+      });
+    }).catch(function () { return false; });
+  }
+
+  function savePull() {
+    if (!cloud) return Promise.resolve(null);
+    return self().then(function (w) {
+      if (!w || !w.logged) return null;
+      return send(db.from('ls_save').select('data').eq('uid', w.uid).limit(1));
+    }).then(function (res) {
+      var r = (res.data || [])[0];
+      return (r && r.data) ? r.data : null;
+    }).catch(function () { return null; });
+  }
+
   window.CloudAuth = {
     init: init, isCloud: function () { return cloud; },
     register: register, login: login, logout: logout, me: me,
@@ -379,6 +404,7 @@
     pullBest: pullBest, pushBest: pushBest, setBest: setBest, resetBest: resetBest,
     claimDevice: claimDevice, ranking: ranking,
     chatList: chatList, chatSend: chatSend, chatSelf: self,
-    fbSend: fbSend, fbList: fbList, fbHandle: fbHandle
+    fbSend: fbSend, fbList: fbList, fbHandle: fbHandle,
+    savePush: savePush, savePull: savePull
   };
 })();
