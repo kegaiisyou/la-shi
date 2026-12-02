@@ -145,3 +145,8 @@ CREATE TRIGGER trg_ls_users_guard BEFORE UPDATE ON public.ls_users FOR EACH ROW 
 
 仓库：https://github.com/kegaiisyou/la-shi
 本机 `github.com:443` 直连不通，remote 已设为镜像 `https://gh-proxy.com/https://github.com/kegaiisyou/la-shi.git`。
+
+### v24（2026.12.02.24）
+- 皮肤门槛拉长为 50 → 60000（连击捷径 25 / 40）
+- 容器升级价系数 0.6 → 5.64 递增（成本增速快于容量）
+- 科技树 51 → 61 项：四份挤压 / 连击延时 / 高压疏通 / 黄金回炉 + 挤压节奏 12 级 + 产速 8 级
