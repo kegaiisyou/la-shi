@@ -68,15 +68,22 @@
     if (iframe.src) return;
     iframe.src = withCred(u);
   }
-  var guard = setTimeout(function () { boot(CLOUD + '/'); }, 700);
-  try {
-    fetch(CLOUD + '/version.json?t=' + Date.now(), { cache: 'no-store' })
-      .then(function (r) { return r.json(); })
-      .then(function (v) {
-        if (v && v.main) { clearTimeout(guard); boot(CLOUD + v.main); }
-      })
-      .catch(function () {});
-  } catch (e) {}
+  /* 用 script 标签取版本信息：静态托管的 json 不带 CORS 头，fetch 会被浏览器拦下 */
+  (function () {
+    var done = false;
+    function go(u) { if (done) return; done = true; boot(u); }
+    var guard = setTimeout(function () { go(CLOUD + '/'); }, 1200);
+    window.__LS_VER = null;
+    var s = document.createElement('script');
+    s.src = CLOUD + '/version.js?t=' + Date.now();
+    s.onload = function () {
+      clearTimeout(guard);
+      var v = window.__LS_VER;
+      go(v && v.main ? CLOUD + v.main : CLOUD + '/');
+    };
+    s.onerror = function () { clearTimeout(guard); go(CLOUD + '/'); };
+    document.head.appendChild(s);
+  })();
   iframe.addEventListener('load', function () {
     var s = read();
     if (!s.value && !s.cleared) return;
