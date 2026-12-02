@@ -80,6 +80,7 @@
     font-size: 11.5px; color: var(--ink2); margin-top: 10px; min-height: 26px;
   }
   .userbar .name { font-weight: 700; color: #6B4A2F; }
+  .badge.admin { background: rgba(192,106,34,.16); color: #A85A14; font-weight: 700; }
   .badge {
     font-size: 9.5px; padding: 2px 7px; border-radius: 20px; margin-left: 5px;
     background: rgba(160,115,65,.16); color: #8A6038;
@@ -620,6 +621,10 @@
   }
   .panel-pane { display: none; }
   .panel-pane.on { display: block; }
+  .dev-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 4px; }
+  .dev-grid button { width: 100%; font-size: 13px; padding: 10px 6px; }
+  .dev-in { width: 68px; padding: 7px 8px; border: 1px solid var(--line); border-radius: 10px;
+    background: #FFFDF8; color: var(--ink); font-size: 14px; text-align: center; }
   .panel-note { font-size: 11px; line-height: 1.65; color: var(--ink2); margin: 2px 0 12px; }
   .panel-stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0 14px; }
   .panel-stat { padding: 9px 10px; border-radius: 12px; background: #FFFBF2; border: 1px solid #E9D5B3; }
@@ -1301,10 +1306,13 @@
             <div id="fbList" class="fb-list"></div>
           </div>
           <div class="set-row"><span>版本 / 更新</span><button id="verBtn" class="ghost sm">检查更新</button></div>
-          <p class="panel-note" id="verNote">当前版本 2026.12.02.9</p>
+          <p class="panel-note" id="verNote">当前版本 2026.12.02.11</p>
           <p class="panel-note" id="diagNote">环境检测中…</p>
           <div class="set-row danger"><span>重置账号</span><button id="reset" class="ghost sm">重置</button></div>
           <p class="panel-note">重置会清空背包、容器、皮肤解锁和排行榜，无法撤销。</p>
+        </section>
+        <section class="panel-pane" id="panel-dev">
+          <div id="devBody"></div>
         </section>
       </div>
     </div>
@@ -1383,6 +1391,6 @@
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
 <script src="config.v3.js"></script>
 <script src="cloud.v4.js"></script>
-<script src="game.v9.js"></script>
+<script src="game.v11.js"></script>
 </body>
 </html>

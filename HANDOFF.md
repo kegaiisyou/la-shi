@@ -555,3 +555,12 @@ index.html 里同步改引用，再部署新文件名 + index.html。
 4. **退出 = 无条件清本机**：先尽力推云（最多等 4 秒），无论推没推上都清 `ls_save_v1 / ls_best / ls_combo_best / ls_skin / ls_save_owner / ls_me / ls_cred` + sessionStorage + 桥页凭据，然后 reload。
 5. **bfcache 自愈**：`pageshow` 的 `persisted` 为真（浏览器直接复用内存旧页）时重载一次。这是“打开瞬间强刷”的温和替代——正常打开不多付一次加载。
 6. **设置页诊断行** `#diagNote`：版本 / 壳内还是直连 / 存储是否可用 / 当前账号，用来远程判断玩家到底跑在哪个版本。
+
+## 管理猿 / 调试台（v11, 2026.12.02.11）
+
+- **管理猿 = 反馈管理员**：`isAdmin()` 判定 `CloudAuth.me().user === '管理猿'`（大小写归一）。
+  登录后顶部昵称后面出现「反馈管理员」标签；设置页自动显示「📮 反馈收件箱」并拉取列表；菜单按钮红点 = 未处理反馈条数。其他账号看不到收件箱、也看不到调试台。
+- **调试台（`#panel-dev`，仅管理猿）**：`PANELS` 里 `need: function(){ return isAdmin(); }`，`panelAllowed()` 支持函数式 need；`refreshRail()` 在 `refreshUser()` 之后重建左侧导航，登录/退出即时生效。
+  功能：加 1000 / 10000 便便、自定义发放、容器装满、立即冲水、科技全开、清空科技、模拟离线 30 分钟、连击三档、三档表情预览、推送云档、拉云档、清云端档、造测试反馈、复制存档 JSON（剪贴板）、检查新版本、重载页面、自动间隔直接改。
+  `devGive()` 会同步 `bag/best/rawPoop/lv` 并 `persist()+render()+renderSkins()+renderBagPanel()`，等价于正常产出链路，不会造成存档不一致。
+- **注意**：调试台改的是真实存档，会随云档同步；测试完记得用「还原/重置」或退出登录恢复。

@@ -1605,7 +1605,8 @@
   function refreshUser() {
     var me = window.CloudAuth.me();
     if (me) {
-      $('userinfo').innerHTML = '<span class="name">' + me.nickname + '</span> <span class="badge">' + (cloudOn ? '云端' : '本地') + '</span>';
+      $('userinfo').innerHTML = '<span class="name">' + me.nickname + '</span> <span class="badge">' + (cloudOn ? '云端' : '本地') + '</span>' +
+        (isAdmin() ? ' <span class="badge admin">反馈管理员</span>' : '');
       $('useracts').innerHTML = '<button id="logout" class="sm ghost">退出</button>';
       $('logout').onclick = function () {
         /* 退出前先把最新进度推上云；推成功了才清本地，避免断网时丢档 */
@@ -1636,6 +1637,7 @@
       $('login').onclick = openAuth;
     }
     if ($('mode')) $('mode').textContent = cloudOn ? '云端' : '本地';
+    if (typeof refreshRail === 'function') refreshRail();
   }
 
   /* 云端 best 与本地背包对齐：云端比本地高也要拉回来，否则榜单会一直显示旧值 */
@@ -2167,8 +2169,131 @@
     { id: 'task',   icon: '📜', label: '任务', title: '📜 每日任务', render: renderTaskPanel },
     { id: 'craft',  icon: '🧱', label: '制作', title: '🧱 制作',     render: renderCraftPanel, need: 'compress1' },
     { id: 'rank',   icon: '🏆', label: '排行', title: '🏆 排行榜',   render: renderRank },
-    { id: 'set',    icon: '⚙️', label: '设置', title: '⚙️ 设置',     render: renderDiag }
+    { id: 'set',    icon: '⚙️', label: '设置', title: '⚙️ 设置',     render: renderDiag },
+    { id: 'dev',    icon: '🛠', label: '调试', title: '🛠 调试台', render: renderDev, need: function () { return isAdmin(); } }
   ];
+
+  /* ============ 调试台（仅管理猿） ============ */
+  function devGive(n) {
+    n = Math.max(0, Math.floor(Number(n) || 0));
+    if (!n) return toast('请输入要发放的数量');
+    bag += n; best = bag; rawPoop += n; lv = levelFrom(bag);
+    persist(); render(); renderSkins(); renderBagPanel();
+    toast('已发放 ' + fmt(n) + ' 便便');
+  }
+  function renderDev() {
+    var b = $('devBody');
+    if (!b) return;
+    if (!isAdmin()) { b.innerHTML = '<p class="panel-note">这个面板只对「管理猿」账号开放。</p>'; return; }
+    var cap = currentVessel().cap;
+    var techOn = TECH_NODES.filter(function (t) { return tech[t.id]; }).length;
+    var saveLen = 0;
+    try { saveLen = (localStorage.getItem(SAVE_KEY) || '').length; } catch (e) {}
+    var items = [
+      ['add1000', '💩 +1000'],
+      ['add10000', '💩 +10000'],
+      ['fill', '🚽 容器装满'],
+      ['flush', '🚽 立即冲水'],
+      ['techAll', '🧬 科技全开'],
+      ['techNone', '🧬 清空科技'],
+      ['offline', '⏱ 离线 30 分'],
+      ['combo', '🔥 连击三档'],
+      ['mood1', '😊 表情一档'],
+      ['mood2', '😤 表情二档'],
+      ['mood3', '🔥 表情三档'],
+      ['push', '☁ 推送云档'],
+      ['pull', '☁ 拉云档'],
+      ['clearCloud', '☁ 清云档'],
+      ['fbTest', '📮 测试反馈'],
+      ['export', '📋 复制存档'],
+      ['checkVer', '⬆ 查新版本'],
+      ['reload', '♻ 重载页面']
+    ];
+    b.innerHTML =
+      '<p class="panel-note">管理猿专用 · 版本 ' + LS_VER + ' · 存档 ' + (saveLen / 1024).toFixed(1) + ' KB</p>' +
+      '<div class="panel-stat"><label>便便 / 等级</label><b>' + fmt(bag) + ' / Lv.' + lv + '</b></div>' +
+      '<div class="panel-stat"><label>容器</label><b>' + toilet + ' / ' + cap + '</b></div>' +
+      '<div class="panel-stat"><label>科技 / 自动</label><b>' + techOn + ' / ' + (autoOn ? '开' : '关') + ' · ' + (autoIntervalMs / 1000) + 's</b></div>' +
+      '<div class="dev-grid">' + items.map(function (it) {
+        return '<button class="ghost sm" data-act="' + it[0] + '">' + it[1] + '</button>';
+      }).join('') + '</div>' +
+      '<div class="set-row"><span>发放便便</span><span><input class="dev-in" id="devNum" value="500"><button class="ghost sm" data-act="addN" style="margin-left:6px">加</button></span></div>' +
+      '<div class="set-row"><span>自动间隔（毫秒）</span><span><input class="dev-in" id="devInt" value="' + autoIntervalMs + '"><button class="ghost sm" data-act="setInt" style="margin-left:6px">应用</button></span></div>';
+    Array.prototype.forEach.call(b.querySelectorAll('[data-act]'), function (btn) {
+      btn.onclick = function () { devAct(btn.getAttribute('data-act')); };
+    });
+  }
+  function devAct(act) {
+    if (!isAdmin()) return;
+    switch (act) {
+      case 'add1000': devGive(1000); break;
+      case 'add10000': devGive(10000); break;
+      case 'addN': devGive(Number($('devNum').value)); break;
+      case 'fill':
+        toilet = currentVessel().cap; persist(); render(); renderBagPanel(); renderDev(); toast('容器已装满'); break;
+      case 'flush':
+        try { $('flush').click(); } catch (e) {} break;
+      case 'techAll':
+        TECH_NODES.forEach(function (t) { tech[t.id] = true; });
+        persist(); render(); renderSkins(); renderTechPanel(); renderBagPanel(); renderDev(); toast('科技已全部解锁'); break;
+      case 'techNone':
+        tech = {}; persist(); render(); renderSkins(); renderTechPanel(); renderBagPanel(); renderDev(); toast('科技已清空'); break;
+      case 'offline':
+        autoOn = true;
+        if ($('autoToggle')) $('autoToggle').textContent = '🤖 自动：开';
+        try { LS_AUTO_DEBUG.offlineCard(1800000); } catch (e) {}
+        persist(); render(); renderDev(); toast('已模拟离线 30 分钟'); break;
+      case 'combo':
+        comboBuffLv = 18; comboBuffUntil = Date.now() + 6000; updateComboBuffHud();
+        toast('三档连击已触发（6 秒）'); break;
+      case 'mood1': case 'mood2': case 'mood3':
+        var n = Number(act.slice(-1)); setMood(n);
+        setTimeout(function () { setMood(moodLv()); }, 4000);
+        toast('表情第 ' + n + ' 档预览 4 秒'); break;
+      case 'push':
+        var raw = null;
+        try { raw = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) {}
+        if (!raw) { toast('本机没有存档'); break; }
+        CloudAuth.savePush(raw).then(function (ok) { toast(ok ? '云档已推送' : '推送失败'); });
+        break;
+      case 'pull':
+        CloudAuth.savePull().then(function (d) {
+          if (!d) return toast('云端没有这份存档');
+          try { localStorage.setItem(SAVE_KEY, JSON.stringify(d)); } catch (e) { return toast('写入失败'); }
+          toast('云档已拉到本机，点「重载页面」生效');
+        });
+        break;
+      case 'clearCloud':
+        CloudAuth.saveClear().then(function (ok) { toast(ok ? '云端档已删除' : '删除失败'); });
+        break;
+      case 'fbTest':
+        if (!CloudAuth.fbSend) { toast('反馈接口未就绪'); break; }
+        CloudAuth.fbSend('bug', '调试台测试反馈 ' + new Date().toLocaleString(), '').then(function (r) {
+          toast(r && r.ok ? '已造一条测试反馈' : '失败：' + ((r && r.msg) || ''));
+        });
+        break;
+      case 'export':
+        var pack = {};
+        ['ls_save_v1', 'ls_best', 'ls_combo_best', 'ls_skin', 'ls_save_owner', 'ls_me'].forEach(function (k) {
+          try { var v = localStorage.getItem(k); if (v) pack[k] = v; } catch (e) {}
+        });
+        var txt = JSON.stringify(pack);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(function () { toast('存档已复制到剪贴板（' + txt.length + ' 字符）'); })
+            .catch(function () { toast('复制失败，长度 ' + txt.length); });
+        } else {
+          toast('当前环境不支持复制，长度 ' + txt.length);
+        }
+        break;
+      case 'checkVer': checkUpdate(false); break;
+      case 'setInt':
+        var ms = Number($('devInt').value);
+        if (!ms || ms < 1000) { toast('至少 1000 毫秒'); break; }
+        autoIntervalMs = ms; persist(); render(); renderDev(); toast('自动间隔已设为 ' + ms + 'ms'); break;
+      case 'reload': location.reload(); break;
+    }
+  }
+
   function renderDiag() {
     var d = $('diagNote');
     if (!d) return;
@@ -2177,6 +2302,21 @@
     var m = (window.CloudAuth && CloudAuth.me) ? CloudAuth.me() : null;
     d.textContent = '版本 ' + LS_VER + ' · ' + (inFrame ? '壳内打开' : '直接打开') +
       ' · 存储' + (st ? '正常' : '受限') + ' · 账号 ' + (m ? m.user : '未登录');
+  }
+  function isAdmin() {
+    var m = window.CloudAuth && CloudAuth.me ? CloudAuth.me() : null;
+    return !!(m && m.user && String(m.user).toLowerCase() === '管理猿');
+  }
+  function panelAllowed(p) {
+    if (!p.need) return true;
+    if (typeof p.need === 'function') return !!p.need();
+    return techUnlocked(p.need);
+  }
+  /* 登录 / 退出 / 换账号后重排左侧导航（管理猿才会多出“调试台”） */
+  function refreshRail() {
+    if (typeof buildRail !== 'function' || !$('menuRail')) return;
+    buildRail();
+    if ($('menuOverlay') && $('menuOverlay').classList.contains('show')) openMenu(curPanel);
   }
   var curPanel = 'bag';
   function panelById(id) {
@@ -2200,7 +2340,7 @@
     $('menuOverlay').classList.add('show');
   }
   function buildRail() {
-    $('menuRail').innerHTML = PANELS.filter(function (p) { return !p.need || techUnlocked(p.need); }).map(function (p) {
+    $('menuRail').innerHTML = PANELS.filter(panelAllowed).map(function (p) {
       return '<button type="button" data-panel="' + p.id + '" aria-label="' + p.label + '">' +
         '<span class="ic">' + p.icon + '</span>' + p.label + '</button>';
     }).join('');
@@ -2212,7 +2352,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.9';
+  var LS_VER = '2026.12.02.11';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
