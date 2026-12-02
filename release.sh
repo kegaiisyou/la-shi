@@ -19,7 +19,7 @@ python3 - "$VER" <<'PY'
 import io, re, sys
 ver = sys.argv[1]
 h = io.open('game.html', encoding='utf-8-sig', newline='').read()
-h = re.sub(r'game\.v[0-9.]+\.js', 'game.%s.js' % ver, h)
+h = re.sub(r'game\.(?:v)?[0-9][0-9.]*\.js', 'game.%s.js' % ver, h)
 h = re.sub(r'当前版本 [0-9.]+', '当前版本 %s' % ver, h)
 io.open('game.html', 'w', encoding='utf-8', newline='').write(h)
 io.open('main.%s.html' % ver, 'w', encoding='utf-8', newline='').write(h)
