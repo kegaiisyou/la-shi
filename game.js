@@ -735,7 +735,7 @@
     { id: 'idle', name: '🤖 小屎崽' },
     { id: 'vessel', name: '🚽 容器与冲水' },
     { id: 'craft', name: '🧪 制作与稀有' },
-    { id: 'battle', name: '⚔ 挑战塔' }
+    { id: 'battle', name: '挑战塔' }
   ];
   var RECIPES = [
     { id: 'compressed', name: '压缩便便', icon: '🧱', out: 1, cost: 10, mat: {}, tech: 'compress1', desc: '10 坨便便压成 1 块' },
@@ -882,11 +882,11 @@
     addRaw(b.rr);
     persist(); renderBagPanel();
     b.ended = 'win';
-    b.log.push('✅ 胜利！获得 ' + b.rr + ' 可用便便 与 ' +
+    b.log.push('胜利！获得 ' + b.rr + ' 可用便便 与 ' +
                b.reward.items.map(function(x){var it=bagItemDef(x.id); return x.n+'x'+(it?it.name:x.id)}).join(', ') );
     renderTowerPanel();
     toast('挑战成功！+' + b.rr + ' 便便');
-    banner('💎 攻克第 ' + (fi+1) + ' 层！');
+    banner('攻克第 ' + (fi+1) + ' 层！');
     sfxFlush(Math.min(4, Math.floor(fi / 2)));
     towerEndTimerSet();
   }
@@ -908,7 +908,7 @@
     towerTickStop();
     var b = towerBattle;
     b.ended = 'lose';
-    b.log.push('❌ 你被打败了...');
+    b.log.push('你被打败了…');
     renderTowerPanel();
     persist();
     toast('挑战失败，再接再厉');
@@ -955,7 +955,7 @@
       '<div class="cap-note" style="max-height:132px;overflow:auto">' + logs + '</div>' +
       '<div style="display:flex;gap:8px;margin-top:10px">' +
         (t.ended
-          ? '<button class="sm" id="tpBack" style="flex:1">' + (t.ended === 'win' ? '✅ 返回楼层列表' : '↩ 返回楼层列表') + '</button>'
+          ? '<button class="sm" id="tpBack" style="flex:1">' + (t.ended === 'win' ? '返回楼层列表' : '返回楼层列表') + '</button>'
           : '<button class="ghost sm" id="tpRetreat" style="flex:1">🏃 撤退（门票不退）</button>') +
       '</div>';
     var rb = document.getElementById('tpRetreat');
@@ -970,31 +970,32 @@
     if (towerBattle) return renderTowerBattle();
     var unlocked = techUnlocked('tower1');
     if (!unlocked) {
-      b.innerHTML = '<p class="panel-note">解锁「挑战塔准入」科技后可进入挑战塔。</p>'
-        + '<div class="cap-note">需先点「⚔ 挑战塔」打开面板。</div>';
+      b.innerHTML = '<p class="panel-note">解锁「挑战塔准入」科技后可进入挑战塔。</p>';
       return;
     }
     var html = '<p class="panel-note">消耗压缩便便作为门票攻陷敌人，通关可获得精华与稀有材料。排行榜分数不受影响。</p>';
-    html += '<div class="cap-note">累计进度：已通 ' + towerBest + '/' + TOWER_FLOORS.length + ' 层 · ⭐ ' + towerStars + ' 星</div>';
-    html += '<h3 style="margin:8px 0">🗺 楼层列表</h3>';
+    html += '<div class="cap-note">累计进度：已通 ' + towerBest + '/' + TOWER_FLOORS.length + ' 层 · ' + towerStars + ' 星</div>';
+    html += '<h3 style="margin:12px 0 6px">楼层列表</h3>';
     for (var i = 0; i < TOWER_FLOORS.length; i++) {
       var fl = TOWER_FLOORS[i];
       var cleared = !!towerCleared[i];
       var locked = i > towerBest;
       var cost = getTowerTicketCost(i);
       var have = bagCount('compressed') >= cost;
-      var cls = locked ? 'ghost sm off' : (cleared ? 'ghost sm done' : (have ? '' : 'ghost sm'));
-      var label = cleared ? '✅ ' : (locked ? '🔒 ' : '') + '第 ' + (i+1) + ' 层';
-      html += '<div class="set-row" style="gap:6px">';
-      html += '<span style="flex:1"><b>' + label + '</b> ' + fl.name + (fl.boss ? ' 【Boss】' : '') +
-              '<br><span class="set-sub">HP ' + fl.hp + ' / ATK ' + fl.atk + ' / DEF ' + fl.def +
-              ' · 门票 ×' + cost + ' · 建议便量 ≈ ' + towerRecBag(fl) + '</span></span>';
+      html += '<div class="set-row" style="display:block;padding:10px 12px">';
+      html += '<div style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap">' +
+                '<b style="font-size:14px">第 ' + (i + 1) + ' 层 · ' + fl.name + '</b>' +
+                (fl.boss ? '<span class="b-tag" style="font-size:10px">Boss</span>' : '') +
+                '<span class="set-sub" style="margin-left:auto">' + (cleared ? '已通过' : (locked ? '未解锁' : '可挑战')) + '</span>' +
+              '</div>';
+      html += '<div class="set-sub" style="margin:4px 0 9px">HP ' + fl.hp + ' · ATK ' + fl.atk + ' · DEF ' + fl.def +
+              ' · 门票 ×' + cost + ' · 建议便量 ≈ ' + towerRecBag(fl) + '</div>';
       if (!locked && !cleared) {
-        html += '<button class="' + cls + '" data-tower="' + i + '" ' + (!have ? 'disabled' : '') + '>⚔ 挑战</button>';
+        html += '<button class="' + (have ? 'sm' : 'ghost sm') + '" data-tower="' + i + '" style="width:100%" ' + (!have ? 'disabled' : '') + '>挑战</button>';
       } else if (cleared) {
-        html += '<button class="ghost sm done" disabled>已通过</button>';
+        html += '<button class="ghost sm done" disabled style="width:100%">已通过</button>';
       } else {
-        html += '<span class="set-sub">尚未解锁</span>';
+        html += '<button class="ghost sm off" disabled style="width:100%">通关上一层后解锁</button>';
       }
       html += '</div>';
     }
@@ -2720,7 +2721,7 @@
     { id: 'tech',   icon: '🧬', label: '科技', title: '🧬 科技树',   render: renderTechPanel },
     { id: 'task',   icon: '📜', label: '任务', title: '📜 每日任务', render: renderTaskPanel },
     { id: 'craft',  icon: '🧱', label: '制作', title: '🧱 制作',     render: renderCraftPanel, need: 'compress1' },
-    { id: 'tower',  icon: '⚔',  label: '战斗', title: '⚔ 挑战塔',    render: renderTowerPanel, need: 'tower1' },
+    { id: 'tower',  icon: '⚔',  label: '战斗', title: '挑战塔',    render: renderTowerPanel, need: 'tower1' },
     { id: 'rank',   icon: '🏆', label: '排行', title: '🏆 排行榜',   render: renderRank },
     { id: 'set',    icon: '⚙️', label: '设置', title: '⚙️ 设置',     render: renderDiag },
     { id: 'dev',    icon: '🛠', label: '调试', title: '🛠 调试台', render: renderDev, need: function () { return isAdmin(); } }
@@ -2915,7 +2916,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.47';
+  var LS_VER = '2026.12.02.48';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
