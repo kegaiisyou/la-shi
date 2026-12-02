@@ -1,5 +1,5 @@
 const {chromium}=require('playwright-core');
-const U='https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.02.35.html?t='+Date.now();
+const U='https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.02.36.html?t='+Date.now();
 (async()=>{const b=await chromium.launch({executablePath:'/opt/browser/chrome',args:['--no-sandbox','--disable-gpu']});
 const p=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:3});
 p.on('pageerror',e=>console.log('ERR',e.message));
@@ -12,7 +12,7 @@ await p.evaluate(()=>{ let o={}; try{o=JSON.parse(localStorage.getItem('ls_save_
 await p.goto(U,{waitUntil:'domcontentloaded'});
 await p.waitForTimeout(7000);
 const el=await p.locator('#poop').boundingBox().catch(()=>null);
-if(el) await p.screenshot({path:'super_now.png',clip:{x:Math.max(0,el.x-70),y:Math.max(0,el.y-90),width:el.width+140,height:el.height+150}});
-else await p.screenshot({path:'super_now.png'});
+if(el) await p.screenshot({path:'super_new.png',clip:{x:Math.max(0,el.x-70),y:Math.max(0,el.y-90),width:el.width+140,height:el.height+150}});
+else await p.screenshot({path:'super_new.png'});
 console.log('shot', JSON.stringify(el));
 await b.close();})();
