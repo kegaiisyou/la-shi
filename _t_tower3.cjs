@@ -1,5 +1,5 @@
 const {chromium}=require('playwright-core');
-const U='https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.02.43.html?t='+Date.now();
+const U='https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.02.44.html?t='+Date.now();
 (async()=>{
 const b=await chromium.launch({executablePath:'/opt/browser/chrome',args:['--no-sandbox','--disable-gpu']});
 const p=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:2});
@@ -7,7 +7,7 @@ const errs=[]; p.on('pageerror',e=>errs.push(e.message));
 await p.goto(U,{waitUntil:'domcontentloaded'}); await p.waitForTimeout(6500);
 await p.evaluate(()=>{ let o={}; try{o=JSON.parse(localStorage.getItem('ls_save_v1')||'{}')}catch(e){}
   o.tech=o.tech||{}; o.tech.tower1=true; o.items=o.items||{}; o.items.compressed=200;
-  o.bag=0; o.rawPoop=0; o.best=0; localStorage.setItem('ls_save_v1',JSON.stringify(o)); }).catch(()=>{});
+  o.bag=0; o.rawPoop=0; o.best=0;   localStorage.setItem('ls_save_v1',JSON.stringify(o)); }).catch(()=>{});
 await p.goto(U,{waitUntil:'domcontentloaded'}); await p.waitForTimeout(8000);
 await p.evaluate(()=>document.getElementById('menuBtn').dispatchEvent(new MouseEvent('click',{bubbles:true})));
 await p.waitForTimeout(400);
@@ -24,7 +24,7 @@ for (let f=0; f<4; f++){
   console.log('第'+(f+1)+'层战斗中:', mid.slice(0,150));
   // 等结算
   let t0=Date.now(), res='?';
-  while(Date.now()-t0<14000){
+  while(Date.now()-t0<26000){
     const txt=await p.evaluate(()=>document.getElementById('towerBody').innerText);
     if(txt.includes('返回楼层列表')){ res = txt.includes('✅')?'win':'lose'; break; }
     await p.waitForTimeout(900);

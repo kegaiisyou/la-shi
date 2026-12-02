@@ -807,6 +807,7 @@
   var towerBattle = null;           /* 当前战斗状态，null=未开战 */
   var towerRafId = null;
   var towerEndTimer = null;      /* 结束回列表的计时器 */
+  var towerPendingResume = false; /* 刷新后有待继续的塔战斗 */
   var towerTimer = null;            /* 自动回合计时器 */
 
   /* 4 回合内击破所需的最低便量（玩家攻击 = 10 + bag/500） */
@@ -836,6 +837,7 @@
     openMenu('tower');
     renderTowerPanel();
     towerTickStart();
+    persist();
     toast('挑战开始！');
     return true;
   }
@@ -863,6 +865,7 @@
     b.log.push(b.name + ' → 你 ' + eDmg + '点伤害');
     if (b.playerHp <= 0) { battleLose(); return; }
     renderTowerPanel();
+    if (b.turn % 5 === 0) persist();
   }
 
   function battleWin() {
@@ -896,6 +899,7 @@
     towerEndTimer = setTimeout(function () {
       towerEndTimer = null;
       towerBattle = null;
+      persist();
       openMenu('tower');
     }, 2000);
   }
@@ -906,6 +910,7 @@
     b.ended = 'lose';
     b.log.push('❌ 你被打败了...');
     renderTowerPanel();
+    persist();
     toast('挑战失败，再接再厉');
     towerEndTimerSet();
   }
@@ -915,6 +920,7 @@
     if (towerRafId) { cancelAnimationFrame(towerRafId); towerRafId = null; }
     towerTickStop();
     towerBattle = null;
+    persist();
     openMenu(curPanel || 'tech');
   }
   /* 战斗中面板渲染：敌人血条 / 我方血条 / 最近几条战斗日志 */
@@ -953,9 +959,9 @@
           : '<button class="ghost sm" id="tpRetreat" style="flex:1">🏃 撤退（门票不退）</button>') +
       '</div>';
     var rb = document.getElementById('tpRetreat');
-    if (rb) rb.onclick = function () { towerEndTimerClear(); towerTickStop(); towerBattle = null; toast('已撤退'); renderTowerPanel(); };
+    if (rb) rb.onclick = function () { towerEndTimerClear(); towerTickStop(); towerBattle = null; persist(); toast('已撤退'); renderTowerPanel(); };
     var bk = document.getElementById('tpBack');
-    if (bk) bk.onclick = function () { towerEndTimerClear(); towerTickStop(); towerBattle = null; renderTowerPanel(); };
+    if (bk) bk.onclick = function () { towerEndTimerClear(); towerTickStop(); towerBattle = null; persist(); renderTowerPanel(); };
   }
 
   function renderTowerPanel() {
@@ -1143,11 +1149,20 @@
     lv = levelFrom(bag);
   }
   /* 完整存档对象：本地落盘与云端 savePush 共用同一份，保证两边一致 */
+  /* 塔战斗进行态（刷新后能接着打，不用重扣门票） */
+  function towerFightSnap() {
+    if (!towerBattle || towerBattle.ended) return null;
+    if (towerBattle.hp <= 0 || towerBattle.playerHp <= 0) return null;
+    var o;
+    try { o = JSON.parse(JSON.stringify(towerBattle)); } catch (e) { return null; }
+    if (o && o.log && o.log.length > 8) o.log = o.log.slice(-8);
+    return o;
+  }
   function buildSaveObj() {
     return { v: 4, rev: saveRev, updatedAt: saveAt, bag: bag, toilet: toilet, vesselLevel: vesselLevel,
       autoOn: autoOn, lastAutoAt: lastAutoAt, autoOfflineMs: autoOfflineMs, holdSince: holdSince,
       items: bagItems, equipped: equipped, rawPoop: rawPoop, tech: tech, daily: daily,
-      towerBest: towerBest, towerStars: towerStars, towerCleared: towerCleared,
+      towerBest: towerBest, towerStars: towerStars, towerCleared: towerCleared, towerFight: towerFightSnap(),
       res: { earned: resEarned, spent: resSpent, itemEarned: itemEarned, itemSpent: itemSpent } };
   }
   var storageWarned = false;
@@ -2847,7 +2862,7 @@
   }
   function openMenu(id) {
     var p = panelById(id || curPanel);
-    if (towerBattle && p.id !== 'tower') {          /* 离开挑战塔就中断战斗，避免看不见还在打 */
+    if (towerBattle && !towerPendingResume && p.id !== 'tower') { /* 离开挑战塔就中断战斗，避免看不见还在打 */
       towerTickStop();
       towerBattle = null;
       toast('战斗中断 · 门票不退');
@@ -2862,6 +2877,11 @@
       el.classList.toggle('on', el.id === 'panel-' + p.id);
     });
     $('panelScroll').scrollTop = 0;
+    if (p.id === 'tower' && towerBattle && towerPendingResume) {
+      towerPendingResume = false;
+      towerTickStart();
+      toast('上次的战斗已恢复，继续打');
+    }
     p.render();
     if (p.id === 'set') syncFeedbackAdmin();
     $('menuOverlay').classList.add('show');
@@ -2879,7 +2899,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.44';
+  var LS_VER = '2026.12.02.45';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -3108,6 +3128,12 @@
     best = bag; lv = levelFrom(bag);
     towerBest = numOf(d.towerBest) || 0; towerStars = numOf(d.towerStars) || 0;
     towerCleared = (d.towerCleared && typeof d.towerCleared === 'object') ? d.towerCleared : {};
+    /* 恢复没打完的塔战斗：不自动推进，等玩家重新打开战斗面板再续 */
+    var tf = d.towerFight;
+    if (tf && typeof tf === 'object' && numOf(tf.hp) > 0 && numOf(tf.playerHp) > 0 &&
+        numOf(tf.floor) >= 0 && numOf(tf.floor) < TOWER_FLOORS.length) {
+      towerBattle = tf; towerPendingResume = true;
+    }
   }
   function cloudSaveNow() {
     if (!window.CloudAuth || !CloudAuth.isCloud || !CloudAuth.isCloud()) return;
