@@ -8,14 +8,14 @@
      ============================================================ */
   var SKINS = [
     { id:'classic', name:'经典屎',  need:0,   body:'#A9713C', dark:'#6E421F', light:'#C78B51', blush:'#E98B7A' },
-    { id:'gold',    name:'黄金屎',  need:10,  body:'#E5B945', dark:'#9E7414', light:'#FFE59A', blush:'#FFB987' },
-    { id:'jade',    name:'翡翠屎',  need:30,  body:'#5CB48A', dark:'#2E7A56', light:'#A5E3C1', blush:'#F2A3A3' },
-    { id:'ice',     name:'冰爽屎',  need:60,  body:'#8CCDEC', dark:'#447796', light:'#DCF2FF', blush:'#A8D8F5' },
-    { id:'grape',   name:'紫晶屎',  need:100, body:'#A88BD8', dark:'#5E4A93', light:'#D8C7F2', blush:'#EAA0D2' },
-    { id:'lava',    name:'岩浆屎',  need:150, body:'#C74E2B', dark:'#78220F', light:'#FF9B4A', blush:'#FF7A45' },
-    { id:'rainbow', name:'彩虹屎',  need:200, body:'#D06ABA', dark:'#7A3A78', light:'#FFC7EF', blush:'#FF8FD2', rainbow:true },
-    { id:'shades',  name:'墨镜屎',  need:250, needC:15, body:'#A9713C', dark:'#6E421F', light:'#C78B51', blush:'#E98B7A', deco:'shades' },
-    { id:'super',   name:'超人屎',  need:300, needC:30, body:'#A9713C', dark:'#6E421F', light:'#C78B51', blush:'#E98B7A', deco:'super' }
+    { id:'gold',    name:'黄金屎',  need:50,    body:'#E5B945', dark:'#9E7414', light:'#FFE59A', blush:'#FFB987' },
+    { id:'jade',    name:'翡翠屎',  need:200,   body:'#5CB48A', dark:'#2E7A56', light:'#A5E3C1', blush:'#F2A3A3' },
+    { id:'ice',     name:'冰爽屎',  need:600,   body:'#8CCDEC', dark:'#447796', light:'#DCF2FF', blush:'#A8D8F5' },
+    { id:'grape',   name:'紫晶屎',  need:1500,  body:'#A88BD8', dark:'#5E4A93', light:'#D8C7F2', blush:'#EAA0D2' },
+    { id:'lava',    name:'岩浆屎',  need:4000,  body:'#C74E2B', dark:'#78220F', light:'#FF9B4A', blush:'#FF7A45' },
+    { id:'rainbow', name:'彩虹屎',  need:10000, body:'#D06ABA', dark:'#7A3A78', light:'#FFC7EF', blush:'#FF8FD2', rainbow:true },
+    { id:'shades',  name:'墨镜屎',  need:25000, needC:25, body:'#A9713C', dark:'#6E421F', light:'#C78B51', blush:'#E98B7A', deco:'shades' },
+    { id:'super',   name:'超人屎',  need:60000, needC:40, body:'#A9713C', dark:'#6E421F', light:'#C78B51', blush:'#E98B7A', deco:'super' }
   ];
   var curSkin = 'classic';
   try { curSkin = localStorage.getItem('ls_skin') || 'classic'; } catch (e) {}
@@ -484,13 +484,14 @@
     return {
       id: 'vessel_' + lv, name: v.name + '扩容', icon: v.icon,
       desc: '容器容量提升到 ' + fmt(v.cap) + ' 坨',
-      cost: Math.max(1, Math.ceil(v.need / 2)),
+      /* 容量每档 ×4，价格系数逐档走高（0.6 → 5.6）：后期要装满好几桶上一档才升得动 */
+      cost: Math.max(1, Math.ceil(v.need * (0.6 + i * 0.28))),
       group: 'vessel', vesselLevel: lv
     };
   });
   /* 挤压节奏：把小屎崽「憋得更快」做成科技，每级 +8% 蓄满速度 */
   function sqTime(n) { return (1 / (1.15 * (1 + 0.08 * n))).toFixed(2); }
-  var PACE_COSTS = [12, 30, 70, 160, 360, 800, 1800, 4000];
+  var PACE_COSTS = [12, 30, 70, 160, 360, 800, 1800, 4000, 9000, 22000, 55000, 140000];
   var PACE_TECH_NODES = PACE_COSTS.map(function (c, i) {
     var lv = i + 1;
     return { id: 'pace_' + lv, name: '挤压节奏 · Lv.' + lv, icon: '⚡',
@@ -510,10 +511,10 @@
     }
     return bonus;
   }
-  function squeezeRate() { return 1.15 * (1 + 0.08 * paceLv()) * (1 + comboBuffBonus()); }
+  function squeezeRate() { return 1.15 * (1 + 0.08 * paceLv()) * (1 + comboBuffBonus()) * (techUnlocked('goldboost') ? 1.12 : 1); }
 
   /* 挂机产屎速度：每档间隔 -12%，越往后越贵 */
-  var AUTO_SPEED_COSTS = [25, 60, 150, 380, 900, 2200];
+  var AUTO_SPEED_COSTS = [25, 60, 150, 380, 900, 2200, 5000, 12000];
   var AUTO_SPEED_TECH_NODES = AUTO_SPEED_COSTS.map(function (c, i) {
     var lv = i + 1;
     return { id: 'aspeed_' + lv, name: '产屎速度 · Lv.' + lv, icon: '⏱',
@@ -543,7 +544,14 @@
     return n;
   }
 
-  var TECH_NODES = BASE_TECH_NODES.concat(PACE_TECH_NODES, AUTO_SPEED_TECH_NODES, HELPER_CNT_TECH_NODES, IDLE_TECH_NODES, VESSEL_TECH_NODES);
+  /* 扩展科技：补足中后期可选项，其中 4 项是机制型（不是纯 +X%） */
+  var EXTRA_TECH_NODES = [
+    { id: 'multi4',    name: '四份挤压技术', icon: '🔥', desc: '肠腔四分流：一次蓄满同时挤出 4 坨便便', cost: 2600, group: 'squeeze' },
+    { id: 'comboext',  name: '连击延时',     icon: '🔗', desc: '连击触发的蓄力加速由 5 秒延长到 9 秒', cost: 900,  group: 'squeeze' },
+    { id: 'unclog2',   name: '高压疏通',     icon: '🚿', desc: '满容器冲水的堵点概率再降到 5%', cost: 1200, group: 'vessel' },
+    { id: 'goldboost', name: '黄金回炉',     icon: '🏆', desc: '把黄金工艺回炉进产线：永久 +12% 挤压速度', cost: 8000, group: 'craft' }
+  ];
+  var TECH_NODES = BASE_TECH_NODES.concat(PACE_TECH_NODES, AUTO_SPEED_TECH_NODES, HELPER_CNT_TECH_NODES, IDLE_TECH_NODES, VESSEL_TECH_NODES, EXTRA_TECH_NODES);
   var TECH_GROUPS = [
     { id: 'squeeze', name: '💥 挤压产出' },
     { id: 'pace', name: '⚡ 挤压节奏' },
@@ -564,6 +572,7 @@
   function techUnlocked(id) { return !!tech[id]; }
   /* 一次蓄满能挤几坨：由「双份 / 三份挤压」两个科技叠加决定 */
   function holdMult() {
+    if (techUnlocked('multi4')) return 4;
     if (techUnlocked('multi3')) return 3;
     if (techUnlocked('multi2')) return 2;
     return 1;
@@ -573,6 +582,8 @@
     return rawPoop < (t.cost || 0) ? '可用便便不足' : '';
   }
   function clogChance(auto) {
+    /* 高压疏通：手动堵点 12% → 5%，自动冲水 2% → 1% */
+    if (techUnlocked('unclog2')) return auto ? 0.01 : 0.05;
     if (auto) {
       return techUnlocked('unclog1')
         ? cfgNum(CLOG.AUTO_CHANCE_UNCLOG, 0.02, 0, 1)
@@ -1296,7 +1307,7 @@
       comboEl.classList.toggle('hot', combo >= 8 && combo < 18);
       comboEl.classList.toggle('blaze', combo >= 18);
       if (combo === 3 || combo === 8 || combo === 18) {
-        comboBuffUntil = Date.now() + COMBO_BUFF_MS;
+        comboBuffUntil = Date.now() + COMBO_BUFF_MS * (techUnlocked('comboext') ? 1.8 : 1);
         comboBuffLv = combo;
         updateComboBuffHud();
         if (combo === 3) { tone(540, 810, .2, 'sine', .07); }
@@ -2421,7 +2432,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.22';
+  var LS_VER = '2026.12.02.24';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
