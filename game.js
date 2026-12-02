@@ -2197,6 +2197,38 @@
   }
   $('menuBtn').onclick = function () { openMenu(); };
 
+  /* ===================== 版本 / 更新检查 ===================== */
+  var LS_VER = '2026.12.02.5';
+  var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
+  var latestVer = '', latestMain = '';
+  function checkUpdate(silent) {
+    var note = $('verNote');
+    if (note) note.textContent = '当前版本 ' + LS_VER;
+    fetch(CLOUD_HOST + '/version.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (v) {
+        if (!v || !v.v) return;
+        latestVer = v.v; latestMain = v.main || '';
+        var newer = v.v !== LS_VER;
+        if (note) note.textContent = '当前版本 ' + LS_VER + ' · 云端 ' + v.v + (newer ? '（有新版本）' : '（已是最新）');
+        if (newer) {
+          var btn = $('verBtn');
+          if (btn) btn.textContent = '⬆ 更新到 ' + v.v;
+          if (!silent) toast('有新版本 ' + v.v + '，去设置里点更新');
+        }
+      })
+      .catch(function () { if (note) note.textContent = '当前版本 ' + LS_VER + '（无法连接云端）'; });
+  }
+  $('verBtn').addEventListener('click', function () {
+    if (latestMain && latestVer && latestVer !== LS_VER) {
+      location.href = CLOUD_HOST + latestMain + '?t=' + Date.now();
+    } else {
+      checkUpdate(false);
+      toast('已是最新版本');
+    }
+  });
+  setTimeout(function () { checkUpdate(true); }, 4000);
+
   /* ===================== 云存档（防丢档 + 账号隔离） ===================== */
   var cloudSaveTimer = 0, curSyncUser = '', accWatchTimer = 0;
   var SAVE_OWNER_KEY = 'ls_save_owner';     /* 本地这份档属于哪个账号 */
