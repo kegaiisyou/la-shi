@@ -2365,7 +2365,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.17';
+  var LS_VER = '2026.12.02.19';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -3098,6 +3098,24 @@
   bootCloud();
   best = bag;
   render(); renderSkins();
+
+  /* ===== 加载页退场：首帧渲染完就走，最短展示 700ms，避免一闪而过 ===== */
+  var BOOT_T0 = Date.now();
+  function hideBoot() {
+    var el = document.getElementById('boot');
+    if (!el || el.getAttribute('data-gone')) return;
+    el.setAttribute('data-gone', '1');
+    var wait = Math.max(0, 700 - (Date.now() - BOOT_T0));
+    setTimeout(function () {
+      el.style.animation = 'none';
+      el.style.transition = 'opacity .42s ease';
+      el.style.opacity = '0';
+      setTimeout(function () { el.style.display = 'none'; }, 460);
+    }, wait);
+  }
+  hideBoot();
+  window.addEventListener('load', hideBoot);
+  setTimeout(hideBoot, 3000);
   window.addEventListener('cloudbase-ready', bootCloud);
 
   /* 云端组件没起来时，玩家至少要知道“现在只能本地玩”，而不是点了登录没反应 */

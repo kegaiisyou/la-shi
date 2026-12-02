@@ -1132,9 +1132,109 @@
     .helper-ring { width: 56px; height: 56px; }
     .helper-name, .helper-time { font-size: 9px; }
   }
+  /* ===== 加载页：跪着敲门的小人 ===== */
+  #boot {
+    position: fixed; inset: 0; z-index: 9999;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(165deg, #FCF4E4 0%, #F4E2C4 58%, #E9CBA1 100%);
+    animation: bootFadeIn .32s ease both, bootAutoOut .6s ease 7s forwards;
+  }
+  #boot .boot-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  #boot .boot-art { width: min(80vw, 300px); height: auto; display: block; }
+  #boot .boot-tip {
+    font-size: 13.5px; color: #8A6A4A; letter-spacing: .3px;
+    display: flex; align-items: center;
+  }
+  #boot .boot-d i {
+    display: inline-block; width: 4px; height: 4px; border-radius: 2px;
+    background: #B08A62; margin-left: 3px; animation: bootDot 1.2s infinite;
+  }
+  #boot .boot-d i:nth-child(2) { animation-delay: .16s; }
+  #boot .boot-d i:nth-child(3) { animation-delay: .32s; }
+  #boot .kid  { animation: bootShiver .17s infinite; }
+  #boot .arm  { transform-box: view-box; transform-origin: 68px 111px; animation: bootKnock 1.25s infinite; }
+  #boot .door { transform-box: view-box; transform-origin: 96px 158px; animation: bootDoor 1.25s infinite; }
+  #boot .wave { animation: bootWave 1.25s infinite; }
+  @keyframes bootFadeIn { from { opacity: 0 } to { opacity: 1 } }
+  @keyframes bootAutoOut { from { opacity: 1 } to { opacity: 0; visibility: hidden } }
+  @keyframes bootShiver {
+    0%,100% { transform: translate(0,0) }
+    25% { transform: translate(.8px,-.4px) }
+    50% { transform: translate(-.6px,.5px) }
+    75% { transform: translate(.4px,.6px) }
+  }
+  @keyframes bootKnock {
+    0%,44%,100% { transform: rotate(0deg) }
+    6%  { transform: rotate(-6deg) }
+    12% { transform: rotate(1.5deg) }
+    20% { transform: rotate(-6deg) }
+    26% { transform: rotate(1.5deg) }
+    34% { transform: rotate(-6deg) }
+    40% { transform: rotate(0deg) }
+  }
+  @keyframes bootDoor {
+    0%,44%,100% { transform: translateX(0) }
+    7%  { transform: translateX(1.6px) }
+    14% { transform: translateX(-.6px) }
+    21% { transform: translateX(1.6px) }
+    28% { transform: translateX(-.6px) }
+    35% { transform: translateX(1.4px) }
+  }
+  @keyframes bootWave {
+    0%,40%,100% { opacity: 0; transform: translateX(0) }
+    8%,30% { opacity: 1; transform: translateX(1px) }
+  }
+  @keyframes bootDot {
+    0%,60%,100% { opacity: .22; transform: translateY(0) }
+    30% { opacity: 1; transform: translateY(-2px) }
+  }
 </style>
 </head>
 <body>
+<div id="boot" aria-hidden="true">
+  <div class="boot-wrap">
+    <svg class="boot-art" viewBox="0 0 200 175" role="img" aria-label="有人跪在门口敲门">
+      <rect x="0" y="158" width="200" height="17" fill="#EFD8B6"/>
+      <ellipse cx="104" cy="160" rx="84" ry="8" fill="#C99B63" opacity=".32"/>
+      <g class="door">
+        <rect x="96" y="16" width="78" height="142" rx="9" fill="#D9B48A" stroke="#4B2E16" stroke-width="3"/>
+        <rect x="104" y="24" width="62" height="134" rx="6" fill="#F4E2C4" stroke="#4B2E16" stroke-width="2.5"/>
+        <rect x="106" y="150" width="58" height="5" rx="2.5" fill="#FFF6DE"/>
+        <circle cx="135" cy="52" r="13" fill="#E9A33C" stroke="#4B2E16" stroke-width="2.5"/>
+        <text x="135" y="56" text-anchor="middle" font-size="9.5" font-weight="700" fill="#FFF9EE" font-family="sans-serif">WC</text>
+        <circle cx="159" cy="104" r="4.5" fill="#C99B63" stroke="#4B2E16" stroke-width="2"/>
+      </g>
+      <g class="kid">
+        <ellipse cx="58" cy="159" rx="34" ry="6" fill="#C99B63" opacity=".3"/>
+        <line x1="64" y1="150" x2="30" y2="153" stroke="#4B2E16" stroke-width="20" stroke-linecap="round"/>
+        <line x1="64" y1="150" x2="30" y2="153" stroke="#E9A33C" stroke-width="15" stroke-linecap="round"/>
+        <ellipse cx="22" cy="155" rx="7.5" ry="5" fill="#F7D9B8" stroke="#4B2E16" stroke-width="2.5"/>
+        <line x1="64" y1="148" x2="43" y2="131" stroke="#4B2E16" stroke-width="27" stroke-linecap="round"/>
+        <line x1="64" y1="148" x2="43" y2="131" stroke="#E9A33C" stroke-width="23" stroke-linecap="round"/>
+        <line x1="46" y1="131" x2="65" y2="110" stroke="#4B2E16" stroke-width="31" stroke-linecap="round"/>
+        <line x1="46" y1="131" x2="65" y2="110" stroke="#E9A33C" stroke-width="26" stroke-linecap="round"/>
+        <circle cx="74" cy="94" r="14.5" fill="#F7D9B8" stroke="#4B2E16" stroke-width="2.5"/>
+        <path d="M62,89 Q66,77 78,80 Q87,83 87,91 Q79,85 62,89 Z" fill="#4B2E16"/>
+        <circle cx="84" cy="95" r="1.9" fill="#4B2E16"/>
+        <path d="M87,102 Q83,105 79,103" stroke="#4B2E16" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+        <path d="M90,77 Q93,83 90,87 Q87,83 90,77 Z" fill="#8FB8C9"/>
+        <path d="M60,140 Q57,146 60,150" stroke="#4B2E16" stroke-width="1.4" fill="none" opacity=".35"/>
+        <path d="M33,118 Q29,122 33,126" stroke="#C06A22" stroke-width="1.8" fill="none" opacity=".55" stroke-linecap="round"/>
+        <path d="M27,114 Q23,122 27,130" stroke="#C06A22" stroke-width="1.8" fill="none" opacity=".38" stroke-linecap="round"/>
+      </g>
+      <g class="arm">
+        <line x1="68" y1="111" x2="99" y2="100" stroke="#4B2E16" stroke-width="14" stroke-linecap="round"/>
+        <line x1="68" y1="111" x2="99" y2="100" stroke="#F7D9B8" stroke-width="9" stroke-linecap="round"/>
+        <circle cx="100" cy="100" r="7" fill="#F7D9B8" stroke="#4B2E16" stroke-width="2"/>
+      </g>
+      <g class="wave">
+        <path d="M108,86 Q114,93 108,100" stroke="#C06A22" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        <path d="M114,82 Q121,93 114,104" stroke="#C06A22" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".7"/>
+      </g>
+    </svg>
+    <div class="boot-tip">里面有人 · 正在敲门<span class="boot-d"><i></i><i></i><i></i></span></div>
+  </div>
+</div>
 <div id="game">
   <div class="wall" aria-hidden="true"></div>
   <div class="floor" aria-hidden="true"></div>
@@ -1306,7 +1406,7 @@
             <div id="fbList" class="fb-list"></div>
           </div>
           <div class="set-row"><span>版本 / 更新</span><button id="verBtn" class="ghost sm">检查更新</button></div>
-          <p class="panel-note" id="verNote">当前版本 2026.12.02.17</p>
+          <p class="panel-note" id="verNote">当前版本 2026.12.02.19</p>
           <p class="panel-note" id="diagNote">环境检测中…</p>
           <div class="set-row danger"><span>重置账号</span><button id="reset" class="ghost sm">重置</button></div>
           <p class="panel-note">重置会清空背包、容器、皮肤解锁和排行榜，无法撤销。</p>
@@ -1390,7 +1490,7 @@
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
 <script src="config.v3.js"></script>
-<script src="cloud.2026.12.02.17.js"></script>
-<script src="game.2026.12.02.17.js"></script>
+<script src="cloud.2026.12.02.19.js"></script>
+<script src="game.2026.12.02.19.js"></script>
 </body>
 </html>
