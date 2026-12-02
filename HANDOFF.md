@@ -574,3 +574,13 @@ index.html 里同步改引用，再部署新文件名 + index.html。
 5. **错误兜底不误伤**：只捕获开局 8 秒内的**致命**错误（`ev.message` 存在）才提示「点一下屏幕重开」，**绝不自动 reload**；单个资源 404（广告图等）不算致命。
 6. **发版脚本 `release.sh`**：`./release.sh 2026.12.03.1` 自动做语法检查 → 换新文件名 → 写 version.json/version.js → 部署 → **校验线上脚本字节数一致** → commit+push。加字节校验是因为踩过一次事故：手工生成时把 `game.js` 写空，线上出现 3 字节脚本、玩家白屏。
 7. 已知残留风险：`version.js` 本身受 CDN 路径缓存（最多 5–10 分钟），发版后有短暂「拿到旧路径」，游戏内「检查更新」与回前台复查可以补救；多端同时在线时，合并窗口内仍可能出现一台设备晚 3 分钟才看到另一台的进度。
+
+## 版本通道改走数据库 + 全链路换名（2026.12.02.15~17）
+
+1. **版本信息进数据库**：新建 `public.ls_meta(key text PK, value text, updated_at)`，唯一行 `key='version'`，`value` 是 JSON 文本。`release.sh` 发版时自动 `UPSERT`（用 `json_build_object()` 拼，避免 shell 吃引号）。游戏 `checkUpdate()` 先 `CloudAuth.metaGet('version')`，拿不到才退回静态 `version.json`。实测把库里版本改成 `2099.01.01`，游戏 4 秒内就显示「⬆ 更新到 2099.01.01」——**数据库请求不走 CDN，没有滞后窗口**。
+   - 建表时要单独 `GRANT SELECT` + `CREATE POLICY ... FOR SELECT USING (true)`，否则 anon 读不到。
+   - `tcb db execute` 传 SQL 时**不要在 SQL 里手写 JSON 双引号**（会被 shell/tcb 吃掉变非法 JSON），用 `json_build_object(...)::text`。
+2. **cloud 层也按版本换名**：`cloud.v5.js` 是源码母版，`release.sh` 每次生成 `cloud.<VER>.js` 并改写 `main` 里的引用。之前只换 `game.js` 的名字，改账号层（`cloud.*.js`）仍会踩 CDN 缓存。`config.v3.js` 还是固定名（配置极少改，需要时同样处理）。
+3. **排行榜只显示真玩过的人**：`renderRankRows()` 先 `filter(best > 0)`，避免 0 分新号占位。
+4. **数据清理**：删掉 19 个自动化测试账号（`ns_t_* / lo_t_* / v6test* / shell* / v7t* / mem* / dev0* / on_t_* / f13488 / o42801 / lo84203`），排行榜恢复为「带薪拉屎 1899 / 拉屎大王 54 / 管理猿 10」；删掉 3 条自造测试反馈与云端 `probe.json`。
+5. **已知未解**：`mergeSave()` 是「只增不减」，若 A 设备花掉便便、B 设备还留着旧值，合并会把花掉的数量补回来（理论可刷便便）。真要修需要给存档加 `bagAt` 时间戳、按较新一端取 bag，尚未做。
