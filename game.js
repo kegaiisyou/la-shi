@@ -1802,6 +1802,8 @@
   function renderRankRows() {
     var me = window.CloudAuth.me();
     function renderRows(rows) {
+      /* 只把真玩过的人上榜，避免一堆 0 分新号占位 */
+      rows = (rows || []).filter(function (r) { return Number(r.best || 0) > 0; });
       if (!rows.length) { $('rankList').innerHTML = '<div class="rank-empty">暂无云端记录 · 登录后点击即可上榜</div>'; return; }
       var tip = me ? '' : '<div class="rank-tip">未登录，你的背包不会上榜（点右上角登录）</div>';
       $('rankList').innerHTML = tip + rows.map(function (r, i) {
@@ -2363,7 +2365,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.16';
+  var LS_VER = '2026.12.02.17';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
