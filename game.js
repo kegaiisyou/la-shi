@@ -805,7 +805,8 @@
   var towerStars = 0;
   var towerCleared = {};            /* { [floorIndex]: true } */
   var towerBattle = null;           /* 当前战斗状态，null=未开战 */
-  var towerRafId = null;            /* requestAnimationFrame ID */
+  var towerRafId = null;
+  var towerEndTimer = null;      /* 结束回列表的计时器 */
   var towerTimer = null;            /* 自动回合计时器 */
 
   /* 4 回合内击破所需的最低便量（玩家攻击 = 10 + bag/500） */
@@ -815,6 +816,7 @@
   function getTowerTicketCost(fIdx) { return Math.max(1, Math.floor((fIdx + 1) * 2)); }
 
   function towerEnter(fIdx) {
+    towerEndTimerClear();
     if (fIdx < 0 || fIdx >= TOWER_FLOORS.length) return false;
     if (towerCleared[fIdx]) return toast('这层已经通过了');
     var cost = getTowerTicketCost(fIdx);
@@ -883,7 +885,19 @@
     toast('挑战成功！+' + b.rr + ' 便便');
     banner('💎 攻克第 ' + (fi+1) + ' 层！');
     sfxFlush(Math.min(4, Math.floor(fi / 2)));
-    setTimeout(function () { towerBattle = null; openMenu('tower'); }, 2000);
+    towerEndTimerSet();
+  }
+
+  function towerEndTimerClear() {
+    if (towerEndTimer) { clearTimeout(towerEndTimer); towerEndTimer = null; }
+  }
+  function towerEndTimerSet() {
+    towerEndTimerClear();
+    towerEndTimer = setTimeout(function () {
+      towerEndTimer = null;
+      towerBattle = null;
+      openMenu('tower');
+    }, 2000);
   }
 
   function battleLose() {
@@ -893,10 +907,11 @@
     b.log.push('❌ 你被打败了...');
     renderTowerPanel();
     toast('挑战失败，再接再厉');
-    setTimeout(function () { towerBattle = null; openMenu('tower'); }, 1800);
+    towerEndTimerSet();
   }
 
   function closeTowerBattle(forced) {
+    towerEndTimerClear();
     if (towerRafId) { cancelAnimationFrame(towerRafId); towerRafId = null; }
     towerTickStop();
     towerBattle = null;
@@ -938,9 +953,9 @@
           : '<button class="ghost sm" id="tpRetreat" style="flex:1">🏃 撤退（门票不退）</button>') +
       '</div>';
     var rb = document.getElementById('tpRetreat');
-    if (rb) rb.onclick = function () { towerTickStop(); towerBattle = null; toast('已撤退'); renderTowerPanel(); };
+    if (rb) rb.onclick = function () { towerEndTimerClear(); towerTickStop(); towerBattle = null; toast('已撤退'); renderTowerPanel(); };
     var bk = document.getElementById('tpBack');
-    if (bk) bk.onclick = function () { towerTickStop(); towerBattle = null; renderTowerPanel(); };
+    if (bk) bk.onclick = function () { towerEndTimerClear(); towerTickStop(); towerBattle = null; renderTowerPanel(); };
   }
 
   function renderTowerPanel() {
@@ -2864,7 +2879,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.43';
+  var LS_VER = '2026.12.02.44';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
