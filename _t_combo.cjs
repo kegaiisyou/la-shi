@@ -1,5 +1,5 @@
 const {chromium}=require('playwright-core');
-const URL='https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.02.31.html?t='+Date.now();
+const URL='https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.02.32.html?t='+Date.now();
 (async()=>{
 const b=await chromium.launch({executablePath:'/opt/browser/chrome',args:['--no-sandbox','--disable-gpu']});
 const ctx=await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,
@@ -12,10 +12,10 @@ await p.evaluate(()=>{
   const k='ls_save_v1'; let o={};
   try{o=JSON.parse(localStorage.getItem(k)||'{}')}catch(e){}
   o.v=o.v||4; o.tech=o.tech||{};
-  o.tech={};
+  o.tech={combo_1:true}; o.vesselLevel=14; o.bag=0; o.toilet=0;
   localStorage.setItem(k,JSON.stringify(o)); location.reload();
 });
-await p.waitForTimeout(2000);
+await p.waitForTimeout(4000);
 // 科技面板组计数
 await p.evaluate(()=>{const m=document.getElementById('menuBtn'); if(m)m.click();});
 await p.waitForTimeout(500);
@@ -37,9 +37,9 @@ await p.evaluate(([x,y])=>{
   const ev=(t)=>new PointerEvent(t,{bubbles:true,clientX:x,clientY:y,pointerType:'touch',pointerId:1,isPrimary:true});
   el.dispatchEvent(ev('pointerdown'));
 },[cx,cy]);
-await p.waitForTimeout(2000);
+await p.waitForTimeout(4000);
 const st=await p.evaluate(()=>({combo:(document.getElementById('comboNum')||{}).textContent,
-  cls:(document.getElementById('combo')||{}).className, buff:(document.getElementById('comboBuff')||{}).textContent}));
+  cls:(document.getElementById('combo')||{}).className, buff:(document.getElementById('comboBuff')||{}).textContent,banner:(document.getElementById('banner')||{}).textContent}));
 console.log('按住 2.5s 后:',JSON.stringify(st));
 await p.screenshot({path:'v31_combo.png'});
 await b.close();

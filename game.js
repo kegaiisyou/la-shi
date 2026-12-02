@@ -2621,7 +2621,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.32';
+  var LS_VER = '2026.12.02.33';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -2705,7 +2705,11 @@
       } catch (e) {}
     }
     window.addEventListener('error', function (ev) {
-      if (ev && ev.target && ev.target.tagName === 'SCRIPT' && !ev.message) return; /* 单个资源挂了不算致命 */
+      /* 单个资源挂了不算致命：脚本、图片、以及隐藏的同步桥 iframe（国内经常连不上） */
+      if (ev && ev.target && ev.target.tagName &&
+          (ev.target.tagName === 'SCRIPT' || ev.target.tagName === 'IFRAME' ||
+           ev.target.tagName === 'IMG' || ev.target.tagName === 'LINK')) return;
+      if (!ev || !ev.message) return;
       showErr();
     }, true);
   })();
