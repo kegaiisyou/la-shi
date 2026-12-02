@@ -61,7 +61,8 @@
         '<path d="M114 121 Q121 112 128 121" fill="none" stroke="#2E1C0F" stroke-width="3.4" stroke-linecap="round"/>' +
         '<ellipse cx="71" cy="136" rx="11" ry="6" fill="#F2808C" opacity=".6"/>' +
         '<ellipse cx="139" cy="136" rx="11" ry="6" fill="#F2808C" opacity=".6"/>' +
-        '<path d="M148 92 c2.4-5.6 9.6-5.6 9.6 .6 0 4.4-5.2 8.8-9.6 12.2-4.4-3.4-9.6-7.8-9.6-12.2 0-6.2 7.2-6.2 9.6-.6z" fill="#F07A9A" opacity=".92"/>' +
+        '<path class="m-shy-heart2" d="M146 114 c1.5-3.6 6-3.6 6 .3 0 2.9-3.2 5.7-6 7.8-2.8-2.1-6-4.9-6-7.8 0-3.9 4.5-3.9 6-.3z" fill="#F7A6BE" opacity=".82"/>' +
+        '<path class="m-shy-heart" d="M148 92 c2.4-5.6 9.6-5.6 9.6 .6 0 4.4-5.2 8.8-9.6 12.2-4.4-3.4-9.6-7.8-9.6-12.2 0-6.2 7.2-6.2 9.6-.6z" fill="#F07A9A" opacity=".92"/>' +
       '</g>' +
       '<g class="mood mood-angry">' +
         '<path d="M78 111 L96 118" stroke="#4A2312" stroke-width="4.2" stroke-linecap="round"/>' +
@@ -72,14 +73,18 @@
         '<ellipse cx="89" cy="123" rx="4.6" ry="5.4" fill="#C2392E"/>' +
         '<ellipse cx="121" cy="123" rx="4.6" ry="5.4" fill="#C2392E"/>' +
         '<path d="M96 147 Q105 139 114 147" fill="none" stroke="#2E1C0F" stroke-width="3.4" stroke-linecap="round"/>' +
+        '<path d="M71 106 q6 -8 1 -15" fill="none" stroke="#FFF6E6" stroke-width="3.2" opacity=".95" stroke-linecap="round"/>' +
+        '<path d="M139 106 q-6 -8 -1 -15" fill="none" stroke="#FFF6E6" stroke-width="3.2" opacity=".95" stroke-linecap="round"/>' +
+        '<path d="M66 118 q4 -5 0 -10" fill="none" stroke="#FFF6E6" stroke-width="2.4" opacity=".8" stroke-linecap="round"/>' +
+        '<path d="M144 118 q-4 -5 0 -10" fill="none" stroke="#FFF6E6" stroke-width="2.4" opacity=".8" stroke-linecap="round"/>' +
         '<path d="M95 103 q7 -11 14 -4" fill="none" stroke="#FFF6E6" stroke-width="3" opacity=".8"/>' +
         '<path d="M125 103 q-7 -11 -14 -4" fill="none" stroke="#FFF6E6" stroke-width="3" opacity=".8"/>' +
       '</g>' +
       '<g class="mood mood-fire">' +
-        '<g transform="translate(104,2)">' +
+        '<g transform="translate(104,2)"><g class="m-fire-flame">' +
           '<path d="M0 48 c4-15 13-19 17-9 3-9 13-10 15 0 1 7-4 12-9 15z" fill="#FF9A3C" opacity=".92"/>' +
           '<path d="M4 48 c3-9 9-12 11-5 2-5 8-4 9 2 -1 5-5 8-9 9z" fill="#FFD46B" opacity=".95"/>' +
-        '</g>' +
+        '</g></g>' +
         '<ellipse cx="89" cy="121" rx="5.2" ry="6.2" fill="#FF8A3C"/>' +
         '<ellipse cx="121" cy="121" rx="5.2" ry="6.2" fill="#FF8A3C"/>' +
         '<ellipse cx="89" cy="120" rx="1.8" ry="2.2" fill="#FFF3D0"/>' +
@@ -1129,11 +1134,19 @@
   /* 增益期间的心情：3 害羞、8 上火、18 火力全开，只在持续时间内出现 */
   function setMood(lv) {
     var el = $('poop');
-    if (!el) return;
-    el.classList.remove('mood-shy', 'mood-angry', 'mood-fire');
-    if (lv >= 3) el.classList.add('mood-fire');
-    else if (lv === 2) el.classList.add('mood-angry');
-    else if (lv === 1) el.classList.add('mood-shy');
+    if (el) {
+      el.classList.remove('mood-shy', 'mood-angry', 'mood-fire');
+      if (lv >= 3) el.classList.add('mood-fire');
+      else if (lv === 2) el.classList.add('mood-angry');
+      else if (lv === 1) el.classList.add('mood-shy');
+    }
+    var st = $('stage');
+    if (st) {
+      st.classList.remove('heat-1', 'heat-2', 'heat-3');
+      if (lv >= 3) st.classList.add('heat-3');
+      else if (lv === 2) st.classList.add('heat-2');
+      else if (lv === 1) st.classList.add('heat-1');
+    }
   }
   function moodLv() {
     if (comboBuffLv >= 18) return 3;
@@ -1217,6 +1230,9 @@
         comboBuffUntil = Date.now() + COMBO_BUFF_MS;
         comboBuffLv = combo;
         updateComboBuffHud();
+        if (combo === 3) { tone(540, 810, .2, 'sine', .07); }
+        else if (combo === 8) { tone(430, 250, .24, 'triangle', .07); }
+        else { tone(660, 990, .3, 'triangle', .07); setTimeout(function () { tone(880, 1320, .28, 'sine', .05); }, 130); }
         banner('蓄力加速 +' + Math.round(comboBuffBonus() * 100) + '%');
       }
       if (combo === 8 || combo === 18) {
