@@ -1145,15 +1145,15 @@
   #boot .boot-q {
     font-size: 12.5px; color: #A08A70; display: flex; align-items: center;
   }
-  #boot .qnum { position: relative; display: inline-block; width: 16px; height: 17px; margin: 0 2px; vertical-align: -2px; }
+  #boot .qnum { position: relative; display: inline-block; width: 16px; height: 17px; margin: 0 4px; vertical-align: -2px; }
   #boot .qnum b {
     position: absolute; left: 0; top: 0; width: 16px; text-align: center;
     color: #C06A22; font-size: 14px; font-weight: 700; opacity: 0;
     animation: bootNumFade .64s linear forwards;
   }
-  #boot .qnum b:nth-child(1) { animation-delay: 0s; }
-  #boot .qnum b:nth-child(2) { animation-delay: .64s; }
-  #boot .qnum b:nth-child(3) { animation-delay: 1.28s; animation-name: bootNumStay; }
+  #boot .qnum b:nth-child(1) { animation-delay: 0s; animation-duration: .98s; }
+  #boot .qnum b:nth-child(2) { animation-delay: .98s; animation-duration: .64s; }
+  #boot .qnum b:nth-child(3) { animation-delay: 1.62s; animation-name: bootNumStay; }
   #boot .qkid { animation: bootQCLeave .34s ease forwards; }
   @keyframes bootNumFade { 0%,82% { opacity: 1 } 100% { opacity: 0 } }
   @keyframes bootNumStay { 0% { opacity: 0 } 12% { opacity: 1 } 100% { opacity: 1 } }
@@ -1212,23 +1212,29 @@
       <rect x="0" y="158" width="260" height="17" fill="#EFD8B6"/>
       <ellipse cx="160" cy="160" rx="84" ry="8" fill="#C99B63" opacity=".3"/>
 
-      <g class="qkid" style="animation-delay:1.92s"><g class="qw">
-        <ellipse cx="16" cy="159" rx="8" ry="3" fill="#C99B63" opacity=".3"/>
-        <line x1="16" y1="139" x2="16" y2="153" stroke="#A8805A" stroke-width="11" stroke-linecap="round"/>
-        <line x1="16" y1="139" x2="16" y2="153" stroke="#D9B48A" stroke-width="8" stroke-linecap="round"/>
-        <circle cx="16" cy="128" r="7" fill="#E7CBB0" stroke="#A8805A" stroke-width="1.6"/>
+      <g class="qkid" style="animation:none"><g class="qw">
+        <ellipse cx="22" cy="159" rx="8" ry="3" fill="#C99B63" opacity=".3"/>
+        <line x1="22" y1="139" x2="22" y2="153" stroke="#A8805A" stroke-width="11" stroke-linecap="round"/>
+        <line x1="22" y1="139" x2="22" y2="153" stroke="#D9B48A" stroke-width="8" stroke-linecap="round"/>
+        <circle cx="22" cy="128" r="7" fill="#E7CBB0" stroke="#A8805A" stroke-width="1.6"/>
+        <path d="M16,126 Q22,119 28,126" stroke="#8A6A4A" stroke-width="3" fill="none"/>
+        <path d="M27,142 Q30,146 27,150" stroke="#A8805A" stroke-width="2.2" fill="none" stroke-linecap="round"/>
       </g></g>
       <g class="qkid" style="animation-delay:1.28s"><g class="qw">
-        <ellipse cx="38" cy="159" rx="8" ry="3" fill="#C99B63" opacity=".3"/>
-        <line x1="38" y1="139" x2="38" y2="153" stroke="#A8805A" stroke-width="11" stroke-linecap="round"/>
-        <line x1="38" y1="139" x2="38" y2="153" stroke="#D9B48A" stroke-width="8" stroke-linecap="round"/>
-        <circle cx="38" cy="128" r="7" fill="#E7CBB0" stroke="#A8805A" stroke-width="1.6"/>
+        <ellipse cx="44" cy="159" rx="8" ry="3" fill="#C99B63" opacity=".3"/>
+        <line x1="44" y1="139" x2="44" y2="153" stroke="#A8805A" stroke-width="11" stroke-linecap="round"/>
+        <line x1="44" y1="139" x2="44" y2="153" stroke="#D9B48A" stroke-width="8" stroke-linecap="round"/>
+        <circle cx="44" cy="128" r="7" fill="#E7CBB0" stroke="#A8805A" stroke-width="1.6"/>
+        <path d="M38,126 Q44,119 50,126" stroke="#8A6A4A" stroke-width="3" fill="none"/>
+        <path d="M49,142 Q52,146 49,150" stroke="#A8805A" stroke-width="2.2" fill="none" stroke-linecap="round"/>
       </g></g>
       <g class="qkid" style="animation-delay:0.64s"><g class="qw">
-        <ellipse cx="60" cy="159" rx="8" ry="3" fill="#C99B63" opacity=".3"/>
-        <line x1="60" y1="139" x2="60" y2="153" stroke="#A8805A" stroke-width="11" stroke-linecap="round"/>
-        <line x1="60" y1="139" x2="60" y2="153" stroke="#D9B48A" stroke-width="8" stroke-linecap="round"/>
-        <circle cx="60" cy="128" r="7" fill="#E7CBB0" stroke="#A8805A" stroke-width="1.6"/>
+        <ellipse cx="66" cy="159" rx="8" ry="3" fill="#C99B63" opacity=".3"/>
+        <line x1="66" y1="139" x2="66" y2="153" stroke="#A8805A" stroke-width="11" stroke-linecap="round"/>
+        <line x1="66" y1="139" x2="66" y2="153" stroke="#D9B48A" stroke-width="8" stroke-linecap="round"/>
+        <circle cx="66" cy="128" r="7" fill="#E7CBB0" stroke="#A8805A" stroke-width="1.6"/>
+        <path d="M60,126 Q66,119 72,126" stroke="#8A6A4A" stroke-width="3" fill="none"/>
+        <path d="M71,142 Q74,146 71,150" stroke="#A8805A" stroke-width="2.2" fill="none" stroke-linecap="round"/>
       </g></g>
 
       <g class="door">
@@ -1270,7 +1276,7 @@
       </g>
     </svg>
     <div class="boot-tip">憋不住了，快开门</div>
-    <div class="boot-q">&#128699; 排队 <span class="qnum" id="bootQn"><b>3</b><b>2</b><b>1</b></span> 人<span class="boot-d"><i></i><i></i><i></i></span></div>
+    <div class="boot-q">还有 <span class="qnum" id="bootQn"><b>3</b><b>2</b><b>1</b></span> 人在排队<span class="boot-d"><i></i><i></i><i></i></span></div>
   </div>
 </div>
 <div id="game">
@@ -1444,7 +1450,7 @@
             <div id="fbList" class="fb-list"></div>
           </div>
           <div class="set-row"><span>版本 / 更新</span><button id="verBtn" class="ghost sm">检查更新</button></div>
-          <p class="panel-note" id="verNote">当前版本 2026.12.02.21</p>
+          <p class="panel-note" id="verNote">当前版本 2026.12.02.22</p>
           <p class="panel-note" id="diagNote">环境检测中…</p>
           <div class="set-row danger"><span>重置账号</span><button id="reset" class="ghost sm">重置</button></div>
           <p class="panel-note">重置会清空背包、容器、皮肤解锁和排行榜，无法撤销。</p>
@@ -1528,7 +1534,7 @@
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
 <script src="config.v3.js"></script>
-<script src="cloud.2026.12.02.21.js"></script>
-<script src="game.2026.12.02.21.js"></script>
+<script src="cloud.2026.12.02.22.js"></script>
+<script src="game.2026.12.02.22.js"></script>
 </body>
 </html>
