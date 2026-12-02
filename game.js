@@ -883,7 +883,7 @@
     persist(); renderBagPanel();
     b.ended = 'win';
     b.log.push('✅ 胜利！获得 ' + b.rr + ' 可用便便 与 ' +
-               b.reward.items.map(function(x){return x.n+'x'+bagItemDef(x.id).name}).join(', ') );
+               b.reward.items.map(function(x){var it=bagItemDef(x.id); return x.n+'x'+(it?it.name:x.id)}).join(', ') );
     renderTowerPanel();
     toast('挑战成功！+' + b.rr + ' 便便');
     banner('💎 攻克第 ' + (fi+1) + ' 层！');
@@ -2915,7 +2915,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.46';
+  var LS_VER = '2026.12.02.47';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {

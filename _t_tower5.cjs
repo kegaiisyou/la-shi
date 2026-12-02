@@ -1,5 +1,5 @@
 const {chromium}=require('playwright-core');
-const U='https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.02.45.html?t='+Date.now();
+const U='https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.02.47.html?t='+Date.now();
 (async()=>{
 const b=await chromium.launch({executablePath:'/opt/browser/chrome',args:['--no-sandbox','--disable-gpu']});
 const p=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:2});
@@ -15,7 +15,7 @@ await p.evaluate(()=>{ let o={}; try{o=JSON.parse(localStorage.getItem('ls_save_
   o.tech=o.tech||{}; o.tech.tower1=true; o.items=o.items||{}; o.items.compressed=200;
   o.v=4; o.rev=(o.rev||0)+1; o.updatedAt=Date.now(); o.loadedAt=Date.now();
   o.bag=0; o.rawPoop=0; o.best=0; o.towerBest=2; o.towerCleared={0:true,1:true}; o.towerStars=2;
-  o.towerFight={floor:2,name:'干粪砖骑士',atk:12,def:2,maxHp:80,hp:58,playerAtk:10,playerDef:0,playerMaxHp:200,playerHp:176,turn:4,boss:false,rr:20,stars:2,reward:{items:[{id:'shard',n:1}]},log:['⚔ 进入 干粪砖骑士 的战斗！','你 → 干粪砖骑士 10点伤害','干粪砖骑士 → 你 12点伤害','你 → 干粪砖骑士 12点伤害']};
+  o.towerFight={floor:2,name:'干粪砖骑士',atk:12,def:2,maxHp:80,hp:58,playerAtk:10,playerDef:0,playerMaxHp:200,playerHp:176,turn:4,boss:false,rr:20,stars:2,reward:{items:[{id:'shards',n:1}]},log:['⚔ 进入 干粪砖骑士 的战斗！','你 → 干粪砖骑士 10点伤害','干粪砖骑士 → 你 12点伤害','你 → 干粪砖骑士 12点伤害']};
   localStorage.removeItem('ls_cred'); localStorage.setItem('ls_save_v1',JSON.stringify(o)); }).catch(()=>{});
 await p.reload({waitUntil:'domcontentloaded'}); await p.waitForTimeout(9000);
 console.log('刷新后存档战斗:', await p.evaluate(()=>{const o=JSON.parse(localStorage.getItem('ls_save_v1')||'{}'); return o.towerFight?('floor='+o.towerFight.floor+' turn='+o.towerFight.turn+' hp='+o.towerFight.hp):'null';}));
