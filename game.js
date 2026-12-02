@@ -1,4 +1,4 @@
-(function () {
+﻿(function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var RM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -2212,7 +2212,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.7';
+  var LS_VER = '2026.12.02.9';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -2223,6 +2223,11 @@
   function checkUpdate(silent) {
     var note = $('verNote');
     if (note) note.textContent = '当前版本 ' + LS_VER + ' · 检查中…';
+    var done = false;
+    var timer = setTimeout(function () {
+      if (done) return; done = true;
+      if (note) note.textContent = '当前版本 ' + LS_VER + '（云端响应超时，可稍后再试）';
+    }, 6000);
     fetch(CLOUD_HOST + '/version.json?t=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { return r.json(); })
       .then(function (v) {
@@ -2236,7 +2241,11 @@
           if (!silent) toast('有新版本 ' + v.v + '，去设置里点更新');
         }
       })
-      .catch(function () { if (note) note.textContent = '当前版本 ' + LS_VER + '（无法连接云端）'; });
+      .then(function () { done = true; clearTimeout(timer); })
+      .catch(function () {
+        done = true; clearTimeout(timer);
+        if (note) note.textContent = '当前版本 ' + LS_VER + '（无法连接云端）';
+      });
   }
   $('verBtn').addEventListener('click', function () {
     if (latestMain && latestVer && latestVer !== LS_VER) {
