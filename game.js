@@ -2095,6 +2095,7 @@
     });
     $('panelScroll').scrollTop = 0;
     p.render();
+    if (p.id === 'set') syncFeedbackAdmin();
     $('menuOverlay').classList.add('show');
   }
   function buildRail() {
@@ -2108,6 +2109,90 @@
     });
   }
   $('menuBtn').onclick = function () { openMenu(); };
+
+  /* ===================== 玩家反馈 ===================== */
+  var FB_ADMIN = '管理猿', fbKind = 'bug', fbCache = [];
+
+  function fbWho() {
+    var m = window.CloudAuth && CloudAuth.me && CloudAuth.me();
+    return m && m.user ? m.user : '';
+  }
+  function fbOpenPanel() {
+    fbKind = 'bug';
+    Array.prototype.forEach.call(document.querySelectorAll('.fb-kind'), function (b) {
+      b.classList.toggle('on', b.getAttribute('data-kind') === 'bug');
+    });
+    $('fbBody').value = '';
+    $('fbContact').value = '';
+    $('fbOverlay').classList.add('show');
+    setTimeout(function () { try { $('fbBody').focus(); } catch (e) {} }, 260);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.fb-kind'), function (b) {
+    b.addEventListener('click', function () {
+      fbKind = b.getAttribute('data-kind');
+      Array.prototype.forEach.call(document.querySelectorAll('.fb-kind'), function (x) {
+        x.classList.toggle('on', x === b);
+      });
+    });
+  });
+  $('fbOpen').addEventListener('click', fbOpenPanel);
+  $('fbCancel').addEventListener('click', function () { $('fbOverlay').classList.remove('show'); });
+  $('fbOverlay').addEventListener('click', function (e) {
+    if (e.target === this) this.classList.remove('show');
+  });
+  $('fbSend').addEventListener('click', function () {
+    var btn = $('fbSend');
+    if (btn.disabled) return;
+    btn.disabled = true;
+    btn.textContent = '……';
+    CloudAuth.fbSend(fbKind, $('fbBody').value, $('fbContact').value).then(function (r) {
+      btn.disabled = false;
+      btn.textContent = '提交';
+      if (r.ok) {
+        $('fbOverlay').classList.remove('show');
+        toast('收到了，谢谢你');
+        if (fbWho() === FB_ADMIN) loadFeedback();
+      } else {
+        toast(r.msg || '提交失败');
+      }
+    });
+  });
+
+  function fbKindName(k) { return k === 'idea' ? '💡 想法' : (k === 'other' ? '💬 其他' : '🐞 卡住'); }
+  function loadFeedback() {
+    var box = $('fbList');
+    if (!box) return;
+    box.innerHTML = '<div class="fb-item">加载中…</div>';
+    CloudAuth.fbList(40).then(function (list) {
+      fbCache = list;
+      if (!list.length) { box.innerHTML = '<div class="fb-item">还没有人反馈</div>'; return; }
+      box.innerHTML = list.map(function (f) {
+        return '<div class="fb-item' + (f.handled ? ' handled' : '') + '" data-fb="' + f.id + '">' +
+          '<div class="fb-h"><span><span class="fb-tag">' + fbKindName(f.kind) + '</span> ' +
+            (f.name || '路人') + '</span><span>' + chatTime(f.t) + '</span></div>' +
+          f.body.replace(/[<>]/g, '') +
+          (f.contact ? '<div class="fb-h" style="margin-top:5px">联系：' + f.contact.replace(/[<>]/g, '') + '</div>' : '') +
+          '<div class="fb-h" style="margin-top:6px"><span>' + (f.handled ? '已处理' : '点击标记已处理') + '</span></div>' +
+          '</div>';
+      }).join('');
+      Array.prototype.forEach.call(box.children, function (el) {
+        el.addEventListener('click', function () {
+          var id = +el.getAttribute('data-fb');
+          var cur = fbCache.filter(function (x) { return x.id === id; })[0];
+          if (!cur) return;
+          CloudAuth.fbHandle(id, !cur.handled).then(function (ok) { if (ok) loadFeedback(); });
+        });
+      });
+    });
+  }
+  function syncFeedbackAdmin() {
+    var box = $('fbInbox');
+    if (!box) return;
+    var isAdmin = fbWho() === FB_ADMIN;
+    box.style.display = isAdmin ? '' : 'none';
+    if (isAdmin) loadFeedback();
+  }
+  $('fbRefresh').addEventListener('click', loadFeedback);
 
   /* ===================== 世界频道 ===================== */
   var CHAT_COOL_KEY = 'ls_chat_last', CHAT_GAP = 12;

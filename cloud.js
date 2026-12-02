@@ -340,12 +340,45 @@
     });
   }
 
+  /* ===== 玩家反馈（bug / 建议 / 其他）===== */
+  function fbSend(kind, body, contact) {
+    var v = String(body || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+    if (v.length < 4) return Promise.resolve({ ok: false, msg: '多写几个字吧' });
+    if (!cloud) return Promise.resolve({ ok: false, msg: '云端没连上，刷新后重试' });
+    return self().then(function (w) {
+      return send(db.from('ls_feedback').insert([{
+        uid: w.uid, name: w.name, kind: String(kind || 'bug').slice(0, 8),
+        body: v, contact: String(contact || '').trim().slice(0, 60)
+      }])).then(function () { return { ok: true }; });
+    }).catch(function (e) { return { ok: false, msg: errMsg(e) }; });
+  }
+
+  function fbList(limit) {
+    if (!cloud) return Promise.resolve([]);
+    return ensureAuth().then(function () {
+      return send(db.from('ls_feedback').select('id,name,kind,body,contact,handled,created_at')
+        .order('created_at', { ascending: false }).limit(limit || 40));
+    }).then(function (res) {
+      return (res.data || []).map(function (r) {
+        return { id: r.id, name: r.name || '路人', kind: r.kind || 'bug', body: r.body || '',
+                 contact: r.contact || '', handled: !!r.handled, t: r.created_at };
+      });
+    }).catch(function () { return []; });
+  }
+
+  function fbHandle(id, on) {
+    return ensureAuth().then(function () {
+      return send(db.from('ls_feedback').update({ handled: !!on }).eq('id', id));
+    }).then(function () { return true; }).catch(function () { return false; });
+  }
+
   window.CloudAuth = {
     init: init, isCloud: function () { return cloud; },
     register: register, login: login, logout: logout, me: me,
     savedCred: savedCred, clearCred: clearCred, autoLoginAllowed: autoLoginAllowed,
     pullBest: pullBest, pushBest: pushBest, setBest: setBest, resetBest: resetBest,
     claimDevice: claimDevice, ranking: ranking,
-    chatList: chatList, chatSend: chatSend, chatSelf: self
+    chatList: chatList, chatSend: chatSend, chatSelf: self,
+    fbSend: fbSend, fbList: fbList, fbHandle: fbHandle
   };
 })();
