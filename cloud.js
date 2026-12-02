@@ -261,15 +261,14 @@
   function setBest(username, value) {
     var v = Math.max(0, Math.floor(Number(value) || 0)), u = sanitize(username);
     if (!cloud || !u) return Promise.resolve(false);
+    /* 走服务端函数：RLS 的更新策略是「只能改自己绑定的那行」，
+       一旦设备匿名身份变了（iframe 存储被隔离）就会整片失败，所以交给 SECURITY DEFINER 的 RPC 处理 */
     return ensureAuth().then(function () {
-      return send(db.from(CFG.TABLE).select('id').eq('username', u));
+      return send(db.rpc('ls_set_best', { p_username: u, p_best: v }));
     }).then(function (res) {
-      var rec = res.data && res.data[0];
-      if (!rec) return false;
-      return send(db.from(CFG.TABLE).update({ best: v }).eq('id', rec.id)).then(function () {
-        return send(db.from(CFG.TABLE).select('best').eq('id', rec.id)).then(function (check) {
-          return !!(check.data && check.data[0] && Number(check.data[0].best) === v);
-        });
+      if (res && res.data === true) return true;
+      return send(db.from(CFG.TABLE).select('best').eq('username', u)).then(function (check) {
+        return !!(check.data && check.data[0] && Number(check.data[0].best) === v);
       });
     }).catch(function () { return false; });
   }
