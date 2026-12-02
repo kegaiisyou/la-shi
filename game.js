@@ -1466,11 +1466,13 @@
     sfxTap(combo);
     if (combo > 0 && combo % 5 === 0 && navigator.vibrate) navigator.vibrate(12);
 
+    /* 连击计数（每日任务、皮肤捷径都要用，与是否解锁无关） */
+    if (combo >= 3) { ensureDaily(); daily.combo = Math.max(daily.combo, combo); }
+    if (combo === 15) unlockByCombo('shades');
+    if (combo === 30) { banner('手感火热！'); unlockByCombo('super'); }
     /* 连击 UI：没解锁科技时，连击数、加成、光效一律不出现 */
     var unlockLv = comboUnlockLv();
     if (combo >= 3 && unlockLv) {
-      ensureDaily();
-      daily.combo = Math.max(daily.combo, combo);
       comboNum.textContent = combo;
       comboEl.classList.toggle('on', true);
       comboEl.classList.toggle('hot', combo >= 8 && combo < 18);
@@ -1495,8 +1497,6 @@
         ring(c2.x, c2.y + 10, 30, tierHit >= 3 ? 'rgba(255,150,70,.95)' : 'rgba(255,214,140,.95)', 6, 320, 1.3);
         pulse(tierHit >= 3 ? 12 : 7);
       }
-      if (combo === 15) unlockByCombo('shades');
-      if (combo === 30) { banner('手感火热！'); unlockByCombo('super'); }
     }
 
     /* 便池：先存着，冲水后才进背包 */
@@ -2621,7 +2621,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.33';
+  var LS_VER = '2026.12.02.34';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
