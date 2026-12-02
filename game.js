@@ -1592,7 +1592,17 @@
   }
   $('flush').addEventListener('click', function () { flushToilet(); });
   var burstBtnEl = $('burstBtn');
-  if (burstBtnEl) burstBtnEl.addEventListener('click', function () { doBurst(); });
+  if (burstBtnEl) {
+    /* 按钮在挤压舞台内：先掐掉指针事件，别让它被「按住出屎」和 iOS 长按吞掉 */
+    ['pointerdown', 'mousedown', 'touchstart'].forEach(function (ev) {
+      burstBtnEl.addEventListener(ev, function (e) { e.stopPropagation(); }, { passive: true });
+    });
+    burstBtnEl.addEventListener('click', function (e) {
+      if (e && e.preventDefault) e.preventDefault();
+      if (e && e.stopPropagation) e.stopPropagation();
+      doBurst();
+    });
+  }
 
   /* ================= 战斗：堵住了 ================= */
   var btOpen = false, btDone = false, btP = 0, btHold = false, btShake = 0, btPulse = 0, btRaf = 0, btLast = 0, btStart = 0;
@@ -2542,7 +2552,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.28';
+  var LS_VER = '2026.12.02.29';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -3245,7 +3255,7 @@
     st.addEventListener('touchstart', function (e) {
       var t = e.target;
       /* 小屎崽 / 频道入口是点按目标，别把它们的 click 一起吞掉 */
-      if (t && t.closest && t.closest('.helper')) return;
+      if (t && t.closest && t.closest('.helper, .burst-btn')) return;
       if (e.cancelable) e.preventDefault();
     }, { passive: false });
     st.addEventListener('contextmenu', function (e) { e.preventDefault(); });
@@ -3296,32 +3306,41 @@
       }
       if (res.ok) {
         refreshUser();
-        if (!hadMe) pullCloudBest(res.me);
+        var syncP = hadMe ? Promise.resolve() : pullCloudBest(res.me);
+        Promise.resolve(syncP).then(function () { bootGateResolve(); }, function () { bootGateResolve(); });
       } else if (res.msg === '密码错误' || res.msg === '用户不存在') {
+        bootGateResolve();
         window.CloudAuth.clearCred();
         if (!hadMe) toast('记住的账号已失效，请重新登录');
       }
       /* 网络类错误保留凭据，下次启动再试 */
-    });
+      if (!res.ok) bootGateResolve();
+    }, function () { bootGateResolve(); });
   }
   function pullCloudBest(m) {
     var epoch = resetEpoch;
-    window.CloudAuth.pullBest(m.user).then(function (b) {
+    if (!m || !m.user) { bootGateResolve(); return Promise.resolve(); }
+    return window.CloudAuth.pullBest(m.user).then(function (b) {
       if (epoch !== resetEpoch) return;
       if (b > bag) { var add = b - bag; bag = b; best = bag; rawPoop += add; lv = levelFrom(bag); persist(); render(); renderSkins(); renderBagPanel(); }
       else if (b < bag) scheduleSave();
-    });
+    }).catch(function () {});
   }
   function bootCloud() {
     if (cloudOn) return;
-    if (!window.CloudAuth || !window.CloudAuth.init()) return;
+    if (!window.CloudAuth || !window.CloudAuth.init()) { bootGateResolve(); return; }
     cloudOn = true;
     var epoch = resetEpoch;
     var m = window.CloudAuth.me();
     refreshUser();
-    if (m && epoch === resetEpoch) pullCloudBest(m);
+    if (m && epoch === resetEpoch) {
+      var preP = pullCloudBest(m);
+      Promise.resolve(preP).then(bootGateResolve, bootGateResolve);   /* 已有登录态：等这次拉档完成 */
+    }
     /* 有记住的凭据就静默重登一次：顺带把账号重新绑到当前匿名身份，避免刷新后同步失败 */
-    tryAutoLogin(window.CloudAuth.savedCred && window.CloudAuth.savedCred());
+    var cred = window.CloudAuth.savedCred && window.CloudAuth.savedCred();
+    if (!cred) { bootGateResolve(); return; }   /* 没记住账号：不用等，直接放人 */
+    tryAutoLogin(cred);                         /* 闸门在 tryAutoLogin / 拉档完成时打开 */
   }
   window.addEventListener('ls-cred-changed', function (e) {
     var c = e && e.detail && e.detail.cred, prev = e && e.detail && e.detail.prev;
@@ -3352,8 +3371,21 @@
   best = bag;
   render(); renderSkins();
 
-  /* ===== 加载页退场：首帧渲染完就走，最短展示 700ms，避免一闪而过 ===== */
+  /* ===== 启动闸门：有记住的账号时，先把云端进度拉下来再放玩家进来 =====
+     没记住账号 → 立刻放行；有账号 → 等自动登录 + 拉榜完成，最多等 4 秒（超时也放行，不卡死） */
   var BOOT_T0 = Date.now();
+  var bootGateDone = false, bootGateCbs = [];
+  function bootGateResolve() {
+    if (bootGateDone) return;
+    bootGateDone = true;
+    var cbs = bootGateCbs.splice(0);
+    cbs.forEach(function (f) { try { f(); } catch (e) {} });
+  }
+  function bootGateThen(fn) {
+    if (bootGateDone) { try { fn(); } catch (e) {} return; }
+    bootGateCbs.push(fn);
+  }
+  setTimeout(bootGateResolve, 4000);   /* 兜底：网络再烂也不能把玩家锁在门外 */
   /* 加载页排队：3→2→1 由 CSS 动画自己走（不依赖脚本，脚本晚到也不会卡住进度） */
   function bootQueueDone() {
     var kids = Array.prototype.slice.call(document.querySelectorAll('#boot .qkid'));
@@ -3369,6 +3401,19 @@
   function hideBoot() {
     var el = document.getElementById('boot');
     if (!el || el.getAttribute('data-gone')) return;
+    /* 还没同步完：停在加载页，文案换成同步中，队列小人先定格（别让 CSS 把它们排完） */
+    if (!bootGateDone) {
+      if (el.getAttribute('data-waiting') !== '1') {
+        el.setAttribute('data-waiting', '1');
+        var tipEl = el.querySelector('.boot-tip');
+        if (tipEl) tipEl.textContent = '正在同步云端存档…';
+        Array.prototype.forEach.call(el.querySelectorAll('#boot .qkid, .qkid'), function (k) {
+          k.style.animation = 'none'; k.style.opacity = '1';
+        });
+      }
+      bootGateThen(function () { hideBoot(); });
+      return;
+    }
     el.setAttribute('data-gone', '1');
     bootQueueDone();
     var wait = Math.max(0, 700 - (Date.now() - BOOT_T0));
