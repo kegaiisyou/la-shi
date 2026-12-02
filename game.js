@@ -645,7 +645,8 @@
     { id: 'multi4',    name: '四份挤压技术', icon: '🔥', desc: '肠腔四分流：一次蓄满同时挤出 4 坨便便', cost: 2600, group: 'squeeze' },
     { id: 'comboext',  name: '连击延时',     icon: '🔗', desc: '连击触发的蓄力加速由 5 秒延长到 9 秒', cost: 900,  group: 'squeeze' },
     { id: 'unclog2',   name: '高压疏通',     icon: '🚿', desc: '满容器冲水的堵点概率再降到 5%', cost: 1200, group: 'vessel' },
-    { id: 'goldboost', name: '黄金回炉',     icon: '🏆', desc: '把黄金工艺回炉进产线：永久 +12% 挤压速度', cost: 8000, group: 'craft' }
+    { id: 'goldboost', name: '黄金回炉',     icon: '🏆', desc: '把黄金工艺回炉进产线：永久 +12% 挤压速度', cost: 8000, group: 'craft' },
+    { id: 'tower1',   name: '挑战塔准入',   icon: '⚔',  desc: '开放挑战塔面板：消耗压缩便便门票，击败敌人获取稀有材料与精华', cost: 800, group: 'battle' }
   ];
   var TECH_NODES = BASE_TECH_NODES.concat(PACE_TECH_NODES, BURST_TECH_NODES, AUTO_SPEED_TECH_NODES, HELPER_CNT_TECH_NODES, HELPER_YIELD_TECH_NODES, SCOOP_TECH_NODES, IDLE_TECH_NODES, VESSEL_TECH_NODES, EXTRA_TECH_NODES);
   var TECH_GROUPS = [
@@ -655,7 +656,8 @@
     { id: 'auto', name: '⏱ 产屎速度' },
     { id: 'idle', name: '🤖 小屎崽' },
     { id: 'vessel', name: '🚽 容器与冲水' },
-    { id: 'craft', name: '🧪 制作与稀有' }
+    { id: 'craft', name: '🧪 制作与稀有' },
+    { id: 'battle', name: '⚔ 挑战塔' }
   ];
   var RECIPES = [
     { id: 'compressed', name: '压缩便便', icon: '🧱', out: 1, cost: 10, mat: {}, tech: 'compress1', desc: '10 坨便便压成 1 块' },
@@ -697,10 +699,152 @@
     { id: 'compressed', name: '压缩便便', icon: '🧱', tip: '由便便压缩而成，制作材料' },
     { id: 'dry', name: '干粪砖', icon: '🟤', tip: '烘干后的压缩便便，发酵材料' },
     { id: 'fertilizer', name: '有机肥', icon: '🌱', tip: '发酵完成的肥料，可固化成黄金便便' },
-    { id: 'gold', name: '黄金便便', icon: '✨', tip: '稀有收藏品，暂无其他用途' }
+    { id: 'gold', name: '黄金便便', icon: '✨', tip: '稀有收藏品，可用作战斗终结技' },
+    { id: 'shards', name: '塔碎片', icon: '💎', tip: '挑战塔奖励材料，击败 Boss 的稀有产出' },
+    { id: 'essence', name: '精华', icon: '🔮', tip: '击败 Boss 的稀有产出，用于制作终极配方' }
   ];
   var bagItems = {};
   function bagCount(id) { return id === 'poop' ? rawPoop : (bagItems[id] || 0); }
+
+  /* ===== 挑战塔数据与战斗核心 ===== */
+  var TOWER_FLOORS = [
+    // floor 1-9 普通敌人, 5 & 10 为 Boss
+    // { hp, atk, def, reward: { items: [{id,n}] }, rawPoopReward, stars: 1|2|3 }
+    { hp: 30, atk: 5, def: 0, reward: { items: [{id:'shards',n:1}] }, rr: 10, stars: 1, name: '便便史莱姆' },
+    { hp: 50, atk: 8, def: 1, reward: { items: [{id:'shards',n:1}] }, rr: 15, stars: 1, name: '压缩卫兵' },
+    { hp: 80, atk: 12, def: 2, reward: { items: [{id:'shards',n:2}] }, rr: 20, stars: 1, name: '干粪砖骑士' },
+    { hp: 120, atk: 16, def: 3, reward: { items: [{id:'shards',n:2}] }, rr: 25, stars: 2, name: '发酵巨兽' },
+    { hp: 200, atk: 22, def: 5, boss: true, reward: { items: [{id:'essence',n:1},{id:'shards',n:3}] }, rr: 50, stars: 2, name: '马桶搋子守卫' },
+    { hp: 260, atk: 28, def: 6, reward: { items: [{id:'shards',n:3}] }, rr: 60, stars: 2, name: '黄金便便守卫' },
+    { hp: 340, atk: 35, def: 8, reward: { items: [{id:'shards',n:4}] }, rr: 80, stars: 2, name: '沼气幽灵' },
+    { hp: 440, atk: 42, def: 10, reward: { items: [{id:'shards',n:5}] }, rr: 100, stars: 2, name: '下水道巨鼠' },
+    { hp: 560, atk: 50, def: 12, reward: { items: [{id:'shards',n:5},{id:'essence',n:1}] }, rr: 120, stars: 2, name: '便便炼金师' },
+    { hp: 800, atk: 60, def: 15, boss: true, reward: { items: [{id:'essence',n:3},{id:'shards',n:8}] }, rr: 200, stars: 3, name: '卫生纸女王' }
+  ];
+  var TOWER_TICK_MS = 1200;           /* 每回合自动攻击间隔（毫秒） */
+
+  /* ---- 挑战塔状态 ---- */
+  var towerBest = 0;
+  var towerStars = 0;
+  var towerCleared = {};            /* { [floorIndex]: true } */
+  var towerBattle = null;           /* 当前战斗状态，null=未开战 */
+  var towerRafId = null;            /* requestAnimationFrame ID */
+
+  function getTowerTicketCost(fIdx) { return Math.max(1, Math.floor((fIdx + 1) * 2)); }
+
+  function towerEnter(fIdx) {
+    if (fIdx < 0 || fIdx >= TOWER_FLOORS.length) return false;
+    if (towerCleared[fIdx]) return toast('这层已经通过了');
+    var cost = getTowerTicketCost(fIdx);
+    if (bagCount('compressed') < cost) return toast('需要 ' + cost + ' 块压缩便便作为门票');
+    takeItem('compressed', cost);
+    var fl = TOWER_FLOORS[fIdx];
+    towerBattle = {
+      floor: fIdx, name: fl.name,
+      maxHp: fl.hp, hp: fl.hp, atk: fl.atk, def: fl.def,
+      boss: !!fl.boss,
+      reward: fl.reward, rr: fl.rr, stars: fl.stars,
+      log: ['⚔ 进入 ' + fl.name + ' 的战斗！'],
+      playerHp: 200, playerMaxHp: 200,
+      playerAtk: 10 + Math.floor(bag / 500), playerDef: 0,
+      turn: 0
+    };
+    openMenu('tower');
+    renderTowerPanel();
+    toast('挑战开始！');
+    return true;
+  }
+
+  function battleTick() {
+    if (!towerBattle) return;
+    var b = towerBattle;
+    b.turn++;
+    // Player attacks
+    var pDmg = Math.max(1, b.playerAtk - b.def + Math.floor(Math.random()*3));
+    b.hp -= pDmg;
+    b.log.push('你 → ' + b.name + ' ' + pDmg + '点伤害');
+    if (b.hp <= 0) { battleWin(); return; }
+    // Enemy attacks
+    var eDmg = Math.max(1, b.atk - b.playerDef + Math.floor(Math.random()*2));
+    b.playerHp -= eDmg;
+    b.log.push(b.name + ' → 你 ' + eDmg + '点伤害');
+    if (b.playerHp <= 0) { battleLose(); return; }
+    renderTowerPanel();
+  }
+
+  function battleWin() {
+    var b = towerBattle;
+    var fi = b.floor;
+    towerCleared[fi] = true;
+    if (fi + 1 > towerBest) towerBest = fi + 1;
+    towerStars += b.stars;
+    Object.keys(b.reward.items).forEach(function (ki) {
+      var r = b.reward.items[ki];
+      addItem(r.id, r.n);
+    });
+    addRaw(b.rr);
+    persist(); renderBagPanel();
+    b.log.push('✅ 胜利！获得 ' + b.rr + ' 可用便便 与 ' +
+               b.reward.items.map(function(x){return x.n+'x'+bagItemDef(x.id).name}).join(', ') );
+    renderTowerPanel();
+    toast('挑战成功！+' + b.rr + ' 便便');
+    banner('💎 攻克第 ' + (fi+1) + ' 层！');
+    sfxFlush(Math.min(4, Math.floor(fi / 2)));
+    setTimeout(function () { towerBattle = null; openMenu('tower'); }, 2000);
+  }
+
+  function battleLose() {
+    var b = towerBattle;
+    b.log.push('❌ 你被打败了...');
+    renderTowerPanel();
+    toast('挑战失败，再接再厉');
+    setTimeout(function () { towerBattle = null; openMenu('tower'); }, 1800);
+  }
+
+  function closeTowerBattle(forced) {
+    if (towerRafId) { cancelAnimationFrame(towerRafId); towerRafId = null; }
+    towerBattle = null;
+    openMenu(curPanel || 'tech');
+  }
+
+  function renderTowerPanel() {
+    var b = $('towerBody');
+    if (!b) return;
+    var unlocked = techUnlocked('tower1');
+    if (!unlocked) {
+      b.innerHTML = '<p class="panel-note">解锁「挑战塔准入」科技后可进入挑战塔。</p>'
+        + '<div class="cap-note">需先点「⚔ 挑战塔」打开面板。</div>';
+      return;
+    }
+    var html = '<p class="panel-note">消耗压缩便便作为门票攻陷敌人，通关可获得精华与稀有材料。排行榜分数不受影响。</p>';
+    html += '<div class="cap-note">累计进度：已通 ' + towerBest + '/' + TOWER_FLOORS.length + ' 层 · ⭐ ' + towerStars + ' 星</div>';
+    html += '<h3 style="margin:8px 0">🗺 楼层列表</h3>';
+    for (var i = 0; i < TOWER_FLOORS.length; i++) {
+      var fl = TOWER_FLOORS[i];
+      var cleared = !!towerCleared[i];
+      var locked = i > towerBest;
+      var cost = getTowerTicketCost(i);
+      var have = bagCount('compressed') >= cost;
+      var cls = locked ? 'ghost sm off' : (cleared ? 'ghost sm done' : (have ? '' : 'ghost sm'));
+      var label = cleared ? '✅ ' : (locked ? '🔒 ' : '') + '第 ' + (i+1) + ' 层';
+      html += '<div class="set-row" style="gap:6px">';
+      html += '<span style="flex:1"><b>' + label + '</b> ' + fl.name + (fl.boss ? ' 【Boss】' : '') +
+              '<br><span class="set-sub">HP ' + fl.hp + ' / ATK ' + fl.atk + ' / DEF ' + fl.def + ' · 门票 ×' + cost + '</span></span>';
+      if (!locked && !cleared) {
+        html += '<button class="' + cls + '" data-tower="' + i + '" ' + (!have ? 'disabled' : '') + '>⚔ 挑战</button>';
+      } else if (cleared) {
+        html += '<button class="ghost sm done" disabled>已通过</button>';
+      } else {
+        html += '<span class="set-sub">尚未解锁</span>';
+      }
+      html += '</div>';
+    }
+    html += '<p style="margin-top:10px;font-size:12px;color:#888">道具说明：压缩便便=重击 · 干粪砖=护盾 · 有机肥=治疗 · 黄金便便=终结技</p>';
+    b.innerHTML = html;
+    Array.prototype.forEach.call(b.querySelectorAll('[data-tower]'), function (btn) {
+      btn.onclick = function () { towerEnter(Number(btn.getAttribute('data-tower'))); };
+    });
+  }
   function bagItemDef(id) {
     for (var i = 0; i < BAG_ITEMS.length; i++) if (BAG_ITEMS[i].id === id) return BAG_ITEMS[i];
     return null;
@@ -850,6 +994,7 @@
     return { v: 4, rev: saveRev, updatedAt: saveAt, bag: bag, toilet: toilet, vesselLevel: vesselLevel,
       autoOn: autoOn, lastAutoAt: lastAutoAt, autoOfflineMs: autoOfflineMs, holdSince: holdSince,
       items: bagItems, equipped: equipped, rawPoop: rawPoop, tech: tech, daily: daily,
+      towerBest: towerBest, towerStars: towerStars, towerCleared: towerCleared,
       res: { earned: resEarned, spent: resSpent, itemEarned: itemEarned, itemSpent: itemSpent } };
   }
   var storageWarned = false;
@@ -1509,6 +1654,11 @@
     lastOfflineRes = null;
     pile = 0; drop = 0; pq = 0; pressing = false;
     techCollapsed = {};
+    towerBest = 0;
+    towerStars = 0;
+    towerCleared = {};
+    towerBattle = null;
+    towerRafId = null;
     ['ls_save_v1', 'ls_best', 'ls_combo_best', 'ls_skin', TECH_COLLAPSE_KEY, 'ls_save_owner'].forEach(function (k) {
       try { localStorage.removeItem(k); } catch (e) {}
     });
@@ -1744,6 +1894,7 @@
 
   try { window.__clogChance = clogChance; } catch (e) {}
   try { window.__mergeSaveLocalRemote = mergeSave; } catch (e) {}
+  try { window.towerEnter = towerEnter; } catch (e) {}
   $('reset').addEventListener('click', function () {
     function ask() { $('resetOverlay').classList.add('show'); }
     if (adValid(ADS.REVIVE)) { adAfterClose = ask; showAd(ADS.REVIVE, '继续游戏'); }
@@ -2358,6 +2509,7 @@
     { id: 'tech',   icon: '🧬', label: '科技', title: '🧬 科技树',   render: renderTechPanel },
     { id: 'task',   icon: '📜', label: '任务', title: '📜 每日任务', render: renderTaskPanel },
     { id: 'craft',  icon: '🧱', label: '制作', title: '🧱 制作',     render: renderCraftPanel, need: 'compress1' },
+    { id: 'tower',  icon: '⚔',  label: '战斗', title: '⚔ 挑战塔',    render: renderTowerPanel, need: 'tower1' },
     { id: 'rank',   icon: '🏆', label: '排行', title: '🏆 排行榜',   render: renderRank },
     { id: 'set',    icon: '⚙️', label: '设置', title: '⚙️ 设置',     render: renderDiag },
     { id: 'dev',    icon: '🛠', label: '调试', title: '🛠 调试台', render: renderDev, need: function () { return isAdmin(); } }
