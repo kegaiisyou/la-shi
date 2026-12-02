@@ -2198,12 +2198,17 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.5';
+  var LS_VER = '2026.12.02.6';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
-  function checkUpdate(silent) {
+  function showVer() {
     var note = $('verNote');
     if (note) note.textContent = '当前版本 ' + LS_VER;
+  }
+  showVer();
+  function checkUpdate(silent) {
+    var note = $('verNote');
+    if (note) note.textContent = '当前版本 ' + LS_VER + ' · 检查中…';
     fetch(CLOUD_HOST + '/version.json?t=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { return r.json(); })
       .then(function (v) {

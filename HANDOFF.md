@@ -525,3 +525,24 @@ CloudBase 静态托管 + CDN 是**按文件路径**缓存的，改 query（`game
 index.html 里同步改引用，再部署新文件名 + index.html。
 - 当前：config.v3.js / cloud.v3.js / game.v4.js
 - 下次改：game.v5.js（或 cloud.v4.js）
+
+## 版本化发布流程（2026.12.02 起）
+
+**为什么要版本化**：CloudBase CDN 按**文件路径**缓存（max-age 300 / s-maxage 600），`?v=` 一律无效；发版必须换新文件名（`game.vN.js` + `main.vN.html`），入口拿到新路径才会真的加载新代码。
+
+**发版四步**
+1. 改 `game.js` / `game.html`，其中 `LS_VER` 与 `version.json.v` 必须一致（如 `2026.12.02.6`）。
+2. 生成新文件：`cp game.js game.vN.js`；由 `game.html` 替换脚本引用的 `game.vX.js → game.vN.js` 生成 `main.vN.html`。
+3. 写三个版本描述文件：
+   - `version.json` → `{"v":"...","main":"/main.vN.html"}`（游戏内自检用，同源 fetch）
+   - `version.js` → `window.__LS_VER={"v":"...","main":"/main.vN.html"};`（入口壳用）
+4. 部署 `game.vN.js` / `main.vN.html` / `version.json` / `version.js`。
+
+**入口壳（GitHub Pages 根 + `docs/` 两份，源是仓库根目录）**
+- 壳里先加载 `version.js` 再设置 iframe src：
+  - `version.js` 必须用 `<script src>` 加载，**不能用 fetch**：静态托管不返回 `Access-Control-Allow-Origin`，跨域 fetch 会被浏览器拦下。
+  - 加载失败/超时 1.2 秒兜底到云端根 `/`（云端根 `index.html` 也要同步成 latest 游戏本体）。
+- 壳必须保留原来的凭据桥接（`ls_cred` / `ls_cred_cleared` / `bridge=1`）逻辑，别把游戏本体直接放到 GitHub Pages 根：那样游戏会跑在 github.io 域，老玩家在 tcloudbase 域的本地档会“消失”。
+- **铁律**：根目录 `index.html` 与 `docs/index.html` 必须是**同一份壳**，不要用游戏 HTML 覆盖。
+
+**不做的事**：不做「打开就强刷」。入口自动指向新路径即可；游戏内设置面板有「版本 / 更新」行，发现云端更新会把按钮变成「⬆ 更新到 x」，由玩家自己点。代价是新版本最多滞后 5–10 分钟（`version.js` 本身也受路径缓存）。

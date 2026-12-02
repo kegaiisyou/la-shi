@@ -1,0 +1,20 @@
+const { chromium } = require('playwright-core');
+(async () => {
+  const b = await chromium.launch({ executablePath: '/opt/browser/chrome', args: ['--no-sandbox','--disable-gpu'] });
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const p = await ctx.newPage();
+  await p.goto('https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/?x=' + Date.now(), { waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => !!window.CloudAuth, { timeout: 15000 });
+  await p.evaluate(() => CloudAuth.login('管理猿','admin888',true));
+  await p.waitForTimeout(2600);
+  console.log('before reset save:', await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('ls_save_v1')||'null'); return s ? (s.bag + '/' + Object.keys(s.tech||{}).length) : 'none'; }));
+  await p.click('#menuBtn'); await p.waitForTimeout(300);
+  await p.click('[data-panel="set"]'); await p.waitForTimeout(300);
+  await p.click('#reset'); await p.waitForTimeout(500);
+  await p.click('#resetConfirm'); await p.waitForTimeout(2500);
+  console.log('after reset:', await p.evaluate(() => ({ save: localStorage.getItem('ls_save_v1'), owner: localStorage.getItem('ls_save_owner') })));
+  await p.reload({ waitUntil: 'domcontentloaded' });
+  await p.waitForTimeout(3200);
+  console.log('after reload:', await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('ls_save_v1')||'null'); return s ? (s.bag + '/' + Object.keys(s.tech||{}).length) : 'none'; }));
+  await b.close();
+})();

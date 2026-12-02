@@ -1,0 +1,20 @@
+const { chromium } = require('playwright-core');
+(async () => {
+  const b = await chromium.launch({ executablePath: '/opt/browser/chrome', args: ['--no-sandbox', '--disable-gpu'] });
+  const pg = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  pg.on('pageerror', e => console.log('ERR', e.message));
+  await pg.goto('file:///home/user/Doubao/chats/38456482980692738/la-shi/game.html?v=' + Date.now(), { wait_until: 'domcontentloaded' });
+  await pg.waitForTimeout(1200);
+  await pg.evaluate(() => { localStorage.setItem('ls_save_v1', JSON.stringify({ v: 4, bag: 3000, toilet: 0, vesselLevel: 1, autoOn: true, lastAutoAt: Date.now(), autoOfflineMs: 600000, holdSince: 0, items: {}, equipped: {}, rawPoop: 3000, tech: { compress1: 1, flush1: 1 } })); });
+  await pg.reload({ wait_until: 'domcontentloaded' });
+  await pg.waitForTimeout(1500);
+  await pg.click('#menuBtn');
+  await pg.waitForTimeout(400);
+  await pg.click('text=科技');
+  await pg.waitForTimeout(700);
+  await pg.screenshot({ path: 'g1.png' });
+  await pg.evaluate(() => { document.getElementById('panelScroll').scrollTop = 980; });
+  await pg.waitForTimeout(300);
+  await pg.screenshot({ path: 'g2.png' });
+  await b.close();
+})();
