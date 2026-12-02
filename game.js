@@ -2552,7 +2552,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.29';
+  var LS_VER = '2026.12.02.30';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -3326,6 +3326,18 @@
       else if (b < bag) scheduleSave();
     }).catch(function () {});
   }
+  var bootGateDone = false, bootGateCbs = [];
+  function bootGateResolve() {
+    if (bootGateDone) return;
+    bootGateDone = true;
+    var cbs = bootGateCbs.splice(0);
+    cbs.forEach(function (f) { try { f(); } catch (e) {} });
+  }
+  function bootGateThen(fn) {
+    if (bootGateDone) { try { fn(); } catch (e) {} return; }
+    bootGateCbs.push(fn);
+  }
+
   function bootCloud() {
     if (cloudOn) return;
     if (!window.CloudAuth || !window.CloudAuth.init()) { bootGateResolve(); return; }
@@ -3374,17 +3386,6 @@
   /* ===== 启动闸门：有记住的账号时，先把云端进度拉下来再放玩家进来 =====
      没记住账号 → 立刻放行；有账号 → 等自动登录 + 拉榜完成，最多等 4 秒（超时也放行，不卡死） */
   var BOOT_T0 = Date.now();
-  var bootGateDone = false, bootGateCbs = [];
-  function bootGateResolve() {
-    if (bootGateDone) return;
-    bootGateDone = true;
-    var cbs = bootGateCbs.splice(0);
-    cbs.forEach(function (f) { try { f(); } catch (e) {} });
-  }
-  function bootGateThen(fn) {
-    if (bootGateDone) { try { fn(); } catch (e) {} return; }
-    bootGateCbs.push(fn);
-  }
   setTimeout(bootGateResolve, 4000);   /* 兜底：网络再烂也不能把玩家锁在门外 */
   /* 加载页排队：3→2→1 由 CSS 动画自己走（不依赖脚本，脚本晚到也不会卡住进度） */
   function bootQueueDone() {
