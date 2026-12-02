@@ -323,7 +323,7 @@
   var VESSELS = (window.LS_CONFIG && window.LS_CONFIG.VESSELS) || [];
   if (!VESSELS.length) VESSELS = [{ name:'夜壶', short:'夜壶', cap:5, need:0, verb:'倒', label:'倒夜壶', icon:'🏺', fx:'ripple' }];
   var CLOG = (window.LS_CONFIG && window.LS_CONFIG.CLOG) || {};
-  var techCollapsed = {};
+  var techCollapsed = {}, techOpen = {};
   try { techCollapsed = JSON.parse(localStorage.getItem(TECH_COLLAPSE_KEY) || '{}') || {}; } catch (e) { techCollapsed = {}; }
   function persistTechCollapsed() {
     try { localStorage.setItem(TECH_COLLAPSE_KEY, JSON.stringify(techCollapsed)); } catch (e) {}
@@ -454,7 +454,7 @@
     var lv = i + 1;
     return { id: 'team_' + lv, name: '小屎崽 · ' + (lv + 1) + ' 只', icon: '🐣',
       desc: '同时挂机 ' + lv + ' 只 → ' + (lv + 1) + ' 只，产屎翻倍快',
-      cost: c, group: 'team', teamLv: lv };
+      cost: c, group: 'idle', teamLv: lv };
   });
   function helperCount() {
     var n = 1;
@@ -467,8 +467,7 @@
     { id: 'squeeze', name: '💥 挤压产出' },
     { id: 'pace', name: '⚡ 挤压节奏' },
     { id: 'auto', name: '⏱ 产屎速度' },
-    { id: 'team', name: '🐣 小屎崽' },
-    { id: 'idle', name: '🤖 挂机升级' },
+    { id: 'idle', name: '🤖 小屎崽' },
     { id: 'vessel', name: '🚽 容器与冲水' },
     { id: 'craft', name: '🧪 制作与稀有' }
   ];
@@ -1834,46 +1833,50 @@
   }
 
   /* 挂机升级也是单链垂直升级：只显示当前档位和下一级 */
-  function renderIdleChainCard() {
+  /* 单链垂直升级：只显示"当前档 → 下一档"一张卡，两条链共用 */
+  function renderChainCard(list, label) {
     var idx = 0;
-    while (idx < IDLE_TECH_NODES.length && techUnlocked(IDLE_TECH_NODES[idx].id)) idx++;
-    var next = IDLE_TECH_NODES[idx];
+    while (idx < list.length && techUnlocked(list[idx].id)) idx++;
+    var next = list[idx];
     if (!next) {
       return '<div class="tech-card done">' +
         '<span class="tech-ico">✅</span>' +
-        '<div class="tech-info"><b>🤖 挂机升级 · 已满级</b>' +
-        '<span>离线补算上限 ' + fmtCap(autoOfflineMs) + '</span>' +
-        '<span class="tech-need">无需继续升级</span></div>' +
+        '<div class="tech-info"><b>' + label + ' · 已满级</b><span>已经是最高档了</span></div>' +
         '<span class="tech-tag">已到最大</span></div>';
     }
     var reason = techLockReason(next);
     return '<div class="tech-card' + (reason ? ' locked' : '') + '">' +
       '<span class="tech-ico">' + next.icon + '</span>' +
-      '<div class="tech-info"><b>小屎崽 · 挂机升级 Lv.' + idx + ' → Lv.' + (idx + 1) + '</b>' +
-      '<span>离线补算 ' + fmtCap(autoOfflineMs) + ' → ' + fmtCap(next.offlineMs) + '</span>' +
-      '</div>' +
-      '<button type="button" class="tech-btn ' + (reason ? 'pay' : 'primary') + '" data-tech="' + next.id + '"' + (reason ? ' disabled' : '') + '>💩' + fmt(next.cost || 0) + '</button></div>';
+      '<div class="tech-info"><b>' + next.name + '</b><span>' + next.desc + '</span></div>' +
+      '<button type="button" class="tech-btn ' + (reason ? 'pay' : 'primary') + '" data-tech="' + next.id + '"' +
+      (reason ? ' disabled' : '') + '>💩' + fmt(next.cost || 0) + '</button></div>';
   }
 
-  /* 组内渐进：已解锁的全列出来，锁住的只露第一张，别一屏堆一堆灰卡 */
-  function techGroupCards(all) {
-    var shown = [], lockedShown = false;
-    all.forEach(function (t) {
-      if (techUnlocked(t.id)) shown.push(t);
-      else if (!lockedShown) { lockedShown = true; shown.push(t); }
-    });
-    var cards = shown.map(function (t) {
-      var done = techUnlocked(t.id), reason = done ? '' : techLockReason(t);
-      return '<div class="tech-card' + (done ? ' done' : ' locked') + '">' +
-        '<span class="tech-ico">' + t.icon + '</span>' +
-        '<div class="tech-info"><b>' + t.name + '</b><span>' + t.desc + '</span></div>' +
-        (done ? '<span class="tech-tag">✓</span>' :
-          '<button type="button" class="tech-btn ' + (reason ? 'pay' : 'primary') +
-          '" data-tech="' + t.id + '"' + (reason ? ' disabled' : '') +
-          '>💩' + fmt(t.cost || 0) + '</button>') +
-        '</div>';
-    }).join('');
-    return cards || '<div class="tech-empty">暂无科技</div>';
+  function techCardHtml(t) {
+    var done = techUnlocked(t.id), reason = done ? '' : techLockReason(t);
+    return '<div class="tech-card' + (done ? ' done' : ' locked') + '">' +
+      '<span class="tech-ico">' + t.icon + '</span>' +
+      '<div class="tech-info"><b>' + t.name + '</b><span>' + t.desc + '</span></div>' +
+      (done ? '<span class="tech-tag">✓</span>' :
+        '<button type="button" class="tech-btn ' + (reason ? 'pay' : 'primary') +
+        '" data-tech="' + t.id + '"' + (reason ? ' disabled' : '') +
+        '>💩' + fmt(t.cost || 0) + '</button>') +
+      '</div>';
+  }
+
+  /* 组内：已解锁的默认折起来，只留一行"已解锁 n 项"；未解锁只露第一张 */
+  function techGroupCards(all, gid) {
+    var done = [], locked = [];
+    all.forEach(function (t) { (techUnlocked(t.id) ? done : locked).push(t); });
+    var html = '';
+    if (done.length) {
+      var open = !!techOpen[gid];
+      html += '<button type="button" class="tech-fold" data-fold="' + gid + '">' +
+        '<span>✓ 已解锁 ' + done.length + ' 项</span><i>' + (open ? '▾' : '▸') + '</i></button>';
+      if (open) html += done.map(techCardHtml).join('');
+    }
+    if (locked.length) html += techCardHtml(locked[0]);
+    return html || '<div class="tech-empty">暂无科技</div>';
   }
 
   function renderTechPanel() {
@@ -1894,16 +1897,17 @@
 
       if (g.id === 'idle') {
         return '<div class="tech-group' + (collapsed ? ' collapsed' : '') + '">' + title +
-          (collapsed ? '' : renderIdleChainCard()) + '</div>';
+          (collapsed ? '' : renderChainCard(HELPER_CNT_TECH_NODES, '数量') +
+            renderChainCard(IDLE_TECH_NODES, '时长')) + '</div>';
       }
       if (g.id === 'vessel') {
         var extra = all.filter(function (t) { return !t.vesselLevel; });
         return '<div class="tech-group' + (collapsed ? ' collapsed' : '') + '">' + title +
-          (collapsed ? '' : renderVesselChainCard() + techGroupCards(extra)) + '</div>';
+          (collapsed ? '' : renderVesselChainCard() + techGroupCards(extra, g.id)) + '</div>';
       }
       if (!all.length) return '';
       return '<div class="tech-group' + (collapsed ? ' collapsed' : '') + '">' + title +
-        (collapsed ? '' : techGroupCards(all)) + '</div>';
+        (collapsed ? '' : techGroupCards(all, g.id)) + '</div>';
     }).join('');
     $('techBody').innerHTML = html;
   }
@@ -1959,6 +1963,13 @@
       var gid = head.getAttribute('data-group');
       techCollapsed[gid] = !techCollapsed[gid];
       persistTechCollapsed();
+      renderTechPanel();
+      return;
+    }
+    var fold = e.target.closest ? e.target.closest('[data-fold]') : null;
+    if (fold) {
+      var fg = fold.getAttribute('data-fold');
+      techOpen[fg] = !techOpen[fg];
       renderTechPanel();
       return;
     }
@@ -2366,6 +2377,24 @@
     var tag = e.target && e.target.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
     if (e.preventDefault) e.preventDefault();
+  });
+
+  /* iOS 长按会弹富文本选择：游戏舞台内吞掉 touchstart 默认行为，别影响按压 */
+  (function () {
+    var st = $('stage');
+    if (!st) return;
+    st.addEventListener('touchstart', function (e) {
+      var t = e.target;
+      /* 小屎崽 / 频道入口是点按目标，别把它们的 click 一起吞掉 */
+      if (t && t.closest && t.closest('.helper')) return;
+      if (e.cancelable) e.preventDefault();
+    }, { passive: false });
+    st.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  })();
+  document.addEventListener('contextmenu', function (e) {
+    var tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    e.preventDefault();
   });
 
   $('poop').innerHTML = charMarkup();
