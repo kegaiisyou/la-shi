@@ -110,19 +110,28 @@
     '</g>';
   }
   function decoSuper() {
+    /* 红色眼罩：包住两只眼睛但把眼白露出来，比整块红布盖脸可爱得多 */
     return '<g class="deco deco-super">' +
-      '<ellipse cx="88" cy="118" rx="10" ry="8.5" fill="#D9433F"/>' +
-      '<ellipse cx="122" cy="118" rx="10" ry="8.5" fill="#D9433F"/>' +
-      '<rect x="96" y="113" width="18" height="7" fill="#D9433F"/>' +
-      '<path d="M85 115 L91 117" stroke="#FFE8DC" stroke-width="2.6" opacity=".95"/>' +
-      '<path d="M119 115 L125 117" stroke="#FFE8DC" stroke-width="2.6" opacity=".95"/>' +
+      '<path d="M70 116 C72 105 80 101 89 101 C99 101 104 107 105 115 C106 107 111 101 121 101 ' +
+        'C130 101 138 105 140 116 C142 128 134 133 122 133 C111 133 106 128 105 125 ' +
+        'C104 128 99 133 88 133 C76 133 68 128 70 116 Z" fill="#D9433F"/>' +
+      '<path d="M74 112 C79 105 85 103 92 103" fill="none" stroke="#F58C7C" stroke-width="2.2" opacity=".8"/>' +
+      '<path d="M118 103 C125 103 131 105 136 112" fill="none" stroke="#F58C7C" stroke-width="2.2" opacity=".8"/>' +
+      '<ellipse cx="89" cy="119" rx="6.2" ry="7.4" fill="#FFF6E8"/>' +
+      '<ellipse cx="121" cy="119" rx="6.2" ry="7.4" fill="#FFF6E8"/>' +
+      '<ellipse cx="89.7" cy="120" rx="4.2" ry="5.2" fill="#2E1C0F"/>' +
+      '<ellipse cx="120.3" cy="120" rx="4.2" ry="5.2" fill="#2E1C0F"/>' +
+      '<ellipse cx="87.8" cy="117.2" rx="1.8" ry="2" fill="#FFFFFF"/>' +
+      '<ellipse cx="118.4" cy="117.2" rx="1.8" ry="2" fill="#FFFFFF"/>' +
     '</g>';
   }
   /* 披风：单独一层，只在超人皮肤显示 */
   function capeMarkup() {
+    /* 两条贴身小披风，从肩后垂到地，不超出角色轮廓 */
     return '<g class="capeSlot">' +
-      '<path d="M62 202 C60 162 86 132 132 118 C158 90 184 64 200 56 C206 104 204 158 196 209 Z" fill="#D9433F"/>' +
-      '<path d="M62 202 C60 162 86 132 132 118 C120 148 112 176 112 209 L58 209 Z" fill="#B3332F" opacity=".45"/>' +
+      '<path d="M84 120 C70 150 68 182 76 198 L108 198 C100 176 98 146 100 122 Z" fill="#D9433F" opacity=".92"/>' +
+      '<path d="M126 120 C140 150 142 182 134 198 L102 198 C110 176 112 146 110 122 Z" fill="#B3332F" opacity=".9"/>' +
+      '<path d="M84 122 C78 146 76 176 80 194" fill="none" stroke="#E8635C" stroke-width="2.4" opacity=".7"/>' +
     '</g>';
   }
 
@@ -2636,7 +2645,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.35';
+  var LS_VER = '2026.12.02.36';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
