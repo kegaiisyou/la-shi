@@ -378,13 +378,13 @@
     { id: 'multi2', name: '双份挤压技术', icon: '⚡', desc: '肠腔分道：按住一次蓄满，同时挤出 2 坨便便', cost: 20, group: 'squeeze' },
     { id: 'multi3', name: '三份挤压技术', icon: '🌪️', desc: '肠腔三分：一次蓄满同时挤出 3 坨便便', cost: 80, group: 'squeeze' },
     { id: 'compress1', name: '初级大便压缩技术', icon: '🧱', desc: '开放制作面板：10 坨便便压成 1 块压缩便便', cost: 10, group: 'craft' },
-    { id: 'unclog1', name: '疏通技术', icon: '🪠', desc: '满容器冲水更顺：堵点概率 ' + Math.round(cfgNum(CLOG.FULL_CHANCE, 0.4, 0, 1) * 100) + '% → ' + Math.round(cfgNum(CLOG.FULL_CHANCE_UNCLOG, 0.12, 0, 1) * 100) + '%', cost: 30, group: 'flush' },
+    { id: 'unclog1', name: '疏通技术', icon: '🪠', desc: '满容器冲水更顺：堵点概率 ' + Math.round(cfgNum(CLOG.FULL_CHANCE, 0.4, 0, 1) * 100) + '% → ' + Math.round(cfgNum(CLOG.FULL_CHANCE_UNCLOG, 0.12, 0, 1) * 100) + '%', cost: 30, group: 'vessel' },
     { id: 'autoflush1', name: '自动冲水', icon: '🚰', desc: '容器满了自动转入背包，小屎崽不再停工', cost: 600, group: 'flush', autoFlush: true },
     { id: 'compress2', name: '高压压缩技术', icon: '🏗️', desc: '更强压机：20 坨便便一次压成 3 块压缩便便', cost: 40, group: 'craft' },
     { id: 'dry1', name: '余热烘干技术', icon: '☀️', desc: '把压缩便便烘干成耐储存的干粪砖', cost: 50, group: 'craft' },
     { id: 'recycle1', name: '残渣回收技术', icon: '♻️', desc: '多余压缩便便可回收成可用便便（有损耗）', cost: 80, group: 'craft' },
-    { id: 'ferment1', name: '腐熟发酵技术', icon: '🧪', desc: '干粪砖发酵成有机肥，是高级制作材料', cost: 100, group: 'rare' },
-    { id: 'gold1', name: '黄金固化技术', icon: '✨', desc: '有机肥固化成稀有的黄金便便', cost: 150, group: 'rare' }
+    { id: 'ferment1', name: '腐熟发酵技术', icon: '🧪', desc: '干粪砖发酵成有机肥，是高级制作材料', cost: 100, group: 'craft' },
+    { id: 'gold1', name: '黄金固化技术', icon: '✨', desc: '有机肥固化成稀有的黄金便便', cost: 150, group: 'craft' }
   ];
   /* 挂机升级：第 1 档初始就有，后面每级只露下一张卡；解锁后写回 autoOfflineMs */
   var OFFLINE_TECH_CFG = (AUTO.OFFLINE_TECH && AUTO.OFFLINE_TECH.length ? AUTO.OFFLINE_TECH : []);
@@ -469,10 +469,8 @@
     { id: 'auto', name: '⏱ 产屎速度' },
     { id: 'team', name: '🐣 小屎崽' },
     { id: 'idle', name: '🤖 挂机升级' },
-    { id: 'vessel', name: '🚽 容器扩容' },
-    { id: 'flush', name: '🚿 冲水疏通' },
-    { id: 'craft', name: '🧱 压缩与制作' },
-    { id: 'rare', name: '✨ 发酵与稀有' }
+    { id: 'vessel', name: '🚽 容器与冲水' },
+    { id: 'craft', name: '🧪 制作与稀有' }
   ];
   var RECIPES = [
     { id: 'compressed', name: '压缩便便', icon: '🧱', out: 1, cost: 10, mat: {}, tech: 'compress1', desc: '10 坨便便压成 1 块' },
@@ -1857,6 +1855,27 @@
       '<button type="button" class="tech-btn ' + (reason ? 'pay' : 'primary') + '" data-tech="' + next.id + '"' + (reason ? ' disabled' : '') + '>💩' + fmt(next.cost || 0) + '</button></div>';
   }
 
+  /* 组内渐进：已解锁的全列出来，锁住的只露第一张，别一屏堆一堆灰卡 */
+  function techGroupCards(all) {
+    var shown = [], lockedShown = false;
+    all.forEach(function (t) {
+      if (techUnlocked(t.id)) shown.push(t);
+      else if (!lockedShown) { lockedShown = true; shown.push(t); }
+    });
+    var cards = shown.map(function (t) {
+      var done = techUnlocked(t.id), reason = done ? '' : techLockReason(t);
+      return '<div class="tech-card' + (done ? ' done' : ' locked') + '">' +
+        '<span class="tech-ico">' + t.icon + '</span>' +
+        '<div class="tech-info"><b>' + t.name + '</b><span>' + t.desc + '</span></div>' +
+        (done ? '<span class="tech-tag">✓</span>' :
+          '<button type="button" class="tech-btn ' + (reason ? 'pay' : 'primary') +
+          '" data-tech="' + t.id + '"' + (reason ? ' disabled' : '') +
+          '>💩' + fmt(t.cost || 0) + '</button>') +
+        '</div>';
+    }).join('');
+    return cards || '<div class="tech-empty">暂无科技</div>';
+  }
+
   function renderTechPanel() {
     var ov = TECH_NODES.map(function (t) {
       return '<i class="' + (techUnlocked(t.id) ? 'on' : (techLockReason(t) ? '' : 'next')) + '"></i>';
@@ -1867,11 +1886,8 @@
     var html = head + TECH_GROUPS.map(function (g) {
       var collapsed = !!techCollapsed[g.id];
       var all = TECH_NODES.filter(function (t) { return t.group === g.id; });
-      var prog = '';
-      if (g.id === 'vessel') prog = 'Lv.' + (vesselLevel + 1);
-      else if (g.id === 'idle') prog = fmtCap(autoOfflineMs);
-      else if (g.id === 'auto') prog = fmtDur(Math.round(autoStep()));
-      else if (g.id === 'team') prog = '×' + helperCount();
+      var done = all.filter(function (t) { return techUnlocked(t.id); }).length;
+      var prog = all.length ? ('Lv.' + done + '/' + all.length) : '';
       var title = '<div class="tech-group-title" data-group="' + g.id + '" role="button" aria-expanded="' + (!collapsed ? 'true' : 'false') + '">' +
         '<span class="group-name"><i class="tech-caret">' + (collapsed ? '▶' : '▼') + '</i>' + g.name + '</span>' +
         (prog ? '<span class="gn">' + prog + '</span>' : '') + '</div>';
@@ -1881,30 +1897,13 @@
           (collapsed ? '' : renderIdleChainCard()) + '</div>';
       }
       if (g.id === 'vessel') {
+        var extra = all.filter(function (t) { return !t.vesselLevel; });
         return '<div class="tech-group' + (collapsed ? ' collapsed' : '') + '">' + title +
-          (collapsed ? '' : renderVesselChainCard()) + '</div>';
+          (collapsed ? '' : renderVesselChainCard() + techGroupCards(extra)) + '</div>';
       }
       if (!all.length) return '';
-      /* 组内渐进：已解锁的全列出来，锁住的只露第一张，别一屏堆四张灰卡 */
-      var shown = [], lockedShown = false;
-      all.forEach(function (t) {
-        if (techUnlocked(t.id)) shown.push(t);
-        else if (!lockedShown) { lockedShown = true; shown.push(t); }
-      });
-      var cards = shown.map(function (t) {
-        var done = techUnlocked(t.id), reason = done ? '' : techLockReason(t);
-        return '<div class="tech-card' + (done ? ' done' : ' locked') + '">' +
-          '<span class="tech-ico">' + t.icon + '</span>' +
-          '<div class="tech-info"><b>' + t.name + '</b><span>' + t.desc + '</span></div>' +
-          (done ? '<span class="tech-tag">✓</span>' :
-            '<button type="button" class="tech-btn ' + (reason ? 'pay' : 'primary') +
-            '" data-tech="' + t.id + '"' + (reason ? ' disabled' : '') +
-            '>💩' + fmt(t.cost || 0) + '</button>') +
-          '</div>';
-      }).join('');
-      if (!cards) cards = '<div class="tech-empty">暂无科技</div>';
       return '<div class="tech-group' + (collapsed ? ' collapsed' : '') + '">' + title +
-        (collapsed ? '' : cards) + '</div>';
+        (collapsed ? '' : techGroupCards(all)) + '</div>';
     }).join('');
     $('techBody').innerHTML = html;
   }
