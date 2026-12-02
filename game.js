@@ -1136,6 +1136,22 @@
           }
         }
       }
+      if (o) {
+        /* 挑战塔进度与进行态：本地加载也要读回来，否则刷新即丢（含塔层/星级/进行中的战斗） */
+        towerBest = clampInt(o.towerBest || 0, 0, TOWER_FLOORS.length);
+        towerStars = clampInt(o.towerStars || 0, 0, 999999);
+        towerCleared = {};
+        if (o.towerCleared && typeof o.towerCleared === 'object') {
+          Object.keys(o.towerCleared).forEach(function (k) {
+            if (/^\d+$/.test(k) && o.towerCleared[k]) towerCleared[+k] = true;
+          });
+        }
+        var tfl = o.towerFight;
+        if (tfl && typeof tfl === 'object' && numOf(tfl.hp) > 0 && numOf(tfl.playerHp) > 0 &&
+            numOf(tfl.floor) >= 0 && numOf(tfl.floor) < TOWER_FLOORS.length) {
+          towerBattle = tfl; towerPendingResume = true;
+        }
+      }
     } catch (e) {}
     var oldBest = localBest();                 /* 旧版单局最高分迁移为背包起始值，不丢老进度 */
     if (oldBest > bag) bag = oldBest;
@@ -2899,7 +2915,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.45';
+  var LS_VER = '2026.12.02.46';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
