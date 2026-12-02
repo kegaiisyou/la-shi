@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# 一键发版：改完 game.js / game.html 后执行  ./release.sh 2026.12.03.1
+# 做四件事：生成新文件名（绕开 CDN 路径缓存）→ 同步版本描述文件 → 部署 → 线上校验
+set -euo pipefail
+cd "$(dirname "$0")"
+
+VER="${1:?用法: ./release.sh 2026.12.03.1}"
+CLOUD="https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com"
+ENV_ID="la-shi-d9g35yrnaef3ef5b9"
+TCB="npx --yes --package=@cloudbase/cli@3.9.5 tcb"
+
+echo "[1/5] 语法检查"
+node -e "new Function(require('fs').readFileSync('game.js','utf8'))"
+node -e "new Function(require('fs').readFileSync('cloud.js','utf8'))"
+
+echo "[2/5] 生成新文件"
+cp game.js "game.${VER}.js"
+python3 - "$VER" <<'PY'
+import io, re, sys
+ver = sys.argv[1]
+h = io.open('game.html', encoding='utf-8-sig', newline='').read()
+h = re.sub(r'game\.v[0-9.]+\.js', 'game.%s.js' % ver, h)
+h = re.sub(r'当前版本 [0-9.]+', '当前版本 %s' % ver, h)
+io.open('game.html', 'w', encoding='utf-8', newline='').write(h)
+io.open('main.%s.html' % ver, 'w', encoding='utf-8', newline='').write(h)
+io.open('version.json', 'w', encoding='utf-8').write('{"v":"%s","main":"/main.%s.html"}' % (ver, ver))
+io.open('version.js', 'w', encoding='utf-8').write('window.__LS_VER={"v":"%s","main":"/main.%s.html"};\n' % (ver, ver))
+print('  -> game.%s.js / main.%s.html / version.json / version.js' % (ver, ver))
+PY
+
+echo "[3/5] 部署"
+for f in "game.${VER}.js" "main.${VER}.html" version.json version.js; do
+  $TCB hosting deploy "$f" "/$f" -e "$ENV_ID" >/dev/null 2>&1 && echo "  ok $f" || { echo "  FAIL $f"; exit 1; }
+done
+
+echo "[4/5] 线上校验"
+got=$(curl -s "$CLOUD/version.js?t=$(date +%s)")
+echo "  $got"
+echo "$got" | grep -q "$VER" || { echo "  版本文件没更新，检查部署"; exit 1; }
+size=$(curl -s "$CLOUD/game.${VER}.js" | wc -c)
+local_size=$(wc -c < "game.${VER}.js")
+[ "$size" -eq "$local_size" ] || { echo "  脚本大小不一致: 线上 $size / 本地 $local_size"; exit 1; }
+echo "  ok 脚本 $size 字节"
+
+echo "[5/5] 提交"
+git add -A && git -c user.email=dev@local -c user.name=dev commit -q -m "release: $VER" && git push -q origin main && echo "  pushed"
+echo "发版完成 -> $CLOUD/main.${VER}.html"

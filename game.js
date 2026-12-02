@@ -1,4 +1,4 @@
-﻿(function () {
+(function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var RM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -680,10 +680,21 @@
     best = bag;
     lv = levelFrom(bag);
   }
+  var storageWarned = false;
   function persist() {
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 4, bag: bag, toilet: toilet, vesselLevel: vesselLevel,
+    var payload = { v: 4, bag: bag, toilet: toilet, vesselLevel: vesselLevel,
       autoOn: autoOn, lastAutoAt: lastAutoAt, autoOfflineMs: autoOfflineMs, holdSince: holdSince,
-      items: bagItems, equipped: equipped, rawPoop: rawPoop, tech: tech, daily: daily })); } catch (e) {}
+      items: bagItems, equipped: equipped, rawPoop: rawPoop, tech: tech, daily: daily };
+    var ok = false;
+    try {
+      var txt = JSON.stringify(payload);
+      localStorage.setItem(SAVE_KEY, txt);
+      ok = (localStorage.getItem(SAVE_KEY) || '').length >= txt.length - 2;
+    } catch (e) { ok = false; }
+    if (!ok && !storageWarned) {
+      storageWarned = true;
+      toast('本机存储不可用，进度已交给云端，别急着清缓存');
+    }
     setLocalBest(bag);
     cloudSaveSoon();
   }
@@ -2352,7 +2363,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.11';
+  var LS_VER = '2026.12.02.13';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -2396,11 +2407,38 @@
     }
   });
   setTimeout(function () { checkUpdate(true); }, 4000);
+  var lastVerCheckAt = 0;
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) return;
+    var t = Date.now();
+    if (t - lastVerCheckAt < 60000) return;
+    lastVerCheckAt = t;
+    checkUpdate(true);
+  });
   /* 从后台/后退恢复时浏览器可能直接复用内存里的旧页面（连 reload 都不走），
      这时强制重载一次，比“每次打开都强刷”温和得多 */
   window.addEventListener('pageshow', function (e) {
     if (e.persisted) { try { location.reload(); } catch (err) {} }
   });
+
+  /* 兜底：只在开局阶段出现致命错误时提示一次。绝不自动刷新，
+     否则任何一张 404 的广告图都会把玩家的页面刷掉 */
+  (function () {
+    var deadline = Date.now() + 8000, shown = false;
+    function showErr() {
+      if (shown || Date.now() > deadline) return;
+      shown = true;
+      try {
+        var t = document.getElementById('toast');
+        if (t) { t.textContent = '加载出错了，点一下屏幕重开'; t.classList.add('show'); }
+        document.addEventListener('click', function () { location.reload(); });
+      } catch (e) {}
+    }
+    window.addEventListener('error', function (ev) {
+      if (ev && ev.target && ev.target.tagName === 'SCRIPT' && !ev.message) return; /* 单个资源挂了不算致命 */
+      showErr();
+    }, true);
+  })();
 
   /* ===================== 云存档（防丢档 + 账号隔离） ===================== */
   var cloudSaveTimer = 0, curSyncUser = '', accWatchTimer = 0;
@@ -2418,6 +2456,49 @@
     return (o && o.tech) ? Object.keys(o.tech).length : 0;
   }
   /* 立刻把本地档推到云端（不等节流） */
+  /* 多端同账号：直接覆盖会互相吃掉进度，所以推送前先拉云端做一次“只增不减”的合并 */
+  var lastMergeAt = 0, mergingSave = false;
+  function numOf(v) { return typeof v === 'number' && isFinite(v) ? v : (Number(v) || 0); }
+  function mergeMap(a, b) {
+    a = a || {}; b = b || {};
+    var out = {}, k;
+    for (k in b) out[k] = b[k];
+    for (k in a) {
+      if (!(k in out)) { out[k] = a[k]; continue; }
+      var x = a[k], y = out[k];
+      if (typeof x === 'number' || typeof y === 'number') out[k] = Math.max(numOf(x), numOf(y));
+      else out[k] = x || y;
+    }
+    return out;
+  }
+  function mergeSave(local, remote) {
+    if (!remote || typeof remote !== 'object') return local;
+    var out = {}, k;
+    for (k in local) out[k] = local[k];
+    out.bag = Math.max(numOf(local.bag), numOf(remote.bag));
+    out.rawPoop = Math.max(numOf(local.rawPoop), numOf(remote.rawPoop));
+    out.vesselLevel = Math.max(numOf(local.vesselLevel), numOf(remote.vesselLevel));
+    out.toilet = Math.max(numOf(local.toilet), numOf(remote.toilet));
+    out.lastAutoAt = Math.max(numOf(local.lastAutoAt), numOf(remote.lastAutoAt));
+    out.tech = mergeMap(local.tech, remote.tech);
+    out.items = mergeMap(local.items, remote.items);
+    out.equipped = mergeMap(local.equipped, remote.equipped);
+    if (remote.daily && (!local.daily || String(remote.daily.date || '') > String(local.daily.date || ''))) {
+      out.daily = remote.daily;
+    }
+    out.v = 4;
+    return out;
+  }
+  function applySaveToMemory(d) {
+    if (!d) return;
+    bag = numOf(d.bag); vesselLevel = numOf(d.vesselLevel);
+    toilet = Math.min(numOf(d.toilet), currentVessel().cap);
+    autoOn = d.autoOn !== false; lastAutoAt = numOf(d.lastAutoAt) || Date.now();
+    autoOfflineMs = numOf(d.autoOfflineMs) || autoOfflineMs; holdSince = numOf(d.holdSince);
+    bagItems = d.items || {}; equipped = d.equipped || {};
+    rawPoop = numOf(d.rawPoop) || bag; tech = d.tech || {}; daily = d.daily || daily;
+    best = bag; lv = levelFrom(bag);
+  }
   function cloudSaveNow() {
     if (!window.CloudAuth || !CloudAuth.isCloud || !CloudAuth.isCloud()) return;
     var u = cloudUser();
@@ -2426,7 +2507,26 @@
     try { raw = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) {}
     if (!raw) return;
     ownerSet(u);
-    CloudAuth.savePush(raw);
+    if (mergingSave) return;
+    if (Date.now() - lastMergeAt < 180000) { CloudAuth.savePush(raw); return; }
+    mergingSave = true;
+    CloudAuth.savePull().then(function (remote) {
+      mergingSave = false;
+      lastMergeAt = Date.now();
+      var merged = mergeSave(raw, remote);
+      var techGrew = Object.keys(merged.tech || {}).length > Object.keys(raw.tech || {}).length;
+      if (merged.bag > numOf(raw.bag) || merged.vesselLevel > numOf(raw.vesselLevel) || techGrew) {
+        applySaveToMemory(merged);
+        try { localStorage.setItem(SAVE_KEY, JSON.stringify(merged)); } catch (e) {}
+        render(); renderSkins(); renderBagPanel();
+        if (merged.bag > numOf(raw.bag)) toast('已合并其他设备的进度');
+      }
+      CloudAuth.savePush(merged);
+    }).catch(function () {
+      mergingSave = false;
+      lastMergeAt = Date.now();
+      CloudAuth.savePush(raw);
+    });
   }
   function cloudSaveSoon() {
     if (!window.CloudAuth || !CloudAuth.isCloud || !CloudAuth.isCloud() || !cloudUser()) return;
@@ -2985,6 +3085,13 @@
   best = bag;
   render(); renderSkins();
   window.addEventListener('cloudbase-ready', bootCloud);
+
+  /* 云端组件没起来时，玩家至少要知道“现在只能本地玩”，而不是点了登录没反应 */
+  setTimeout(function () {
+    if (cloudOn) return;
+    var failed = !!window.__sdkFailed;
+    toast(failed ? '云端组件没加载出来，先本地玩，刷新可重试' : '云端连不上，进度先存本机');
+  }, 8000);
   /* 事件可能在监听注册前触发，用标志兜底 */
   if (window.__sdkReady || typeof window.cloudbase !== 'undefined') bootCloud();
   /* 开屏广告：会话内只弹一次，不阻塞首屏 */
