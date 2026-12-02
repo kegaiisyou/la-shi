@@ -78,13 +78,17 @@ window.LS_CONFIG = {
   ],
   /* ===== 冲水堵点 =====
      FULL_ONLY           : 只有满容器冲水才可能触发堵点
-     FULL_CHANCE         : 未学疏通技术时，满容器冲水的堵点概率
-     FULL_CHANCE_UNCLOG  : 学了疏通技术后的堵点概率（即提高不堵概率）
+     FULL_CHANCE         : 未学疏通技术时，手动满容器冲水的堵点概率
+     FULL_CHANCE_UNCLOG  : 学了疏通技术后的手动堵点概率
+     AUTO_CHANCE         : 自动冲水的堵点概率（比手动更低，避免挂机被频繁打断）
+     AUTO_CHANCE_UNCLOG  : 学了疏通技术后的自动堵点概率
   */
   CLOG: {
     FULL_ONLY: true,
     FULL_CHANCE: 0.4,
-    FULL_CHANCE_UNCLOG: 0.12
+    FULL_CHANCE_UNCLOG: 0.12,
+    AUTO_CHANCE: 0.08,
+    AUTO_CHANCE_UNCLOG: 0.02
   },
   /* ===== 打赏 / 赞助入口（个人无执照可用；留空也不会报错）=====
      AFDIAN   : 爱发电主页链接，如 https://afdian.net/a/你的名字

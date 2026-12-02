@@ -1,0 +1,148 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const src = readFileSync(path.join(root, 'game.js'), 'utf8');
+
+function recipe(id) {
+  const start = src.indexOf(`{ id: '${id}'`);
+  assert.notEqual(start, -1, `game.js 中找不到配方 ${id}`);
+  const end = src.indexOf('}', start);
+  const text = src.slice(start, end + 1);
+  const cost = Number(text.match(/\bcost:\s*(\d+)/)?.[1]);
+  const out = Number(text.match(/\bout:\s*(\d+)/)?.[1]);
+  const mat = Number(text.match(/mat:\s*\{[^}]*compressed:\s*(\d+)/)?.[1] || 0);
+  assert(Number.isFinite(cost) && Number.isFinite(out), `配方 ${id} 数值解析失败: ${text}`);
+  return { cost, out, mat };
+}
+
+test('残渣回收产出为 50，而不是会盈利的 80', () => {
+  const recycle = recipe('recycle');
+  assert.equal(recycle.out, 50);
+  assert.equal(recycle.mat, 10);
+});
+
+test('初级压缩 → 残渣回收必须净损耗', () => {
+  const compressed = recipe('compressed');
+  const recycle = recipe('recycle');
+  for (let n = 1; n <= 20; n++) {
+    const rawIn = compressed.cost * recycle.mat * n;
+    const rawOut = recycle.out * n;
+    assert(rawOut < rawIn, `初级压缩第 ${n} 组出现正收益: ${rawIn} → ${rawOut}`);
+  }
+});
+
+test('高压压缩 → 残渣回收必须净损耗，禁止无限刷材料', () => {
+  const compressed3 = recipe('compressed3');
+  const recycle = recipe('recycle');
+  for (let n = 1; n <= 20; n++) {
+    const rawIn = compressed3.cost * n;
+    const gotCompressed = compressed3.out * n;
+    const rawOut = Math.floor(gotCompressed / recycle.mat) * recycle.out;
+    assert(rawOut < rawIn, `高压压缩第 ${n} 组出现正收益: ${rawIn} → ${rawOut}`);
+  }
+});
+
+function lineAt(prefix, label) {
+  const start = src.indexOf(prefix);
+  assert.notEqual(start, -1, `game.js 中找不到 ${label}`);
+  const end = src.indexOf('\n', start);
+  return src.slice(start, end < 0 ? undefined : end);
+}
+
+function blockAt(startText, endMarker, label) {
+  const start = src.indexOf(startText);
+  assert.notEqual(start, -1, `game.js 中找不到 ${label}`);
+  const end = src.indexOf(endMarker, start);
+  assert.notEqual(end, -1, `game.js 中找不到 ${label} 的结束位置`);
+  return src.slice(start, end);
+}
+
+function loadMergeSave() {
+  const code = [
+    lineAt('var RES_MAX =', 'RES_MAX'),
+    lineAt('function clampInt(', 'clampInt'),
+    lineAt('function numOf(', 'numOf'),
+    blockAt('function mergeMap(', '\n  function mergeSave', 'mergeMap'),
+    blockAt('function todayKey() {', '\n  function freshDaily', 'todayKey'),
+    blockAt('function mergeSave(local, remote) {', '\n  function applySaveToMemory', 'mergeSave'),
+    'globalThis.__mergeSave = mergeSave;'
+  ].join('\n');
+  const sandbox = {};
+  vm.runInNewContext(code, sandbox);
+  return sandbox.__mergeSave;
+}
+
+test('云存档合并：旧本地档不能恢复云端已消耗的便便', () => {
+  const merge = loadMergeSave();
+  const local = { rev: 2, updatedAt: 1000, bag: 100, rawPoop: 100, vesselLevel: 1, tech: {}, items: {} };
+  const remote = {
+    rev: 9, updatedAt: 2000, bag: 100, rawPoop: 20, vesselLevel: 1,
+    tech: { compress1: true },
+    items: {},
+    res: { earned: 100, spent: 80, itemEarned: {}, itemSpent: {} }
+  };
+  const merged = merge(local, remote);
+  assert.equal(merged.rawPoop, 20, '旧本地 100 坨不能把已花的 80 坨带回来');
+  assert.equal(merged.res.spent, 80);
+  assert.equal(merged.tech.compress1, true, '科技仍取并集');
+  assert.equal(merged.bag, 100, '累计分数不能被回退');
+});
+
+test('云存档合并：配置跟随最新主档，进度仍取并集', () => {
+  const merge = loadMergeSave();
+  const local = { rev: 5, updatedAt: 9999, bag: 120, autoOn: true, tech: { b: true }, items: {} };
+  const remote = { rev: 10, updatedAt: 3000, bag: 100, autoOn: false, tech: { a: true }, items: {} };
+  const merged = merge(local, remote);
+  assert.equal(merged.autoOn, false, '配置跟 rev 更高的云端主档，不跟 wall clock');
+  assert.equal(merged.bag, 120, '分数仍取大');
+  assert.deepEqual(Object.keys(merged.tech).sort(), ['a', 'b'], '科技仍取并集');
+});
+
+test('云存档合并：旧本地物品档不能恢复已消耗物品', () => {
+  const merge = loadMergeSave();
+  const local = { rev: 3, updatedAt: 1000, bag: 50, rawPoop: 0, items: { compressed: 10 } };
+  const remote = {
+    rev: 7, updatedAt: 2000, bag: 50, rawPoop: 0,
+    items: { compressed: 2 },
+    res: { earned: 0, spent: 0, itemEarned: { compressed: 12 }, itemSpent: { compressed: 10 } }
+  };
+  const merged = merge(local, remote);
+  assert.equal(merged.items.compressed, 2, '旧本地 10 个不能恢复已消耗的 10 个压缩便便');
+  assert.equal(merged.res.itemSpent.compressed, 10);
+});
+
+function loadClogChance() {
+  const code = [
+    lineAt('function cfgNum(', 'cfgNum'),
+    blockAt('function clogChance(auto) {', '\n  /* 背包物品', 'clogChance'),
+    'var CLOG = { FULL_CHANCE: 0.4, FULL_CHANCE_UNCLOG: 0.12, AUTO_CHANCE: 0.08, AUTO_CHANCE_UNCLOG: 0.02 };',
+    'var tech = {};',
+    'function techUnlocked(id) { return !!tech[id]; }',
+    'globalThis.__clogChance = clogChance; globalThis.__tech = tech;'
+  ].join('\n');
+  const sandbox = {};
+  vm.runInNewContext(code, sandbox);
+  return { chance: sandbox.__clogChance, tech: sandbox.__tech };
+}
+
+test('自动冲水：堵点概率低于手动，疏通科技对两者都生效', () => {
+  const { chance, tech } = loadClogChance();
+  assert.equal(chance(false), 0.4);
+  assert.equal(chance(true), 0.08, '自动冲水不能和手动一样经常堵');
+  tech.unclog1 = true;
+  assert.equal(chance(false), 0.12);
+  assert.equal(chance(true), 0.02, '疏通科技必须继续作用于自动冲水');
+  assert.match(src, /var allowClog = CLOG\.FULL_ONLY === false \|\| wasFull;/, '自动冲水不能再被 !auto 排除在堵点判定之外');
+  assert.match(src, /clogChance\(!!auto\)/, '堵点概率必须按是否自动冲水选择');
+});
+
+test('配置里存在自动冲水专用堵点概率', () => {
+  const cfgSrc = readFileSync(path.join(root, 'config.v3.js'), 'utf8');
+  assert.match(cfgSrc, /AUTO_CHANCE:\s*0\.08/);
+  assert.match(cfgSrc, /AUTO_CHANCE_UNCLOG:\s*0\.02/);
+});

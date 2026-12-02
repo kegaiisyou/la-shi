@@ -368,6 +368,51 @@
   var vesselLevel = 0;   /* 手动升级的容器档位，默认蹲坑 */
   /* rawPoop = 背包里可用于制作的便便；bag 是累计入袋数（分数/皮肤/等级依据），两者分开，压缩不扣分数 */
   var rawPoop = 0;
+  /* 资源守恒：余额 = 累计产出 - 累计消耗。两个计数只增不减，云合并时分别取大，避免旧档回刷材料 */
+  var RES_MAX = 1000000000000000;
+  var resEarned = 0, resSpent = 0, itemEarned = {}, itemSpent = {};
+  var saveRev = 0, saveAt = 0;
+  function addRaw(n) {
+    n = clampInt(n, 0, RES_MAX);
+    rawPoop = clampInt(rawPoop + n, 0, RES_MAX);
+    resEarned = clampInt(resEarned + n, 0, RES_MAX);
+  }
+  function takeRaw(n) {
+    n = clampInt(n, 0, RES_MAX);
+    rawPoop = clampInt(rawPoop - n, 0, RES_MAX);
+    resSpent = clampInt(resSpent + n, 0, RES_MAX);
+  }
+  function addItem(id, n) {
+    n = clampInt(n, 0, RES_MAX);
+    bagItems[id] = clampInt((bagItems[id] || 0) + n, 0, RES_MAX);
+    itemEarned[id] = clampInt((itemEarned[id] || 0) + n, 0, RES_MAX);
+  }
+  function takeItem(id, n) {
+    n = clampInt(n, 0, RES_MAX);
+    bagItems[id] = clampInt((bagItems[id] || 0) - n, 0, RES_MAX);
+    itemSpent[id] = clampInt((itemSpent[id] || 0) + n, 0, RES_MAX);
+    if (!bagItems[id]) delete bagItems[id];
+  }
+  function loadResCounters(o) {
+    resEarned = 0; resSpent = 0; itemEarned = {}; itemSpent = {};
+    var r = (o && o.res && typeof o.res === 'object') ? o.res : {};
+    resEarned = (typeof r.earned === 'number') ? clampInt(r.earned, 0, RES_MAX) : rawPoop;
+    resSpent = (typeof r.spent === 'number') ? clampInt(r.spent, 0, RES_MAX) : 0;
+    ['itemEarned', 'itemSpent'].forEach(function (key) {
+      var src = r[key];
+      var dst = key === 'itemEarned' ? itemEarned : itemSpent;
+      if (!src || typeof src !== 'object') return;
+      Object.keys(src).forEach(function (k) {
+        if (k !== 'poop' && /^[a-z0-9_-]+$/i.test(k)) dst[k] = clampInt(src[k], 0, RES_MAX);
+      });
+    });
+    Object.keys(bagItems).forEach(function (k) {
+      if (typeof itemEarned[k] !== 'number') itemEarned[k] = bagItems[k];
+      if (typeof itemSpent[k] !== 'number') itemSpent[k] = 0;
+    });
+    saveRev = (o && typeof o.rev === 'number') ? clampInt(o.rev, 0, RES_MAX) : 0;
+    saveAt = (o && typeof o.updatedAt === 'number' && isFinite(o.updatedAt) && o.updatedAt > 0) ? o.updatedAt : 0;
+  }
 
   /* ---- 小屎崽助手：墙钟计时，不依赖 rAF（后台标签页 rAF 会暂停） ----
      计时变量提前到科技节点之前，让挂机升级科技能直接复用同一份档位配置。 */
@@ -414,7 +459,7 @@
     { id: 'multi2', name: '双份挤压技术', icon: '⚡', desc: '肠腔分道：按住一次蓄满，同时挤出 2 坨便便', cost: 20, group: 'squeeze' },
     { id: 'multi3', name: '三份挤压技术', icon: '🌪️', desc: '肠腔三分：一次蓄满同时挤出 3 坨便便', cost: 80, group: 'squeeze' },
     { id: 'compress1', name: '初级大便压缩技术', icon: '🧱', desc: '开放制作面板：10 坨便便压成 1 块压缩便便', cost: 10, group: 'craft' },
-    { id: 'unclog1', name: '疏通技术', icon: '🪠', desc: '满容器冲水更顺：堵点概率 ' + Math.round(cfgNum(CLOG.FULL_CHANCE, 0.4, 0, 1) * 100) + '% → ' + Math.round(cfgNum(CLOG.FULL_CHANCE_UNCLOG, 0.12, 0, 1) * 100) + '%', cost: 30, group: 'vessel' },
+    { id: 'unclog1', name: '疏通技术', icon: '🪠', desc: '冲水更顺：堵点概率 手动 ' + Math.round(cfgNum(CLOG.FULL_CHANCE, 0.4, 0, 1) * 100) + '%→' + Math.round(cfgNum(CLOG.FULL_CHANCE_UNCLOG, 0.12, 0, 1) * 100) + '% / 自动 ' + Math.round(cfgNum(CLOG.AUTO_CHANCE, 0.08, 0, 1) * 100) + '%→' + Math.round(cfgNum(CLOG.AUTO_CHANCE_UNCLOG, 0.02, 0, 1) * 100) + '%', cost: 30, group: 'vessel' },
     { id: 'autoflush1', name: '自动冲水', icon: '🚰', desc: '容器满了自动转入背包，小屎崽不再停工', cost: 600, group: 'flush', autoFlush: true },
     { id: 'compress2', name: '高压压缩技术', icon: '🏗️', desc: '更强压机：20 坨便便一次压成 3 块压缩便便', cost: 40, group: 'craft' },
     { id: 'dry1', name: '余热烘干技术', icon: '☀️', desc: '把压缩便便烘干成耐储存的干粪砖', cost: 50, group: 'craft' },
@@ -512,7 +557,7 @@
     { id: 'compressed3', name: '高压压缩', icon: '🏗️', out: 3, cost: 20, outItem: 'compressed', mat: {}, tech: 'compress2', desc: '20 坨便便一次压成 3 块' },
     { id: 'dry', name: '干粪砖', icon: '🟤', out: 1, cost: 10, mat: { compressed: 3 }, tech: 'dry1', desc: '压缩便便 ×3 + 便便 ×10 烘干成 1 块' },
     { id: 'fertilizer', name: '有机肥', icon: '🌱', out: 1, cost: 20, mat: { dry: 2 }, tech: 'ferment1', desc: '干粪砖 ×2 + 便便 ×20 发酵成 1 袋' },
-    { id: 'recycle', name: '残渣回收', icon: '♻️', out: 80, cost: 0, outItem: 'poop', mat: { compressed: 10 }, tech: 'recycle1', desc: '压缩便便 ×10 回收成 80 坨便便' },
+    { id: 'recycle', name: '残渣回收', icon: '♻️', out: 50, cost: 0, outItem: 'poop', mat: { compressed: 10 }, tech: 'recycle1', desc: '压缩便便 ×10 回收成 50 坨便便' },
     { id: 'gold', name: '黄金便便', icon: '✨', out: 1, cost: 50, mat: { fertilizer: 1 }, tech: 'gold1', desc: '有机肥 ×1 + 便便 ×50 固化成 1 块' }
   ];
   var tech = {};
@@ -527,7 +572,12 @@
   function techLockReason(t) {
     return rawPoop < (t.cost || 0) ? '可用便便不足' : '';
   }
-  function clogChance() {
+  function clogChance(auto) {
+    if (auto) {
+      return techUnlocked('unclog1')
+        ? cfgNum(CLOG.AUTO_CHANCE_UNCLOG, 0.02, 0, 1)
+        : cfgNum(CLOG.AUTO_CHANCE, 0.08, 0, 1);
+    }
     return techUnlocked('unclog1')
       ? cfgNum(CLOG.FULL_CHANCE_UNCLOG, 0.12, 0, 1)
       : cfgNum(CLOG.FULL_CHANCE, 0.4, 0, 1);
@@ -550,7 +600,7 @@
   /* 以后新增道具：addBagItem('道具id', 数量)，背包会自动多一个堆叠格 */
   function addBagItem(id, n) {
     if (!/^[a-z0-9_-]+$/i.test(id) || id === 'poop') return false;
-    bagItems[id] = clampInt((bagItems[id] || 0) + n, 0, 1000000000000000);
+    addItem(id, n);
     persist(); renderBagPanel();
     return true;
   }
@@ -629,6 +679,7 @@
             if (k !== 'poop' && /^[a-z0-9_-]+$/i.test(k)) bagItems[k] = clampInt(o.items[k], 0, 1000000000000000);
           });
         }
+        loadResCounters(o);
         equipped = {};
         if (o.equipped && typeof o.equipped === 'object') {
           Object.keys(o.equipped).forEach(function (s) {
@@ -680,11 +731,18 @@
     best = bag;
     lv = levelFrom(bag);
   }
+  /* 完整存档对象：本地落盘与云端 savePush 共用同一份，保证两边一致 */
+  function buildSaveObj() {
+    return { v: 4, rev: saveRev, updatedAt: saveAt, bag: bag, toilet: toilet, vesselLevel: vesselLevel,
+      autoOn: autoOn, lastAutoAt: lastAutoAt, autoOfflineMs: autoOfflineMs, holdSince: holdSince,
+      items: bagItems, equipped: equipped, rawPoop: rawPoop, tech: tech, daily: daily,
+      res: { earned: resEarned, spent: resSpent, itemEarned: itemEarned, itemSpent: itemSpent } };
+  }
   var storageWarned = false;
   function persist() {
-    var payload = { v: 4, bag: bag, toilet: toilet, vesselLevel: vesselLevel,
-      autoOn: autoOn, lastAutoAt: lastAutoAt, autoOfflineMs: autoOfflineMs, holdSince: holdSince,
-      items: bagItems, equipped: equipped, rawPoop: rawPoop, tech: tech, daily: daily };
+    saveRev = clampInt(saveRev + 1, 0, RES_MAX);
+    saveAt = Date.now();
+    var payload = buildSaveObj();
     var ok = false;
     try {
       var txt = JSON.stringify(payload);
@@ -1322,7 +1380,7 @@
     syncing = false;
     var epoch = resetEpoch;
     bag = 0; toilet = 0; lv = 1; best = 0; vesselLevel = 0; bagItems = {}; equipped = {};
-    rawPoop = 0; tech = {};
+    rawPoop = 0; resEarned = 0; resSpent = 0; itemEarned = {}; itemSpent = {}; saveRev = 0; saveAt = 0; tech = {};
     daily = freshDaily();
     combo = 0; comboBest = 0; curSkin = 'classic';
     comboBuffUntil = 0; comboBuffLv = 0; updateComboBuffHud();
@@ -1357,7 +1415,7 @@
       toast('已重置本地 · 登录完成后会清除云端榜单');
     }
   }
-  /* 满容器自动冲水：复用 flushToilet 的入账/同步链路，但跳过堵点小游戏 */
+  /* 满容器自动冲水：复用 flushToilet 的入账/同步链路，堵点按更低的自动概率判定 */
   function maybeAutoFlush() {
     if (autoFlushing || !techUnlocked('autoflush1')) return;
     if (toilet < currentVessel().cap) return;
@@ -1379,7 +1437,7 @@
     toilet = 0;
     settleAuto();                 /* 满容器暂停过就顺延倒计时，不重新计时 */
     var oldBag = bag;
-    bag += n; best = bag; rawPoop += n;   /* 累计分数和可制作存量都增加 */
+    bag += n; best = bag; addRaw(n);   /* 累计分数和可制作存量都增加 */
     ensureDaily();
     daily.flush += 1;
     daily.gain += n;
@@ -1412,8 +1470,8 @@
       }
     }
     render();
-    var allowClog = !auto && (CLOG.FULL_ONLY === false || wasFull);
-    if (allowClog && Math.random() < clogChance()) setTimeout(openBattle, 760);
+    var allowClog = CLOG.FULL_ONLY === false || wasFull;
+    if (allowClog && Math.random() < clogChance(!!auto)) setTimeout(openBattle, 760);
   }
   $('flush').addEventListener('click', function () { flushToilet(); });
 
@@ -1513,7 +1571,7 @@
   }
 
   function btWin() {
-    bag += 5; best = bag; rawPoop += 5;
+    bag += 5; best = bag; addRaw(5);
     persist(); syncBagToCloud(); render();
     var c = anchor();
     ring(c.x, c.y + 20, 24, 'rgba(255,210,140,.95)', 8, 460, 1);
@@ -1566,6 +1624,7 @@
   try { window.__openBattle = openBattle; } catch (e) {}
 
   try { window.__clogChance = clogChance; } catch (e) {}
+  try { window.__mergeSaveLocalRemote = mergeSave; } catch (e) {}
   $('reset').addEventListener('click', function () {
     function ask() { $('resetOverlay').classList.add('show'); }
     if (adValid(ADS.REVIVE)) { adAfterClose = ask; showAd(ADS.REVIVE, '继续游戏'); }
@@ -1780,7 +1839,7 @@
       toast(res.bound === false ? '登录成功 · 设备绑定失败' : '欢迎回来，' + (res.me ? res.me.nickname : ''));
       if (res.me && cloudOn) {
         window.CloudAuth.pullBest(res.me.user).then(function (b) {
-          if (b > bag) { var add = b - bag; bag = b; best = bag; rawPoop += add; lv = levelFrom(bag); persist(); render(); renderSkins(); renderBagPanel(); }
+          if (b > bag) { var add = b - bag; bag = b; best = bag; addRaw(add); lv = levelFrom(bag); persist(); render(); renderSkins(); renderBagPanel(); }
           else if (b < bag) scheduleSave();
         });
       }
@@ -2088,7 +2147,7 @@
     var reason = techLockReason(t);
     if (reason) { toast('解锁条件未达成：' + reason); return; }
     tech[t.id] = true;
-    if (t.cost) rawPoop = Math.max(0, rawPoop - t.cost);
+    if (t.cost) takeRaw(t.cost);
     ensureDaily();
     daily.tech++;
     if (typeof t.offlineMs === 'number') {
@@ -2126,14 +2185,11 @@
     var lack = false;
     Object.keys(mats).forEach(function (id) { if (bagCount(id) < mats[id] * n) lack = true; });
     if (lack) return;
-    if (r.cost) rawPoop -= r.cost * n;
-    Object.keys(mats).forEach(function (id) {
-      bagItems[id] = clampInt((bagItems[id] || 0) - mats[id] * n, 0, 1000000000000000);
-      if (!bagItems[id]) delete bagItems[id];
-    });
+    if (r.cost) takeRaw(r.cost * n);
+    Object.keys(mats).forEach(function (id) { takeItem(id, mats[id] * n); });
     var outItem = r.outItem || r.id, outDef = bagItemDef(outItem);
-    if (outItem === 'poop') rawPoop = clampInt(rawPoop + r.out * n, 0, 1000000000000000);
-    else bagItems[outItem] = clampInt((bagItems[outItem] || 0) + r.out * n, 0, 1000000000000000);
+    if (outItem === 'poop') addRaw(r.out * n);
+    else addItem(outItem, r.out * n);
     persist(); renderCraftPanel(); renderBagPanel();
     banner((r.id === 'recycle' ? '回收完成 · ' : '制作完成 · ') + outDef.icon + ' ×' + fmt(r.out * n));
     sfxFlush(2); toast('得到 ' + fmt(r.out * n) + ' ' + outDef.name);
@@ -2169,7 +2225,7 @@
     ensureDaily();
     if (!def || daily.claimed[id] || (daily[id] || 0) < def.goal) return;
     daily.claimed[id] = true;
-    rawPoop = clampInt(rawPoop + def.reward, 0, 1000000000000000);
+    addRaw(def.reward);
     persist(); renderTaskPanel(); renderBagPanel(); renderTechPanel();
     sfxUnlock(); toast('领取 · 💩 ' + fmt(def.reward));
   });
@@ -2486,21 +2542,81 @@
     return out;
   }
   function mergeSave(local, remote) {
+    local = local || {};
     if (!remote || typeof remote !== 'object') return local;
-    var out = {}, k;
-    for (k in local) out[k] = local[k];
-    out.bag = Math.max(numOf(local.bag), numOf(remote.bag));
-    out.rawPoop = Math.max(numOf(local.rawPoop), numOf(remote.rawPoop));
-    out.vesselLevel = Math.max(numOf(local.vesselLevel), numOf(remote.vesselLevel));
-    out.toilet = Math.max(numOf(local.toilet), numOf(remote.toilet));
-    out.lastAutoAt = Math.max(numOf(local.lastAutoAt), numOf(remote.lastAutoAt));
-    out.tech = mergeMap(local.tech, remote.tech);
-    out.items = mergeMap(local.items, remote.items);
-    out.equipped = mergeMap(local.equipped, remote.equipped);
-    if (remote.daily && (!local.daily || String(remote.daily.date || '') > String(local.daily.date || ''))) {
-      out.daily = remote.daily;
+    /* 配置类字段跟最新主档（rev → updatedAt → bag），不跟材料余额走 */
+    function authoritative(a, b) {
+      var ra = numOf(a.rev), rb = numOf(b.rev);
+      if (ra !== rb) return ra > rb ? a : b;
+      var ta = numOf(a.updatedAt), tb = numOf(b.updatedAt);
+      if (ta !== tb) return ta > tb ? a : b;
+      return numOf(a.bag) >= numOf(b.bag) ? a : b;
     }
-    out.v = 4;
+    function objNum(o, k) { var v = o && typeof o[k] === 'number' ? o[k] : 0; return isFinite(v) && v > 0 ? v : 0; }
+    var w = authoritative(local, remote);
+    var out = { v: 4 };
+    out.bag = Math.max(numOf(local.bag), numOf(remote.bag));
+    out.rev = Math.max(numOf(local.rev), numOf(remote.rev));
+    out.updatedAt = Date.now();
+    out.toilet = Math.max(numOf(local.toilet), numOf(remote.toilet));
+    out.vesselLevel = Math.max(numOf(local.vesselLevel), numOf(remote.vesselLevel));
+    var other = (w === local) ? remote : local;
+    function pickNum(primary, secondary, k) {
+      if (primary && typeof primary[k] === 'number' && isFinite(primary[k])) return primary[k];
+      if (secondary && typeof secondary[k] === 'number' && isFinite(secondary[k])) return secondary[k];
+      return 0;
+    }
+    out.autoOn = w.autoOn !== false;
+    out.lastAutoAt = pickNum(w, other, 'lastAutoAt');
+    out.autoOfflineMs = pickNum(w, other, 'autoOfflineMs');
+    out.holdSince = pickNum(w, other, 'holdSince');
+    /* 材料余额 = max(累计产出) - max(累计消耗)，旧档没有计数时把当前余额视作累计产出 */
+    function resOf(o) { return (o && o.res && typeof o.res === 'object') ? o.res : {}; }
+    var rl = resOf(local), rr = resOf(remote);
+    function earnedOf(r, o) { return typeof r.earned === 'number' ? clampInt(r.earned, 0, RES_MAX) : objNum(o, 'rawPoop'); }
+    function spentOf(r) { return typeof r.spent === 'number' ? clampInt(r.spent, 0, RES_MAX) : 0; }
+    out.res = {
+      earned: Math.max(earnedOf(rl, local), earnedOf(rr, remote)),
+      spent: Math.max(spentOf(rl), spentOf(rr)),
+      itemEarned: {},
+      itemSpent: {}
+    };
+    out.rawPoop = clampInt(out.res.earned - out.res.spent, 0, RES_MAX);
+    out.tech = mergeMap(local.tech, remote.tech);
+    /* 物品同样按累计产出/消耗合并，避免旧本地档把已花掉的材料带回来 */
+    function mapOf(o, key) { return (o && o[key] && typeof o[key] === 'object') ? o[key] : {}; }
+    var il = mapOf(local, 'items'), ir = mapOf(remote, 'items');
+    var el = mapOf(rl, 'itemEarned'), er = mapOf(rr, 'itemEarned');
+    var sl = mapOf(rl, 'itemSpent'), sr = mapOf(rr, 'itemSpent');
+    var itemKeys = {};
+    [il, ir, el, er, sl, sr].forEach(function (map) { Object.keys(map).forEach(function (k) { itemKeys[k] = 1; }); });
+    out.items = {};
+    Object.keys(itemKeys).forEach(function (k) {
+      if (k === 'poop' || !/^[a-z0-9_-]+$/i.test(k)) return;
+      function itemEarnedOf(map, o) { return typeof map[k] === 'number' ? clampInt(map[k], 0, RES_MAX) : objNum(o, k); }
+      function itemSpentOf(map) { return typeof map[k] === 'number' ? clampInt(map[k], 0, RES_MAX) : 0; }
+      var e = Math.max(itemEarnedOf(el, il), itemEarnedOf(er, ir));
+      var s = Math.max(itemSpentOf(sl), itemSpentOf(sr));
+      out.res.itemEarned[k] = e;
+      out.res.itemSpent[k] = s;
+      var bal = clampInt(e - s, 0, RES_MAX);
+      if (bal) out.items[k] = bal;
+    });
+    out.equipped = {};
+    [w, other].forEach(function (o) {
+      if (!o || !o.equipped || typeof o.equipped !== 'object') return;
+      Object.keys(o.equipped).forEach(function (s) { if (!out.equipped[s]) out.equipped[s] = o.equipped[s]; });
+    });
+    var da = (local.daily && typeof local.daily === 'object') ? local.daily : {};
+    var db = (remote.daily && typeof remote.daily === 'object') ? remote.daily : {};
+    out.daily = { date: todayKey(),
+      flush: Math.max(objNum(da, 'flush'), objNum(db, 'flush')),
+      gain: Math.max(objNum(da, 'gain'), objNum(db, 'gain')),
+      tech: Math.max(objNum(da, 'tech'), objNum(db, 'tech')),
+      claimed: {} };
+    [da, db].forEach(function (o) {
+      if (o.claimed && typeof o.claimed === 'object') Object.keys(o.claimed).forEach(function (k) { if (o.claimed[k]) out.daily.claimed[k] = true; });
+    });
     return out;
   }
   function applySaveToMemory(d) {
@@ -2510,7 +2626,7 @@
     autoOn = d.autoOn !== false; lastAutoAt = numOf(d.lastAutoAt) || Date.now();
     autoOfflineMs = numOf(d.autoOfflineMs) || autoOfflineMs; holdSince = numOf(d.holdSince);
     bagItems = d.items || {}; equipped = d.equipped || {};
-    rawPoop = numOf(d.rawPoop) || bag; tech = d.tech || {}; daily = d.daily || daily;
+    rawPoop = numOf(d.rawPoop) || bag; loadResCounters(d); tech = d.tech || {}; daily = d.daily || daily;
     best = bag; lv = levelFrom(bag);
   }
   function cloudSaveNow() {
