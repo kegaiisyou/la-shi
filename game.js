@@ -433,8 +433,8 @@
   /* 连击增益：达到档位后给一段短时蓄力加速，只影响节奏，不碰累计分 */
   var COMBO_CFG = (window.LS_CONFIG && window.LS_CONFIG.COMBO) || {};
   var COMBO_BUFF_MS = cfgNum(COMBO_CFG.BUFF_MS, 5000, 1000, 60000);
-  var COMBO_TIERS = (COMBO_CFG.TIERS && COMBO_CFG.TIERS.length ? COMBO_CFG.TIERS : [
-    { combo: 3, bonus: 0.10 }, { combo: 8, bonus: 0.20 }, { combo: 18, bonus: 0.30 }
+  var COMBO_TIERS = (COMBO_CFG.TIERS && COMBO_CFG.TIERS.length >= 4 ? COMBO_CFG.TIERS : [
+    { combo: 3, bonus: 0.10 }, { combo: 8, bonus: 0.20 }, { combo: 18, bonus: 0.30 }, { combo: 28, bonus: 0.42 }
   ]);
   var comboBuffUntil = 0, comboBuffLv = 0;
 
@@ -509,12 +509,6 @@
     for (var i = 1; i <= PACE_COSTS.length; i++) if (tech['pace_' + i]) n = i;
     return n;
   }
-  /* 连击加速要先解锁「连击手感」科技，解锁到第几级就享受第几档 */
-  function comboUnlockLv() {
-    var n = 0;
-    for (var i = 1; i <= COMBO_TECH_NODES.length; i++) if (techUnlocked('combo_' + i)) n = i;
-    return n;
-  }
   function comboBuffBonus() {
     if (!comboUnlockLv()) return 0;                 /* 没解锁：连击只是数字，不加速 */
     if (Date.now() >= comboBuffUntil) return 0;
@@ -523,9 +517,9 @@
       if (i >= cap) break;                          /* 只结算已解锁的档位 */
       if (comboBuffLv >= COMBO_TIERS[i].combo) bonus = Math.max(bonus, cfgNum(COMBO_TIERS[i].bonus, 0, 0, 1));
     }
-    return bonus;
+    return bonus + 0.04 * comboBonusLv();           /* 连击加成科技独立叠加 */
   }
-  function squeezeRate() { return 1.15 * (1 + 0.08 * paceLv()) * (1 + comboBuffBonus()) * (techUnlocked('goldboost') ? 1.12 : 1) * (burstActive() ? burstMult() : 1); }
+  function squeezeRate() { return 1.15 * (1 + 0.08 * paceLv()) * (1 + comboBuffBonus()) * (1 + 0.05 * sqLv()) * (techUnlocked('goldboost') ? 1.12 : 1) * (burstActive() ? burstMult() : 1); }
 
   /* 挂机产屎速度：每档间隔 -12%，越往后越贵 */
   var AUTO_SPEED_COSTS = [25, 60, 150, 380, 900, 2200, 5000, 12000];
@@ -648,22 +642,70 @@
     }
   }
 
-  /* 连击科技：不点就只是数字，点了才有加速——3/8/18 连击三档分别要三级科技 */
+  /* ===== 连击科技：三轴 =====
+     ① combo_1..4  解锁多段（3 / 8 / 18 / 28 连击各一段）
+     ② cb_1..5     连击加成：每级额外 +4%（叠在段位加成上）
+     ③ cw_1..4     连击窗口：判定间隔每级 +0.15 秒，更容易连上
+     comboext 仍是延时，但只对已解锁的档位生效 */
+  var CB_COSTS = [300, 1200, 4500, 16000, 55000];
+  var CW_COSTS = [500, 2000, 7000, 20000];
   var COMBO_TECH_NODES = [
-    { id: 'combo_1', name: '连击手感 · 入门', icon: '🔥', desc: '解锁连击加速：3 连击 → 蓄力 +10% · 5 秒', cost: 120,  group: 'squeeze', comboLv: 1 },
-    { id: 'combo_2', name: '连击手感 · 进阶', icon: '🔥', desc: '8 连击 → 蓄力 +20% · 5 秒',              cost: 600,  group: 'squeeze', comboLv: 2 },
-    { id: 'combo_3', name: '连击手感 · 大师', icon: '🔥', desc: '18 连击 → 蓄力 +30% · 5 秒',             cost: 2600, group: 'squeeze', comboLv: 3 }
-  ];
+    { id: 'combo_1', name: '解锁第 1 段连击', icon: '🔥', desc: '连 3 下 → 蓄力 +10% · 5 秒（连击从这里开始）', cost: 120,  group: 'combo' },
+    { id: 'combo_2', name: '解锁第 2 段连击', icon: '🔥', desc: '连 8 下 → 蓄力 +20% · 5 秒',                 cost: 600,  group: 'combo' },
+    { id: 'combo_3', name: '解锁第 3 段连击', icon: '🔥', desc: '连 18 下 → 蓄力 +30% · 5 秒',                cost: 2600, group: 'combo' },
+    { id: 'combo_4', name: '解锁第 4 段连击', icon: '🌋', desc: '连 28 下 → 蓄力 +42% · 5 秒',                cost: 9000, group: 'combo' }
+  ].concat(CB_COSTS.map(function (c, i) {
+    var lv = i + 1;
+    return { id: 'cb_' + lv, name: '连击加成 · Lv.' + lv, icon: '💢',
+      desc: '连击加速额外 +' + (4 * lv) + '%（叠加在段位加成上）',
+      cost: c, group: 'combo', comboBonus: lv };
+  })).concat(CW_COSTS.map(function (c, i) {
+    var lv = i + 1;
+    return { id: 'cw_' + lv, name: '连击判定 · Lv.' + lv, icon: '⏲',
+      desc: '两次挤压的连击窗口 ' + ((1150 + 150 * (lv - 1)) / 1000).toFixed(2) + ' 秒 → ' + ((1150 + 150 * lv) / 1000).toFixed(2) + ' 秒',
+      cost: c, group: 'combo', comboWin: lv };
+  }));
+  function comboUnlockLv() {
+    var n = 0;
+    for (var i = 1; i <= COMBO_TIERS.length; i++) if (techUnlocked('combo_' + i)) n = i;
+    return n;
+  }
+  function comboBonusLv() {
+    var n = 0;
+    for (var i = 1; i <= CB_COSTS.length; i++) if (techUnlocked('cb_' + i)) n = i;
+    return n;
+  }
+  function comboWinLv() {
+    var n = 0;
+    for (var i = 1; i <= CW_COSTS.length; i++) if (techUnlocked('cw_' + i)) n = i;
+    return n;
+  }
+  function comboWindow() { return 1150 + 150 * comboWinLv(); }
+
+  /* 挤压微调：细水长流型，一级 +5%，六段磨到 +30% */
+  var SQ_COSTS = [60, 300, 1200, 4500, 16000, 60000];
+  var SQUEEZE_TECH_NODES = SQ_COSTS.map(function (c, i) {
+    var lv = i + 1;
+    return { id: 'sq_' + lv, name: '挤压微调 · Lv.' + lv, icon: '💥',
+      desc: '蓄力产出 +5%（累计 +' + (5 * lv) + '%）', cost: c, group: 'squeeze', sqLv: lv };
+  });
+  function sqLv() {
+    var n = 0;
+    for (var i = 1; i <= SQ_COSTS.length; i++) if (techUnlocked('sq_' + i)) n = i;
+    return n;
+  }
+
   /* 扩展科技：补足中后期可选项，其中 4 项是机制型（不是纯 +X%） */
   var EXTRA_TECH_NODES = [
     { id: 'multi4',    name: '四份挤压技术', icon: '🔥', desc: '肠腔四分流：一次蓄满同时挤出 4 坨便便', cost: 2600, group: 'squeeze' },
-    { id: 'comboext',  name: '连击延时',     icon: '🔗', desc: '连击触发的蓄力加速由 5 秒延长到 9 秒', cost: 900,  group: 'squeeze' },
+    { id: 'comboext',  name: '连击延时',     icon: '🔗', desc: '连击加速时长 5 秒 → 9 秒（需先解锁连击）', cost: 900,  group: 'combo' },
     { id: 'unclog2',   name: '高压疏通',     icon: '🚿', desc: '满容器冲水的堵点概率再降到 5%', cost: 1200, group: 'vessel' },
     { id: 'goldboost', name: '黄金回炉',     icon: '🏆', desc: '把黄金工艺回炉进产线：永久 +12% 挤压速度', cost: 8000, group: 'craft' }
   ];
-  var TECH_NODES = BASE_TECH_NODES.concat(PACE_TECH_NODES, COMBO_TECH_NODES, BURST_TECH_NODES, AUTO_SPEED_TECH_NODES, HELPER_CNT_TECH_NODES, HELPER_YIELD_TECH_NODES, SCOOP_TECH_NODES, IDLE_TECH_NODES, VESSEL_TECH_NODES, EXTRA_TECH_NODES);
+  var TECH_NODES = BASE_TECH_NODES.concat(SQUEEZE_TECH_NODES, PACE_TECH_NODES, COMBO_TECH_NODES, BURST_TECH_NODES, AUTO_SPEED_TECH_NODES, HELPER_CNT_TECH_NODES, HELPER_YIELD_TECH_NODES, SCOOP_TECH_NODES, IDLE_TECH_NODES, VESSEL_TECH_NODES, EXTRA_TECH_NODES);
   var TECH_GROUPS = [
     { id: 'squeeze', name: '💥 挤压产出' },
+    { id: 'combo', name: '🔥 连击' },
     { id: 'pace', name: '⚡ 挤压节奏' },
     { id: 'burst', name: '💊 药理冲刺' },
     { id: 'auto', name: '⏱ 产屎速度' },
@@ -1347,10 +1389,9 @@
     }
   }
   function moodLv() {
-    if (comboBuffLv >= 18) return 3;
-    if (comboBuffLv >= 8) return 2;
-    if (comboBuffLv >= 3) return 1;
-    return 0;
+    var n = 0;
+    for (var i = 0; i < COMBO_TIERS.length; i++) if (comboBuffLv >= COMBO_TIERS[i].combo) n = i + 1;
+    return Math.min(3, n);
   }
   function updateComboBuffHud() {
     if (!comboBuffEl) return;
@@ -1389,12 +1430,13 @@
 
     /* 连击计时 */
     var now = performance.now();
-    if (now - comboT < 1150) combo++; else combo = 1;
+    var cwin = comboWindow();
+    if (now - comboT < cwin) combo++; else combo = 1;
     comboT = now;
     clearTimeout(comboTimer);
     comboTimer = setTimeout(function () {
       combo = 0; comboEl.classList.remove('on', 'hot', 'blaze');
-    }, 1150);
+    }, cwin);
 
 
     var hintEl = $('hint'); if (hintEl) hintEl.classList.add('learned');
@@ -1424,27 +1466,34 @@
     sfxTap(combo);
     if (combo > 0 && combo % 5 === 0 && navigator.vibrate) navigator.vibrate(12);
 
-    /* 连击 UI */
-    if (combo >= 3) {
+    /* 连击 UI：没解锁科技时，连击数、加成、光效一律不出现 */
+    var unlockLv = comboUnlockLv();
+    if (combo >= 3 && unlockLv) {
       ensureDaily();
       daily.combo = Math.max(daily.combo, combo);
       comboNum.textContent = combo;
       comboEl.classList.toggle('on', true);
       comboEl.classList.toggle('hot', combo >= 8 && combo < 18);
       comboEl.classList.toggle('blaze', combo >= 18);
-      if (combo === 3 || combo === 8 || combo === 18) {
-        if (comboUnlockLv()) comboBuffUntil = Date.now() + COMBO_BUFF_MS * (techUnlocked('comboext') ? 1.8 : 1);
+      /* 打到哪一段就吃到哪一段的加速（只结算已解锁的段位） */
+      var tierHit = 0;
+      for (var ti = 0; ti < COMBO_TIERS.length; ti++) {
+        if (ti >= unlockLv) break;
+        if (combo === COMBO_TIERS[ti].combo) tierHit = ti + 1;
+      }
+      if (tierHit) {
+        comboBuffUntil = Date.now() + COMBO_BUFF_MS * (techUnlocked('comboext') ? 1.8 : 1);
         comboBuffLv = combo;
         updateComboBuffHud();
-        if (combo === 3) { tone(540, 810, .2, 'sine', .07); }
-        else if (combo === 8) { tone(430, 250, .24, 'triangle', .07); }
+        if (tierHit === 1) { tone(540, 810, .2, 'sine', .07); }
+        else if (tierHit === 2) { tone(430, 250, .24, 'triangle', .07); }
         else { tone(660, 990, .3, 'triangle', .07); setTimeout(function () { tone(880, 1320, .28, 'sine', .05); }, 130); }
         banner('蓄力加速 +' + Math.round(comboBuffBonus() * 100) + '%');
       }
-      if (combo === 8 || combo === 18) {
+      if (tierHit >= 2) {
         var c2 = anchor();
-        ring(c2.x, c2.y + 10, 30, combo >= 18 ? 'rgba(255,150,70,.95)' : 'rgba(255,214,140,.95)', 6, 320, 1.3);
-        pulse(combo >= 18 ? 12 : 7);
+        ring(c2.x, c2.y + 10, 30, tierHit >= 3 ? 'rgba(255,150,70,.95)' : 'rgba(255,214,140,.95)', 6, 320, 1.3);
+        pulse(tierHit >= 3 ? 12 : 7);
       }
       if (combo === 15) unlockByCombo('shades');
       if (combo === 30) { banner('手感火热！'); unlockByCombo('super'); }
@@ -2572,7 +2621,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.31';
+  var LS_VER = '2026.12.02.32';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {

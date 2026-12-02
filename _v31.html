@@ -1,0 +1,52 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:920px;background:linear-gradient(160deg,#FCF4E4,#F4E2C4 55%,#E9CBA1);font-family:-apple-system,"PingFang SC",sans-serif;color:#4B2E16;padding:26px 28px 30px}
+h1{font-size:26px;letter-spacing:1px}
+.sub{font-size:13px;opacity:.62;margin:6px 0 20px}
+.card{background:#fff;border:2px solid #E3CBA6;border-radius:20px;padding:16px 18px;box-shadow:0 6px 18px rgba(120,80,30,.10);margin-bottom:16px}
+.t{font-size:15px;font-weight:800;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.t span{font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;background:#F6E7CB;color:#8A5A22}
+.row{display:flex;gap:14px}
+.col{flex:1}
+.flow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;margin:8px 0}
+.pill{padding:6px 11px;border-radius:20px;border:2px solid #E3CBA6;background:#FDF8EE}
+.pill.bad{border-color:#E29A8A;background:#FCEFEA;color:#A44B34}
+.pill.good{border-color:#E9A33C;background:#FDF1DC;color:#8A5A22;font-weight:700}
+.lbl{font-size:11px;font-weight:700;opacity:.55;letter-spacing:.5px}
+.node{display:flex;align-items:center;gap:10px;border:2px solid #E3CBA6;border-radius:16px;padding:10px 12px;background:#FDF8EE;margin-bottom:8px}
+.node b{font-size:13px}
+.node .d{font-size:11px;opacity:.68;line-height:1.5}
+.cost{margin-left:auto;font-size:12px;font-weight:800;background:#F6E7CB;border-radius:14px;padding:4px 10px;white-space:nowrap}
+.n1{border-color:#E9A33C}
+.res{display:flex;gap:10px;margin-top:4px}
+.rb{flex:1;border-radius:14px;padding:10px 12px;font-size:12px;line-height:1.6}
+.rb.no{background:#F7F1E6;border:2px dashed #D8C4A6}
+.rb.yes{background:#FDF1DC;border:2px solid #E9A33C}
+.rb b{display:block;font-size:12px;margin-bottom:4px}
+</style></head><body>
+<h1>v31 · 登录只加载一次 + 连击科技化</h1>
+<div class="sub">2026.12.02.31 · 线上实测</div>
+
+<div class="card">
+  <div class="t">① 登录不再重复加载<span>实测</span></div>
+  <div class="lbl">改之前</div>
+  <div class="flow"><div class="pill bad">登录成功</div>→<div class="pill bad">整页刷新 · 加载页 1</div>→<div class="pill bad">账号监听发现有云档</div>→<div class="pill bad">又刷新 · 加载页 2</div></div>
+  <div class="lbl" style="margin-top:12px">改之后</div>
+  <div class="flow"><div class="pill">启动</div>→<div class="pill good">加载页（同步账号 + 存档）</div>→<div class="pill good">登录 / 换号 · 就地替换存档</div>→<div class="pill good">直接可玩</div></div>
+  <div class="res">
+    <div class="rb no"><b>旧流程</b>两次全页刷新，每次 1.3–2 秒；玩家看到加载页闪两次</div>
+    <div class="rb yes"><b>现流程</b>全页刷新 0 次；换账号只换内存存档并重画，<strong>不再重载</strong></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="t">② 连击加速变成三级科技<span>挤压产出组 0/7</span></div>
+  <div class="node n1"><div>🔥</div><div><b>连击手感 · 入门</b><div class="d">3 连击 → 蓄力 +10% · 持续 5 秒</div></div><div class="cost">120 便便</div></div>
+  <div class="node"><div>🔥</div><div><b>连击手感 · 进阶</b><div class="d">8 连击 → 蓄力 +20% · 持续 5 秒</div></div><div class="cost">600 便便</div></div>
+  <div class="node"><div>🔥</div><div><b>连击手感 · 大师</b><div class="d">18 连击 → 蓄力 +30% · 持续 5 秒</div></div><div class="cost">2600 便便</div></div>
+  <div class="res">
+    <div class="rb no"><b>未解锁 · 实测</b>按住打到 3 连击 → 连击数变 3，<strong>无加速光效</strong>，蓄力速度不变</div>
+    <div class="rb yes"><b>已解锁 · 实测</b>按住打到 3 连击 → 面板亮起 <strong>😊 2.7s</strong>，蓄力 +10%</div>
+  </div>
+</div>
+</body></html>
