@@ -517,7 +517,7 @@
     }
     return bonus;
   }
-  function squeezeRate() { return 1.15 * (1 + 0.08 * paceLv()) * (1 + comboBuffBonus()) * (techUnlocked('goldboost') ? 1.12 : 1); }
+  function squeezeRate() { return 1.15 * (1 + 0.08 * paceLv()) * (1 + comboBuffBonus()) * (techUnlocked('goldboost') ? 1.12 : 1) * (burstActive() ? burstMult() : 1); }
 
   /* 挂机产屎速度：每档间隔 -12%，越往后越贵 */
   var AUTO_SPEED_COSTS = [25, 60, 150, 380, 900, 2200, 5000, 12000];
@@ -578,6 +578,68 @@
     return n;
   }
 
+  /* ===================== 药理冲刺：解锁后主动触发一段超快产出 =====================
+     不是被动 +X%，而是「按一下，接下来十几秒疯狂出屎」，用一次少一次机会（有冷却） */
+  var BURST_TECH_NODES = [
+    { id: 'burst_1', name: '顺畅配方',   icon: '🍯', desc: '冲刺 ×2 · 10 秒 · 冷却 90 秒', cost: 300,   group: 'burst', burstLv: 1 },
+    { id: 'burst_2', name: '泻药加强',   icon: '💊', desc: '冲刺 ×2.5 · 15 秒 · 冷却 90 秒', cost: 1200,  group: 'burst', burstLv: 2 },
+    { id: 'burst_3', name: '开塞露冲刺', icon: '🧴', desc: '冲刺 ×3 · 20 秒 · 冷却 90 秒', cost: 4500,  group: 'burst', burstLv: 3 },
+    { id: 'burst_4', name: '喷射战士',   icon: '🚀', desc: '冲刺 ×4 · 25 秒 · 冷却 90 秒', cost: 16000, group: 'burst', burstLv: 4 },
+    { id: 'burst_5', name: '火箭推进',   icon: '🔥', desc: '冲刺 ×6 · 30 秒 · 冷却 90 秒', cost: 60000, group: 'burst', burstLv: 5 }
+  ];
+  var BURST_MULT = [0, 2, 2.5, 3, 4, 6];
+  var BURST_MS = [0, 10000, 15000, 20000, 25000, 30000];
+  var BURST_CD = 90000;
+  var burstUntil = 0, burstReadyAt = 0, lastBurstUi = 0;
+  function burstLv() {
+    var n = 0;
+    for (var i = 1; i <= BURST_TECH_NODES.length; i++) if (tech['burst_' + i]) n = i;
+    return n;
+  }
+  function burstActive() { return Date.now() < burstUntil; }
+  function burstMult() { var l = burstLv(); return l ? BURST_MULT[l] : 1; }
+  function doBurst() {
+    var lv = burstLv();
+    if (!lv) { toast('药理冲刺还没解锁，去科技树看看'); return; }
+    var now = Date.now();
+    if (now < burstReadyAt) {
+      toast('还在冷却，' + Math.ceil((burstReadyAt - now) / 1000) + ' 秒后再来');
+      return;
+    }
+    burstUntil = now + BURST_MS[lv];
+    burstReadyAt = burstUntil + BURST_CD;
+    if (gameEl) gameEl.classList.add('bursting');
+    helperPop('🚀');
+    banner('💊 ' + BURST_TECH_NODES[lv - 1].name + ' · ×' + BURST_MULT[lv] + ' · ' + (BURST_MS[lv] / 1000) + ' 秒');
+    var rc = anchor();
+    pulse(14); confetti(rc.x, rc.y, 30); ring(rc.x, rc.y + 10, 26, 'rgba(255,205,120,.95)', 7, 520, 1.1);
+    updateBurst();
+  }
+  function updateBurst() {
+    var btn = $('burstBtn');
+    if (!btn) return;
+    var lv = burstLv();
+    if (!lv) { btn.classList.add('hide'); return; }
+    btn.classList.remove('hide');
+    var now = Date.now(), txt = $('burstTxt'), cd = $('burstCd');
+    if (now < burstUntil) {
+      btn.classList.remove('ready', 'cool'); btn.classList.add('on');
+      txt.textContent = '喷射中 ×' + BURST_MULT[lv];
+      cd.textContent = Math.ceil((burstUntil - now) / 1000) + 's';
+    } else {
+      if (burstActive() === false) { if (gameEl) gameEl.classList.remove('bursting'); }
+      if (now < burstReadyAt) {
+        btn.classList.remove('ready', 'on'); btn.classList.add('cool');
+        txt.textContent = '冷却';
+        cd.textContent = Math.ceil((burstReadyAt - now) / 1000) + 's';
+      } else {
+        btn.classList.remove('cool', 'on'); btn.classList.add('ready');
+        txt.textContent = '喷射冲刺';
+        cd.textContent = '×' + BURST_MULT[lv];
+      }
+    }
+  }
+
   /* 扩展科技：补足中后期可选项，其中 4 项是机制型（不是纯 +X%） */
   var EXTRA_TECH_NODES = [
     { id: 'multi4',    name: '四份挤压技术', icon: '🔥', desc: '肠腔四分流：一次蓄满同时挤出 4 坨便便', cost: 2600, group: 'squeeze' },
@@ -585,10 +647,11 @@
     { id: 'unclog2',   name: '高压疏通',     icon: '🚿', desc: '满容器冲水的堵点概率再降到 5%', cost: 1200, group: 'vessel' },
     { id: 'goldboost', name: '黄金回炉',     icon: '🏆', desc: '把黄金工艺回炉进产线：永久 +12% 挤压速度', cost: 8000, group: 'craft' }
   ];
-  var TECH_NODES = BASE_TECH_NODES.concat(PACE_TECH_NODES, AUTO_SPEED_TECH_NODES, HELPER_CNT_TECH_NODES, HELPER_YIELD_TECH_NODES, SCOOP_TECH_NODES, IDLE_TECH_NODES, VESSEL_TECH_NODES, EXTRA_TECH_NODES);
+  var TECH_NODES = BASE_TECH_NODES.concat(PACE_TECH_NODES, BURST_TECH_NODES, AUTO_SPEED_TECH_NODES, HELPER_CNT_TECH_NODES, HELPER_YIELD_TECH_NODES, SCOOP_TECH_NODES, IDLE_TECH_NODES, VESSEL_TECH_NODES, EXTRA_TECH_NODES);
   var TECH_GROUPS = [
     { id: 'squeeze', name: '💥 挤压产出' },
     { id: 'pace', name: '⚡ 挤压节奏' },
+    { id: 'burst', name: '💊 药理冲刺' },
     { id: 'auto', name: '⏱ 产屎速度' },
     { id: 'idle', name: '🤖 小屎崽' },
     { id: 'vessel', name: '🚽 容器与冲水' },
@@ -972,6 +1035,7 @@
     var dt = lastT ? Math.min((now - lastT) / 1000, .05) : .016;
     lastT = now; tsec += dt;
     updateComboBuffHud();
+    if (now - lastBurstUi > 200) { lastBurstUi = now; updateBurst(); }
     var d = dt * 60;
 
     /* 按住 → 一节一节往外挤；松手 → 原路退回，屎又被憋回去 */
@@ -1527,6 +1591,8 @@
     if (allowClog && Math.random() < clogChance(!!auto)) setTimeout(openBattle, 760);
   }
   $('flush').addEventListener('click', function () { flushToilet(); });
+  var burstBtnEl = $('burstBtn');
+  if (burstBtnEl) burstBtnEl.addEventListener('click', function () { doBurst(); });
 
   /* ================= 战斗：堵住了 ================= */
   var btOpen = false, btDone = false, btP = 0, btHold = false, btShake = 0, btPulse = 0, btRaf = 0, btLast = 0, btStart = 0;
@@ -1720,6 +1786,7 @@
     if (at) at.textContent = autoOn ? '🤖 自动：开' : '🤖 自动：关';
     updateComboBuffHud();
     updateHelper();
+    updateBurst();
   }
 
   /* ============================================================
@@ -2121,6 +2188,10 @@
             renderChainCard(SCOOP_TECH_NODES, '铲屎') +
             renderChainCard(IDLE_TECH_NODES, '时长')) + '</div>';
       }
+      if (g.id === 'burst') {
+        return '<div class="tech-group' + (collapsed ? ' collapsed' : '') + '">' + title +
+          (collapsed ? '' : renderChainCard(BURST_TECH_NODES, '冲刺')) + '</div>';
+      }
       if (g.id === 'vessel') {
         var extra = all.filter(function (t) { return !t.vesselLevel; });
         return '<div class="tech-group' + (collapsed ? ' collapsed' : '') + '">' + title +
@@ -2471,7 +2542,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.26';
+  var LS_VER = '2026.12.02.27';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
