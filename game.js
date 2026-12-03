@@ -1702,7 +1702,7 @@
     }
   }
 
-  var bustTimer = null, stageShakeTimer = null, lastSquirt = 0, overflowTimer = null;
+  var bustTimer = null, stageShakeTimer = null, lastSquirt = 0, overflowTimer = null, activeFly = 0;
   /* 贴在屏幕上的污渍印：慢慢淡掉，给下滑一点黏滞的痕迹 */
   function splatStain(x, y, w, h, dir) {
     var st = document.createElement('div');
@@ -1752,7 +1752,8 @@
       ? (ev.clientX < vw / 2 ? -1 : 1)
       : (Math.random() < .5 ? -1 : 1);
 
-    for (var si = 0; si < 3; si++) {
+    for (var si = 0; si < 2; si++) {          /* 一波两坨，别糊成一团 */
+      if (activeFly >= 6) break;
       (function (si) {
         var sz = 40 + Math.random() * 8;
         var el = document.createElement('div');
@@ -1761,6 +1762,7 @@
           (cy - sz / 2).toFixed(1) + 'px;width:' + sz.toFixed(1) + 'px;height:' + sz.toFixed(1) + 'px';
         el.innerHTML = '<div class="poop-inner">' + landedMarkup(skin) + '</div><div class="of-gloss"></div>';
         document.body.appendChild(el);
+        activeFly++;
 
         var splatX = Math.max(70, Math.min(vw - 70, cx + (Math.random() - .5) * Math.min(220, vw * .52) + dir * 24));
         var splatY = Math.min(Math.max(cy - 110 + si * 44, 220), vh * .56);
@@ -1776,7 +1778,7 @@
           /* 先真的撞上来，还保持着厚度 */
           { transform: 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(2.95,2.5) rotate(0deg)', opacity: 1, offset: .472 },
           /* bia：贴在玻璃上被压扁，但留一点厚度，不是纸片 */
-          { transform: 'translate(' + dx.toFixed(1) + 'px,' + (dy + 4).toFixed(1) + 'px) scale(3.25,.8) rotate(0deg)', opacity: 1, offset: .492 },
+          { transform: 'translate(' + dx.toFixed(1) + 'px,' + (dy + 4).toFixed(1) + 'px) scale(3.25,.85) rotate(0deg)', opacity: 1, offset: .492 },
           { transform: 'translate(' + dx.toFixed(1) + 'px,' + (dy + 6).toFixed(1) + 'px) scale(3.1,.84) rotate(0deg)', opacity: 1, offset: .53 },
           /* 黏滞下滑：滑一小段 → 粘住 → 再滑一段 */
           { transform: 'translate(' + (dx + dir * 5).toFixed(1) + 'px,' + (dy + 78).toFixed(1) + 'px) scale(3.02,.86) rotate(' + (dir * 2) + 'deg)', opacity: 1, offset: .60 },
@@ -1784,7 +1786,7 @@
           { transform: 'translate(' + (dx + dir * 15).toFixed(1) + 'px,' + (dy + 232).toFixed(1) + 'px) scale(2.9,.93) rotate(' + (dir * 3) + 'deg)', opacity: 1, offset: .715 },
           { transform: 'translate(' + (dx + dir * 17).toFixed(1) + 'px,' + (dy + 240).toFixed(1) + 'px) scale(2.86,.97) rotate(' + (dir * 3) + 'deg)', opacity: 1, offset: .755 },
           { transform: 'translate(' + (dx + dir * 26).toFixed(1) + 'px,' + (dy + 470).toFixed(1) + 'px) scale(2.6,.98) rotate(' + (dir * 5) + 'deg)', opacity: .95, offset: .86 },
-          { transform: 'translate(' + (dx + dir * 34).toFixed(1) + 'px,' + (vh + 150 - cy).toFixed(1) + 'px) scale(2.2,.92) rotate(' + (dir * 8) + 'deg)', opacity: .2 }
+          { transform: 'translate(' + (dx + dir * 34).toFixed(1) + 'px,' + (vh + 90 - cy).toFixed(1) + 'px) scale(2.2,.92) rotate(' + (dir * 8) + 'deg)', opacity: 0 }
         ], { duration: dur, delay: delay, easing: 'linear', fill: 'both' });
 
         var tSplat = delay + dur * .492;
@@ -1792,7 +1794,12 @@
         /* 两段滑动留下的黏痕 */
         setTimeout(function () { splatStain(splatX + dir * 4, splatY + 70, 56, 26, dir); }, delay + dur * .60);
         setTimeout(function () { splatStain(splatX + dir * 14, splatY + 210, 52, 24, dir); }, delay + dur * .715);
-        var kill = function () { if (el.parentNode) el.parentNode.removeChild(el); };
+        var done = false;
+        var kill = function () {
+          if (done) return; done = true;
+          activeFly = Math.max(0, activeFly - 1);
+          if (el.parentNode) el.parentNode.removeChild(el);
+        };
         anim.onfinish = kill;
         setTimeout(kill, delay + dur + 350);
       })(si);
@@ -1923,7 +1930,7 @@
       if (t - lastFullTip > 1400) { lastFullTip = t; toast(fv.name + '满了，先' + fv.label + '吧！'); }
       if (!overflowTimer) {                     /* 按住不放就一直往外溢 */
         overflowSquirt(e);
-        overflowTimer = setInterval(function () { overflowSquirt(e); }, 950);
+        overflowTimer = setInterval(function () { overflowSquirt(e); }, 1050);
       }
       return;
     }
@@ -3040,7 +3047,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.59';
+  var LS_VER = '2026.12.02.60';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
