@@ -1711,13 +1711,13 @@
     var skin = skinById(curSkin);
     var pr = poop.getBoundingClientRect();
     var vw = window.innerWidth, vh = window.innerHeight;
-    var cx = pr.left + pr.width / 2, cy = pr.top + pr.height * 0.66;
+    var cx = pr.left + pr.width / 2, cy = pr.top + pr.height * 0.74;
     var dir = (ev && typeof ev.clientX === 'number' && ev.clientX)
       ? (ev.clientX < vw / 2 ? -1 : 1)
       : (Math.random() < .5 ? -1 : 1);
     for (var si = 0; si < 3; si++) {
       (function (si) {
-        var sz = 27 - si * 4 + Math.random() * 5;
+        var sz = 36 - si * 4 + Math.random() * 6;
         var el = document.createElement('div');
         el.className = 'of-poop';
         el.style.cssText = varsStyle(skin) + ';left:' + (cx - sz / 2).toFixed(1) + 'px;top:' + (cy - sz / 2).toFixed(1) +
@@ -2989,7 +2989,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.55';
+  var LS_VER = '2026.12.02.56';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
