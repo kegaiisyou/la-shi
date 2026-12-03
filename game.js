@@ -3090,7 +3090,9 @@
       var done = all.filter(function (t) { return techUnlocked(t.id); }).length;
       var prog = all.length ? ('Lv.' + done + '/' + all.length) : '';
       var title = '<div class="tech-group-title" data-group="' + g.id + '" role="button" aria-expanded="' + (!collapsed ? 'true' : 'false') + '">' +
-        '<span class="group-name"><i class="tech-caret">' + (collapsed ? '▶' : '▼') + '</i>' + g.name + '</span>' +
+        '<span class="group-name"><i class="tech-caret">' + (collapsed ? '▶' : '▼') + '</i>' +
+          (function (n) { var sp = n.indexOf(' ');
+            return sp > 0 ? '<span class="grp-ico">' + n.slice(0, sp) + '</span>' + n.slice(sp + 1) : n; })(g.name) + '</span>' +
         (prog ? '<span class="gn">' + prog + '</span>' : '') + '</div>';
 
       if (g.id === 'idle') {
@@ -3504,7 +3506,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.03.102';
+  var LS_VER = '2026.12.03.103';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
