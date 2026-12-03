@@ -1276,7 +1276,8 @@
           '<div class="mon-art-box">' + monsterArt(fl.art) + '</div>' +
           '<div class="mon-name">' + fl.name + '</div>' +
           '<div class="mon-tag">' + (fl.boss ? '<span class="b-tag">Boss</span>' : (fl.elite ? '<span class="b-tag elite">精英</span>' : '')) + '</div>' +
-          '<div class="mon-stat">HP ' + fl.hp + ' · ATK ' + fl.atk + '</div>' +
+          '<div class="mon-stat">HP ' + fl.hp + '</div>' +
+          '<div class="mon-stat">ATK ' + fl.atk + '</div>' +
           '<div class="mon-stat dim">门票 ×' + cost + '</div>';
         if (cleared) {
           html += '<button class="ghost sm done" disabled>已击败</button>';
