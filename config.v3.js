@@ -96,7 +96,7 @@ window.LS_CONFIG = {
   },
   /* ===== 打赏 / 赞助入口（个人无执照可用；留空也不会报错）=====
      AFDIAN   : 爱发电主页链接，如 https://afdian.net/a/你的名字
-     WECHAT_QR: 微信收款码图片，可填完整 URL，也可填 data:image/png;base64,...（base64 内嵌无需单独传图；改完部署到云端同名路径，若遇 CDN 缓存再换新文件名并同步入口页引用）
+     WECHAT_QR: 微信收款码图片，可填完整 URL，也可填 data:image/png;base64,...（改完跑 deploy.ps1 即可，无需单独传图）
      ALIPAY_QR: 支付宝收款码图片，写法同上
      ENABLED  : 设 false 可完全隐藏入口
   */

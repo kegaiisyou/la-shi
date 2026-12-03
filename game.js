@@ -1912,6 +1912,8 @@
      ============================================================ */
   var AC = null, master = null, noiseBuf = null, muted = false;
   try { muted = localStorage.getItem('ls_mute') === '1'; } catch (e) {}
+  var sfxVol = 55;
+  try { var _sv = parseInt(localStorage.getItem('ls_vol'), 10); if (!isNaN(_sv)) sfxVol = Math.max(0, Math.min(100, _sv)); } catch (e) {}
   $('soundBtn').innerHTML = muted ? ICONS.mute : ICONS.sound;
 
   function audioReady() {
@@ -1977,6 +1979,7 @@
     muted = !muted;
     try { localStorage.setItem('ls_mute', muted ? '1' : '0'); } catch (e) {}
     soundBtn.innerHTML = muted ? ICONS.mute : ICONS.sound;
+    if (typeof syncSoundUI === 'function') syncSoundUI();
     if (!muted) { audioReady(); sfxTap(1); }
     toast(muted ? '已静音' : '音效已开启');
   };
@@ -2793,6 +2796,7 @@
       $('useracts').innerHTML = '<button id="login" class="sm ghost">登录 / 注册</button>';
       $('login').onclick = openAuth;
     }
+    updateAvatarChip();
     /* 设置面板里的账号块 */
     var sw = $('setWho');
     if (sw) sw.textContent = me ? (me.nickname + ' · 存档已同步' + (cloudOn ? '云端' : '')) : '未登录 · 进度只存在本机';
@@ -3687,7 +3691,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.03.132';
+  var LS_VER = '2026.12.03.134';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {

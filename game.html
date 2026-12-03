@@ -770,6 +770,20 @@
   .who { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--ink2); min-height: 22px; max-width: 150px; }
   .who .dot { width: 7px; height: 7px; border-radius: 50%; background: #B9A58C; flex: 0 0 auto; }
   .who .dot.on { background: #5FAF6A; box-shadow: 0 0 0 2px rgba(95,175,106,.18); }
+  #userinfo { cursor: pointer; }
+  #userinfo:active { transform: scale(.97); }
+  .me-ava { width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; flex: 0 0 auto; box-shadow: inset 0 0 0 1.5px rgba(107,66,34,.15); }
+  .set-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+  .set-tabs button { flex: 1; padding: 8px 2px; border-radius: 10px; border: 1px solid #E9D5B3; background: #FFFBF2; font-size: 11.5px; font-weight: 700; color: #A2855F; box-shadow: none; }
+  .set-tabs button.on { background: linear-gradient(180deg,#F5B940,#D8842A); border-color: transparent; color: #FFF8EC; box-shadow: 0 2px 0 #8A4512; }
+  .me-card { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 12px; background: #FFFBF2; border: 1px solid #E9D5B3; margin-bottom: 12px; }
+  .me-big { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; background: #F3E7CF; flex: 0 0 auto; }
+  .me-info { min-width: 0; }
+  .me-info b { display: block; font-size: 13px; color: #6B4222; }
+  .me-info small { display: block; font-size: 10.5px; color: #A2855F; margin-top: 2px; }
+  .ava-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .ava-grid button { width: 34px; height: 34px; min-width: 0; border-radius: 10px; border: 1.5px solid #E9D5B3; background: #FFFBF2; font-size: 18px; padding: 0; box-shadow: none; }
+  .ava-grid button.on { border-color: #D8842A; box-shadow: 0 0 0 2px rgba(216,132,42,.22); }
   .who #whoTxt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: #6B4A2F; }
   #useracts { display: none !important; }
 
@@ -1359,9 +1373,11 @@
   .skin-item.on .skin-cond { color: #C2762A; font-weight: 700; }
   .lock-tag {
     position: absolute; top: 5px; right: 5px; font-size: 10px;
-    padding: 1px 5px; border-radius: 8px;
-    background: rgba(120,85,50,.12); color: #8A6038;
+    width: 18px; height: 18px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(120,85,50,.22); color: #7A5230;
   }
+  .lock-tag svg { width: 11px; height: 11px; stroke-width: 2.2; }
 
   /* ---------- 排行榜 ---------- */
   .rank-row {
@@ -1696,7 +1712,7 @@ try {
 
   <header class="hud">
     <div class="hud-top">
-      <span id="userinfo" class="who"><i class="dot" id="stDot"></i><span id="whoTxt">未登录</span></span>
+      <span id="userinfo" class="who" role="button" tabindex="0" title="账号设置"><b class="me-ava" id="meAva" hidden></b><i class="dot" id="stDot"></i><span id="whoTxt">未登录</span></span>
       <div class="hud-acts">
         <button id="supportBtn" class="icon" aria-label="支持作者" title="支持作者"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19.6S4.6 15.2 4.6 10.4A3.8 3.8 0 0 1 12 9.2 3.8 3.8 0 0 1 7.4 1.2c0 4.8-7.4 9.2-7.4 9.2Z"/></svg></button>
         <button id="soundBtn" class="icon" aria-label="音效开关"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 9.4h2.8l3.6-3.4v11.2l-3.6-3.4H4.6z"/><path d="M15.4 8.6a4.6 4.6 0 0 1 0 6.8"/></svg></button>
@@ -1764,6 +1780,9 @@ try {
         <div class="toilet-slots" id="toiletSlots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       </div>
       <button id="flush" class="flush" disabled>倒夜壶 0/5</button>
+    </div>
+    <div class="chat-pill" id="chatPeek" role="button" aria-label="世界频道">
+      <i class="ce-dot" id="ceDot"></i><span class="cp-txt" id="chatPeekTxt">世界频道 · 点开聊两句</span>
     </div>
     <div class="chat-pill" id="chatPeek" role="button" aria-label="世界频道">
       <i class="ce-dot" id="ceDot"></i><span class="cp-txt" id="chatPeekTxt">世界频道 · 点开聊两句</span>
@@ -1858,26 +1877,50 @@ try {
           <div id="rankList"><div class="rank-empty">加载中…</div></div>
         </section>
         <section class="panel-pane" id="panel-set">
-          <p class="panel-note">本地设置与账号管理。</p>
-          <div class="set-row"><span>账号</span>
-            <button id="setLogin" class="primary sm">登录 / 注册</button>
-            <button id="setLogout" class="ghost sm" hidden>退出登录</button>
+          <div class="set-tabs" id="setTabs">
+            <button type="button" data-stab="account" class="on">👤 账号</button>
+            <button type="button" data-stab="sound">🔊 音效</button>
+            <button type="button" data-stab="game">🎮 游戏</button>
+            <button type="button" data-stab="ver">ℹ️ 版本</button>
           </div>
-          <p class="panel-note" id="setWho">未登录 · 进度只存在本机</p>
-          <div class="set-row"><span>小屎崽自动产出</span><button id="autoToggle" class="ghost sm">自动：开</button></div>
-          <div class="set-row"><span>遇到卡住 / 有想法</span><button id="fbOpen" class="ghost sm"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:5px"><rect x="7.4" y="8.2" width="9.2" height="11.4" rx="4.4"/><path d="M7.6 11.4H4.4M7.6 15.4H4.4M16.4 11.4h3.2M16.4 15.4h3.2M9 8l-1.6-2.4M15 8l1.6-2.4"/></svg>反馈</button></div>
-          <p class="panel-note">按钮不好按、卡顿、想加玩法，都可以写给我们。</p>
-          <div id="fbInbox" style="display:none">
-            <div class="set-row"><span><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:5px"><rect x="3.6" y="6.2" width="16.8" height="11.6" rx="2.2"/><path d="M4.6 7.4l7.4 5.4 7.4-5.4"/></svg>反馈收件箱</span><button id="fbRefresh" class="ghost sm">刷新</button></div>
-            <div id="fbList" class="fb-list"></div>
+          <div class="set-pane" id="setPane-account">
+            <div class="me-card" id="meCard">
+              <b class="me-big" id="meAvaBig">🙂</b>
+              <div class="me-info"><b id="meName">未登录</b><small id="meSub">进度只存在本机</small></div>
+            </div>
+            <p class="panel-note">自定义头像（存在本机，左上角会跟着变）</p>
+            <div class="ava-grid" id="avaEmoji"></div>
+            <p class="panel-note">头像底色</p>
+            <div class="ava-grid" id="avaBg"></div>
+            <div class="set-row"><span>账号</span>
+              <button id="setLogin" class="primary sm">登录 / 注册</button>
+              <button id="setLogout" class="ghost sm" hidden>退出登录</button>
+            </div>
+            <p class="panel-note" id="setWho">未登录 · 进度只存在本机</p>
+            <div class="set-row danger"><span>重置账号</span><button id="reset" class="ghost sm">重置</button></div>
+            <p class="panel-note">重置会清空背包、容器、皮肤解锁和排行榜，无法撤销。</p>
           </div>
-          <div class="set-row"><span>版本 / 更新</span><button id="verBtn" class="ghost sm">检查更新</button></div>
-          <p class="panel-note" id="verNote">当前版本 2026.12.03.132</p>
-          <p class="panel-note" id="diagNote">环境检测中…</p>
-          <div class="set-row"><span>云存档</span><button id="cloudRestore" class="ghost sm">☁️ 从云端恢复</button></div>
-          <p class="panel-note">本机档看起来不对时，点这个用云端那份覆盖本机。</p>
-          <div class="set-row danger"><span>重置账号</span><button id="reset" class="ghost sm">重置</button></div>
-          <p class="panel-note">重置会清空背包、容器、皮肤解锁和排行榜，无法撤销。</p>
+          <div class="set-pane" id="setPane-sound" hidden>
+            <div class="set-row"><span>音效</span><button id="setMute" class="ghost sm">🔊 音效：开</button></div>
+            <div class="set-row"><span>音量</span><input id="setVol" type="range" min="0" max="100" step="5" style="flex:1;max-width:150px"></div>
+            <p class="panel-note">音量即时生效，<button id="sfxTry" class="ghost sm" style="min-width:0">点这里试听</button>。</p>
+          </div>
+          <div class="set-pane" id="setPane-game" hidden>
+            <div class="set-row"><span>小屎崽自动产出</span><button id="autoToggle" class="ghost sm">自动：开</button></div>
+            <div class="set-row"><span>遇到卡住 / 有想法</span><button id="fbOpen" class="ghost sm"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:5px"><rect x="7.4" y="8.2" width="9.2" height="11.4" rx="4.4"/><path d="M7.6 11.4H4.4M7.6 15.4H4.4M16.4 11.4h3.2M16.4 15.4h3.2M9 8l-1.6-2.4M15 8l1.6-2.4"/></svg>反馈</button></div>
+            <p class="panel-note">按钮不好按、卡顿、想加玩法，都可以写给我们。</p>
+            <div id="fbInbox" style="display:none">
+              <div class="set-row"><span><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:5px"><rect x="3.6" y="6.2" width="16.8" height="11.6" rx="2.2"/><path d="M4.6 7.4l7.4 5.4 7.4-5.4"/></svg>反馈收件箱</span><button id="fbRefresh" class="ghost sm">刷新</button></div>
+              <div id="fbList" class="fb-list"></div>
+            </div>
+            <div class="set-row"><span>云存档</span><button id="cloudRestore" class="ghost sm">☁️ 从云端恢复</button></div>
+            <p class="panel-note">本机档看起来不对时，点这个用云端那份覆盖本机。</p>
+          </div>
+          <div class="set-pane" id="setPane-ver" hidden>
+            <div class="set-row"><span>版本 / 更新</span><button id="verBtn" class="ghost sm">检查更新</button></div>
+            <p class="panel-note" id="verNote">当前版本 2026.12.03.127</p>
+            <p class="panel-note" id="diagNote">环境检测中…</p>
+          </div>
         </section>
         <section class="panel-pane" id="panel-dev">
           <div id="devBody"></div>
@@ -1957,9 +2000,9 @@ try {
 </div>
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.03.132.js"></script>
-<script src="cloud.2026.12.03.132.js"></script>
-<script src="game.2026.12.03.132.js"></script>
+<script src="config.2026.12.03.134.js"></script>
+<script src="cloud.2026.12.03.133.js"></script>
+<script src="game.2026.12.03.134.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {
