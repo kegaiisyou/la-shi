@@ -1698,7 +1698,7 @@
       pressActive = true;
     }
     /* 显示量：已落定的堆 + 正在挤出的那一节 */
-    var grow = Math.min(1.2, pile + pq * 0.95);
+    var grow = Math.min(1.2, 0.30 + pile + pq * 0.95);   /* 容器常驻底堆，空档也看得见主角 */
     var kGrow = Math.pow(grow, 0.5);
     if (gaugeFill) {
       gaugeFill.style.transform = 'scaleY(' + pq.toFixed(3) + ')';
@@ -3501,7 +3501,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.03.98';
+  var LS_VER = '2026.12.03.99';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
