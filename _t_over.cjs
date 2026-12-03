@@ -1,5 +1,5 @@
 const {chromium}=require('playwright-core');
-const U='https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.02.50.html?t='+Date.now();
+const U='https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.02.51.html?t='+Date.now();
 (async()=>{
 const b=await chromium.launch({executablePath:'/opt/browser/chrome',args:['--no-sandbox','--disable-gpu']});
 const p=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:2});
@@ -15,8 +15,10 @@ const box=await p.locator('#poop').boundingBox();
 await p.mouse.move(box.x+box.width/2,box.y+box.height*0.8);
 await p.mouse.down();
 await p.waitForTimeout(60);
+console.log('toast:', await p.evaluate(()=>document.getElementById('toast').textContent));
 console.log('t60 数量:', await p.evaluate(()=>document.querySelectorAll('.of-poop').length), '类:', await p.evaluate(()=>document.getElementById('poop').className), '舞台:', await p.evaluate(()=>document.getElementById('stage').className));
-await p.waitForTimeout(120);
+await p.waitForTimeout(340);
+console.log('t400 数量:', await p.evaluate(()=>document.querySelectorAll('.of-poop').length));
 await p.screenshot({path:'overflow1.png'});
 await p.waitForTimeout(300);
 await p.screenshot({path:'overflow2.png'});

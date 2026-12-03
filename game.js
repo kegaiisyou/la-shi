@@ -1726,7 +1726,7 @@
         document.body.appendChild(el);
         var edgeX = (dir < 0 ? 8 : vw - 8) + dir * si * 9;
         var midX = cx - dir * (20 + si * 12);
-        var dur = (900 + si * 140) / 1000;
+        var dur = 900 + si * 140;      /* Web Animations 用毫秒，写成秒会瞬间结束 */
         var anim = el.animate([
           { transform: 'translate(0,0) scale(.55) rotate(0deg)', opacity: 1 },
           { transform: 'translate(' + (midX - cx).toFixed(1) + 'px,' + (-32 - si * 9) + 'px) scale(1.06) rotate(' + (-dir * 16) + 'deg)', opacity: 1, offset: .17 },
@@ -2984,7 +2984,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.51';
+  var LS_VER = '2026.12.02.52';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
