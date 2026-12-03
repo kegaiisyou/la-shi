@@ -1700,7 +1700,7 @@
       pressActive = true;
     }
     /* 显示量：已落定的堆 + 正在挤出的那一节 */
-    var grow = Math.min(1.2, 0.30 + pile + pq * 0.95);   /* 容器常驻底堆，空档也看得见主角 */
+    var grow = Math.min(1.2, pile + pq * 0.95);
     var kGrow = Math.pow(grow, 0.5);
     if (gaugeFill) {
       gaugeFill.style.transform = 'scaleY(' + pq.toFixed(3) + ')';
@@ -2677,7 +2677,7 @@
     $('barPct').textContent = fmt(bag) + ' / ' + fmt(need(lv));
     var from = need(lv - 1), to = need(lv);
     $('bar').style.width = Math.min(100, Math.max(0, (bag - from) / (to - from) * 100)) + '%';
-    $('best').textContent = fmt(bag);
+    if ($('best')) $('best').textContent = fmt(bag);
     $('vesselName').innerHTML = '<span class="vic">' + ICONS.pot + '</span>' + v.name;
     $('toiletPct').textContent = fmt(toilet) + ' / ' + fmt(cap);
     $('toiletSlots').style.display = compact ? 'none' : 'flex';
@@ -2707,8 +2707,8 @@
   function refreshUser() {
     var me = window.CloudAuth.me();
     if (me) {
-      $('userinfo').innerHTML = '<span class="name">' + me.nickname + '</span> <span class="badge">' + (cloudOn ? '云端' : '本地') + '</span>' +
-        (isAdmin() ? ' <span class="badge admin">反馈管理员</span>' : '');
+      $('whoTxt').textContent = me.nickname + (isAdmin() ? ' · 管理员' : '');
+      if ($('stDot')) $('stDot').classList.toggle('on', !!cloudOn);
       $('useracts').innerHTML = '<button id="logout" class="sm ghost">退出</button>';
       $('logout').onclick = function () {
         /* 退出前先把最新进度推上云；推成功了才清本地，避免断网时丢档 */
@@ -2734,11 +2734,20 @@
         else finish(true);
       };
     } else {
-      $('userinfo').innerHTML = '未登录 <span class="badge" id="mode">' + (cloudOn ? '云端' : '本地') + '</span>';
+      $('whoTxt').textContent = '未登录';
+      if ($('stDot')) $('stDot').classList.toggle('on', !!cloudOn);
       $('useracts').innerHTML = '<button id="login" class="sm ghost">登录 / 注册</button>';
       $('login').onclick = openAuth;
     }
-    if ($('mode')) $('mode').textContent = cloudOn ? '云端' : '本地';
+    /* 设置面板里的账号块 */
+    var sw = $('setWho');
+    if (sw) sw.textContent = me ? (me.nickname + ' · 存档已同步' + (cloudOn ? '云端' : '')) : '未登录 · 进度只存在本机';
+    var sl = $('setLogin'), so = $('setLogout');
+    if (sl) { sl.hidden = !!me; if (!sl._b) { sl._b = 1; sl.onclick = openAuth; } }
+    if (so) {
+      so.hidden = !me;
+      if (!so._b) { so._b = 1; so.onclick = function () { var b = $('logout'); if (b) b.click(); }; }
+    }
     if (typeof refreshRail === 'function') refreshRail();
   }
 
@@ -3506,7 +3515,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.03.104';
+  var LS_VER = '2026.12.03.105';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -4234,6 +4243,18 @@
   });
   setTimeout(function () { refreshChat(); }, 900);
   setInterval(function () { if (document.hidden || $('chatPage').classList.contains('show')) return; refreshChat(); }, 12000);
+
+  /* 底栏聊天条：平时只显示最新一条，点开展开完整频道 */
+  function updateChatPill() {
+    var el = $('chatPeekTxt');
+    if (!el) return;
+    var rows = document.querySelectorAll('#chatList .chat-row');
+    if (!rows.length) return;
+    var last = rows[rows.length - 1];
+    var txt = (last.textContent || '').replace(/\s+/g, ' ').trim();
+    if (txt && txt !== el.textContent) el.textContent = txt.slice(0, 46);
+  }
+  setInterval(updateChatPill, 4000);
 
   /* 点左下角小屎崽 → 直接跳到科技树的「挂机升级」组，不再单开一个面板 */
   $('helper').addEventListener('click', function () {
