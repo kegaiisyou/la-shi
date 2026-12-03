@@ -3492,22 +3492,27 @@
 
   /* 底部主导航：四个高频面板 + 更多 */
   var TAB_IDS = ['bag', 'skin', 'tech', 'tower'];
+  var TAB_INTRO = {};
   function buildTabs() {
     var el = $('tabbar');
     if (!el) return;
     var html = '';
+    var bare = el.classList.contains('side-rail');   /* 侧边栏只留图标，靠 toast 报名字 */
     TAB_IDS.forEach(function (id) {
       var p = panelById(id);
       if (!p || !panelAllowed(p)) return;
-      html += '<button type="button" data-tab="' + id + '"><span class="ic">' + p.icon +
-        '</span><span class="lb">' + p.label + '</span></button>';
+      html += '<button type="button" data-tab="' + id + '" aria-label="' + p.label + '" title="' + p.label +
+        '"><span class="ic">' + p.icon + '</span>' + (bare ? '' : '<span class="lb">' + p.label + '</span>') +
+        '</button>';
     });
-    html += '<button type="button" data-tab="more"><span class="ic">' + ICONS.menu +
-      '</span><span class="lb">更多</span></button>';
+    html += '<button type="button" data-tab="more" aria-label="更多" title="更多"><span class="ic">' + ICONS.menu +
+      '</span>' + (bare ? '' : '<span class="lb">更多</span>') + '</button>';
     el.innerHTML = html;
     Array.prototype.forEach.call(el.children, function (b) {
       b.onclick = function () {
         var id = b.getAttribute('data-tab');
+        var p = panelById(id);
+        if (bare && p && !TAB_INTRO[id]) { TAB_INTRO[id] = 1; toast(p.label); }
         if (id === 'more') { openMenu(curPanel); return; }
         openMenu(id);
       };
@@ -3515,7 +3520,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.03.107';
+  var LS_VER = '2026.12.03.108';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -4139,6 +4144,7 @@
         if (scroll || atBottom) box.scrollTop = box.scrollHeight;
       }
       chatMaxId = list.length ? list[list.length - 1].id : 0;
+      try { updateChatPill(list); } catch (e) {}
       var dot = $('ceDot');
       if (dot) {
         var unread = chatMaxId > chatSeenId() && chatMaxId > 0;
@@ -4188,6 +4194,7 @@
       });
     });
     $('ceDot').classList.remove('on');
+    if ($('chatPeek')) $('chatPeek').classList.remove('unread');
     chatSyncBtn();
     refreshChat(true);
     clearInterval(chatPollTimer);
@@ -4245,16 +4252,18 @@
   setInterval(function () { if (document.hidden || $('chatPage').classList.contains('show')) return; refreshChat(); }, 12000);
 
   /* 底栏聊天条：平时只显示最新一条，点开展开完整频道 */
-  function updateChatPill() {
+  function updateChatPill(list) {
     var el = $('chatPeekTxt');
     if (!el) return;
-    var rows = document.querySelectorAll('#chatList .cm');
-    if (!rows.length) return;
-    var last = rows[rows.length - 1];
-    var nm = last.querySelector('.cnm'), bd = last.querySelector('.ctx');
-    var who = nm ? (nm.textContent || '').replace(/\d{1,2}-\d{1,2}\s+\d{2}:\d{2}/, '').trim() : '';
-    var txt = (who ? who + '：' : '') + (bd ? bd.textContent : '');
-    if (txt && txt !== el.textContent) el.textContent = txt.slice(0, 46);
+    if (!list || !list.length) return;
+    var m = list[list.length - 1];
+    var txt = (m.name || '路人') + '：' + String(m.body || '');
+    if (txt !== el.textContent) el.textContent = txt.slice(0, 46);
+    var pill = $('chatPeek'), open = $('chatPage') && $('chatPage').classList.contains('show');
+    var unread = chatMaxId > chatSeenId() && chatMaxId > 0 && !open;
+    if (pill) pill.classList.toggle('unread', unread);
+    var dot = $('ceDot');
+    if (dot) dot.classList.toggle('on', unread);
   }
   setInterval(updateChatPill, 4000);
 
