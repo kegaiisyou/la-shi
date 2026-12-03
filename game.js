@@ -1799,9 +1799,9 @@
   /* 拖尾剪影（只要轮廓，不要脸） */
   function trailMarkup() {
     return '<svg viewBox="0 0 200 200" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">' +
-      '<ellipse cx="100" cy="136" rx="68" ry="44" fill="var(--dark)"/>' +
-      '<ellipse cx="108" cy="106" rx="38" ry="32" fill="var(--dark)"/>' +
-      '<ellipse cx="116" cy="78" rx="16" ry="19" fill="var(--dark)"/>' +
+      '<ellipse cx="100" cy="136" rx="68" ry="44" fill="var(--body)"/>' +
+      '<ellipse cx="108" cy="106" rx="38" ry="32" fill="var(--body)"/>' +
+      '<ellipse cx="116" cy="78" rx="16" ry="19" fill="var(--body)"/>' +
       '</svg>';
   }
   /* 飞行拖尾：贴着主体当前位置留一层残影，越晚越淡越小 */
@@ -1815,9 +1815,9 @@
     d.innerHTML = trailMarkup();
     document.body.appendChild(d);
     var a = d.animate([
-      { opacity: .40, transform: 'scale(1) rotate(0deg)' },
-      { opacity: 0, transform: 'scale(.70) rotate(5deg)' }
-    ], { duration: 200, easing: 'ease-out' });
+      { opacity: .5, transform: 'scale(1) rotate(0deg)' },
+      { opacity: 0, transform: 'scale(.72) rotate(6deg)' }
+    ], { duration: 210, easing: 'ease-out' });
     a.onfinish = function () { if (d.parentNode) d.parentNode.removeChild(d); };
     setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 420);
   }
@@ -1955,7 +1955,7 @@
         setTimeout(function () { el.classList.remove('calm'); }, delay + dur * .3);
         var tSplat = delay + dur * .336;
         /* 飞行沿途每 78ms 在当前位置留一层残影，撞上即停 */
-        var trailT = setInterval(function () { trailPuff(skin, el); }, 78);
+        var trailT = setInterval(function () { trailPuff(skin, el); }, 56);
         setTimeout(function () { clearInterval(trailT); }, tSplat);
         setTimeout(function () { splatImpact(splatX, splatY, el, dir); }, tSplat);
         /* 滑到一半之后，表情从"被挤扁"变成"晕" */
@@ -3215,7 +3215,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.81';
+  var LS_VER = '2026.12.02.82';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {

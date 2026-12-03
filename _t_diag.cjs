@@ -2,7 +2,7 @@ const {chromium}=require('playwright-core');
 (async()=>{
 const b=await chromium.launch({executablePath:'/opt/browser/chrome',args:['--no-sandbox','--disable-gpu']});
 const p=await b.newPage({viewport:{width:780,height:1500},deviceScaleFactor:1});
-await p.goto('https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.02.80.html',{waitUntil:'domcontentloaded'});
+await p.goto('https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.02.81.html',{waitUntil:'domcontentloaded'});
 await p.waitForTimeout(2500);
 const pr=await p.locator('#poop').boundingBox();
 await p.mouse.move(pr.x+pr.width/2,pr.y+pr.height/2);
