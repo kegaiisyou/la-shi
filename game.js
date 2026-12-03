@@ -1703,10 +1703,33 @@
   }
 
   var bustTimer = null, stageShakeTimer = null, lastSquirt = 0, overflowTimer = null;
-  /* 容器满了还硬挤：几坨顺着画面边缘滑出去（不给收益，纯搞怪反馈） */
+  /* 贴屏那一下：白霜圈 + 拍击声 + 屏幕一震 */
+  function splatImpact(x, y) {
+    var ring = document.createElement('div');
+    ring.className = 'of-splat';
+    ring.style.cssText = 'left:' + x.toFixed(0) + 'px;top:' + y.toFixed(0) + 'px';
+    document.body.appendChild(ring);
+    var a = ring.animate([
+      { transform: 'translate(-50%,-50%) scale(.35)', opacity: .95 },
+      { transform: 'translate(-50%,-50%) scale(1.45)', opacity: .4, offset: .5 },
+      { transform: 'translate(-50%,-50%) scale(2.2)', opacity: 0 }
+    ], { duration: 640, easing: 'cubic-bezier(.2,.7,.4,1)', fill: 'forwards' });
+    var kill = function () { if (ring.parentNode) ring.parentNode.removeChild(ring); };
+    a.onfinish = kill;
+    setTimeout(kill, 900);
+    tone(560, 150, .09, 'triangle', .05);
+    setTimeout(function () { tone(190, 92, .17, 'sawtooth', .045); }, 45);
+    var st = $('stage');
+    if (st) {
+      st.classList.remove('shake', 'shake-hard'); void st.offsetWidth; st.classList.add('shake-hard');
+      clearTimeout(stageShakeTimer);
+      stageShakeTimer = setTimeout(function () { st.classList.remove('shake', 'shake-hard'); }, 520);
+    }
+  }
+  /* 容器满了还硬挤：屎朝镜头飞过来、bia 在屏幕上被挤变形，再顺着重力滑下去（不给收益，纯反馈） */
   function overflowSquirt(ev) {
     var now = performance.now();
-    if (now - lastSquirt < 900) return;
+    if (now - lastSquirt < 850) return;
     lastSquirt = now;
     var skin = skinById(curSkin);
     var pr = poop.getBoundingClientRect();
@@ -1715,48 +1738,50 @@
     var dir = (ev && typeof ev.clientX === 'number' && ev.clientX)
       ? (ev.clientX < vw / 2 ? -1 : 1)
       : (Math.random() < .5 ? -1 : 1);
+
     for (var si = 0; si < 3; si++) {
       (function (si) {
-        var sz = 36 - si * 4 + Math.random() * 6;
+        var sz = 38 + Math.random() * 8;
         var el = document.createElement('div');
         el.className = 'of-poop';
-        el.style.cssText = varsStyle(skin) + ';left:' + (cx - sz / 2).toFixed(1) + 'px;top:' + (cy - sz / 2).toFixed(1) +
-          'px;width:' + sz.toFixed(1) + 'px;height:' + sz.toFixed(1) + 'px';
+        el.style.cssText = varsStyle(skin) + ';opacity:0;left:' + (cx - sz / 2).toFixed(1) + 'px;top:' +
+          (cy - sz / 2).toFixed(1) + 'px;width:' + sz.toFixed(1) + 'px;height:' + sz.toFixed(1) + 'px';
         el.innerHTML = '<div class="poop-inner">' + landedMarkup(skin) + '</div>';
         document.body.appendChild(el);
-        /* 绝对坐标 → 相对起点的位移，避免算错方向 */
-        var yA = cy - 46 - si * 12;            /* 先弹起一点 */
-        var yB = Math.max(cy + 60, vh * .74);  /* 贴边滑到屏幕下沿附近 */
-        var yC = vh + 80;                      /* 滑出屏幕 */
-        var xA = cx - dir * (16 + si * 12);
-        var xB = dir < 0 ? 12 + si * 8 : vw - 12 - si * 8;
-        var xC = xB + dir * 22;
-        var dur = 1900 + si * 180;             /* Web Animations 用毫秒 */
+
+        /* 贴屏位置：散开一点，别全糊在一处 */
+        var splatX = cx + (Math.random() - .5) * Math.min(250, vw * .58) + dir * 26;
+        splatX = Math.max(56, Math.min(vw - 56, splatX));
+        var splatY = Math.min(Math.max(cy - 120 + si * 46, 210), vh * .58);
+        var dxS = splatX - cx, dyS = splatY - cy;
+        var dur = 2500, delay = si * 200;
+
         var anim = el.animate([
-          { transform: 'translate(0,0) scale(.5) rotate(0deg)', opacity: 1 },
-          { transform: 'translate(' + (xA - cx).toFixed(1) + 'px,' + (yA - cy).toFixed(1) + 'px) scale(1.08) rotate(' + (-dir * 14) + 'deg)', opacity: 1, offset: .18 },
-          { transform: 'translate(' + (xB - cx).toFixed(1) + 'px,' + (yB - cy).toFixed(1) + 'px) scaleY(1.45) scaleX(.78) rotate(' + (dir * 190) + 'deg)', opacity: .95, offset: .64 },
-          { transform: 'translate(' + (xC - cx).toFixed(1) + 'px,' + (yC - cy).toFixed(1) + 'px) scaleY(1.75) scaleX(.64) rotate(' + (dir * 400) + 'deg)', opacity: .45 }
-        ], { duration: dur, easing: 'cubic-bezier(.35,.18,.55,.95)', fill: 'forwards' });
+          { transform: 'translate(0,0) scale(.5) rotate(0deg)', opacity: .9, filter: 'blur(0px)' },
+          { transform: 'translate(' + (dxS * .26).toFixed(1) + 'px,' + (dyS * .3 - 58).toFixed(1) + 'px) scale(1.2) rotate(' + (dir * 12) + 'deg)', opacity: 1, offset: .16, filter: 'blur(0px)' },
+          { transform: 'translate(' + (dxS * .7).toFixed(1) + 'px,' + (dyS * .8).toFixed(1) + 'px) scale(2.5) rotate(' + (dir * -7) + 'deg)', opacity: 1, offset: .42, filter: 'blur(1.6px)' },
+          { transform: 'translate(' + dxS.toFixed(1) + 'px,' + dyS.toFixed(1) + 'px) scale(3.1, 3.0) rotate(0deg)', opacity: 1, offset: .52, filter: 'blur(0px)' },
+          /* bia ji：糊在屏幕上，整只被压扁 */
+          { transform: 'translate(' + dxS.toFixed(1) + 'px,' + (dyS + 6).toFixed(1) + 'px) scale(3.42,.66) rotate(0deg)', opacity: 1, offset: .575, filter: 'blur(0px)' },
+          { transform: 'translate(' + (dxS + dir * 5).toFixed(1) + 'px,' + (dyS + 16).toFixed(1) + 'px) scale(3.2,.74) rotate(' + (dir * 3) + 'deg)', opacity: .97, offset: .66 },
+          /* 顺着重力往下滑出屏幕 */
+          { transform: 'translate(' + (dxS + dir * 26).toFixed(1) + 'px,' + (vh + 140) + 'px) scale(2.3,.86) rotate(' + (dir * 15) + 'deg)', opacity: .3 }
+        ], { duration: dur, delay: delay, easing: 'cubic-bezier(.28,.08,.32,1)', fill: 'both' });
+
+        /* 贴屏时刻（对应第 4→5 帧） */
+        setTimeout(function () { splatImpact(splatX, splatY); }, delay + dur * .555 + 30);
         var kill = function () { if (el.parentNode) el.parentNode.removeChild(el); };
         anim.onfinish = kill;
-        setTimeout(kill, dur + 250);
+        setTimeout(kill, delay + dur + 350);
       })(si);
     }
+
     var p = $('poop');
     if (p) {
       p.classList.add('bust');
       clearTimeout(bustTimer);
       bustTimer = setTimeout(function () { p.classList.remove('bust'); }, 1050);
     }
-    var st = $('stage');
-    if (st) {
-      st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake');
-      clearTimeout(stageShakeTimer);
-      stageShakeTimer = setTimeout(function () { st.classList.remove('shake'); }, 520);
-    }
-    tone(200, 96, .18, 'sawtooth', .045);
-    setTimeout(function () { tone(130, 82, .14, 'square', .03); }, 230);
     if (navigator.vibrate) navigator.vibrate(8);
   }
 
@@ -2993,7 +3018,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.57';
+  var LS_VER = '2026.12.02.58';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {

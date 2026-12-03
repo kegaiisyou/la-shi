@@ -824,7 +824,19 @@
   .of-poop .mood-bust { opacity: 1; }
   .of-poop .eyes, .of-poop .mouth-smile, .of-poop .mouth-open { opacity: 0; }
   .of-poop svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .of-splat {
+    position: fixed; width: 150px; height: 150px; border-radius: 50%;
+    pointer-events: none; z-index: 95; mix-blend-mode: screen;
+    background: radial-gradient(circle, rgba(255,255,255,.92) 0%, rgba(255,252,238,.55) 40%, rgba(255,250,235,0) 72%);
+  }
   #stage.shake { animation: stageShake .5s cubic-bezier(.36,.07,.19,.97) both; }
+  #stage.shake-hard { animation: stageShakeHard .5s cubic-bezier(.36,.07,.19,.97) both; }
+  @keyframes stageShakeHard {
+    8%, 92% { transform: translate(-3px, 2px) scale(1.006); }
+    18%, 78% { transform: translate(5px, -3px) scale(.995); }
+    28%, 48%, 68% { transform: translate(-7px, 3px) scale(1.008); }
+    38%, 58% { transform: translate(7px, -3px) scale(.996); }
+  }
   @keyframes stageShake {
     10%, 90% { transform: translate(-1.5px, 1px); }
     20%, 80% { transform: translate(2.5px, -1px); }
