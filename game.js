@@ -1720,6 +1720,12 @@
   /* 增益期间的心情：3 害羞、8 上火、18 火力全开，只在持续时间内出现 */
   function setMood(lv) {
     var el = $('poop');
+    if (el && !el.querySelector('.of-under')) {
+      var u = document.createElement('div');
+      u.className = 'of-under';
+      u.innerHTML = trailMarkup();
+      el.insertBefore(u, el.firstChild);
+    }
     if (el) {
       el.classList.remove('mood-shy', 'mood-angry', 'mood-fire');
       if (lv >= 3) el.classList.add('mood-fire');
@@ -1796,23 +1802,30 @@
     a.onfinish = function () { if (g.parentNode) g.parentNode.removeChild(g); };
     setTimeout(function () { if (g.parentNode) g.parentNode.removeChild(g); }, 800);
   }
-  /* 飞行拖尾：沿轨迹留三片淡影 */
-  function flyTrail(skin, cx, cy, sz, pts) {
-    pts.forEach(function (pt, i) {
-      var gh = document.createElement('div');
-      gh.className = 'of-ghost';
-      gh.style.cssText = varsStyle(skin) + ';left:' + (cx - sz / 2 + pt[0]).toFixed(1) + 'px;top:' +
-        (cy - sz / 2 + pt[1]).toFixed(1) + 'px;width:' + sz.toFixed(1) + 'px;height:' + sz.toFixed(1) + 'px;opacity:0';
-      gh.innerHTML = '<div class="poop-inner">' + landedMarkup(skin) + '</div>';
-      document.body.appendChild(gh);
-      var a = gh.animate([
-        { opacity: 0, transform: 'scale(.86)' },
-        { opacity: pt[2], offset: .18 },
-        { opacity: 0, transform: 'scale(1.04)' }
-      ], { duration: 620, delay: i * 95, easing: 'ease-out' });
-      a.onfinish = function () { if (gh.parentNode) gh.parentNode.removeChild(gh); };
-      setTimeout(function () { if (gh.parentNode) gh.parentNode.removeChild(gh); }, 1000 + i * 95);
-    });
+  /* 拖尾剪影（只要轮廓，不要脸） */
+  function trailMarkup() {
+    return '<svg viewBox="0 0 200 200" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">' +
+      '<ellipse cx="100" cy="136" rx="68" ry="44" fill="var(--dark)"/>' +
+      '<ellipse cx="108" cy="106" rx="38" ry="32" fill="var(--dark)"/>' +
+      '<ellipse cx="116" cy="78" rx="16" ry="19" fill="var(--dark)"/>' +
+      '</svg>';
+  }
+  /* 飞行拖尾：贴着主体当前位置留一层残影，越晚越淡越小 */
+  function trailPuff(skin, el) {
+    var r = el.getBoundingClientRect();
+    if (!r.width) return;
+    var d = document.createElement('div');
+    d.className = 'of-ghost';
+    d.style.cssText = varsStyle(skin) + ';left:' + r.left.toFixed(1) + 'px;top:' + r.top.toFixed(1) +
+      'px;width:' + r.width.toFixed(1) + 'px;height:' + r.height.toFixed(1) + 'px';
+    d.innerHTML = trailMarkup();
+    document.body.appendChild(d);
+    var a = d.animate([
+      { opacity: .40, transform: 'scale(1) rotate(0deg)' },
+      { opacity: 0, transform: 'scale(.70) rotate(5deg)' }
+    ], { duration: 200, easing: 'ease-out' });
+    a.onfinish = function () { if (d.parentNode) d.parentNode.removeChild(d); };
+    setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 420);
   }
 
   /* 撞上玻璃时向外摊开的那圈，表现"啪"的一下顶上去 */
@@ -1850,7 +1863,6 @@
     fa.onfinish = function () { if (fl.parentNode) fl.parentNode.removeChild(fl); };
     splatSpread(x, y, dir);
     splatChips(x, y);
-    setTimeout(function () { glassGleam(x, y); }, 0);
     if (el) { el.classList.remove('flying'); el.classList.add('splat'); }
     tone(620, 130, .07, 'triangle', .055);
     setTimeout(function () { tone(150, 78, .16, 'sawtooth', .05); }, 35);
@@ -1921,28 +1933,28 @@
           { transform: 'translate(' + x3.toFixed(1) + 'px,' + y3.toFixed(1) + 'px) scale(1.9,1.82) rotate(7deg)', opacity: 1, offset: .245 },
           { transform: 'translate(' + x4.toFixed(1) + 'px,' + y4.toFixed(1) + 'px) scale(2.4,2.36) rotate(-4deg)', opacity: 1, offset: .305 },
           /* 撞上，圆滚滚地带着全部体积 */
-          { transform: 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(2.8,2.66) rotate(0deg)', opacity: 1, offset: .335 },
+          { transform: 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(2.56,2.56) rotate(0deg)', opacity: 1, offset: .335 },
           /* 压扁：六段缓压 + 一次回弹，不是一刀切 */
-          { transform: 'translate(' + dx.toFixed(1) + 'px,' + (dy + 2).toFixed(1) + 'px) scale(2.86,2.24) rotate(0deg)', opacity: 1, offset: .366 },
-          { transform: 'translate(' + dx.toFixed(1) + 'px,' + (dy + 4).toFixed(1) + 'px) scale(2.94,1.92) rotate(0deg)', opacity: 1, offset: .398 },
-          { transform: 'translate(' + dx.toFixed(1) + 'px,' + (dy + 5.4).toFixed(1) + 'px) scale(2.84,1.72) rotate(0deg)', opacity: 1, offset: .432 },
-          { transform: 'translate(' + dx.toFixed(1) + 'px,' + (dy + 6).toFixed(1) + 'px) scale(2.9,1.6) rotate(0deg)', opacity: 1, offset: .466 },
-          { transform: 'translate(' + dx.toFixed(1) + 'px,' + (dy + 6.4).toFixed(1) + 'px) scale(2.88,1.66) rotate(0deg)', opacity: 1, offset: .498 },
+          { transform: 'translate(' + dx.toFixed(1) + 'px,' + (dy + 2).toFixed(1) + 'px) scale(2.64,2.34) rotate(0deg)', opacity: 1, offset: .366 },
+          { transform: 'translate(' + dx.toFixed(1) + 'px,' + (dy + 4).toFixed(1) + 'px) scale(2.68,2.1) rotate(0deg)', opacity: 1, offset: .398 },
+          { transform: 'translate(' + dx.toFixed(1) + 'px,' + (dy + 5.4).toFixed(1) + 'px) scale(2.62,1.94) rotate(0deg)', opacity: 1, offset: .432 },
+          { transform: 'translate(' + dx.toFixed(1) + 'px,' + (dy + 6).toFixed(1) + 'px) scale(2.58,1.84) rotate(0deg)', opacity: 1, offset: .466 },
+          { transform: 'translate(' + dx.toFixed(1) + 'px,' + (dy + 6.4).toFixed(1) + 'px) scale(2.46,1.98) rotate(0deg)', opacity: 1, offset: .498 },
           /* 黏着往下蹭：滑 → 粘 → 滑 → 粘 */
-          { transform: 'translate(' + (dx + dir * 6).toFixed(1) + 'px,' + (dy + 76).toFixed(1) + 'px) scale(2.86,1.62) rotate(' + (dir * 2) + 'deg)', opacity: 1, offset: .55 },
-          { transform: 'translate(' + (dx + dir * 8).toFixed(1) + 'px,' + (dy + 84).toFixed(1) + 'px) scale(2.85,1.66) rotate(' + (dir * 2) + 'deg)', opacity: 1, offset: .592 },
-          { transform: 'translate(' + (dx + dir * 16).toFixed(1) + 'px,' + (dy + 218).toFixed(1) + 'px) scale(2.78,1.7) rotate(' + (dir * 3) + 'deg)', opacity: .97, offset: .66 },
-          { transform: 'translate(' + (dx + dir * 18).toFixed(1) + 'px,' + (dy + 226).toFixed(1) + 'px) scale(2.76,1.72) rotate(' + (dir * 3) + 'deg)', opacity: .95, offset: .70 },
-          { transform: 'translate(' + (dx + dir * 28).toFixed(1) + 'px,' + (dy + 430).toFixed(1) + 'px) scale(2.5,1.55) rotate(' + (dir * 5) + 'deg)', opacity: .8, offset: .83 },
-          { transform: 'translate(' + (dx + dir * 36).toFixed(1) + 'px,' + (vh + 80 - cy).toFixed(1) + 'px) scale(2.1,1.35) rotate(' + (dir * 8) + 'deg)', opacity: 0 }
+          { transform: 'translate(' + (dx + dir * 6).toFixed(1) + 'px,' + (dy + 76).toFixed(1) + 'px) scale(2.45,1.95) rotate(' + (dir * 2) + 'deg)', opacity: 1, offset: .55 },
+          { transform: 'translate(' + (dx + dir * 8).toFixed(1) + 'px,' + (dy + 84).toFixed(1) + 'px) scale(2.44,1.99) rotate(' + (dir * 2) + 'deg)', opacity: 1, offset: .592 },
+          { transform: 'translate(' + (dx + dir * 16).toFixed(1) + 'px,' + (dy + 218).toFixed(1) + 'px) scale(2.4,1.98) rotate(' + (dir * 3) + 'deg)', opacity: .97, offset: .66 },
+          { transform: 'translate(' + (dx + dir * 18).toFixed(1) + 'px,' + (dy + 226).toFixed(1) + 'px) scale(2.38,2.0) rotate(' + (dir * 3) + 'deg)', opacity: .95, offset: .70 },
+          { transform: 'translate(' + (dx + dir * 28).toFixed(1) + 'px,' + (dy + 430).toFixed(1) + 'px) scale(2.22,1.88) rotate(' + (dir * 5) + 'deg)', opacity: .8, offset: .83 },
+          { transform: 'translate(' + (dx + dir * 36).toFixed(1) + 'px,' + (vh + 80 - cy).toFixed(1) + 'px) scale(1.92,1.6) rotate(' + (dir * 8) + 'deg)', opacity: 0 }
         ], { duration: dur, delay: delay, easing: 'linear', fill: 'both' });
 
         /* 起飞先得意，飞到一半才变惊恐 */
         setTimeout(function () { el.classList.remove('calm'); }, delay + dur * .3);
-        flyTrail(skin, cx, cy, sz, [
-          [x2, y2, .3], [x3, y3, .22], [x4, y4, .15]
-        ]);
         var tSplat = delay + dur * .336;
+        /* 飞行沿途每 78ms 在当前位置留一层残影，撞上即停 */
+        var trailT = setInterval(function () { trailPuff(skin, el); }, 78);
+        setTimeout(function () { clearInterval(trailT); }, tSplat);
         setTimeout(function () { splatImpact(splatX, splatY, el, dir); }, tSplat);
         /* 滑到一半之后，表情从"被挤扁"变成"晕" */
         setTimeout(function () { el.classList.add('dizzy'); }, delay + dur * .66);
@@ -3201,7 +3213,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.79';
+  var LS_VER = '2026.12.02.80';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
