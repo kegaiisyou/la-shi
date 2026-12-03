@@ -599,10 +599,10 @@
   /* 每日小目标：纯本地日期与进度，奖励只给可用便便 */
   var DAILY_CFG = (window.LS_CONFIG && window.LS_CONFIG.DAILY) || {};
   var DAILY_DEFS = [
-    { id: 'craft',     icon: '🧪', name: '今日制作',   goal: cfgNum(DAILY_CFG.CRAFT && DAILY_CFG.CRAFT.goal, 1, 1, 1000000), reward: cfgNum(DAILY_CFG.CRAFT && DAILY_CFG.CRAFT.reward, 20, 1, 1000000) },
-    { id: 'fullFlush', icon: '🚽', name: '满桶冲水',   goal: cfgNum(DAILY_CFG.FULL_FLUSH && DAILY_CFG.FULL_FLUSH.goal, 1, 1, 1000000), reward: cfgNum(DAILY_CFG.FULL_FLUSH && DAILY_CFG.FULL_FLUSH.reward, 30, 1, 1000000) },
-    { id: 'combo',     icon: '🔥', name: '连击手感',   goal: cfgNum(DAILY_CFG.COMBO && DAILY_CFG.COMBO.goal, 3, 1, 1000000), reward: cfgNum(DAILY_CFG.COMBO && DAILY_CFG.COMBO.reward, 40, 1, 1000000) },
-    { id: 'autoFlush', icon: '🤖', name: '小屎崽代冲', goal: cfgNum(DAILY_CFG.AUTO_FLUSH && DAILY_CFG.AUTO_FLUSH.goal, 1, 1, 1000000), reward: cfgNum(DAILY_CFG.AUTO_FLUSH && DAILY_CFG.AUTO_FLUSH.reward, 50, 1, 1000000) }
+    { id: 'craft',     icon: itemPic('t_craft'), name: '今日制作',   goal: cfgNum(DAILY_CFG.CRAFT && DAILY_CFG.CRAFT.goal, 1, 1, 1000000), reward: cfgNum(DAILY_CFG.CRAFT && DAILY_CFG.CRAFT.reward, 20, 1, 1000000) },
+    { id: 'fullFlush', icon: itemPic('t_vessel'), name: '满桶冲水',   goal: cfgNum(DAILY_CFG.FULL_FLUSH && DAILY_CFG.FULL_FLUSH.goal, 1, 1, 1000000), reward: cfgNum(DAILY_CFG.FULL_FLUSH && DAILY_CFG.FULL_FLUSH.reward, 30, 1, 1000000) },
+    { id: 'combo',     icon: itemPic('t_combo'), name: '连击手感',   goal: cfgNum(DAILY_CFG.COMBO && DAILY_CFG.COMBO.goal, 3, 1, 1000000), reward: cfgNum(DAILY_CFG.COMBO && DAILY_CFG.COMBO.reward, 40, 1, 1000000) },
+    { id: 'autoFlush', icon: itemPic('t_idle'), name: '小屎崽代冲', goal: cfgNum(DAILY_CFG.AUTO_FLUSH && DAILY_CFG.AUTO_FLUSH.goal, 1, 1, 1000000), reward: cfgNum(DAILY_CFG.AUTO_FLUSH && DAILY_CFG.AUTO_FLUSH.reward, 50, 1, 1000000) }
   ];
   function todayKey() {
     var d = new Date();
@@ -870,15 +870,24 @@
   ];
   var TECH_NODES = BASE_TECH_NODES.concat(SQUEEZE_TECH_NODES, MULTI_MORE_TECH_NODES, PACE_TECH_NODES, COMBO_TECH_NODES, BURST_TECH_NODES, AUTO_SPEED_TECH_NODES, HELPER_CNT_TECH_NODES, HELPER_YIELD_TECH_NODES, SCOOP_TECH_NODES, IDLE_TECH_NODES, VESSEL_TECH_NODES, EXTRA_TECH_NODES);
   var TECH_GROUPS = [
-    { id: 'squeeze', name: '💥 挤压产出' },
-    { id: 'combo', name: '🔥 连击' },
-    { id: 'pace', name: '⚡ 挤压节奏' },
-    { id: 'burst', name: '💊 药理冲刺' },
-    { id: 'auto', name: '⏱ 产屎速度' },
-    { id: 'idle', name: '🤖 小屎崽' },
-    { id: 'vessel', name: '🚽 容器与冲水' },
-    { id: 'craft', name: '🧪 制作与稀有' },
+    { id: 'squeeze', name: '<img class="ii" src="assets/art/t_squeeze.webp" alt=""> 💥 挤压产出' },
+    { id: 'combo', name: '<img class="ii" src="assets/art/t_combo.webp" alt=""> 🔥 连击' },
+    { id: 'pace', name: '<img class="ii" src="assets/art/t_pace.webp" alt=""> ⚡ 挤压节奏' },
+    { id: 'burst', name: '<img class="ii" src="assets/art/t_burst.webp" alt=""> 💊 药理冲刺' },
+    { id: 'auto', name: '<img class="ii" src="assets/art/t_auto.webp" alt=""> ⏱ 产屎速度' },
+    { id: 'idle', name: '<img class="ii" src="assets/art/t_idle.webp" alt=""> 🤖 小屎崽' },
+    { id: 'vessel', name: '<img class="ii" src="assets/art/t_vessel.webp" alt=""> 🚽 容器与冲水' },
+    { id: 'craft', name: '<img class="ii" src="assets/art/t_craft.webp" alt=""> 🧪 制作与稀有' },
   ];
+
+  var TECH_PIC = {};
+  TECH_GROUPS.forEach(function (g) {
+    var mm = /assets\/art\/(t_[a-z_]+)\.webp/.exec(g.name);
+    if (mm) TECH_PIC[g.id] = itemPic(mm[1]);
+    g.head = g.name.replace(/^<img[^>]*>\s*/, '').replace(/^[^\u4e00-\u9fa5A-Za-z0-9]+/, '');
+  });
+  TECH_NODES.forEach(function (n) { if (TECH_PIC[n.group]) n.icon = TECH_PIC[n.group]; });
+
   var RECIPES = [
     { id: 'compressed', name: '压缩便便', icon: ICONS.craft, out: 1, cost: 10, mat: {}, tech: 'compress1', desc: '10 坨便便压成 1 块' },
     { id: 'compressed3', name: '高压压缩', icon: '🏗️', out: 3, cost: 20, outItem: 'compressed', mat: {}, tech: 'compress2', desc: '20 坨便便一次压成 3 块' },
@@ -913,14 +922,17 @@
   }
 
   /* 背包物品：同类物品合并成一格（堆叠），便便显示的是可用存量 rawPoop */
+  function itemPic(id, cls) {
+    return '<img class="ii' + (cls ? ' ' + cls : '') + '" src="assets/art/' + id + '.webp" alt="" draggable="false" onerror="this.style.opacity=0">';
+  }
   var BAG_ITEMS = [
-    { id: 'poop', name: '便便', icon: '💩', tip: '冲水后自动入袋，可用于制作' },
-    { id: 'compressed', name: '压缩便便', icon: ICONS.craft, tip: '由便便压缩而成，制作材料' },
-    { id: 'dry', name: '干粪砖', icon: '🟤', tip: '烘干后的压缩便便，发酵材料' },
-    { id: 'fertilizer', name: '有机肥', icon: '🌱', tip: '发酵完成的肥料，可固化成黄金便便' },
-    { id: 'gold', name: '黄金便便', icon: '✨', tip: '稀有收藏品，可用作战斗终结技' },
-    { id: 'shards', name: '塔碎片', icon: '💎', tip: '挑战塔奖励材料，击败 Boss 的稀有产出' },
-    { id: 'essence', name: '精华', icon: '🔮', tip: '击败 Boss 的稀有产出，用于制作终极配方' }
+    { id: 'poop', name: '便便', icon: itemPic('poop'), tip: '冲水后自动入袋，可用于制作' },
+    { id: 'compressed', name: '压缩便便', icon: itemPic('compressed'), tip: '由便便压缩而成，制作材料' },
+    { id: 'dry', name: '干粪砖', icon: itemPic('dry'), tip: '烘干后的压缩便便，发酵材料' },
+    { id: 'fertilizer', name: '有机肥', icon: itemPic('fertilizer'), tip: '发酵完成的肥料，可固化成黄金便便' },
+    { id: 'gold', name: '黄金便便', icon: itemPic('goldpoop'), tip: '稀有收藏品，可用作战斗终结技' },
+    { id: 'shards', name: '塔碎片', icon: itemPic('shards'), tip: '挑战塔奖励材料，击败 Boss 的稀有产出' },
+    { id: 'essence', name: '精华', icon: itemPic('essence'), tip: '击败 Boss 的稀有产出，用于制作终极配方' }
   ];
   var bagItems = {};
   function bagCount(id) { return id === 'poop' ? rawPoop : (bagItems[id] || 0); }
@@ -951,7 +963,11 @@
   ];
   /* ===== 怪物立绘：同一套圆润可爱的手绘风，用形状区分种类 ===== */
   /* 怪物立绘：统一画风（同一套描边/高光/投影/眼睛），每只一个标志物 */
+  var MON_IMG = ['slime','guard','rat','ghost','knight','beast','plunger','gold','alien','alchemy','queen'];
   function monsterArt(kind) {
+    var f = MON_IMG.indexOf(kind) >= 0 ? kind : 'slime';
+    return '<img class="mon-art-img" src="assets/art/' + f + '.webp" alt="" draggable="false" onerror="this.style.opacity=0">';
+    /* 旧版内联 SVG 立绘，保留以备回退 */
     var INK = '#3A2418';
     function eye(cx, cy, r) {
       return '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + r + '" ry="' + (r * 1.15) + '" fill="#FFFAEE" stroke="' + INK + '" stroke-width="1.4"/>' +
@@ -1103,6 +1119,7 @@
   var towerRafId = null;
   var towerEndTimer = null;      /* 结束回列表的计时器 */
   var towerPendingResume = false; /* 刷新后有待继续的塔战斗 */
+  var towerAutoChain = true;      /* 打赢后自动接着打同一只（门票不够自动停） */
   var towerTimer = null;            /* 自动回合计时器 */
 
   /* 4 回合内击破所需的最低便量（玩家攻击 = 10 + bag/500） */
@@ -1111,10 +1128,10 @@
   }
   function getTowerTicketCost(fIdx) { return Math.max(1, Math.floor((fIdx + 1) * 2)); }
 
-  function towerEnter(fIdx) {
+  function towerEnter(fIdx, opts) {
     towerEndTimerClear();
+    var silent = !!(opts && opts.silent);
     if (fIdx < 0 || fIdx >= TOWER_FLOORS.length) return false;
-    if (towerCleared[fIdx]) return toast('这层已经通过了');
     var cost = getTowerTicketCost(fIdx);
     if (bagCount('compressed') < cost) return toast('需要 ' + cost + ' 块压缩便便作为门票');
     takeItem('compressed', cost);
@@ -1129,13 +1146,12 @@
       playerAtk: 10 + Math.floor(bag / 500), playerDef: 0,
       turn: 0
     };
-    openMenu('tower');
+    if (!silent) openMenu('tower');
     renderTowerPanel();
-    showTowerFloat();
-    startTowerFloatAnimation();
     towerTickStart();
     persist();
-    toast('挑战开始！');
+    updBattleMini();
+    if (!silent) toast('挑战开始！');
     return true;
   }
 
@@ -1162,13 +1178,12 @@
     b.log.push(b.name + ' → 你 ' + eDmg + '点伤害');
     if (b.playerHp <= 0) { battleLose(); return; }
     renderTowerPanel();
-    renderTowerFloat();
+    updBattleMini();
     if (b.turn % 5 === 0) persist();
   }
 
   function battleWin() {
     towerTickStop();
-    stopTowerFloatAnimation();
     var b = towerBattle;
     var fi = b.floor;
     towerCleared[fi] = true;
@@ -1187,33 +1202,56 @@
     toast('挑战成功！+' + b.rr + ' 便便');
     banner('攻克第 ' + (fi+1) + ' 层！');
     sfxFlush(Math.min(4, Math.floor(fi / 2)));
-    towerEndTimerSet();
+    updBattleMini();
+    towerEndTimerSet(fi);
   }
 
   function towerEndTimerClear() {
     if (towerEndTimer) { clearTimeout(towerEndTimer); towerEndTimer = null; }
   }
-  function towerEndTimerSet() {
+  function towerEndTimerSet(contIdx) {
     towerEndTimerClear();
     towerEndTimer = setTimeout(function () {
       towerEndTimer = null;
+      var fi = (typeof contIdx === 'number') ? contIdx : -1;
+      if (fi >= 0 && towerAutoChain && bagCount('compressed') >= getTowerTicketCost(fi)) {
+        towerBattle = null;
+        towerEnter(fi, { silent: true });      /* 安静连战：不抢面板 */
+        return;
+      }
+      if (fi >= 0 && towerAutoChain) toast('门票不够 · 连战暂停');
       towerBattle = null;
-      hideTowerFloat();
       persist();
-      openMenu('tower');
+      updBattleMini();
+      renderTowerPanel();
     }, 2000);
+  }
+
+  /* 离开战斗面板时的悬浮战况：只显示双方血条，点一下回到战斗 */
+  function updBattleMini() {
+    var el = $('battleMini');
+    if (!el) return;
+    var b = towerBattle;
+    var panelOpen = $('menuOverlay') && $('menuOverlay').classList.contains('show');
+    var show = !!(b && !panelOpen);
+    el.classList.toggle('show', show);
+    if (!show) return;
+    if ($('bmName')) $('bmName').textContent = b.name;
+    if ($('bmTurn')) $('bmTurn').textContent = b.ended ? (b.ended === 'win' ? '✔' : '✖') : 'R' + b.turn;
+    if ($('bmE')) $('bmE').style.width = Math.max(0, Math.min(100, b.hp / b.maxHp * 100)).toFixed(1) + '%';
+    if ($('bmP')) $('bmP').style.width = Math.max(0, Math.min(100, b.playerHp / b.playerMaxHp * 100)).toFixed(1) + '%';
   }
 
   function battleLose() {
     towerTickStop();
-    stopTowerFloatAnimation();
     var b = towerBattle;
     b.ended = 'lose';
     b.log.push('你被打败了…');
     renderTowerPanel();
     persist();
     toast('挑战失败，再接再厉');
-    towerEndTimerSet();
+    updBattleMini();
+    towerEndTimerSet(-1);
   }
 
   function closeTowerBattle(forced) {
@@ -1221,7 +1259,6 @@
     if (towerRafId) { cancelAnimationFrame(towerRafId); towerRafId = null; }
     towerTickStop();
     towerBattle = null;
-    hideTowerFloat();
     persist();
     openMenu(curPanel || 'tech');
   }
@@ -1289,7 +1326,7 @@
     if (towerBattle) return renderTowerBattle();
     var doneN = 0;
     for (var k = 0; k < TOWER_FLOORS.length; k++) if (towerCleared[k]) doneN++;
-    var html = '<p class="panel-note">每个场地住着一群怪物，可以任选一只挑战；打败前一场地任意一只，就会开放下一个场地。</p>';
+    var html = '<p class="panel-note">每只怪可以反复挑战，打赢会自动接着打（门票不够自动停）；打败前一场地任意一只，就会开放下一个场地。</p>';
     html += '<div class="cap-note">累计进度：已击败 ' + doneN + '/' + TOWER_FLOORS.length + ' 只 · ' + towerStars + ' 星</div>';
 
     for (var ai = 0; ai < ARENAS.length; ai++) {
@@ -1315,10 +1352,10 @@
           '<div class="mon-stat">HP ' + fl.hp + '</div>' +
           '<div class="mon-stat">ATK ' + fl.atk + '</div>' +
           '<div class="mon-stat dim">门票 ×' + cost + '</div>';
-        if (cleared) {
-          html += '<button class="ghost sm done" disabled>已击败</button>';
-        } else if (!open) {
+        if (!open) {
           html += '<button class="ghost sm off" disabled>未开放</button>';
+        } else if (cleared) {
+          html += '<button class="sm got-btn" data-tower="' + i + '"' + (have ? '' : ' disabled') + '>再战</button>';
         } else {
           html += '<button class="' + (have ? 'sm' : 'ghost sm') + '" data-tower="' + i + '"' + (have ? '' : ' disabled') + '>挑战</button>';
         }
@@ -1345,35 +1382,35 @@
   }
 
   /* 装备栏：槽位固定，物品按累计便便解锁；强化数字取账号等级 */
-  var EQUIP_SLOTS = [
-    { id: 'head',    name: '头饰', icon: '👑' },
-    { id: 'face',    name: '面部', icon: '🕶️' },
-    { id: 'weapon',  name: '武器', icon: '⚔️' },
-    { id: 'body',    name: '身体', icon: '👕' },
-    { id: 'shield',  name: '护盾', icon: ICONS.equip },
-    { id: 'hands',   name: '手套', icon: '🧤' },
-    { id: 'legs',    name: '下装', icon: '👖' },
-    { id: 'feet',    name: '鞋子', icon: '👢' },
-    { id: 'trinket', name: '饰品', icon: '📿' }
+    var EQUIP_SLOTS = [
+    { id: 'head', name: '头饰', icon: itemPic('e_crown') },
+    { id: 'face', name: '面部', icon: itemPic('e_shades') },
+    { id: 'weapon', name: '武器', icon: itemPic('e_sword') },
+    { id: 'body', name: '身体', icon: itemPic('e_tee') },
+    { id: 'shield', name: '护盾', icon: itemPic('e_lid') },
+    { id: 'hands', name: '手套', icon: itemPic('e_glove') },
+    { id: 'legs', name: '下装', icon: itemPic('e_pants') },
+    { id: 'feet', name: '鞋子', icon: itemPic('e_boots') },
+    { id: 'trinket', name: '饰品', icon: itemPic('e_scarf') },
   ];
   var EQUIP_ITEMS = [
-    { id: 'crown',   slot: 'head',    name: '黄金便冠', icon: '👑', need: 50 },
-    { id: 'hat',     slot: 'head',    name: '星际礼帽', icon: '🎩', need: 200 },
-    { id: 'shades',  slot: 'face',    name: '酷炫墨镜', icon: '🕶️', need: 15 },
-    { id: 'goggles', slot: 'face',    name: '护目镜',   icon: '🥽', need: 150 },
-    { id: 'spoon',   slot: 'weapon',  name: '黄金勺',   icon: '🥄', need: 0 },
-    { id: 'sword',   slot: 'weapon',  name: '银河剑',   icon: '⚔️', need: 300 },
-    { id: 'tee',     slot: 'body',    name: '休闲上衣', icon: '👕', need: 0 },
-    { id: 'coat',    slot: 'body',    name: '实验大褂', icon: '🥼', need: 120 },
-    { id: 'lid',     slot: 'shield',  name: '锅盖盾',   icon: ICONS.equip, need: 30 },
-    { id: 'mirror',  slot: 'shield',  name: '镜面盾',   icon: '🪞', need: 250 },
-    { id: 'glove',   slot: 'hands',   name: '棉手套',   icon: '🧤', need: 10 },
-    { id: 'boxing',  slot: 'hands',   name: '拳击手套', icon: '🥊', need: 180 },
-    { id: 'pants',   slot: 'legs',    name: '工装裤',   icon: '👖', need: 0 },
-    { id: 'shorts',  slot: 'legs',    name: '沙滩裤',   icon: '🩳', need: 80 },
-    { id: 'boots',   slot: 'feet',    name: '雨靴',     icon: '👢', need: 20 },
-    { id: 'sneaker', slot: 'feet',    name: '跑鞋',     icon: '👟', need: 100 },
-    { id: 'scarf',   slot: 'trinket', name: '围巾',     icon: '🧣', need: 40 },
+    { id: 'crown',   slot: 'head',    name: '黄金便冠', icon: itemPic('e_crown'), need: 50 },
+    { id: 'hat',     slot: 'head',    name: '星际礼帽', icon: itemPic('e_hat'), need: 200 },
+    { id: 'shades',  slot: 'face',    name: '酷炫墨镜', icon: itemPic('e_shades'), need: 15 },
+    { id: 'goggles', slot: 'face',    name: '护目镜',   icon: itemPic('e_goggles'), need: 150 },
+    { id: 'spoon',   slot: 'weapon',  name: '黄金勺',   icon: itemPic('e_spoon'), need: 0 },
+    { id: 'sword',   slot: 'weapon',  name: '银河剑',   icon: itemPic('e_sword'), need: 300 },
+    { id: 'tee',     slot: 'body',    name: '休闲上衣', icon: itemPic('e_tee'), need: 0 },
+    { id: 'coat',    slot: 'body',    name: '实验大褂', icon: itemPic('e_coat'), need: 120 },
+    { id: 'lid',     slot: 'shield',  name: '锅盖盾',   icon: itemPic('e_lid'), need: 30 },
+    { id: 'mirror',  slot: 'shield',  name: '镜面盾',   icon: itemPic('e_mirror'), need: 250 },
+    { id: 'glove',   slot: 'hands',   name: '棉手套',   icon: itemPic('e_glove'), need: 10 },
+    { id: 'boxing',  slot: 'hands',   name: '拳击手套', icon: itemPic('e_boxing'), need: 180 },
+    { id: 'pants',   slot: 'legs',    name: '工装裤',   icon: itemPic('e_pants'), need: 0 },
+    { id: 'shorts',  slot: 'legs',    name: '沙滩裤',   icon: itemPic('e_shorts'), need: 80 },
+    { id: 'boots',   slot: 'feet',    name: '雨靴',     icon: itemPic('e_boots'), need: 20 },
+    { id: 'sneaker', slot: 'feet',    name: '跑鞋',     icon: itemPic('e_sneaker'), need: 100 },
+    { id: 'scarf',   slot: 'trinket', name: '围巾',     icon: itemPic('e_scarf'), need: 40 },
     { id: 'chain',   slot: 'trinket', name: '星链',     icon: '📿', need: 500 }
   ];
   var equipped = {};
@@ -1865,6 +1902,8 @@
      ============================================================ */
   var AC = null, master = null, noiseBuf = null, muted = false;
   try { muted = localStorage.getItem('ls_mute') === '1'; } catch (e) {}
+  var sfxVol = 55;
+  try { var _sv = parseInt(localStorage.getItem('ls_vol'), 10); if (!isNaN(_sv)) sfxVol = Math.max(0, Math.min(100, _sv)); } catch (e) {}
   $('soundBtn').innerHTML = muted ? ICONS.mute : ICONS.sound;
 
   function audioReady() {
@@ -1873,7 +1912,7 @@
     if (!C) return false;
     AC = new C();
     master = AC.createGain();
-    master.gain.value = 0.55;
+    master.gain.value = sfxVol / 100;
     master.connect(AC.destination);
     var len = Math.floor(AC.sampleRate * 0.4);
     noiseBuf = AC.createBuffer(1, len, AC.sampleRate);
@@ -1930,6 +1969,7 @@
     muted = !muted;
     try { localStorage.setItem('ls_mute', muted ? '1' : '0'); } catch (e) {}
     soundBtn.innerHTML = muted ? ICONS.mute : ICONS.sound;
+    if (typeof syncSoundUI === 'function') syncSoundUI();
     if (!muted) { audioReady(); sfxTap(1); }
     toast(muted ? '已静音' : '音效已开启');
   };
@@ -2661,69 +2701,6 @@
 
   try { window.__clogChance = clogChance; } catch (e) {}
   try { window.__mergeSaveLocalRemote = mergeSave; } catch (e) {}
-  /* ===== 挑战塔浮动战斗小窗 ===== */
-  var _tbfRAF = null, _tbfLastTick = 0, _tbfVisible = false, _tbfDismissed = false;
-  function renderTowerFloat() {
-    var box = $('towerBattleFloat');
-    if (!box) return;
-    if (!towerBattle) { box.style.display = 'none'; _tbfVisible = false; return; }
-    if (_tbfDismissed) return;
-    var b = towerBattle;
-    var ePct = Math.max(0, Math.min(100, b.hp / b.maxHp * 100));
-    var pPct = Math.max(0, Math.min(100, b.playerHp / b.playerMaxHp * 100));
-    var set = function (id, val) { var el = $(id); if (el) el.textContent = val; };
-    var setW = function (id, val) { var el = $(id); if (el) el.style.width = val; };
-    set('tbfEnemyName', b.name);
-    setW('tbfEnemyHp', ePct.toFixed(1) + '%');
-    set('tbfEnemyHpNum', Math.max(0, Math.round(b.hp)) + '/' + b.maxHp);
-    setW('tbfPlayerHp', pPct.toFixed(1) + '%');
-    set('tbfPlayerHpNum', Math.max(0, Math.round(b.playerHp)) + '/' + b.playerMaxHp);
-    set('tbfFloorInfo', '第' + (b.floor + 1) + '层');
-    set('tbfTurnInfo', '回合' + b.turn);
-    set('tbfTitle', (b.boss ? '👑 Boss ' : '⚔ ') + b.name);
-    box.style.display = 'block';
-    _tbfVisible = true;
-  }
-  function startTowerFloatAnimation() {
-    if (_tbfRAF) cancelAnimationFrame(_tbfRAF);
-    _tbfLastTick = Date.now();
-    function tick() {
-      if (!towerBattle) { _tbfRAF = null; return; }
-      var now = Date.now();
-      var progress = Math.min(1, (now - _tbfLastTick) / TOWER_TICK_MS);
-      var elFill = $('tbfAttackFill');
-      if (elFill) elFill.style.width = (progress * 100).toFixed(1) + '%';
-      _tbfLastTick = now;
-      _tbfRAF = requestAnimationFrame(tick);
-    }
-    _tbfRAF = requestAnimationFrame(tick);
-  }
-  function stopTowerFloatAnimation() {
-    if (_tbfRAF) { cancelAnimationFrame(_tbfRAF); _tbfRAF = null; }
-    var elFill = $('tbfAttackFill');
-    if (elFill) elFill.style.width = '0%';
-  }
-  function hideTowerFloat() {
-    var box = $('towerBattleFloat');
-    if (box) box.style.display = 'none';
-    stopTowerFloatAnimation();
-    _tbfVisible = false;
-    _tbfDismissed = true;
-  }
-  function showTowerFloat() { _tbfDismissed = false; renderTowerFloat(); }
-  window.__hideTowerFloat = hideTowerFloat;
-  function bindTowerFloatBox() {
-    var box = document.getElementById('towerBattleFloat');
-    if (!box || box.__bound) return;
-    box.__bound = true;
-    box.addEventListener('click', function (e) {
-      if (e.target && e.target.classList && (e.target.classList.contains('tbf-close') || e.target.id === 'tbfClose')) return;
-      box.classList.toggle('minimized');
-    });
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindTowerFloatBox);
-  else bindTowerFloatBox();
-
   try { window.towerEnter = towerEnter; } catch (e) {}
   $('reset').addEventListener('click', function () {
     function ask() { $('resetOverlay').classList.add('show'); }
@@ -2809,6 +2786,7 @@
       $('useracts').innerHTML = '<button id="login" class="sm ghost">登录 / 注册</button>';
       $('login').onclick = openAuth;
     }
+    updateAvatarChip();
     /* 设置面板里的账号块 */
     var sw = $('setWho');
     if (sw) sw.textContent = me ? (me.nickname + ' · 存档已同步' + (cloudOn ? '云端' : '')) : '未登录 · 进度只存在本机';
@@ -3170,8 +3148,7 @@
       var prog = all.length ? ('Lv.' + done + '/' + all.length) : '';
       var title = '<div class="tech-group-title" data-group="' + g.id + '" role="button" aria-expanded="' + (!collapsed ? 'true' : 'false') + '">' +
         '<span class="group-name"><i class="tech-caret">' + (collapsed ? '▶' : '▼') + '</i>' +
-          (function (n) { var sp = n.indexOf(' ');
-            return sp > 0 ? '<span class="grp-ico">' + n.slice(0, sp) + '</span>' + n.slice(sp + 1) : n; })(g.name) + '</span>' +
+          '<span class="grp-ico">' + TECH_PIC[g.id] + '</span>' + g.head + '</span>' +
         (prog ? '<span class="gn">' + prog + '</span>' : '') + '</div>';
 
       if (g.id === 'idle') {
@@ -3324,7 +3301,7 @@
         '<div class="task-head"><span class="task-ico">' + t.icon + '</span>' +
         '<div><b>' + t.name + '</b><span>' + fmt(p) + ' / ' + fmt(t.goal) + '</span></div></div>' +
         '<div class="task-bar"><i style="width:' + pct + '%"></i></div>' +
-        '<div class="task-foot"><span>奖励 💩 ' + fmt(t.reward) + '</span>' +
+        '<div class="task-foot"><span>奖励 ' + itemPic('poop') + ' ' + fmt(t.reward) + '</span>' +
         (claimed ? '<span class="task-tag">已领取</span>' :
           done ? '<button type="button" class="primary" data-task="' + t.id + '">领取</button>' :
           '<span>进行中</span>') + '</div></div>';
@@ -3478,7 +3455,123 @@
     }
   }
 
+  /* ===== 设置页子标签（账号/音效/游戏/版本）+ 自定义头像 ===== */
+  var AVA_EMOJI = ['🙂','😎','🤠','😴','🤖','👻','🐼','🐶','🐱','🦊','🐸','🐵','🐷','🐔','🦄','🐙','🦖','🍏','🌶','🍩','🍕','👽','🧟','💩','👑','🚀'];
+  var AVA_BGS = ['#F7C948','#F2789F','#7EC8E3','#8FD694','#B79CED','#FF8C69','#9EBDFF','#C0B283','#FFF8EC'];
+  var AVA_KEY = 'ls_avatar';
+  var setTabCur = 'account';
+  function avatarGet() { try { var a = JSON.parse(localStorage.getItem(AVA_KEY) || 'null'); return (a && a.e) ? a : null; } catch (e) { return null; } }
+  function avatarSet(a) { try { if (a) localStorage.setItem(AVA_KEY, JSON.stringify(a)); else localStorage.removeItem(AVA_KEY); } catch (e) {} }
+  function updateAvatarChip() {
+    var el = $('meAva');
+    var a = avatarGet();
+    if (el) {
+      if (a) { el.hidden = false; el.textContent = a.e; el.style.background = a.b || '#F3E7CF'; }
+      else el.hidden = true;
+    }
+    var big = $('meAvaBig');
+    if (big) { big.textContent = a ? a.e : '🙂'; big.style.background = a ? (a.b || '#F3E7CF') : '#F3E7CF'; }
+  }
+  function syncSoundUI() {
+    var mb = $('setMute'), vs = $('setVol');
+    if (mb) mb.textContent = muted ? '🔇 音效：关' : '🔊 音效：开';
+    if (vs && document.activeElement !== vs) vs.value = sfxVol;
+  }
+  function buildAvatarGrids() {
+    var ge = $('avaEmoji'), gb = $('avaBg'), cur = avatarGet();
+    if (ge && !ge._built) {
+      ge._built = 1;
+      ge.innerHTML = '<button type="button" data-ava="">默认</button>' +
+        AVA_EMOJI.map(function (e) { return '<button type="button" data-ava="' + e + '">' + e + '</button>'; }).join('');
+      Array.prototype.forEach.call(ge.children, function (b) {
+        b.onclick = function () {
+          var e = b.getAttribute('data-ava');
+          if (!e) avatarSet(null);
+          else avatarSet({ e: e, b: (avatarGet() && avatarGet().b) || AVA_BGS[0] });
+          buildAvatarGrids(); updateAvatarChip();
+        };
+      });
+    }
+    if (gb && !gb._built) {
+      gb._built = 1;
+      gb.innerHTML = AVA_BGS.map(function (c) {
+        return '<button type="button" data-bg="' + c + '" style="background:' + c + '"></button>';
+      }).join('');
+      Array.prototype.forEach.call(gb.children, function (b) {
+        b.onclick = function () {
+          var a = avatarGet();
+          if (!a) return toast('先在上面选一个头像表情');
+          a.b = b.getAttribute('data-bg');
+          avatarSet(a); buildAvatarGrids(); updateAvatarChip();
+        };
+      });
+    }
+    if (ge) Array.prototype.forEach.call(ge.children, function (b) {
+      b.classList.toggle('on', cur ? b.getAttribute('data-ava') === cur.e : b.getAttribute('data-ava') === '');
+    });
+    if (gb) Array.prototype.forEach.call(gb.children, function (b) {
+      b.classList.toggle('on', !!cur && b.getAttribute('data-bg') === cur.b);
+    });
+  }
+  function setTab(name) {
+    setTabCur = name;
+    var tabs = $('setTabs');
+    if (tabs) Array.prototype.forEach.call(tabs.children, function (b) {
+      b.classList.toggle('on', b.getAttribute('data-stab') === name);
+    });
+    ['account', 'sound', 'game', 'ver'].forEach(function (id) {
+      var el = $('setPane-' + id);
+      if (el) el.hidden = id !== name;
+    });
+    if (name === 'sound') syncSoundUI();
+    if (name === 'account') { buildAvatarGrids(); updateAvatarChip(); }
+    try { localStorage.setItem('ls_settab', name); } catch (e) {}
+  }
+  function settingsSync() {
+    var tabs = $('setTabs');
+    if (tabs && !tabs._bound) {
+      tabs._bound = 1;
+      Array.prototype.forEach.call(tabs.children, function (b) {
+        b.onclick = function () { setTab(b.getAttribute('data-stab')); };
+      });
+    }
+    var mb = $('setMute');
+    if (mb && !mb._bound) { mb._bound = 1; mb.onclick = function () { soundBtn.click(); }; }
+    var vs = $('setVol');
+    if (vs && !vs._bound) {
+      vs._bound = 1;
+      vs.oninput = function () {
+        sfxVol = Math.max(0, Math.min(100, parseInt(vs.value, 10) || 0));
+        try { localStorage.setItem('ls_vol', String(sfxVol)); } catch (e) {}
+        if (master) master.gain.value = sfxVol / 100;
+      };
+      vs.onchange = function () { if (!muted) { audioReady(); sfxTap(1); } };
+    }
+    var tr = $('sfxTry');
+    if (tr && !tr._bound) {
+      tr._bound = 1;
+      tr.onclick = function () { if (!muted) { audioReady(); sfxTap(1); } else toast('先打开音效再试听'); };
+    }
+    var bb = $('meAvaBig');
+    if (bb) {
+      var m = (window.CloudAuth && CloudAuth.me) ? CloudAuth.me() : null;
+      $('meName').textContent = (m ? (m.nickname || m.user) : '未登录') + (m && isAdmin() ? ' · 管理员' : '');
+      $('meSub').textContent = m ? '存档已同步' + (cloudOn ? '云端' : '') : '未登录 · 进度只存在本机';
+    }
+    updateAvatarChip();
+    syncSoundUI();
+  }
+  /* 左上角用户区（绿点+昵称）点击直达账号设置 */
+  (function () {
+    var chip = $('userinfo');
+    if (chip && !chip._bound) {
+      chip._bound = 1;
+      chip.onclick = function () { openMenu('set'); setTab('account'); };
+    }
+  })();
   function renderDiag() {
+    settingsSync();
+    try { setTab(localStorage.getItem('ls_settab') || 'account'); } catch (e) { setTab('account'); }
     var d = $('diagNote');
     if (!d) return;
     var inFrame = window.parent !== window;
@@ -3524,12 +3617,8 @@
   }
   function openMenu(id) {
     var p = panelById(id || curPanel);
-    if (towerBattle && !towerPendingResume && p.id !== 'tower') { /* 离开挑战塔就中断战斗，避免看不见还在打 */
-      towerTickStop();
-      towerBattle = null;
-      hideTowerFloat();
-      toast('战斗中断 · 门票不退');
-    }
+    /* 离开战斗面板不再中断：战斗在后台继续，主界面用浮窗显示双方血条 */
+
     curPanel = p.id;
     if (p.id === 'equip') equipSlot = null;
     $('menuTitle').textContent = p.title;
@@ -3542,14 +3631,13 @@
     $('panelScroll').scrollTop = 0;
     if (p.id === 'tower' && towerBattle && towerPendingResume) {
       towerPendingResume = false;
-      showTowerFloat();
-      startTowerFloatAnimation();
       towerTickStart();
       toast('上次的战斗已恢复，继续打');
     }
     p.render();
     if (p.id === 'set') syncFeedbackAdmin();
     $('menuOverlay').classList.add('show');
+    updBattleMini();
   }
   function buildRail() {
     $('menuRail').innerHTML = PANELS.filter(panelAllowed).map(function (p) {
@@ -3561,7 +3649,8 @@
       b.classList.toggle('on', b.getAttribute('data-panel') === curPanel);
     });
   }
-  $('menuBtn').onclick = function () { openMenu(); };
+  if ($('menuBtn')) $('menuBtn').onclick = function () { openMenu(); };
+  if ($('battleMini')) $('battleMini').onclick = function () { openMenu('tower'); };
 
   /* 底部主导航：四个高频面板 + 更多 */
   var TAB_IDS = ['bag', 'skin', 'tech', 'tower'];
@@ -3571,10 +3660,9 @@
     if (!el) return;
     var html = '';
     var bare = el.classList.contains('side-rail');   /* 侧边栏只留图标，靠 toast 报名字 */
-    TAB_IDS.forEach(function (id) {
-      var p = panelById(id);
-      if (!p || !panelAllowed(p)) return;
-      html += '<button type="button" data-tab="' + id + '" aria-label="' + p.label + '" title="' + p.label +
+    var list = PANELS.filter(panelAllowed);
+    list.forEach(function (p) {
+      html += '<button type="button" data-tab="' + p.id + '" aria-label="' + p.label + '" title="' + p.label +
         '"><span class="ic">' + p.icon + '</span>' + (bare ? '' : '<span class="lb">' + p.label + '</span>') +
         '</button>';
     });
@@ -3593,7 +3681,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.03.112';
+  var LS_VER = '2026.12.03.127';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -4148,6 +4236,8 @@
 
   /* ===================== 世界频道 ===================== */
   var CHAT_COOL_KEY = 'ls_chat_last', CHAT_GAP = 12;
+  var CHAT_PEERS_KEY = 'ls_dm_peers';
+  var chatTab = 'world', chatPeer = null, chatMyUid = '';
   var chatPollTimer = 0, chatCoolTick = 0, chatMine = '', chatMaxId = 0;
   var chatAnonId = '', chatLogged = false;
   var CHAT_SEEN_KEY = 'ls_chat_seen';
@@ -4169,9 +4259,68 @@
     btn.disabled = left > 0;
     btn.textContent = left > 0 ? left + 's' : '发送';
   }
-  function chatAv(name) {
+  function chatAv(name, uid) {
     var c = (name || '路')[0];
-    return '<span class="cav">' + c + '</span>';
+    if (!uid) return '<span class="cav">' + c + '</span>';
+    return '<span class="cav tap" data-uid="' + esc(uid) + '" data-nm="' + esc(name) + '" title="私聊 ' + esc(name) + '">' + c + '</span>';
+  }
+  function chatPeers() {
+    try { var l = JSON.parse(localStorage.getItem(CHAT_PEERS_KEY) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; }
+  }
+  function rememberPeer(p) {
+    var l = chatPeers().filter(function (x) { return x.uid !== p.uid; });
+    l.unshift({ uid: p.uid, name: p.name });
+    if (l.length > 8) l.length = 8;
+    try { localStorage.setItem(CHAT_PEERS_KEY, JSON.stringify(l)); } catch (e) {}
+  }
+  function chatRoomKey() {
+    if (chatTab === 'team') return 'team';
+    if (chatTab === 'dm') {
+      if (!chatPeer) return null;
+      var a = chatMyUid || chatAnonId, b = chatPeer.uid;
+      return 'dm:' + [a, b].sort().join('|');
+    }
+    return 'world';
+  }
+  function syncChatTabs() {
+    var tabs = $('chatTabs');
+    if (tabs) Array.prototype.forEach.call(tabs.children, function (b) {
+      b.classList.toggle('on', b.getAttribute('data-ctab') === chatTab);
+    });
+    var t = $('chatTitle');
+    if (t) {
+      var label = chatTab === 'world' ? '世界频道' : chatTab === 'team' ? '组队大厅' :
+        (chatPeer ? '私聊 · ' + chatPeer.name : '私聊会话');
+      var lead = t.querySelector('svg');
+      t.textContent = label;
+      if (lead) t.insertBefore(lead, t.firstChild);
+    }
+    var inp = $('chatInput');
+    if (inp) inp.placeholder = chatTab === 'team' ? '发个招募：缺 2 人 · 刷下水道…' :
+      chatTab === 'dm' ? (chatPeer ? '和 ' + chatPeer.name + ' 说点什么…' : '先选一个会话') : '说点什么…';
+  }
+  function startDm(uid, name) {
+    if (!uid || !name) return;
+    if (uid === chatMyUid) return toast('这是你自己');
+    chatPeer = { uid: uid, name: name };
+    rememberPeer(chatPeer);
+    chatTab = 'dm';
+    syncChatTabs();
+    refreshChat(true);
+    toast('私聊 · ' + name);
+  }
+  function renderDmList() {
+    var box = $('chatList');
+    if (!box) return;
+    var peers = chatPeers();
+    box.innerHTML = '<div class="chat-note">点世界/组队里别人的头像就能开私聊。' +
+      '对方未登录时换设备可能收不到。</div>' + (peers.length ? '<div class="dm-list">' + peers.map(function (p) {
+        return '<div class="dm-item" data-dm="' + esc(p.uid) + '" data-nm="' + esc(p.name) + '">' +
+          chatAv(p.name) + '<b>' + esc(p.name) + '</b><span style="color:#A8763E">进入 ›</span></div>';
+      }).join('') + '</div>' : '');
+    Array.prototype.forEach.call(box.querySelectorAll('.dm-item'), function (el) {
+      el.onclick = function () { startDm(el.getAttribute('data-dm'), el.getAttribute('data-nm')); };
+    });
   }
   function chatTime(t) {
     var s = String(t || '');
@@ -4192,7 +4341,7 @@
       var mine = chatLogged && chatAnonId && m.uid === chatAnonId;
       var nm = mine ? chatMine : m.name;
       var self = nm === chatMine;
-      return '<div class="cm' + (self ? ' me' : '') + '">' + chatAv(nm) +
+      return '<div class="cm' + (self ? ' me' : '') + '">' + chatAv(nm, self || chatTab === 'dm' ? '' : (m.uid || '')) +
         '<div class="cbd"><span class="cnm">' + esc(nm) + '<i class="ct">' + chatTime(m.t) + '</i></span>' +
         '<span class="ctx">' + esc(m.body) + '</span></div></div>';
     }).join('');
@@ -4208,20 +4357,31 @@
       if (chatBootTry < 8) { chatBootTry++; setTimeout(function () { refreshChat(); }, 1200); }
       return;
     }
+    var room = chatRoomKey();
+    if (!room) { renderDmList(); return; }       /* 私聊还没选人：先列会话 */
     chatBootTry = 0;
-    CloudAuth.chatList(30).then(function (list) {
+    CloudAuth.chatList(30, room).then(function (list) {
+      list = (list || []).slice().sort(function (a, b) { return (a.id || 0) - (b.id || 0); });
       var box = $('chatList');
       if (box) {
         var atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
-        box.innerHTML = chatBubbles(list);
+        box.innerHTML = (chatTab === 'dm' && chatPeer ? '<span class="dm-back" id="dmBack">‹ 会话列表</span>' : '') +
+          chatBubbles(list);
         if (scroll || atBottom) box.scrollTop = box.scrollHeight;
+        Array.prototype.forEach.call(box.querySelectorAll('.cav[data-uid]'), function (el) {
+          el.onclick = function () { startDm(el.getAttribute('data-uid'), el.getAttribute('data-nm')); };
+        });
+        var bk = $('dmBack');
+        if (bk) bk.onclick = function () { chatPeer = null; syncChatTabs(); renderDmList(); };
       }
-      chatMaxId = list.length ? list[list.length - 1].id : 0;
-      try { updateChatPill(list); } catch (e) {}
-      var dot = $('ceDot');
-      if (dot) {
-        var unread = chatMaxId > chatSeenId() && chatMaxId > 0;
-        dot.classList.toggle('on', unread && !$('chatPage').classList.contains('show'));
+      if (chatTab === 'world') {
+        chatMaxId = list.length ? list[list.length - 1].id : 0;
+        try { updateChatPill(list); } catch (e) {}
+        var dot = $('ceDot');
+        if (dot) {
+          var unread = chatMaxId > chatSeenId() && chatMaxId > 0;
+          dot.classList.toggle('on', unread && !$('chatPage').classList.contains('show'));
+        }
       }
     });
   }
@@ -4250,7 +4410,7 @@
   function refreshChatWho() {
     if (!$('chatPage').classList.contains('show') || !chatCloudOk()) return;
     window.CloudAuth.chatSelf().then(function (w) {
-      chatMine = w.name; chatAnonId = w.anonId || ''; chatLogged = !!w.logged;
+      chatMine = w.name; chatAnonId = w.anonId || ''; chatMyUid = w.uid || ''; chatLogged = !!w.logged;
       chatSyncWho(w);
     }).catch(function () {});
   }
@@ -4261,8 +4421,10 @@
       CloudAuth.chatSelf().then(function (w) {
         chatMine = w.name;
         chatAnonId = w.anonId || '';
+        chatMyUid = w.uid || '';
         chatLogged = !!w.logged;
         chatSyncWho(w);
+        syncChatTabs();
         refreshChat();
       });
     });
@@ -4293,9 +4455,11 @@
     if (chatCoolLeft() > 0) return;
     var v = ($('chatInput').value || '').trim();
     if (!v) { toast('先说点什么'); return; }
+    var room = chatRoomKey();
+    if (!room) { toast('先在上面选一个私聊对象'); return; }
     $('chatBtn').disabled = true;
     $('chatBtn').textContent = '…';
-    CloudAuth.chatSend(v).then(function (r) {
+    CloudAuth.chatSend(v, room).then(function (r) {
       if (r.ok) {
         $('chatInput').value = '';
         chatMine = r.name || chatMine;
@@ -4308,6 +4472,19 @@
       chatSyncBtn();
     });
   });
+  (function () {
+    var tabs = $('chatTabs');
+    if (!tabs) return;
+    Array.prototype.forEach.call(tabs.children, function (b) {
+      b.onclick = function () {
+        var id = b.getAttribute('data-ctab');
+        if (id === chatTab && id === 'dm') chatPeer = null;   /* 再点一次私聊＝回到列表 */
+        chatTab = id;
+        syncChatTabs();
+        refreshChat(true);
+      };
+    });
+  })();
   $('chatWho').addEventListener('click', function () {
     if (!this.classList.contains('anon')) return;
     closeChat();
@@ -4352,7 +4529,10 @@
     }, 300);
     toast('小屎崽的成长都在科技树里');
   });
-  $('menuClose').onclick = function () { $('menuOverlay').classList.remove('show'); };
+  $('menuClose').onclick = function () {
+    $('menuOverlay').classList.remove('show');
+    updBattleMini();
+  };
   $('menuOverlay').addEventListener('click', function (e) { if (e.target === this) $('menuClose').click(); });
   function showBagItem(id) {
     var d = bagItemDef(id);
@@ -4453,7 +4633,7 @@
     st.addEventListener('touchstart', function (e) {
       var t = e.target;
       /* 小屎崽 / 频道入口是点按目标，别把它们的 click 一起吞掉 */
-      if (t && t.closest && t.closest('.helper, .burst-btn')) return;
+      if (t && t.closest && t.closest('.helper, .burst-btn, .side-rail, .battle-mini')) return;
       if (e.cancelable) e.preventDefault();
     }, { passive: false });
     st.addEventListener('contextmenu', function (e) { e.preventDefault(); });

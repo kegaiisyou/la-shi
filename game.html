@@ -262,7 +262,10 @@
   .mon-card.locked { opacity: .55; }
   .mon-card.got { background: linear-gradient(180deg,#FFFDF6,#F6EEDC); }
   .mon-art-box { width: 100%; flex: 0 0 92px; height: 92px; display: flex; align-items: center; justify-content: center; }
-  .mon-art-box svg, .mon-art { width: 100%; height: 100%; display: block; }
+  .mon-art-box svg, .mon-art, .mon-art-img { width: 100%; height: 100%; display: block; object-fit: contain; }
+  .mon-art-img { filter: drop-shadow(0 4px 6px rgba(90,55,25,.18)); }
+  .ii { width: 1.5em; height: 1.5em; object-fit: contain; vertical-align: -.42em; filter: drop-shadow(0 1px 1px rgba(90,55,25,.18)); }
+  .bag-slot .ii, .craft-ico .ii, .task-ico .ii, .ei-ico .ii { width: 100%; height: 100%; vertical-align: middle; }
   .mon-card .mon-art { max-height: 92px; }
   .mon-name { width: 100%; height: 17px; line-height: 17px; font-size: 10.5px; font-weight: 700;
     color: #4B2E16; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -414,7 +417,7 @@
 
   /* ---------- 小屎崽助手：自动挤屎，容器满就停 ---------- */
   .helper {
-    position: absolute; left: 2%; top: 41%; z-index: 3;
+    position: absolute; right: 2%; top: 40%; z-index: 3;
     width: 92px; text-align: center; pointer-events: none;
     transition: opacity .25s, filter .25s;
   }
@@ -638,12 +641,12 @@
   .chat-pill.unread { border-color: #EFB697; background: rgba(255,246,238,.94); }
   .chat-pill.unread .cp-txt { color: #A8501E; font-weight: 600; }
   .chat-page { position: fixed; inset: 0; z-index: 80; display: none; align-items: flex-end;
-    background: rgba(58,36,14,.16);
+    background: rgba(58,36,14,.08);
     -webkit-backdrop-filter: blur(2px) saturate(1.05); backdrop-filter: blur(2px) saturate(1.05); }
   .chat-page.show { display: flex; }
   .chat-inner {
     width: 100%; height: 86%; border-radius: 26px 26px 0 0;
-    background: linear-gradient(180deg, rgba(255,253,247,.84), rgba(255,241,220,.9));
+    background: linear-gradient(180deg, rgba(255,253,247,.74), rgba(255,239,216,.82));
     -webkit-backdrop-filter: blur(16px) saturate(1.15); backdrop-filter: blur(16px) saturate(1.15);
     border-top: 1px solid rgba(255,255,255,.5);
     display: flex; flex-direction: column; padding: 16px 14px 20px;
@@ -657,6 +660,27 @@
     max-width: 132px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .chat-who i { font-style: normal; color: #C0703A; }
   .chat-who.anon { color: #A8845E; cursor: pointer; text-decoration: underline dotted rgba(168,132,94,.6); }
+  .chat-tabs { display: flex; gap: 6px; margin: 0 0 8px; }
+  .chat-tabs button {
+    flex: 0 0 auto; padding: 5px 14px; border-radius: 12px; font-size: 11.5px;
+    background: rgba(255,255,255,.62); color: #8A6038; border: 1px solid rgba(203,169,126,.32);
+    box-shadow: none;
+  }
+  .chat-tabs button.on { background: linear-gradient(180deg,#E9A33C,#C9771E); color: #fff; border-color: #C9771E; }
+  .dm-back {
+    display: inline-flex; align-items: center; gap: 4px; align-self: flex-start;
+    margin-bottom: 4px; padding: 3px 10px; border-radius: 9px; font-size: 10.5px;
+    background: rgba(255,255,255,.7); color: #8A6038; border: 1px solid rgba(203,169,126,.3);
+    cursor: pointer;
+  }
+  .dm-item {
+    display: flex; align-items: center; gap: 9px; padding: 9px 10px; border-radius: 12px;
+    background: rgba(255,255,255,.66); border: 1px solid rgba(203,169,126,.26);
+    cursor: pointer; font-size: 12px; color: #6B4A2F;
+  }
+  .dm-item b { flex: 1; font-weight: 700; }
+  .dm-list { display: flex; flex-direction: column; gap: 7px; }
+  .chat-list .cm.me .cav { display: none; }
   .chat-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; padding-right: 2px; }
   .cm { display: flex; gap: 7px; align-items: flex-start; }
   .cm .cav { width: 26px; height: 26px; border-radius: 50%; background: #F2DFC2;
@@ -718,7 +742,7 @@
   .menu-overlay { padding: 0; align-items: stretch; }
   /* ---------- 舞台右侧竖排导航 ---------- */
   .side-rail {
-    position: absolute; right: 7px; top: 50%; transform: translateY(-50%);
+    position: absolute; left: 7px; top: 50%; transform: translateY(-50%);
     display: flex; flex-direction: column; gap: 2px; z-index: 8;
     padding: 4px; border-radius: 15px;
     background: rgba(255,252,244,.5);
@@ -730,7 +754,7 @@
     width: 36px; height: 36px; border-radius: 10px; padding: 0;
     display: flex; align-items: center; justify-content: center;
     background: transparent; color: #8A6038;
-    box-shadow: none; line-height: 1;
+    box-shadow: none; line-height: 1; touch-action: manipulation;
   }
   .side-rail button .ic { display: flex; }
   .side-rail button .ic svg { width: 19px; height: 19px; }
@@ -741,6 +765,20 @@
   .who { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--ink2); min-height: 22px; max-width: 150px; }
   .who .dot { width: 7px; height: 7px; border-radius: 50%; background: #B9A58C; flex: 0 0 auto; }
   .who .dot.on { background: #5FAF6A; box-shadow: 0 0 0 2px rgba(95,175,106,.18); }
+  #userinfo { cursor: pointer; }
+  #userinfo:active { transform: scale(.97); }
+  .me-ava { width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; flex: 0 0 auto; box-shadow: inset 0 0 0 1.5px rgba(107,66,34,.15); }
+  .set-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+  .set-tabs button { flex: 1; padding: 8px 2px; border-radius: 10px; border: 1px solid #E9D5B3; background: #FFFBF2; font-size: 11.5px; font-weight: 700; color: #A2855F; box-shadow: none; }
+  .set-tabs button.on { background: linear-gradient(180deg,#F5B940,#D8842A); border-color: transparent; color: #FFF8EC; box-shadow: 0 2px 0 #8A4512; }
+  .me-card { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 12px; background: #FFFBF2; border: 1px solid #E9D5B3; margin-bottom: 12px; }
+  .me-big { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; background: #F3E7CF; flex: 0 0 auto; }
+  .me-info { min-width: 0; }
+  .me-info b { display: block; font-size: 13px; color: #6B4222; }
+  .me-info small { display: block; font-size: 10.5px; color: #A2855F; margin-top: 2px; }
+  .ava-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .ava-grid button { width: 34px; height: 34px; min-width: 0; border-radius: 10px; border: 1.5px solid #E9D5B3; background: #FFFBF2; font-size: 18px; padding: 0; box-shadow: none; }
+  .ava-grid button.on { border-color: #D8842A; box-shadow: 0 0 0 2px rgba(216,132,42,.22); }
   .who #whoTxt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: #6B4A2F; }
   #useracts { display: none !important; }
 
@@ -752,13 +790,34 @@
   .score-meta .lvbar { width: 84px; height: 5px; border-radius: 3px; background: rgba(196,164,124,.34); overflow: hidden; display: inline-block; }
   .score-meta .lvbar i { display: block; height: 100%; background: linear-gradient(90deg,#E9A33C,#C9771E); border-radius: 3px; }
 
+  /* 战斗中浮窗（离开面板时） */
+  .battle-mini {
+    position: absolute; left: 8px; top: 44px; z-index: 9;
+    width: 124px; padding: 6px 8px; border-radius: 12px;
+    background: rgba(44,26,10,.82); color: #FFF6E6;
+    box-shadow: 0 8px 22px rgba(40,20,4,.28);
+    display: none; font-size: 10px; font-variant-numeric: tabular-nums;
+    -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+  }
+  .battle-mini.show { display: block; animation: bmIn .2s ease-out; }
+  @keyframes bmIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  .bm-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+  .bm-head span:first-child { font-weight: 700; max-width: 88px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bm-turn { color: #F0B266; font-size: 9.5px; }
+  .bm-row { display: flex; align-items: center; gap: 4px; margin-top: 3px; }
+  .bm-row i { font-style: normal; color: rgba(255,246,230,.7); width: 12px; font-size: 9.5px; }
+  .bm-bar { flex: 1; height: 5px; border-radius: 3px; background: rgba(255,255,255,.2); overflow: hidden; display: block; }
+  .bm-bar b { display: block; height: 100%; border-radius: 3px; transition: width .3s; }
+  .bm-bar .e { background: linear-gradient(90deg,#F0A64B,#D9542A); }
+  .bm-bar .p { background: linear-gradient(90deg,#8FD08A,#2E9B55); }
+
   /* 单行聊天条 */
   .chat-pill {
     display: flex; align-items: center; gap: 7px;
-    margin: 8px auto 6px; padding: 8px 12px; border-radius: 14px;
-    max-width: 356px; background: rgba(255,252,244,.74);
-    border: 1px solid rgba(203,169,126,.3);
-    font-size: 11.5px; color: #6B4A2F;
+    margin: 6px auto 0; padding: 5px 11px; border-radius: 11px;
+    max-width: 340px; background: rgba(255,252,244,.6);
+    border: 1px solid rgba(203,169,126,.24);
+    font-size: 10.5px; color: #6B4A2F;
     white-space: nowrap; overflow: hidden;
   }
   .chat-pill .cp-txt { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; text-align: left; }
@@ -1510,6 +1569,42 @@
     0%,60%,100% { opacity: .22; transform: translateY(0) }
     30% { opacity: 1; transform: translateY(-2px) }
   }
+
+  /* ---------- 视觉统一层（图标化后统一卡片质感） ---------- */
+  .menu-main {
+    background: linear-gradient(180deg, rgba(255,253,246,.82), rgba(255,246,229,.68));
+    border-radius: 20px;
+    box-shadow: 0 1px 0 rgba(255,255,255,.7) inset, 0 10px 26px rgba(96,62,26,.10);
+  }
+  .panel-pane .panel-note {
+    font-size: 10.5px; color: #A2836A; line-height: 1.7;
+    padding-left: 8px; border-left: 2px solid rgba(206,168,116,.38);
+  }
+  .bag-slot {
+    background: linear-gradient(180deg, #FFFCF4, #FFF2DD);
+    border: 1px solid #E7CFA6;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.92), 0 1px 3px rgba(120,80,40,.07);
+    overflow: hidden;
+  }
+  .bag-slot > span:first-child { padding: 7px; }
+  .bag-slot .ii { width: 100%; height: 100%; object-fit: contain; }
+  .bag-slot .bag-count {
+    right: 3px; top: 3px; bottom: auto; min-width: 16px; padding: 1px 4px;
+    border-radius: 7px; font-size: 9px; line-height: 1.5;
+    color: #FFF8EC; background: rgba(86,52,24,.80);
+    box-shadow: none;
+  }
+  .bag-slot .bag-count.long { font-size: 8px; padding: 1px 3px; }
+  .panel-stat {
+    background: linear-gradient(180deg,#FFFCF3,#FFF4E2);
+    border: 1px solid #E9D5B3;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.9);
+  }
+  .mon-art-box, .mon-art-box .mon-art-img {
+    filter: none;
+  }
+  .map-art-slot .ii { width: 100%; height: 100%; object-fit: contain; }
+
 </style>
 </head>
 <body>
@@ -1602,11 +1697,10 @@ try {
 
   <header class="hud">
     <div class="hud-top">
-      <span id="userinfo" class="who"><i class="dot" id="stDot"></i><span id="whoTxt">未登录</span></span>
+      <span id="userinfo" class="who" role="button" tabindex="0" title="账号设置"><b class="me-ava" id="meAva" hidden></b><i class="dot" id="stDot"></i><span id="whoTxt">未登录</span></span>
       <div class="hud-acts">
         <button id="supportBtn" class="icon" aria-label="支持作者" title="支持作者"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19.6S4.6 15.2 4.6 10.4A3.8 3.8 0 0 1 12 9.2 3.8 3.8 0 0 1 7.4 1.2c0 4.8-7.4 9.2-7.4 9.2Z"/></svg></button>
         <button id="soundBtn" class="icon" aria-label="音效开关"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 9.4h2.8l3.6-3.4v11.2l-3.6-3.4H4.6z"/><path d="M15.4 8.6a4.6 4.6 0 0 1 0 6.8"/></svg></button>
-        <button id="menuBtn" class="icon" aria-label="面板" title="背包 / 科技 / 皮肤"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       </div>
     </div>
     <span id="useracts" hidden><button id="login" class="sm ghost">登录 / 注册</button></span>
@@ -1654,15 +1748,16 @@ try {
     </div>
     <div class="combo" id="combo" aria-hidden="true"><span class="x">连击</span><span class="n" id="comboNum">1</span><small class="buff" id="comboBuff"></small></div>
     <canvas id="fx" class="fx" aria-hidden="true"></canvas>
+    <div class="battle-mini" id="battleMini" role="button" aria-label="战斗进行中">
+      <div class="bm-head"><span id="bmName">战斗</span><span class="bm-turn" id="bmTurn">R0</span></div>
+      <div class="bm-row"><i>敌</i><span class="bm-bar"><b id="bmE" class="e"></b></span></div>
+      <div class="bm-row"><i>我</i><span class="bm-bar"><b id="bmP" class="p"></b></span></div>
+    </div>
     <nav class="side-rail" id="tabbar" aria-label="功能导航"></nav>
   </div>
 
   <footer class="foot">
     <span class="bag" hidden><span id="best">0</span></span>
-    <div class="chat-pill" id="chatPeek" role="button" aria-label="世界频道">
-      <i class="ce-dot" id="ceDot"></i><span class="cp-txt" id="chatPeekTxt">世界频道 · 点开聊两句</span>
-      <span class="cp-more">展开</span>
-    </div>
     <div class="pod" id="toiletRow">
       <div class="pod-l">
         <div class="pod-head"><span id="vesselName">🏺 夜壶</span><b id="toiletPct">0 / 5</b></div>
@@ -1671,12 +1766,20 @@ try {
       </div>
       <button id="flush" class="flush" disabled>🏺 倒夜壶 0/5</button>
     </div>
+    <div class="chat-pill" id="chatPeek" role="button" aria-label="世界频道">
+      <i class="ce-dot" id="ceDot"></i><span class="cp-txt" id="chatPeekTxt">世界频道 · 点开聊两句</span>
+    </div>
     <a id="adBanner" class="ad-banner"></a>
   </footer>
 
   <div class="chat-page" id="chatPage">
     <div class="chat-inner">
-      <div class="chat-head"><b><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:6px"><path d="M4.6 5.4h14.8v8.6H9.8l-5.2 4V5.4Z"/></svg>世界频道</b><span class="chat-who" id="chatWho">你：…</span><button id="chatClose" class="sm ghost">关闭</button></div>
+      <div class="chat-head"><b id="chatTitle"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:6px"><path d="M4.6 5.4h14.8v8.6H9.8l-5.2 4V5.4Z"/></svg>世界频道</b><span class="chat-who" id="chatWho">你：…</span><button id="chatClose" class="sm ghost">关闭</button></div>
+      <div class="chat-tabs" id="chatTabs">
+        <button type="button" data-ctab="world" class="on">世界</button>
+        <button type="button" data-ctab="dm">私聊</button>
+        <button type="button" data-ctab="team">组队</button>
+      </div>
       <div class="chat-list" id="chatList"><div class="chat-note">正在连接…</div></div>
       <div class="chat-bar">
         <input id="chatInput" maxlength="40" placeholder="说点什么…" autocomplete="off">
@@ -1756,26 +1859,50 @@ try {
           <div id="rankList"><div class="rank-empty">加载中…</div></div>
         </section>
         <section class="panel-pane" id="panel-set">
-          <p class="panel-note">本地设置与账号管理。</p>
-          <div class="set-row"><span>账号</span>
-            <button id="setLogin" class="primary sm">登录 / 注册</button>
-            <button id="setLogout" class="ghost sm" hidden>退出登录</button>
+          <div class="set-tabs" id="setTabs">
+            <button type="button" data-stab="account" class="on">👤 账号</button>
+            <button type="button" data-stab="sound">🔊 音效</button>
+            <button type="button" data-stab="game">🎮 游戏</button>
+            <button type="button" data-stab="ver">ℹ️ 版本</button>
           </div>
-          <p class="panel-note" id="setWho">未登录 · 进度只存在本机</p>
-          <div class="set-row"><span>小屎崽自动产出</span><button id="autoToggle" class="ghost sm">🤖 自动：开</button></div>
-          <div class="set-row"><span>遇到卡住 / 有想法</span><button id="fbOpen" class="ghost sm">🐞 反馈</button></div>
-          <p class="panel-note">按钮不好按、卡顿、想加玩法，都可以写给我们。</p>
-          <div id="fbInbox" style="display:none">
-            <div class="set-row"><span>📮 反馈收件箱</span><button id="fbRefresh" class="ghost sm">刷新</button></div>
-            <div id="fbList" class="fb-list"></div>
+          <div class="set-pane" id="setPane-account">
+            <div class="me-card" id="meCard">
+              <b class="me-big" id="meAvaBig">🙂</b>
+              <div class="me-info"><b id="meName">未登录</b><small id="meSub">进度只存在本机</small></div>
+            </div>
+            <p class="panel-note">自定义头像（存在本机，左上角会跟着变）</p>
+            <div class="ava-grid" id="avaEmoji"></div>
+            <p class="panel-note">头像底色</p>
+            <div class="ava-grid" id="avaBg"></div>
+            <div class="set-row"><span>账号</span>
+              <button id="setLogin" class="primary sm">登录 / 注册</button>
+              <button id="setLogout" class="ghost sm" hidden>退出登录</button>
+            </div>
+            <p class="panel-note" id="setWho">未登录 · 进度只存在本机</p>
+            <div class="set-row danger"><span>重置账号</span><button id="reset" class="ghost sm">重置</button></div>
+            <p class="panel-note">重置会清空背包、容器、皮肤解锁和排行榜，无法撤销。</p>
           </div>
-          <div class="set-row"><span>版本 / 更新</span><button id="verBtn" class="ghost sm">检查更新</button></div>
-          <p class="panel-note" id="verNote">当前版本 2026.12.03.112</p>
-          <p class="panel-note" id="diagNote">环境检测中…</p>
-          <div class="set-row"><span>云存档</span><button id="cloudRestore" class="ghost sm">☁️ 从云端恢复</button></div>
-          <p class="panel-note">本机档看起来不对时，点这个用云端那份覆盖本机。</p>
-          <div class="set-row danger"><span>重置账号</span><button id="reset" class="ghost sm">重置</button></div>
-          <p class="panel-note">重置会清空背包、容器、皮肤解锁和排行榜，无法撤销。</p>
+          <div class="set-pane" id="setPane-sound" hidden>
+            <div class="set-row"><span>音效</span><button id="setMute" class="ghost sm">🔊 音效：开</button></div>
+            <div class="set-row"><span>音量</span><input id="setVol" type="range" min="0" max="100" step="5" style="flex:1;max-width:150px"></div>
+            <p class="panel-note">音量即时生效，<button id="sfxTry" class="ghost sm" style="min-width:0">点这里试听</button>。</p>
+          </div>
+          <div class="set-pane" id="setPane-game" hidden>
+            <div class="set-row"><span>小屎崽自动产出</span><button id="autoToggle" class="ghost sm">🤖 自动：开</button></div>
+            <div class="set-row"><span>遇到卡住 / 有想法</span><button id="fbOpen" class="ghost sm">🐞 反馈</button></div>
+            <p class="panel-note">按钮不好按、卡顿、想加玩法，都可以写给我们。</p>
+            <div id="fbInbox" style="display:none">
+              <div class="set-row"><span>📮 反馈收件箱</span><button id="fbRefresh" class="ghost sm">刷新</button></div>
+              <div id="fbList" class="fb-list"></div>
+            </div>
+            <div class="set-row"><span>云存档</span><button id="cloudRestore" class="ghost sm">☁️ 从云端恢复</button></div>
+            <p class="panel-note">本机档看起来不对时，点这个用云端那份覆盖本机。</p>
+          </div>
+          <div class="set-pane" id="setPane-ver" hidden>
+            <div class="set-row"><span>版本 / 更新</span><button id="verBtn" class="ghost sm">检查更新</button></div>
+            <p class="panel-note" id="verNote">当前版本 2026.12.03.127</p>
+            <p class="panel-note" id="diagNote">环境检测中…</p>
+          </div>
         </section>
         <section class="panel-pane" id="panel-dev">
           <div id="devBody"></div>
@@ -1855,9 +1982,9 @@ try {
 </div>
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.v3.js"></script>
-<script src="cloud.2026.12.03.113.js"></script>
-<script src="game.2026.12.03.113.js"></script>
+<script src="config.2026.12.03.127.js"></script>
+<script src="cloud.2026.12.03.126.js"></script>
+<script src="game.2026.12.03.127.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {
@@ -1868,44 +1995,5 @@ setTimeout(function () {
   if (t) t.innerHTML = '加载有点慢，检查下网络<br><a href="javascript:location.reload()" style="color:#C06A22;text-decoration:underline">点这里重试</a>';
 }, 6000);
 </script>
-
-<!-- 挑战塔浮动战斗小窗：右下角实时血条 + 攻击进度条 -->
-<div id="towerBattleFloat" class="tower-battle-float" style="display:none">
-  <div class="tbf-header"><span class="tbf-title" id="tbfTitle">⚔ 战斗中</span><button class="tbf-close" id="tbfClose" onclick="window.__hideTowerFloat&&window.__hideTowerFloat();event.stopPropagation()">✕</button></div>
-  <div class="tbf-row">
-    <span class="tbf-label" id="tbfEnemyName">敌人</span>
-    <div class="tbf-hp-wrap"><div class="tbf-hp-bg"><div class="tbf-hp-fill tbf-enemy" id="tbfEnemyHp"></div></div><span class="tbf-hp-num" id="tbfEnemyHpNum"></span></div>
-  </div>
-  <div class="tbf-attack-bar-wrap">
-    <div class="tbf-attack-track"><div class="tbf-attack-fill" id="tbfAttackFill"></div></div>
-    <span class="tbf-attack-label">攻击节奏</span>
-  </div>
-  <div class="tbf-row">
-    <span class="tbf-label">你</span>
-    <div class="tbf-hp-wrap"><div class="tbf-hp-bg"><div class="tbf-hp-fill tbf-player" id="tbfPlayerHp"></div></div><span class="tbf-hp-num" id="tbfPlayerHpNum"></span></div>
-  </div>
-  <div class="tbf-meta"><span id="tbfFloorInfo"></span><span id="tbfTurnInfo"></span></div>
-</div>
-<style>
-.tower-battle-float{position:fixed;bottom:80px;left:calc(50% + min(100vw, 480px)/2 - 212px);width:200px;background:rgba(30,18,5,.92);border-radius:10px;padding:10px 12px;color:#f5e6c8;font-size:12px;z-index:150;box-shadow:0 4px 20px rgba(0,0,0,.45);backdrop-filter:blur(6px);user-select:none;border:1px solid rgba(220,190,130,.2);}
-.tower-battle-float.minimized{height:36px;overflow:hidden;}
-.tbf-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
-.tbf-title{font-weight:bold;font-size:13px;color:#ffd9a0;}
-.tbf-close{background:none;border:none;color:#a08060;cursor:pointer;font-size:14px;line-height:1;padding:0 2px;}
-.tbf-close:hover{color:#fff;}
-.tbf-row{display:flex;align-items:center;gap:6px;margin:4px 0;}
-.tbf-label{width:28px;font-size:11px;color:#c0a070;flex-shrink:0;text-align:right;}
-.tbf-hp-wrap{flex:1;display:flex;align-items:center;gap:5px;}
-.tbf-hp-bg{flex:1;height:8px;background:rgba(255,255,255,.1);border-radius:4px;overflow:hidden;position:relative;}
-.tbf-hp-fill{height:100%;border-radius:4px;transition:width .2s ease;}
-.tbf-enemy{background:linear-gradient(90deg,#e06030,#ff8c42);}
-.tbf-player{background:linear-gradient(90deg,#3aaa60,#6dd88a);}
-.tbf-hp-num{font-size:10px;color:#b09070;white-space:nowrap;width:56px;text-align:right;}
-.tbf-attack-bar-wrap{margin:6px 0 4px;}
-.tbf-attack-track{height:5px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden;margin-bottom:2px;}
-.tbf-attack-fill{height:100%;width:0%;background:linear-gradient(90deg,#d4a030,#f0c060);border-radius:3px;transition:width .1s linear;}
-.tbf-attack-label{font-size:10px;color:#807060;}
-.tbf-meta{display:flex;justify-content:space-between;font-size:10px;color:#908070;margin-top:4px;}
-</style>
 </body>
 </html>

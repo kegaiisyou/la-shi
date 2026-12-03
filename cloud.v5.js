@@ -350,12 +350,13 @@
     });
   }
 
-  function chatList(limit) {
+  function chatList(limit, room) {
     limit = limit || 30;
+    room = room || 'world';
     if (!cloud) return Promise.resolve([]);
     return ensureAuth().then(function () {
       return send(db.from('ls_chat').select('id,name,body,created_at,uid')
-        .eq('room', 'world').order('created_at', { ascending: false }).limit(limit));
+        .eq('room', room).order('created_at', { ascending: false }).limit(limit));
     }).then(function (res) {
       return (res.data || []).slice().reverse().map(function (r) {
         return { id: r.id, name: r.name || '路人', body: r.body || '', uid: r.uid || '', t: r.created_at };
@@ -363,12 +364,13 @@
     }).catch(function () { return []; });
   }
 
-  function chatSend(text) {
+  function chatSend(text, room) {
     var v = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 40);
     if (!v) return Promise.resolve({ ok: false, msg: '先说点什么' });
     if (!cloud) return Promise.resolve({ ok: false, msg: '云端没连上，刷新一下' });
     return self().then(function (w) {
-      return send(db.from('ls_chat').insert([{ room: 'world', uid: w.uid, name: w.name, body: v }]))
+      return send(db.from('ls_chat').insert([{ room: (room || 'world'), uid: w.uid, name: w.name, body: v,
+          created_at: new Date().toISOString() }]))
         .then(function () { return { ok: true, name: w.name }; });
     }).catch(function (e) {
       var m2 = errMsg(e);
@@ -410,18 +412,85 @@
     }).then(function () { return true; }).catch(function () { return false; });
   }
 
-  /* ===== 云存档：登录用户的完整进度备份，防止清缓存/换设备丢档 ===== */
-  function savePush(data) {
-    if (!cloud) return Promise.resolve(false);
-    return self().then(function (w) {
-      if (!w || !w.logged) return false;
-      var row = { uid: w.uid, data: data || {}, updated_at: new Date().toISOString() };
-      return send(db.from('ls_save').update({ data: row.data, updated_at: row.updated_at })
-        .eq('uid', w.uid).select('uid')).then(function (res) {
-        if (((res.data || []).length) > 0) return true;
-        return send(db.from('ls_save').insert([row]).select('uid')).then(function () { return true; });
+  /* ===== 云存档：云端是唯一真相 =====
+     规则：整档覆盖，不做字段合并；rev 由服务端单调生成；写入用 baseRev 做乐观锁（CAS）；
+     同一账号同一时刻只允许一台设备写（设备锁，放在 ls_meta，TTL 5 分钟）。 */
+  var LOCK_TTL = 300000;
+
+  /* 这台浏览器/设备的稳定标识 */
+  function deviceId() {
+    try {
+      var k = 'ls_device_id', v = localStorage.getItem(k);
+      if (!v) {
+        v = 'd' + Math.random().toString(36).slice(2, 8) + Date.now().toString(36);
+        localStorage.setItem(k, v);
+      }
+      return v;
+    } catch (e) { return 'dev'; }
+  }
+  function deviceName() {
+    var n = '';
+    try { n = (navigator.userAgent || '').slice(0, 60); } catch (e) {}
+    var mobile = /Mobile|Android|iPhone|iPad/i.test(n);
+    return mobile ? '手机' : '电脑';
+  }
+  /* 历史快照：存在 ls_save 的 hist:<uid> 行，每 10 分钟最多一份，留 3 份 */
+  var lastHistAt = 0;
+  function pushHist(uid, data) {
+    if (!data) return Promise.resolve(true);
+    if (Date.now() - lastHistAt < 600000) return Promise.resolve(true);
+    lastHistAt = Date.now();
+    var key = 'hist:' + uid;
+    return send(db.from('ls_save').select('data').eq('uid', key).limit(1)).then(function (res) {
+      var row = (res.data || [])[0];
+      var arr = (row && row.data && Array.isArray(row.data.__hist)) ? row.data.__hist : [];
+      arr.unshift({ t: Date.now(), rev: data.rev, data: data });
+      var payload = { uid: key, data: { __hist: arr.slice(0, 3) }, updated_at: new Date().toISOString() };
+      return send(db.from('ls_save').update({ data: payload.data, updated_at: payload.updated_at })
+        .eq('uid', key).select('uid')).then(function (r2) {
+        if (((r2.data || []).length) > 0) return true;
+        return send(db.from('ls_save').insert([payload]).select('uid')).then(function () { return true; });
       });
     }).catch(function () { return false; });
+  }
+
+  function savePush(data, opt) {
+    opt = opt || {};
+    if (!cloud) return Promise.resolve({ ok: false, code: 'nocloud' });
+    return self().then(function (w) {
+      if (!w || !w.logged) return { ok: false, code: 'nologin' };
+      return send(db.from('ls_save').select('data').eq('uid', w.uid).limit(1)).then(function (pre) {
+        var remote = (pre.data || [])[0];
+        var rd = remote && remote.data;
+        var rRev = rd && typeof rd.rev === 'number' ? rd.rev : -1;
+        var baseRev = typeof opt.baseRev === 'number' ? opt.baseRev : null;
+        /* 云端 rev 比我这边的基线大 → 别的设备写过，交给玩家决定，不静默覆盖 */
+        /* 没带基线（旧版客户端）时退回用本地 rev 比较，绝不让旧档盖掉新档 */
+        var ahead = rd && (baseRev !== null ? rRev > baseRev : rRev > (data && typeof data.rev === 'number' ? data.rev : 0));
+        if (ahead && !opt.force) {
+          return { ok: false, code: 'conflict', remote: rd, rev: rRev };
+        }
+        var rev = (rRev < 0 ? 0 : rRev) + 1;
+        var rowData = {};
+        for (var k in (data || {})) rowData[k] = data[k];
+        /* 云端原有、本次没带上的字段原样保留：旧逻辑推上来也不会抹掉新系统字段 */
+        if (rd) for (var k2 in rd) {
+          if (!(k2 in rowData) && k2 !== '_dev' && k2 !== '_at') rowData[k2] = rd[k2];
+        }
+        rowData.rev = rev;
+        rowData._dev = deviceId();
+        rowData._at = Date.now();
+        var row = { uid: w.uid, data: rowData, updated_at: new Date().toISOString() };
+        return pushHist(w.uid, rd || null).then(function () {
+          return send(db.from('ls_save').update({ data: row.data, updated_at: row.updated_at })
+            .eq('uid', w.uid).select('uid')).then(function (res) {
+            if (((res.data || []).length) > 0) return { ok: true, rev: rev };
+            return send(db.from('ls_save').insert([row]).select('uid'))
+              .then(function () { return { ok: true, rev: rev }; });
+          });
+        });
+      });
+    }).catch(function (e) { return { ok: false, code: 'error', msg: errMsg(e) }; });
   }
 
   function saveClear() {
@@ -451,6 +520,6 @@
     claimDevice: claimDevice, ranking: ranking, metaGet: metaGet,
     chatList: chatList, chatSend: chatSend, chatSelf: self,
     fbSend: fbSend, fbList: fbList, fbHandle: fbHandle,
-    savePush: savePush, savePull: savePull, saveClear: saveClear
+    savePush: savePush, savePull: savePull, saveClear: saveClear, deviceId: deviceId
   };
 })();

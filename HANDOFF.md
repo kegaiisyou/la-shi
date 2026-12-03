@@ -643,3 +643,11 @@ craft/fullFlush/combo/autoFlush）与 `880f4b8`（同样发 2026.12.02.25）。
 处理：`git reset --hard origin/main` → 重跑 patch（注意 `daily.gain` 已不存在，锚点必须改）→ 发 v26；
 随后把仓库里的 v25 三件套重新部署回云端。
 **流程已改**：发版前强制 `git fetch` + 比对 `origin/main` 与 `HEAD`，不一致就不发。
+
+## 私聊 bug 修复：ls_chat 触发器 room 白名单（2026-12-03，仅数据库，无发版）
+
+**现象**：私聊消息全部落到世界频道（`ls_chat` 里 `room LIKE 'dm:%'` 行数为 0）。
+**根因**：`public.ls_chat_guard()` 触发器函数里的房间白名单是 `^(world|team|dm:[A-Za-z0-9:_|-]+)$`，而私聊房间键是 `dm:u:用户名|a:匿名ID`，登录用户名含中文 → 正则不匹配 → 触发器**静默改写 room='world'**。前端 `chatRoomKey()`（game.js 114~119 各版本）一直是对的。
+**修复**：`CREATE OR REPLACE FUNCTION public.ls_chat_guard()`，白名单放宽为 `^(world|team|dm:.{1,120})$`（任意字符、限长 120），其余（body 截断 40 / EMPTY / 12 秒 SLOW_DOWN 限频）保持原样。
+**验证**：修复前后各插一行含中文用户名的 dm 行，修复前落 world、修复后保留 dm（已按 `[t]` 前缀清理）；Playwright 真机走 UI（点头像开私聊 → 发消息）落库 room=`dm:a:...|a:...`，0 pageerror / 0 consoleError。
+**⚠ 接手注意**：这是纯数据库侧修复，不涉及 game.js/cloud.js，不占版本号；**不要把白名单改回纯 ASCII**，否则中文用户名玩家的私聊会再次静默变成世界频道。修复前用户已发到世界频道的几条「私聊」消息无法追溯迁移。
