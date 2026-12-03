@@ -12,7 +12,7 @@ await p.reload({waitUntil:'domcontentloaded'}); await p.waitForTimeout(8500);
 const box=await p.locator('#poop').boundingBox();
 await p.mouse.move(box.x+box.width/2,box.y+box.height*0.8);
 await p.mouse.down();
-const shots=[[230,'fly1'],[180,'fly2'],[150,'fly3'],[300,'fly4'],[240,'fly5']];
+const shots=[[200,"fly1"],[200,"fly2"],[160,"fly3"],[200,"fly4"],[250,"fly5"]];
 let t=0;
 for(const [w,name] of shots){ await p.waitForTimeout(w); t+=w; await p.screenshot({path:name+'.png'}); console.log(name,'@',t,'ms 元素:',await p.evaluate(()=>document.querySelectorAll('.of-poop').length)); }
 await p.mouse.up();

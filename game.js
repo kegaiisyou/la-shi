@@ -1821,10 +1821,10 @@
           /* 弧顶 */
           { transform: 'translate(' + x2.toFixed(1) + 'px,' + y2.toFixed(1) + 'px) scale(1.42,1.36) rotate3d(1,.22,0,7deg) rotate(-7deg)', opacity: 1, offset: .16 },
           /* 下落：横向铺开、纵向收一点，像往下砸 */
-          { transform: 'translate(' + x3.toFixed(1) + 'px,' + y3.toFixed(1) + 'px) scale(1.95,1.52) rotate3d(1,.12,0,20deg) rotate(4deg)', opacity: 1, offset: .245 },
-          { transform: 'translate(' + x4.toFixed(1) + 'px,' + y4.toFixed(1) + 'px) scale(2.42,2.0) rotate3d(1,.05,0,8deg)', opacity: 1, offset: .305 },
+          { transform: 'translate(' + x3.toFixed(1) + 'px,' + y3.toFixed(1) + 'px) scale(1.92,1.88) rotate3d(1,.12,0,20deg) rotate(4deg)', opacity: 1, offset: .245 },
+          { transform: 'translate(' + x4.toFixed(1) + 'px,' + y4.toFixed(1) + 'px) scale(2.46,2.44) rotate3d(1,.05,0,8deg)', opacity: 1, offset: .305 },
           /* 撞上，还带着厚度 */
-          { transform: 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(2.8,2.55) rotate(0deg)', opacity: 1, offset: .335 },
+          { transform: 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(2.82,2.64) rotate(0deg)', opacity: 1, offset: .335 },
           /* 压扁是渐进的，不是一刀切：先缓压，再回弹一点，最后定住 */
           { transform: 'translate(' + dx.toFixed(1) + 'px,' + (dy + 3.5).toFixed(1) + 'px) scale(2.96,1.95) rotate(0deg)', opacity: 1, offset: .372 },
           { transform: 'translate(' + dx.toFixed(1) + 'px,' + (dy + 6).toFixed(1) + 'px) scale(3.04,1.46) rotate(0deg)', opacity: 1, offset: .408 },
@@ -1838,7 +1838,7 @@
           { transform: 'translate(' + (dx + dir * 36).toFixed(1) + 'px,' + (vh + 80 - cy).toFixed(1) + 'px) scale(2.2,1.1) rotate(' + (dir * 8) + 'deg)', opacity: 0 }
         ], { duration: dur, delay: delay, easing: 'linear', fill: 'both' });
 
-        var tSplat = delay + dur * .355;
+        var tSplat = delay + dur * .335;
         setTimeout(function () { splatImpact(splatX, splatY, el, dir); }, tSplat);
         /* 滑到一半之后，表情从"被挤扁"变成"晕" */
         setTimeout(function () { el.classList.add('dizzy'); }, delay + dur * .62);
@@ -3097,7 +3097,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.67';
+  var LS_VER = '2026.12.02.68';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
