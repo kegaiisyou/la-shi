@@ -410,24 +410,117 @@
     }).then(function () { return true; }).catch(function () { return false; });
   }
 
-  /* ===== 云存档：登录用户的完整进度备份，防止清缓存/换设备丢档 ===== */
-  function savePush(data) {
-    if (!cloud) return Promise.resolve(false);
+  /* ===== 云存档：云端是唯一真相 =====
+     规则：整档覆盖，不做字段合并；rev 由服务端单调生成；写入用 baseRev 做乐观锁（CAS）；
+     同一账号同一时刻只允许一台设备写（设备锁，放在 ls_meta，TTL 5 分钟）。 */
+  var LOCK_TTL = 300000;
+
+  /* 这台浏览器/设备的稳定标识 */
+  function deviceId() {
+    try {
+      var k = 'ls_device_id', v = localStorage.getItem(k);
+      if (!v) {
+        v = 'd' + Math.random().toString(36).slice(2, 8) + Date.now().toString(36);
+        localStorage.setItem(k, v);
+      }
+      return v;
+    } catch (e) { return 'dev'; }
+  }
+  function deviceName() {
+    var n = '';
+    try { n = (navigator.userAgent || '').slice(0, 60); } catch (e) {}
+    var mobile = /Mobile|Android|iPhone|iPad/i.test(n);
+    return mobile ? '手机' : '电脑';
+  }
+  /* ls_meta 通用读写（key/value 都是文本，value 存 JSON） */
+  function metaSet(key, obj) {
+    return ensureAuth().then(function () {
+      var k = String(key), v = JSON.stringify(obj);
+      return send(db.from('ls_meta').update({ value: v, updated_at: new Date().toISOString() })
+        .eq('key', k).select('key')).then(function (res) {
+        if (((res.data || []).length) > 0) return true;
+        return send(db.from('ls_meta').insert([{ key: k, value: v }]).select('key'))
+          .then(function () { return true; });
+      });
+    }).catch(function () { return false; });
+  }
+  /* 历史快照：每 10 分钟最多存一份，只留 3 份，用于云端被写坏时回滚 */
+  var lastHistAt = 0;
+  function pushHist(uid, data) {
+    if (Date.now() - lastHistAt < 600000) return Promise.resolve(true);
+    lastHistAt = Date.now();
+    var key = 'hist:' + uid;
+    return metaGet(key).then(function (arr) {
+      arr = Array.isArray(arr) ? arr : [];
+      arr.unshift({ t: Date.now(), rev: data && data.rev, data: data });
+      return metaSet(key, arr.slice(0, 3));
+    }).catch(function () { return false; });
+  }
+
+  function savePush(data, opt) {
+    opt = opt || {};
+    if (!cloud) return Promise.resolve({ ok: false, code: 'nocloud' });
     return self().then(function (w) {
-      if (!w || !w.logged) return false;
-      /* 先看云端：云端修订号更大说明那边更新，宁可这次不推，也不拿旧档盖掉 */
+      if (!w || !w.logged) return { ok: false, code: 'nologin' };
       return send(db.from('ls_save').select('data').eq('uid', w.uid).limit(1)).then(function (pre) {
         var remote = (pre.data || [])[0];
         var rd = remote && remote.data;
         var rRev = rd && typeof rd.rev === 'number' ? rd.rev : -1;
-        var lRev = data && typeof data.rev === 'number' ? data.rev : 0;
-        if (rd && rRev > lRev) return false;
-        var row = { uid: w.uid, data: data || {}, updated_at: new Date().toISOString() };
-        return send(db.from('ls_save').update({ data: row.data, updated_at: row.updated_at })
-          .eq('uid', w.uid).select('uid')).then(function (res) {
-          if (((res.data || []).length) > 0) return true;
-          return send(db.from('ls_save').insert([row]).select('uid')).then(function () { return true; });
+        var baseRev = typeof opt.baseRev === 'number' ? opt.baseRev : null;
+        /* 云端 rev 比我这边的基线大 → 别的设备写过，交给玩家决定，不静默覆盖 */
+        if (rd && !opt.force && baseRev !== null && rRev > baseRev) {
+          return { ok: false, code: 'conflict', remote: rd, rev: rRev };
+        }
+        var rev = (rRev < 0 ? 0 : rRev) + 1;
+        var rowData = {};
+        for (var k in (data || {})) rowData[k] = data[k];
+        rowData.rev = rev;
+        var row = { uid: w.uid, data: rowData, updated_at: new Date().toISOString() };
+        return pushHist(w.uid, rd || null).then(function () {
+          return send(db.from('ls_save').update({ data: row.data, updated_at: row.updated_at })
+            .eq('uid', w.uid).select('uid')).then(function (res) {
+            if (((res.data || []).length) > 0) return { ok: true, rev: rev };
+            return send(db.from('ls_save').insert([row]).select('uid'))
+              .then(function () { return { ok: true, rev: rev }; });
+          });
         });
+      });
+    }).catch(function (e) { return { ok: false, code: 'error', msg: errMsg(e) }; });
+  }
+
+  /* 设备锁：同一账号同一时刻只允许一台设备写 */
+  function lockKey(uid) { return 'lock:' + uid; }
+  function lockClaim(force) {
+    if (!cloud) return Promise.resolve({ ok: false, code: 'nocloud' });
+    return self().then(function (w) {
+      if (!w || !w.logged) return { ok: false, code: 'nologin' };
+      var key = lockKey(w.uid);
+      return metaGet(key).then(function (cur) {
+        var now = Date.now();
+        var alive = cur && cur.t && (now - cur.t < LOCK_TTL) && cur.d && cur.d !== deviceId();
+        if (alive && !force) return { ok: false, code: 'locked', owner: cur.n || '另一台设备', since: cur.t };
+        return metaSet(key, { d: deviceId(), n: deviceName(), t: now, u: w.name })
+          .then(function (ok) { return ok ? { ok: true } : { ok: false, code: 'error' }; });
+      });
+    }).catch(function () { return { ok: false, code: 'error' }; });
+  }
+  function lockTouch() {
+    if (!cloud) return Promise.resolve(false);
+    return self().then(function (w) {
+      if (!w || !w.logged) return false;
+      return metaGet(lockKey(w.uid)).then(function (cur) {
+        if (cur && cur.d && cur.d !== deviceId()) return false;
+        return metaSet(lockKey(w.uid), { d: deviceId(), n: deviceName(), t: Date.now(), u: w.name });
+      });
+    }).catch(function () { return false; });
+  }
+  function lockRelease() {
+    if (!cloud) return Promise.resolve(false);
+    return self().then(function (w) {
+      if (!w || !w.logged) return false;
+      return metaGet(lockKey(w.uid)).then(function (cur) {
+        if (cur && cur.d && cur.d !== deviceId()) return false;
+        return metaSet(lockKey(w.uid), { d: '', n: '', t: 0 });
       });
     }).catch(function () { return false; });
   }
@@ -459,6 +552,7 @@
     claimDevice: claimDevice, ranking: ranking, metaGet: metaGet,
     chatList: chatList, chatSend: chatSend, chatSelf: self,
     fbSend: fbSend, fbList: fbList, fbHandle: fbHandle,
-    savePush: savePush, savePull: savePull, saveClear: saveClear
+    savePush: savePush, savePull: savePull, saveClear: saveClear,
+    lockClaim: lockClaim, lockTouch: lockTouch, lockRelease: lockRelease, deviceId: deviceId
   };
 })();

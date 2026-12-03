@@ -2709,6 +2709,7 @@
           if (done) return;
           done = true;
           /* 真退出：连"记住账号"一起清掉，否则刷新后会被自动登录又拉回来 */
+          try { if (window.CloudAuth.lockRelease) CloudAuth.lockRelease(); } catch (e) {}
           try { if (window.CloudAuth.clearCred) CloudAuth.clearCred(); } catch (e) {}
           window.CloudAuth.logout();
           /* 不管推没推上，本机一律清干净：退出就该是不留痕迹的数据 */
@@ -2720,7 +2721,7 @@
           setTimeout(function () { location.reload(); }, 900);
         };
         setTimeout(function () { finish(false); }, 4000);   /* 断网也不许把退出卡住 */
-        if (raw && window.CloudAuth.savePush) window.CloudAuth.savePush(raw).then(finish).catch(function () { finish(false); });
+        if (raw) cloudPush(false).then(finish).catch(function () { finish(false); });
         else finish(true);
       };
     } else {
@@ -3347,13 +3348,13 @@
         var raw = null;
         try { raw = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) {}
         if (!raw) { toast('本机没有存档'); break; }
-        CloudAuth.savePush(raw).then(function (ok) { toast(ok ? '云档已推送' : '推送失败'); });
+        cloudPush(true).then(function (ok) { toast(ok ? '云档已推送' : '推送失败'); });
         break;
       case 'pull':
         CloudAuth.savePull().then(function (d) {
           if (!d) return toast('云端没有这份存档');
-          try { localStorage.setItem(SAVE_KEY, JSON.stringify(d)); } catch (e) { return toast('写入失败'); }
-          toast('云档已拉到本机，点「重载页面」生效');
+          applyRemoteSave(d);
+          toast('云档已拉到本机并自愈');
         });
         break;
       case 'clearCloud':
@@ -3405,10 +3406,7 @@
         CloudAuth.savePull().then(function (data) {
           cr.textContent = '☁️ 从云端恢复';
           if (!data) return toast('云端没有这个账号的存档');
-          try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) {}
-          applySaveToMemory(data);
-          refreshSaveView();
-          toast('已用云端存档覆盖本机');
+          applyRemoteSave(data, '已用云端存档覆盖本机（已自愈）');
         });
       };
     }
@@ -3472,7 +3470,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.94';
+  var LS_VER = '2026.12.03.95';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -3720,48 +3718,135 @@
       towerBattle = tf; towerPendingResume = true;
     }
   }
-  function cloudSaveNow() {
-    if (!window.CloudAuth || !CloudAuth.isCloud || !CloudAuth.isCloud()) return;
-    var u = cloudUser();
-    if (!u) return;
-    var raw = null;
-    try { raw = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) {}
-    if (!raw) return;
-    ownerSet(u);
-    if (mergingSave) return;
-    if (Date.now() - lastMergeAt < 180000) { CloudAuth.savePush(raw); return; }
-    mergingSave = true;
-    CloudAuth.savePull().then(function (remote) {
-      mergingSave = false;
-      lastMergeAt = Date.now();
-      var merged = mergeSave(raw, remote);
-      var techGrew = Object.keys(merged.tech || {}).length > Object.keys(raw.tech || {}).length;
-      if (merged.bag > numOf(raw.bag) || merged.vesselLevel > numOf(raw.vesselLevel) || techGrew) {
-        applySaveToMemory(merged);
-        try { localStorage.setItem(SAVE_KEY, JSON.stringify(merged)); } catch (e) {}
-        render(); renderSkins(); renderBagPanel();
-        if (merged.bag > numOf(raw.bag)) toast('已合并其他设备的进度');
-      }
-      CloudAuth.savePush(merged);
-    }).catch(function () {
-      mergingSave = false;
-      lastMergeAt = Date.now();
-      CloudAuth.savePush(raw);
-    });
+  /* ===================== 存档自愈 + 云端唯一真相 =====================
+     规则：云端是唯一真相，本地只是缓存；整档覆盖，不做字段合并；
+     写入带 baseRev 走 CAS；同一账号同一时刻只允许一台设备写（设备锁）。 */
+  var cloudBaseRev = 0, pushingSave = false, saveDirty = false, conflicting = false;
+  var saveExtras = {};   /* 云端档里有、当前逻辑还不认识的字段，原样留着重推回去 */
+  var SAVE_KNOWN_KEYS = ['v','rev','updatedAt','bag','toilet','vesselLevel','autoOn','lastAutoAt',
+    'autoOfflineMs','holdSince','items','equipped','rawPoop','tech','daily','towerBest','towerStars',
+    'towerCleared','towerFight','res','healed'];
+
+  /* 版本迁移：按 v 逐级补默认值，只补不删 */
+  function migrateSave(d) {
+    if (!d || typeof d !== 'object') return null;
+    var o = {}, k;
+    for (k in d) if (Object.prototype.hasOwnProperty.call(d, k)) o[k] = d[k];
+    for (k in o) if (SAVE_KNOWN_KEYS.indexOf(k) < 0) saveExtras[k] = o[k];
+    var v = numOf(o.v);
+    if (v < 4) {
+      o.rawPoop = numOf(o.rawPoop) || numOf(o.bag);
+      o.tech = o.tech || {}; o.items = o.items || {}; o.equipped = o.equipped || {};
+      o.daily = o.daily || null; o.v = 4;
+    }
+    /* 以后加新系统时在这里续：if (v < 5) { o.vesselMilestone = 0; o.v = 5; } */
+    return o;
   }
+
+  /* 自愈：类型纠正、范围夹紧、补缺失、清非法键；只修不删主体数据 */
+  function selfHealSave(d) {
+    if (!d) return d;
+    var fixes = [];
+    ['bag','toilet','vesselLevel','rawPoop','rev','updatedAt','lastAutoAt','autoOfflineMs','holdSince',
+     'towerBest','towerStars'].forEach(function (k) {
+      var n = clampInt(numOf(d[k]), 0, RES_MAX);
+      if (d[k] !== n) { d[k] = n; fixes.push(k); }
+    });
+    if (!d.items || typeof d.items !== 'object' || Array.isArray(d.items)) { d.items = {}; fixes.push('items'); }
+    Object.keys(d.items).forEach(function (k) {
+      if (!/^[a-z0-9_-]+$/i.test(k) || numOf(d.items[k]) <= 0) { delete d.items[k]; fixes.push('items.' + k); }
+    });
+    if (!d.tech || typeof d.tech !== 'object' || Array.isArray(d.tech)) { d.tech = {}; fixes.push('tech'); }
+    if (!d.equipped || typeof d.equipped !== 'object' || Array.isArray(d.equipped)) { d.equipped = {}; fixes.push('equipped'); }
+    var cap = 0;
+    try { cap = currentVessel().cap; } catch (e) { cap = 0; }
+    if (cap && numOf(d.toilet) > cap) { d.toilet = cap; fixes.push('toilet>cap'); }
+    if (!d.res || typeof d.res !== 'object') {
+      d.res = { earned: numOf(d.rawPoop), spent: 0, itemEarned: {}, itemSpent: {} };
+      fixes.push('res');
+    }
+    ['itemEarned','itemSpent'].forEach(function (k) {
+      if (!d.res[k] || typeof d.res[k] !== 'object') { d.res[k] = {}; fixes.push('res.' + k); }
+    });
+    ['earned','spent'].forEach(function (k) {
+      var n = clampInt(numOf(d.res[k]), 0, RES_MAX);
+      if (d.res[k] !== n) { d.res[k] = n; fixes.push('res.' + k); }
+    });
+    if (numOf(d.res.spent) > numOf(d.res.earned)) { d.res.spent = numOf(d.res.earned); fixes.push('res.spent>earned'); }
+    if (!d.towerCleared || typeof d.towerCleared !== 'object') { d.towerCleared = {}; fixes.push('towerCleared'); }
+    else Object.keys(d.towerCleared).forEach(function (k) {
+      if (!(numOf(k) >= 0 && numOf(k) < TOWER_FLOORS.length)) { delete d.towerCleared[k]; fixes.push('towerCleared.' + k); }
+    });
+    if (fixes.length) {
+      d.healed = numOf(d.healed) + 1;
+      try { console.warn('[save] 自愈修正:', fixes.join(', ')); } catch (e) {}
+    }
+    return d;
+  }
+
+  /* 把云端那份直接落成当前档（覆盖本地缓存），不做任何字段拼接 */
+  function applyRemoteSave(d, msg) {
+    var o = selfHealSave(migrateSave(d));
+    if (!o) return false;
+    cloudBaseRev = numOf(o.rev);
+    saveRev = numOf(o.rev);
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(o)); } catch (e) {}
+    applySaveToMemory(o);
+    refreshSaveView();
+    if (msg) toast(msg);
+    return true;
+  }
+
+  /* 推当前档：带 baseRev 做 CAS，冲突交给玩家决定 */
+  function cloudPush(force) {
+    if (!window.CloudAuth || !CloudAuth.isCloud || !CloudAuth.isCloud()) return Promise.resolve(false);
+    var u = cloudUser();
+    if (!u) return Promise.resolve(false);
+    if (pushingSave) { saveDirty = true; return Promise.resolve(false); }
+    pushingSave = true;
+    var payload = buildSaveObj();
+    Object.keys(saveExtras).forEach(function (k) { if (!(k in payload)) payload[k] = saveExtras[k]; });
+    ownerSet(u);
+    return CloudAuth.savePush(payload, { baseRev: cloudBaseRev, force: !!force }).then(function (r) {
+      pushingSave = false;
+      if (r && r.ok) {
+        cloudBaseRev = numOf(r.rev);
+        if (numOf(r.rev) > saveRev) saveRev = numOf(r.rev);
+        return true;
+      }
+      if (r && r.code === 'conflict') { onSaveConflict(r.remote); return false; }
+      saveDirty = true;
+      return false;
+    }).catch(function () { pushingSave = false; saveDirty = true; return false; });
+  }
+
+  function onSaveConflict(remote) {
+    if (!remote || conflicting) return;
+    conflicting = true;
+    var useCloud = true;
+    try {
+      useCloud = window.confirm('这个账号的存档在另一台设备上更新过。\n\n点「确定」载入云端最新进度；点「取消」保留本机这份并覆盖云端。');
+    } catch (e) { useCloud = true; }
+    conflicting = false;
+    if (useCloud) applyRemoteSave(remote, '已载入云端最新存档');
+    else cloudPush(true);
+  }
+
+  function cloudSaveNow(force) { return cloudPush(force); }
   function cloudSaveSoon() {
     if (!window.CloudAuth || !CloudAuth.isCloud || !CloudAuth.isCloud() || !cloudUser()) return;
     if (cloudSaveTimer) return;
-    cloudSaveTimer = setTimeout(function () {
-      cloudSaveTimer = 0;
-      cloudSaveNow();
-    }, 2500);
+    cloudSaveTimer = setTimeout(function () { cloudSaveTimer = 0; cloudPush(false); }, 8000);
   }
+  /* 推失败（断网等）后每 30 秒补一次，联网就自动补上 */
+  setInterval(function () {
+    if (saveDirty && !pushingSave && cloudUser()) cloudPush(false);
+  }, 30000);
+
   function reloadSoon(msg) {
     if (msg) toast(msg);
     setTimeout(function () { location.reload(); }, 1100);
   }
-  /* 换账号：本地是上一个账号的档，不能带过去 */
   /* 存档换人后就地重画：不再整页刷新，玩家只看到一次加载页 */
   function refreshSaveView() {
     try { clearLanded(); restorePile(); } catch (e) {}
@@ -3771,56 +3856,71 @@
     try { renderTechPanel(); } catch (e) {}
     try { if (typeof refreshChat === 'function') refreshChat(true); } catch (e) {}
   }
-  function cloudSwitchTo(u) {
-    CloudAuth.savePull().then(function (d) {
-      var n = (d && d.tech) ? Object.keys(d.tech).length : 0;
-      ownerSet(u);
-      if (n > 0) {
-        try { localStorage.setItem(SAVE_KEY, JSON.stringify(d)); } catch (e) {}
-        applySaveToMemory(d);
-        refreshSaveView();
-        toast('已切换到该账号的存档');
-      } else {
-        /* 这个账号云端还没有档：开新档，别把上个账号的进度算到它头上 */
-        var blank = { v: 4, bag: 0, toilet: 0, vesselLevel: 0,
-          autoOn: true, lastAutoAt: Date.now(), autoOfflineMs: 600000, holdSince: 0,
-          items: {}, equipped: {}, rawPoop: 0, tech: {}, daily: null };
-        try { localStorage.setItem(SAVE_KEY, JSON.stringify(blank)); } catch (e) {}
-        applySaveToMemory(blank);
-        refreshSaveView();
-        toast('新账号 · 从头开始');
+
+  /* 拉云端：有档就整档覆盖；没档而本机这份属于该账号，就用本机初始化 */
+  function doCloudPull(u) {
+    return CloudAuth.savePull().then(function (d) {
+      if (d) { applyRemoteSave(d, '已加载云端存档'); return 'pulled'; }
+      var lr = localRawSave();
+      if (lr && numOf(lr.bag) > 0 && (ownerGet() === u || !ownerGet())) {
+        cloudBaseRev = -1;
+        return cloudPush(true).then(function () { return 'init'; });
       }
+      cloudSwitchTo(u);
+      return 'blank';
     });
   }
-  /* 账号监听：登录 / 登出 / 换号 / 刷新后回填，每 2.5 秒核对一次 */
-  function watchAccount() {
+
+  /* 换账号：本机是上一个账号的缓存，先清掉，再按新账号拉云端 */
+  function cloudSwitchTo(u) {
+    ownerSet(u);
+    var blank = { v: 4, rev: 0, bag: 0, toilet: 0, vesselLevel: 0,
+      autoOn: true, lastAutoAt: Date.now(), autoOfflineMs: 600000, holdSince: 0,
+      items: {}, equipped: {}, rawPoop: 0, tech: {}, daily: null,
+      res: { earned: 0, spent: 0, itemEarned: {}, itemSpent: {} } };
+    saveExtras = {};
+    cloudBaseRev = -1;
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(blank)); } catch (e) {}
+    applySaveToMemory(blank);
+    refreshSaveView();
+    toast('新账号 · 从头开始');
+  }
+
+  /* 锁被别人占着：让玩家决定是否接管 */
+  function askTakeover(u, lk) {
+    var go = true;
+    try {
+      go = window.confirm('这个账号正在「' + (lk.owner || '另一台设备') + '」上游戏。\n\n继续在这里玩，那台设备会停止保存。要继续吗？');
+    } catch (e) { go = true; }
+    if (!go) { toast('已取消，另一台设备继续保存'); return; }
+    CloudAuth.lockClaim(true).then(function () { doCloudPull(u); });
+  }
+
+  /* 账号监听：只在账号变化时才动存档 */
+  function syncAccount() {
     var u = cloudUser();
     if (u === curSyncUser) return;
     var prev = curSyncUser;
     curSyncUser = u;
-    if (!u) {                          /* 登出：本地档留着，记下它属于谁 */
-      if (prev) ownerSet(prev);
-      return;
-    }
+    if (!u) { if (prev) ownerSet(prev); return; }
     var owner = ownerGet();
-    if (owner && owner !== u) {        /* 换账号 */
-      cloudSwitchTo(u);
+    if (owner && owner !== u) {
+      try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+      saveExtras = {};
+      CloudAuth.lockClaim().then(function (lk) {
+        if (lk && lk.code === 'locked') { askTakeover(u, lk); return; }
+        cloudSwitchTo(u);
+        doCloudPull(u);
+      });
       return;
     }
-    ownerSet(u);                       /* 同账号或首次登录：云端和本地比一比，谁的进度更全用谁的 */
-    CloudAuth.savePull().then(function (d) {
-      if (!d) { if (localTechCount() > 0) cloudSaveNow(); return; }
-      var cs = saveScoreOf(d), lr = localRawSave(), ls = saveScoreOf(lr);
-      if (cs > ls) {
-        try { localStorage.setItem(SAVE_KEY, JSON.stringify(d)); } catch (e) {}
-        applySaveToMemory(d);
-        refreshSaveView();
-        toast('已从云端恢复存档');
-        return;
-      }
-      if (ls > cs) cloudSaveNow();
+    ownerSet(u);
+    CloudAuth.lockClaim().then(function (lk) {
+      if (lk && lk.code === 'locked') { askTakeover(u, lk); return; }
+      doCloudPull(u);
     });
   }
+  function watchAccount() { syncAccount(); }
   setTimeout(watchAccount, 1600);
   accWatchTimer = setInterval(watchAccount, 2500);
   /* 页面被隐藏 / 关闭前，把还没推上去的那几秒进度补上 */

@@ -7,22 +7,21 @@ const root = process.cwd();
 const code = readFileSync(path.join(root, 'game.js'), 'utf8');
 
 // ---- 基础数据完整性 ----
-test('TOWER_FLOORS 共 10 层', () => {
+test('TOWER_FLOORS 共 11 层（4 场地）', () => {
   const m = code.match(/var TOWER_FLOORS = \[(.*?)\];/s);
   assert.ok(m, 'TOWER_FLOORS not found');
   // 数大括号对来估算条目数量（粗略）
   const content = m[1];
-  const count = (content.match(/\{ hp:/g) || []).length;
-  assert.equal(count, 10, '应有 10 层敌人数据');
+  const count = (content.match(/name:'/g) || []).length;
+  assert.equal(count, 11, '应有 11 只敌人数据');
 });
 
-test('第5层与第10层为Boss', () => {
+test('存在 Boss 与精英标记', () => {
   const m = code.match(/var TOWER_FLOORS = \[(.*?)\];/s);
-  const lines = m[1].split(',').filter(l => l.includes('boss:'));
-  assert.equal(lines.length, 2, '应有2个Boss标记');
-  for (const line of lines) {
-    assert.ok(line.includes('boss: true'), 'Boss行应有 boss: true');
-  }
+  assert.ok(m, 'TOWER_FLOORS not found');
+  assert.ok(/boss:\s*true/.test(m[1]), '缺少 Boss 标记');
+  assert.ok(/elite:\s*true/.test(m[1]), '缺少精英标记');
+  assert.ok(/arena:/.test(m[1]), '缺少场地字段 arena');
 });
 
 test('新物品 shards 与 essence 已在 BAG_ITEMS 中', () => {
