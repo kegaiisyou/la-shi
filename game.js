@@ -1839,7 +1839,7 @@
         el.className = 'of-poop flying';
         el.style.cssText = varsStyle(skin) + ';opacity:0;left:' + (cx - sz / 2).toFixed(1) + 'px;top:' +
           (cy - sz / 2).toFixed(1) + 'px;width:' + sz.toFixed(1) + 'px;height:' + sz.toFixed(1) + 'px';
-        el.innerHTML = '<div class="poop-inner">' + flyMarkup(skin) + '</div><div class="of-gloss"></div>';
+        el.innerHTML = '<div class="poop-inner">' + landedMarkup(skin) + '</div><div class="of-gloss"></div>';
         document.body.appendChild(el);
         activeFly++;
 
@@ -3140,7 +3140,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.75';
+  var LS_VER = '2026.12.02.76';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
