@@ -251,9 +251,16 @@
   .deco-star path:nth-child(2n) { animation-delay: .5s; }
   .deco-star path:nth-child(3n) { animation-delay: 1s; }
   @keyframes decoTwinkle { from { opacity: .45; } to { opacity: 1; } }
-  /* 发光皮肤：外圈一层彩色辉光 */
-  .skin-neon, .skin-galaxy, .skin-diamond, .skin-mecha, .skin-dragon, .skin-ghost, .skin-void {
-    filter: drop-shadow(0 0 7px var(--glow)) drop-shadow(0 0 16px var(--glow));
+  /* 发光皮肤：用独立光斑层，不走 SVG filter（部分设备上 filter 会让整只角色消失） */
+  .poop .aura {
+    position: absolute; left: -18%; top: -16%; width: 136%; height: 132%;
+    border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity .24s ease;
+    background: radial-gradient(circle at 50% 54%, var(--glow) 0%, transparent 66%);
+  }
+  .poop.glow-on .aura { opacity: .9; }
+  .poop.glow-on .aura::after {
+    content: ''; position: absolute; inset: 26%; border-radius: 50%;
+    background: radial-gradient(circle, var(--glow) 0%, transparent 72%); opacity: .9;
   }
   .skin-void .p-blush { opacity: .7 !important; }
   .skin-ghost { opacity: .92; }
@@ -1488,7 +1495,7 @@ try {
         <div class="hint-tip">按住不放<small>往上挤</small></div>
       </div>
       <div class="char-shadow" id="charShadow"></div>
-      <div class="poop" id="poop" role="button" tabindex="0" aria-label="按住挤出便便"></div>
+      <div class="poop" id="poop" role="button" tabindex="0" aria-label="按住挤出便便"><div class="aura" aria-hidden="true"></div></div>
       <div class="gauge" id="gauge" aria-hidden="true">
         <div class="gauge-track"><i class="gauge-fill" id="gaugeFill"></i></div>
       </div>
@@ -1610,7 +1617,7 @@ try {
             <div id="fbList" class="fb-list"></div>
           </div>
           <div class="set-row"><span>版本 / 更新</span><button id="verBtn" class="ghost sm">检查更新</button></div>
-          <p class="panel-note" id="verNote">当前版本 2026.12.02.86</p>
+          <p class="panel-note" id="verNote">当前版本 2026.12.02.87</p>
           <p class="panel-note" id="diagNote">环境检测中…</p>
           <div class="set-row danger"><span>重置账号</span><button id="reset" class="ghost sm">重置</button></div>
           <p class="panel-note">重置会清空背包、容器、皮肤解锁和排行榜，无法撤销。</p>
@@ -1694,8 +1701,8 @@ try {
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
 <script src="config.v3.js"></script>
-<script src="cloud.2026.12.02.86.js"></script>
-<script src="game.2026.12.02.86.js"></script>
+<script src="cloud.2026.12.02.87.js"></script>
+<script src="game.2026.12.02.87.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {

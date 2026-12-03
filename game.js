@@ -468,6 +468,9 @@
     var svg = $('poop').querySelector('.poop-svg');
     svg.setAttribute('style', varsStyle(s));
     svg.setAttribute('class', 'poop-svg skin-' + s.id + (s.rainbow ? ' rainbow' : ''));
+    var holder = $('poop');
+    holder.style.cssText = varsStyle(s);
+    if (s.glow) holder.classList.add('glow-on'); else holder.classList.remove('glow-on');
     var helperBody = $('helperBody');
     if (helperBody) {
       helperBody.innerHTML = landedMarkup(s);
@@ -3259,7 +3262,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.86';
+  var LS_VER = '2026.12.02.87';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
