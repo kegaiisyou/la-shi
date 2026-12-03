@@ -68,7 +68,7 @@
     if (iframe.src) return;
     iframe.src = withCred(u);
   }
-  var guard = setTimeout(function () { boot(CLOUD + '/'); }, 700);
+  var guard = setTimeout(function () { boot(CLOUD + '/'); }, 2600);
   try {
     fetch(CLOUD + '/version.json?t=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { return r.json(); })
