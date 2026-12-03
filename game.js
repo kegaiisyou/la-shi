@@ -3395,6 +3395,23 @@
     var m = (window.CloudAuth && CloudAuth.me) ? CloudAuth.me() : null;
     d.textContent = '版本 ' + LS_VER + ' · ' + (inFrame ? '壳内打开' : '直接打开') +
       ' · 存储' + (st ? '正常' : '受限') + ' · 账号 ' + (m ? m.user : '未登录');
+    var cr = $('cloudRestore');
+    if (cr && !cr._bound) {
+      cr._bound = true;
+      cr.onclick = function () {
+        var who = window.CloudAuth && CloudAuth.me ? CloudAuth.me() : null;
+        if (!who || !who.user) return toast('先登录再恢复');
+        cr.textContent = '读取中…';
+        CloudAuth.savePull().then(function (data) {
+          cr.textContent = '☁️ 从云端恢复';
+          if (!data) return toast('云端没有这个账号的存档');
+          try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch (e) {}
+          applySaveToMemory(data);
+          refreshSaveView();
+          toast('已用云端存档覆盖本机');
+        });
+      };
+    }
   }
   function isAdmin() {
     var m = window.CloudAuth && CloudAuth.me ? CloudAuth.me() : null;
@@ -3455,7 +3472,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.92';
+  var LS_VER = '2026.12.02.94';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -3558,6 +3575,18 @@
   }
   function ownerGet() { try { return localStorage.getItem(SAVE_OWNER_KEY) || ''; } catch (e) { return ''; } }
   function ownerSet(u) { try { localStorage.setItem(SAVE_OWNER_KEY, u || ''); } catch (e) {} }
+  /* 一份存档「有多全」的综合分：只看科技数量会漏掉材料、容器、修订号 */
+  function saveScoreOf(o) {
+    if (!o) return -1;
+    return numOf(o.bag) + numOf(o.rawPoop) + numOf(o.toilet) * 4 +
+      numOf(o.vesselLevel) * 8 + numOf(o.rev) * 2 +
+      (o.tech ? Object.keys(o.tech).length * 20 : 0) +
+      (o.items ? Object.keys(o.items).length * 4 : 0) +
+      numOf(o.towerBest) * 6;
+  }
+  function localRawSave() {
+    try { return JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { return null; }
+  }
   function localTechCount() {
     var o = null;
     try { o = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) {}
@@ -3780,16 +3809,16 @@
     }
     ownerSet(u);                       /* 同账号或首次登录：云端和本地比一比，谁的进度更全用谁的 */
     CloudAuth.savePull().then(function (d) {
-      var cloudN = (d && d.tech) ? Object.keys(d.tech).length : 0;
-      var localN = localTechCount();
-      if (cloudN > localN) {
+      if (!d) { if (localTechCount() > 0) cloudSaveNow(); return; }
+      var cs = saveScoreOf(d), lr = localRawSave(), ls = saveScoreOf(lr);
+      if (cs > ls) {
         try { localStorage.setItem(SAVE_KEY, JSON.stringify(d)); } catch (e) {}
         applySaveToMemory(d);
         refreshSaveView();
         toast('已从云端恢复存档');
         return;
       }
-      if (localN > 0) cloudSaveNow();
+      if (ls > cs) cloudSaveNow();
     });
   }
   setTimeout(watchAccount, 1600);

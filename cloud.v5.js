@@ -415,11 +415,19 @@
     if (!cloud) return Promise.resolve(false);
     return self().then(function (w) {
       if (!w || !w.logged) return false;
-      var row = { uid: w.uid, data: data || {}, updated_at: new Date().toISOString() };
-      return send(db.from('ls_save').update({ data: row.data, updated_at: row.updated_at })
-        .eq('uid', w.uid).select('uid')).then(function (res) {
-        if (((res.data || []).length) > 0) return true;
-        return send(db.from('ls_save').insert([row]).select('uid')).then(function () { return true; });
+      /* 先看云端：云端修订号更大说明那边更新，宁可这次不推，也不拿旧档盖掉 */
+      return send(db.from('ls_save').select('data').eq('uid', w.uid).limit(1)).then(function (pre) {
+        var remote = (pre.data || [])[0];
+        var rd = remote && remote.data;
+        var rRev = rd && typeof rd.rev === 'number' ? rd.rev : -1;
+        var lRev = data && typeof data.rev === 'number' ? data.rev : 0;
+        if (rd && rRev > lRev) return false;
+        var row = { uid: w.uid, data: data || {}, updated_at: new Date().toISOString() };
+        return send(db.from('ls_save').update({ data: row.data, updated_at: row.updated_at })
+          .eq('uid', w.uid).select('uid')).then(function (res) {
+          if (((res.data || []).length) > 0) return true;
+          return send(db.from('ls_save').insert([row]).select('uid')).then(function () { return true; });
+        });
       });
     }).catch(function () { return false; });
   }
