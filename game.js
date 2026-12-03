@@ -1217,11 +1217,11 @@
     if (!el) return;
     var b = towerBattle;
     var panelOpen = $('menuOverlay') && $('menuOverlay').classList.contains('show');
-    var show = !!(b && !b.ended && !panelOpen);
+    var show = !!(b && !panelOpen);
     el.classList.toggle('show', show);
     if (!show) return;
     if ($('bmName')) $('bmName').textContent = b.name;
-    if ($('bmTurn')) $('bmTurn').textContent = 'R' + b.turn;
+    if ($('bmTurn')) $('bmTurn').textContent = b.ended ? (b.ended === 'win' ? '✔' : '✖') : 'R' + b.turn;
     if ($('bmE')) $('bmE').style.width = Math.max(0, Math.min(100, b.hp / b.maxHp * 100)).toFixed(1) + '%';
     if ($('bmP')) $('bmP').style.width = Math.max(0, Math.min(100, b.playerHp / b.playerMaxHp * 100)).toFixed(1) + '%';
   }
