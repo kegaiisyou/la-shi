@@ -1555,6 +1555,42 @@
     0%,60%,100% { opacity: .22; transform: translateY(0) }
     30% { opacity: 1; transform: translateY(-2px) }
   }
+
+  /* ---------- 视觉统一层（图标化后统一卡片质感） ---------- */
+  .menu-main {
+    background: linear-gradient(180deg, rgba(255,253,246,.82), rgba(255,246,229,.68));
+    border-radius: 20px;
+    box-shadow: 0 1px 0 rgba(255,255,255,.7) inset, 0 10px 26px rgba(96,62,26,.10);
+  }
+  .panel-pane .panel-note {
+    font-size: 10.5px; color: #A2836A; line-height: 1.7;
+    padding-left: 8px; border-left: 2px solid rgba(206,168,116,.38);
+  }
+  .bag-slot {
+    background: linear-gradient(180deg, #FFFCF4, #FFF2DD);
+    border: 1px solid #E7CFA6;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.92), 0 1px 3px rgba(120,80,40,.07);
+    overflow: hidden;
+  }
+  .bag-slot > span:first-child { padding: 7px; }
+  .bag-slot .ii { width: 100%; height: 100%; object-fit: contain; }
+  .bag-slot .bag-count {
+    right: 3px; top: 3px; bottom: auto; min-width: 16px; padding: 1px 4px;
+    border-radius: 7px; font-size: 9px; line-height: 1.5;
+    color: #FFF8EC; background: rgba(86,52,24,.80);
+    box-shadow: none;
+  }
+  .bag-slot .bag-count.long { font-size: 8px; padding: 1px 3px; }
+  .panel-stat {
+    background: linear-gradient(180deg,#FFFCF3,#FFF4E2);
+    border: 1px solid #E9D5B3;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.9);
+  }
+  .mon-art-box, .mon-art-box .mon-art-img {
+    filter: none;
+  }
+  .map-art-slot .ii { width: 100%; height: 100%; object-fit: contain; }
+
 </style>
 </head>
 <body>
@@ -1823,7 +1859,7 @@ try {
             <div id="fbList" class="fb-list"></div>
           </div>
           <div class="set-row"><span>版本 / 更新</span><button id="verBtn" class="ghost sm">检查更新</button></div>
-          <p class="panel-note" id="verNote">当前版本 2026.12.03.120</p>
+          <p class="panel-note" id="verNote">当前版本 2026.12.03.121</p>
           <p class="panel-note" id="diagNote">环境检测中…</p>
           <div class="set-row"><span>云存档</span><button id="cloudRestore" class="ghost sm">☁️ 从云端恢复</button></div>
           <p class="panel-note">本机档看起来不对时，点这个用云端那份覆盖本机。</p>
@@ -1909,8 +1945,8 @@ try {
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
 <script src="config.v3.js"></script>
-<script src="cloud.2026.12.03.120.js"></script>
-<script src="game.2026.12.03.120.js"></script>
+<script src="cloud.2026.12.03.121.js"></script>
+<script src="game.2026.12.03.121.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {

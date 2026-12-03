@@ -1385,23 +1385,23 @@
     { id: 'trinket', name: '饰品', icon: '📿' }
   ];
   var EQUIP_ITEMS = [
-    { id: 'crown',   slot: 'head',    name: '黄金便冠', icon: '👑', need: 50 },
-    { id: 'hat',     slot: 'head',    name: '星际礼帽', icon: '🎩', need: 200 },
-    { id: 'shades',  slot: 'face',    name: '酷炫墨镜', icon: '🕶️', need: 15 },
-    { id: 'goggles', slot: 'face',    name: '护目镜',   icon: '🥽', need: 150 },
-    { id: 'spoon',   slot: 'weapon',  name: '黄金勺',   icon: '🥄', need: 0 },
-    { id: 'sword',   slot: 'weapon',  name: '银河剑',   icon: '⚔️', need: 300 },
-    { id: 'tee',     slot: 'body',    name: '休闲上衣', icon: '👕', need: 0 },
-    { id: 'coat',    slot: 'body',    name: '实验大褂', icon: '🥼', need: 120 },
-    { id: 'lid',     slot: 'shield',  name: '锅盖盾',   icon: ICONS.equip, need: 30 },
-    { id: 'mirror',  slot: 'shield',  name: '镜面盾',   icon: '🪞', need: 250 },
-    { id: 'glove',   slot: 'hands',   name: '棉手套',   icon: '🧤', need: 10 },
-    { id: 'boxing',  slot: 'hands',   name: '拳击手套', icon: '🥊', need: 180 },
-    { id: 'pants',   slot: 'legs',    name: '工装裤',   icon: '👖', need: 0 },
-    { id: 'shorts',  slot: 'legs',    name: '沙滩裤',   icon: '🩳', need: 80 },
-    { id: 'boots',   slot: 'feet',    name: '雨靴',     icon: '👢', need: 20 },
-    { id: 'sneaker', slot: 'feet',    name: '跑鞋',     icon: '👟', need: 100 },
-    { id: 'scarf',   slot: 'trinket', name: '围巾',     icon: '🧣', need: 40 },
+    { id: 'crown',   slot: 'head',    name: '黄金便冠', icon: itemPic('e_crown'), need: 50 },
+    { id: 'hat',     slot: 'head',    name: '星际礼帽', icon: itemPic('e_hat'), need: 200 },
+    { id: 'shades',  slot: 'face',    name: '酷炫墨镜', icon: itemPic('e_shades'), need: 15 },
+    { id: 'goggles', slot: 'face',    name: '护目镜',   icon: itemPic('e_goggles'), need: 150 },
+    { id: 'spoon',   slot: 'weapon',  name: '黄金勺',   icon: itemPic('e_spoon'), need: 0 },
+    { id: 'sword',   slot: 'weapon',  name: '银河剑',   icon: itemPic('e_sword'), need: 300 },
+    { id: 'tee',     slot: 'body',    name: '休闲上衣', icon: itemPic('e_tee'), need: 0 },
+    { id: 'coat',    slot: 'body',    name: '实验大褂', icon: itemPic('e_coat'), need: 120 },
+    { id: 'lid',     slot: 'shield',  name: '锅盖盾',   icon: itemPic('e_lid'), need: 30 },
+    { id: 'mirror',  slot: 'shield',  name: '镜面盾',   icon: itemPic('e_mirror'), need: 250 },
+    { id: 'glove',   slot: 'hands',   name: '棉手套',   icon: itemPic('e_glove'), need: 10 },
+    { id: 'boxing',  slot: 'hands',   name: '拳击手套', icon: itemPic('e_boxing'), need: 180 },
+    { id: 'pants',   slot: 'legs',    name: '工装裤',   icon: itemPic('e_pants'), need: 0 },
+    { id: 'shorts',  slot: 'legs',    name: '沙滩裤',   icon: itemPic('e_shorts'), need: 80 },
+    { id: 'boots',   slot: 'feet',    name: '雨靴',     icon: itemPic('e_boots'), need: 20 },
+    { id: 'sneaker', slot: 'feet',    name: '跑鞋',     icon: itemPic('e_sneaker'), need: 100 },
+    { id: 'scarf',   slot: 'trinket', name: '围巾',     icon: itemPic('e_scarf'), need: 40 },
     { id: 'chain',   slot: 'trinket', name: '星链',     icon: '📿', need: 500 }
   ];
   var equipped = {};
@@ -3553,7 +3553,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.03.120';
+  var LS_VER = '2026.12.03.121';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
