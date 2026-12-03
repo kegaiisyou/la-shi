@@ -1238,7 +1238,7 @@
       '<div class="cap-note" style="max-height:132px;overflow:auto">' + logs + '</div>' +
       '<div style="display:flex;gap:8px;margin-top:10px">' +
         (t.ended
-          ? '<button class="sm" id="tpBack" style="flex:1">' + (t.ended === 'win' ? '返回楼层列表' : '返回楼层列表') + '</button>'
+          ? '<button class="sm" id="tpBack" style="flex:1">' + '返回战场' + '</button>'
           : '<button class="ghost sm" id="tpRetreat" style="flex:1">🏃 撤退（门票不退）</button>') +
       '</div>';
     var rb = document.getElementById('tpRetreat');
@@ -3451,7 +3451,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.90';
+  var LS_VER = '2026.12.02.91';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {

@@ -253,9 +253,9 @@
   }
   .mon-card.locked { opacity: .55; }
   .mon-card.got { background: linear-gradient(180deg,#FFFDF6,#F6EEDC); }
-  .mon-art-box { width: 100%; height: 62px; display: flex; align-items: center; justify-content: center; }
+  .mon-art-box { width: 100%; height: 86px; display: flex; align-items: center; justify-content: center; }
   .mon-art-box svg, .mon-art { width: 100%; height: 100%; display: block; }
-  .mon-card .mon-art { max-height: 62px; }
+  .mon-card .mon-art { max-height: 84px; }
   .mon-name { font-size: 12px; font-weight: 700; color: #4B2E16; margin-top: 3px;
     display: flex; align-items: center; justify-content: center; gap: 3px; flex-wrap: wrap; }
   .mon-stat { font-size: 10.5px; color: #8A6A44; margin-top: 2px; }
@@ -273,7 +273,7 @@
     content: ''; position: absolute; left: 50%; bottom: 26px; width: 132px; height: 26px; margin-left: -66px;
     border-radius: 50%; background: radial-gradient(ellipse, rgba(120,80,40,.22), rgba(120,80,40,0) 70%);
   }
-  .mb-art { position: relative; z-index: 1; width: 132px; height: 132px; margin: 0 auto;
+  .mb-art { position: relative; z-index: 1; width: 158px; height: 158px; margin: 0 auto;
     animation: monIdle 2.6s ease-in-out infinite; transform-origin: 50% 92%; }
   .mb-arena { position: relative; z-index: 1; text-align: center; font-size: 12px; color: #8A6A44; margin-top: 2px; }
   @keyframes monIdle {
@@ -1664,7 +1664,7 @@ try {
             <div id="fbList" class="fb-list"></div>
           </div>
           <div class="set-row"><span>版本 / 更新</span><button id="verBtn" class="ghost sm">检查更新</button></div>
-          <p class="panel-note" id="verNote">当前版本 2026.12.02.90</p>
+          <p class="panel-note" id="verNote">当前版本 2026.12.02.91</p>
           <p class="panel-note" id="diagNote">环境检测中…</p>
           <div class="set-row danger"><span>重置账号</span><button id="reset" class="ghost sm">重置</button></div>
           <p class="panel-note">重置会清空背包、容器、皮肤解锁和排行榜，无法撤销。</p>
@@ -1748,8 +1748,8 @@ try {
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
 <script src="config.v3.js"></script>
-<script src="cloud.2026.12.02.90.js"></script>
-<script src="game.2026.12.02.90.js"></script>
+<script src="cloud.2026.12.02.91.js"></script>
+<script src="game.2026.12.02.91.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {
