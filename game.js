@@ -599,10 +599,10 @@
   /* 每日小目标：纯本地日期与进度，奖励只给可用便便 */
   var DAILY_CFG = (window.LS_CONFIG && window.LS_CONFIG.DAILY) || {};
   var DAILY_DEFS = [
-    { id: 'craft',     icon: '🧪', name: '今日制作',   goal: cfgNum(DAILY_CFG.CRAFT && DAILY_CFG.CRAFT.goal, 1, 1, 1000000), reward: cfgNum(DAILY_CFG.CRAFT && DAILY_CFG.CRAFT.reward, 20, 1, 1000000) },
-    { id: 'fullFlush', icon: '🚽', name: '满桶冲水',   goal: cfgNum(DAILY_CFG.FULL_FLUSH && DAILY_CFG.FULL_FLUSH.goal, 1, 1, 1000000), reward: cfgNum(DAILY_CFG.FULL_FLUSH && DAILY_CFG.FULL_FLUSH.reward, 30, 1, 1000000) },
-    { id: 'combo',     icon: '🔥', name: '连击手感',   goal: cfgNum(DAILY_CFG.COMBO && DAILY_CFG.COMBO.goal, 3, 1, 1000000), reward: cfgNum(DAILY_CFG.COMBO && DAILY_CFG.COMBO.reward, 40, 1, 1000000) },
-    { id: 'autoFlush', icon: '🤖', name: '小屎崽代冲', goal: cfgNum(DAILY_CFG.AUTO_FLUSH && DAILY_CFG.AUTO_FLUSH.goal, 1, 1, 1000000), reward: cfgNum(DAILY_CFG.AUTO_FLUSH && DAILY_CFG.AUTO_FLUSH.reward, 50, 1, 1000000) }
+    { id: 'craft',     icon: itemPic('t_craft'), name: '今日制作',   goal: cfgNum(DAILY_CFG.CRAFT && DAILY_CFG.CRAFT.goal, 1, 1, 1000000), reward: cfgNum(DAILY_CFG.CRAFT && DAILY_CFG.CRAFT.reward, 20, 1, 1000000) },
+    { id: 'fullFlush', icon: itemPic('t_vessel'), name: '满桶冲水',   goal: cfgNum(DAILY_CFG.FULL_FLUSH && DAILY_CFG.FULL_FLUSH.goal, 1, 1, 1000000), reward: cfgNum(DAILY_CFG.FULL_FLUSH && DAILY_CFG.FULL_FLUSH.reward, 30, 1, 1000000) },
+    { id: 'combo',     icon: itemPic('t_combo'), name: '连击手感',   goal: cfgNum(DAILY_CFG.COMBO && DAILY_CFG.COMBO.goal, 3, 1, 1000000), reward: cfgNum(DAILY_CFG.COMBO && DAILY_CFG.COMBO.reward, 40, 1, 1000000) },
+    { id: 'autoFlush', icon: itemPic('t_idle'), name: '小屎崽代冲', goal: cfgNum(DAILY_CFG.AUTO_FLUSH && DAILY_CFG.AUTO_FLUSH.goal, 1, 1, 1000000), reward: cfgNum(DAILY_CFG.AUTO_FLUSH && DAILY_CFG.AUTO_FLUSH.reward, 50, 1, 1000000) }
   ];
   function todayKey() {
     var d = new Date();
@@ -884,7 +884,7 @@
   TECH_GROUPS.forEach(function (g) {
     var mm = /assets\/art\/(t_[a-z_]+)\.webp/.exec(g.name);
     if (mm) TECH_PIC[g.id] = itemPic(mm[1]);
-    g.head = g.name.replace(/^<img[^>]*>\s*/, '');
+    g.head = g.name.replace(/^<img[^>]*>\s*/, '').replace(/^[^\u4e00-\u9fa5A-Za-z0-9]+/, '');
   });
   TECH_NODES.forEach(function (n) { if (TECH_PIC[n.group]) n.icon = TECH_PIC[n.group]; });
 
@@ -3297,7 +3297,7 @@
         '<div class="task-head"><span class="task-ico">' + t.icon + '</span>' +
         '<div><b>' + t.name + '</b><span>' + fmt(p) + ' / ' + fmt(t.goal) + '</span></div></div>' +
         '<div class="task-bar"><i style="width:' + pct + '%"></i></div>' +
-        '<div class="task-foot"><span>奖励 💩 ' + fmt(t.reward) + '</span>' +
+        '<div class="task-foot"><span>奖励 ' + itemPic('poop') + ' ' + fmt(t.reward) + '</span>' +
         (claimed ? '<span class="task-tag">已领取</span>' :
           done ? '<button type="button" class="primary" data-task="' + t.id + '">领取</button>' :
           '<span>进行中</span>') + '</div></div>';
@@ -3561,7 +3561,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.03.124';
+  var LS_VER = '2026.12.03.125';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
