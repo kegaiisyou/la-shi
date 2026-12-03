@@ -1,5 +1,5 @@
 const {chromium}=require('playwright-core');
-const URL='https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.03.114.html';
+const URL='https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.03.116.html';
 (async()=>{
 const b=await chromium.launch({executablePath:'/opt/browser/chrome',args:['--no-sandbox','--disable-gpu']});
 const p=await b.newPage({viewport:{width:400,height:860},deviceScaleFactor:2});
@@ -15,7 +15,7 @@ await p.waitForTimeout(900);
 await p.screenshot({path:'ui_v114_battle.png'});
 // 关闭面板，看浮窗
 await p.evaluate(()=>{document.getElementById('menuClose').click();});
-await p.waitForTimeout(1500);
+await p.waitForTimeout(120);
 const mini = await p.evaluate(()=>{const m=document.getElementById('battleMini');const r=m.getBoundingClientRect();return {show:m.classList.contains('show'), name:document.getElementById('bmName').textContent, e:document.getElementById('bmE').style.width, p:document.getElementById('bmP').style.width, rect:[r.left|0,r.top|0,r.width|0,r.height|0]};});
 console.log('mini', JSON.stringify(mini));
 await p.screenshot({path:'ui_v114_main.png'});
