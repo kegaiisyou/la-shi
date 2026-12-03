@@ -845,6 +845,27 @@
   .of-poop.dizzy .f-pain { opacity: 0; }
   .of-poop.dizzy .f-dizzy { opacity: 1; }
   .of-poop .f-norm, .of-poop .f-pain, .of-poop .f-dizzy { transition: opacity .12s linear; }
+  /* ① 眼神朝落点飘 ⑥ 起飞阶段先用笑脸 */
+  .of-poop .mood-fly .f-pupil { transition: transform .2s ease-out; }
+  .of-poop.look-l .mood-fly .f-pupil { transform: translateX(-4px); }
+  .of-poop.look-r .mood-fly .f-pupil { transform: translateX(4px); }
+  .of-poop.flying.calm .mood-fly, .of-poop.flying.calm .mood-bust, .of-poop.flying.calm .mood-dizzy { opacity: 0; }
+  .of-poop.flying.calm .eyes, .of-poop.flying.calm .mouth-smile { opacity: 1; }
+  /* ② 撞击碎屑 */
+  .of-chip {
+    position: fixed; z-index: 92; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle at 35% 32%, #B98A5C, #8A5A2E 70%, #6E4620);
+    box-shadow: 0 2px 3px rgba(70,42,16,.28);
+  }
+  /* ③ 玻璃反光 */
+  .of-gleam {
+    position: fixed; width: 340px; height: 120px; z-index: 96; pointer-events: none;
+    mix-blend-mode: screen; border-radius: 24px; filter: blur(6px);
+    background: linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.5) 42%,
+      rgba(255,255,255,.92) 50%, rgba(255,255,255,.5) 58%, rgba(255,255,255,0) 100%);
+  }
+  /* ④ 飞行拖尾 */
+  .of-ghost { position: fixed; z-index: 88; pointer-events: none; filter: blur(1.5px); }
   /* 分阶段表情：飞行惊恐 → 撞上被挤扁 → 下滑变晕 */
   .mood { opacity: 0; transition: opacity .1s linear; }
   .of-poop.flying .mood-fly,
@@ -1575,7 +1596,7 @@ try {
             <div id="fbList" class="fb-list"></div>
           </div>
           <div class="set-row"><span>版本 / 更新</span><button id="verBtn" class="ghost sm">检查更新</button></div>
-          <p class="panel-note" id="verNote">当前版本 2026.12.02.76</p>
+          <p class="panel-note" id="verNote">当前版本 2026.12.02.77</p>
           <p class="panel-note" id="diagNote">环境检测中…</p>
           <div class="set-row danger"><span>重置账号</span><button id="reset" class="ghost sm">重置</button></div>
           <p class="panel-note">重置会清空背包、容器、皮肤解锁和排行榜，无法撤销。</p>
@@ -1659,8 +1680,8 @@ try {
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
 <script src="config.v3.js"></script>
-<script src="cloud.2026.12.02.76.js"></script>
-<script src="game.2026.12.02.76.js"></script>
+<script src="cloud.2026.12.02.77.js"></script>
+<script src="game.2026.12.02.77.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {

@@ -88,8 +88,8 @@
       '<g class="mood mood-fly">' +
         '<ellipse cx="89" cy="119" rx="8.4" ry="9.6" fill="#FFF6E6" stroke="#2E1C0F" stroke-width="1.6"/>' +
         '<ellipse cx="121" cy="119" rx="8.4" ry="9.6" fill="#FFF6E6" stroke="#2E1C0F" stroke-width="1.6"/>' +
-        '<ellipse cx="89" cy="122" rx="2.7" ry="3.3" fill="#2E1C0F"/>' +
-        '<ellipse cx="121" cy="122" rx="2.7" ry="3.3" fill="#2E1C0F"/>' +
+        '<ellipse class="f-pupil" cx="89" cy="122" rx="2.7" ry="3.3" fill="#2E1C0F"/>' +
+        '<ellipse class="f-pupil" cx="121" cy="122" rx="2.7" ry="3.3" fill="#2E1C0F"/>' +
         '<ellipse cx="105" cy="148" rx="9.6" ry="11" fill="#3B2213"/>' +
         '<ellipse cx="71" cy="136" rx="10" ry="5.4" fill="#F2808C" opacity=".66"/>' +
         '<ellipse cx="139" cy="136" rx="10" ry="5.4" fill="#F2808C" opacity=".66"/>' +
@@ -1761,6 +1761,60 @@
   }
 
   var bustTimer = null, stageShakeTimer = null, lastSquirt = 0, overflowTimer = null, activeFly = 0;
+  /* 撞击甩出的小碎屑 */
+  function splatChips(x, y) {
+    for (var i = 0; i < 5; i++) {
+      (function () {
+        var c = document.createElement('div');
+        var s = 6 + Math.random() * 9;
+        c.className = 'of-chip';
+        c.style.cssText = 'left:' + x.toFixed(0) + 'px;top:' + y.toFixed(0) + 'px;width:' + s.toFixed(1) + 'px;height:' + s.toFixed(1) + 'px';
+        document.body.appendChild(c);
+        var ang = Math.random() * Math.PI * 2, dist = 36 + Math.random() * 74;
+        var ax = Math.cos(ang) * dist, ay = Math.sin(ang) * dist;
+        var a = c.animate([
+          { transform: 'translate(-50%,-50%) scale(.35)', opacity: .9 },
+          { transform: 'translate(calc(-50% + ' + ax.toFixed(0) + 'px), calc(-50% + ' + (ay - 20).toFixed(0) + 'px)) scale(1)', opacity: .75, offset: .5 },
+          { transform: 'translate(calc(-50% + ' + (ax * 1.5).toFixed(0) + 'px), calc(-50% + ' + (ay * 1.5 + 46).toFixed(0) + 'px)) scale(.35)', opacity: 0 }
+        ], { duration: 640, easing: 'cubic-bezier(.2,.6,.4,1)' });
+        a.onfinish = function () { if (c.parentNode) c.parentNode.removeChild(c); };
+        setTimeout(function () { if (c.parentNode) c.parentNode.removeChild(c); }, 900);
+      })();
+    }
+  }
+  /* 贴在玻璃上的反光扫过 */
+  function glassGleam(x, y) {
+    var g = document.createElement('div');
+    g.className = 'of-gleam';
+    g.style.cssText = 'left:' + (x - 170).toFixed(0) + 'px;top:' + (y - 150).toFixed(0) + 'px';
+    document.body.appendChild(g);
+    var a = g.animate([
+      { transform: 'translate(-38%,-32%) rotate(-20deg)', opacity: 0 },
+      { transform: 'translate(-8%,-4%) rotate(-20deg)', opacity: .55, offset: .38 },
+      { transform: 'translate(28%,38%) rotate(-20deg)', opacity: 0 }
+    ], { duration: 560, easing: 'ease-in-out' });
+    a.onfinish = function () { if (g.parentNode) g.parentNode.removeChild(g); };
+    setTimeout(function () { if (g.parentNode) g.parentNode.removeChild(g); }, 800);
+  }
+  /* 飞行拖尾：沿轨迹留三片淡影 */
+  function flyTrail(skin, cx, cy, sz, pts) {
+    pts.forEach(function (pt, i) {
+      var gh = document.createElement('div');
+      gh.className = 'of-ghost';
+      gh.style.cssText = varsStyle(skin) + ';left:' + (cx - sz / 2 + pt[0]).toFixed(1) + 'px;top:' +
+        (cy - sz / 2 + pt[1]).toFixed(1) + 'px;width:' + sz.toFixed(1) + 'px;height:' + sz.toFixed(1) + 'px;opacity:0';
+      gh.innerHTML = '<div class="poop-inner">' + landedMarkup(skin) + '</div>';
+      document.body.appendChild(gh);
+      var a = gh.animate([
+        { opacity: 0, transform: 'scale(.86)' },
+        { opacity: pt[2], offset: .18 },
+        { opacity: 0, transform: 'scale(1.04)' }
+      ], { duration: 620, delay: i * 95, easing: 'ease-out' });
+      a.onfinish = function () { if (gh.parentNode) gh.parentNode.removeChild(gh); };
+      setTimeout(function () { if (gh.parentNode) gh.parentNode.removeChild(gh); }, 1000 + i * 95);
+    });
+  }
+
   /* 撞上玻璃时向外摊开的那圈，表现"啪"的一下顶上去 */
   function splatSpread(x, y, dir) {
     var sp = document.createElement('div');
@@ -1795,6 +1849,8 @@
     var fa = fl.animate([{ opacity: .5 }, { opacity: 0 }], { duration: 150, easing: 'ease-out' });
     fa.onfinish = function () { if (fl.parentNode) fl.parentNode.removeChild(fl); };
     splatSpread(x, y, dir);
+    splatChips(x, y);
+    setTimeout(function () { glassGleam(x, y); }, 60);
     if (el) { el.classList.remove('flying'); el.classList.add('splat'); }
     tone(620, 130, .07, 'triangle', .055);
     setTimeout(function () { tone(150, 78, .16, 'sawtooth', .05); }, 35);
@@ -1836,7 +1892,7 @@
       (function (si) {
         var sz = 42 + Math.random() * 8;
         var el = document.createElement('div');
-        el.className = 'of-poop flying';
+        el.className = 'of-poop flying calm' + (dir < 0 ? ' look-l' : ' look-r');
         el.style.cssText = varsStyle(skin) + ';opacity:0;left:' + (cx - sz / 2).toFixed(1) + 'px;top:' +
           (cy - sz / 2).toFixed(1) + 'px;width:' + sz.toFixed(1) + 'px;height:' + sz.toFixed(1) + 'px';
         el.innerHTML = '<div class="poop-inner">' + landedMarkup(skin) + '</div><div class="of-gloss"></div>';
@@ -1881,6 +1937,11 @@
           { transform: 'translate(' + (dx + dir * 36).toFixed(1) + 'px,' + (vh + 80 - cy).toFixed(1) + 'px) scale(2.1,1.35) rotate(' + (dir * 8) + 'deg)', opacity: 0 }
         ], { duration: dur, delay: delay, easing: 'linear', fill: 'both' });
 
+        /* 起飞先得意，飞到一半才变惊恐 */
+        setTimeout(function () { el.classList.remove('calm'); }, delay + dur * .3);
+        flyTrail(skin, cx, cy, sz, [
+          [x2, y2, .3], [x3, y3, .22], [x4, y4, .15]
+        ]);
         var tSplat = delay + dur * .336;
         setTimeout(function () { splatImpact(splatX, splatY, el, dir); }, tSplat);
         /* 滑到一半之后，表情从"被挤扁"变成"晕" */
@@ -3140,7 +3201,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.76';
+  var LS_VER = '2026.12.02.77';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
