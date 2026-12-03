@@ -715,21 +715,21 @@
   /* ---------- 舞台右侧竖排导航 ---------- */
   .side-rail {
     position: absolute; right: 7px; top: 50%; transform: translateY(-50%);
-    display: flex; flex-direction: column; gap: 4px; z-index: 8;
-    padding: 5px; border-radius: 17px;
+    display: flex; flex-direction: column; gap: 2px; z-index: 8;
+    padding: 4px; border-radius: 15px;
     background: rgba(255,252,244,.5);
     -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px);
     border: 1px solid rgba(203,169,126,.28);
     box-shadow: 0 6px 18px rgba(120,80,40,.09);
   }
   .side-rail button {
-    width: 40px; height: 40px; border-radius: 11px; padding: 0;
+    width: 36px; height: 36px; border-radius: 10px; padding: 0;
     display: flex; align-items: center; justify-content: center;
     background: transparent; color: #8A6038;
     box-shadow: none; line-height: 1;
   }
   .side-rail button .ic { display: flex; }
-  .side-rail button .ic svg { width: 20px; height: 20px; }
+  .side-rail button .ic svg { width: 19px; height: 19px; }
   .side-rail button:active { background: rgba(180,130,70,.14); }
   .side-rail button.on { color: #7A441A; background: rgba(233,163,60,.16); }
 
@@ -1767,7 +1767,7 @@ try {
             <div id="fbList" class="fb-list"></div>
           </div>
           <div class="set-row"><span>版本 / 更新</span><button id="verBtn" class="ghost sm">检查更新</button></div>
-          <p class="panel-note" id="verNote">当前版本 2026.12.03.108</p>
+          <p class="panel-note" id="verNote">当前版本 2026.12.03.109</p>
           <p class="panel-note" id="diagNote">环境检测中…</p>
           <div class="set-row"><span>云存档</span><button id="cloudRestore" class="ghost sm">☁️ 从云端恢复</button></div>
           <p class="panel-note">本机档看起来不对时，点这个用云端那份覆盖本机。</p>
@@ -1853,8 +1853,8 @@ try {
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
 <script src="config.v3.js"></script>
-<script src="cloud.2026.12.03.108.js"></script>
-<script src="game.2026.12.03.108.js"></script>
+<script src="cloud.2026.12.03.109.js"></script>
+<script src="game.2026.12.03.109.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {
