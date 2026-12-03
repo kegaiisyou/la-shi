@@ -643,6 +643,7 @@
   .ce-dot.on { background: #E5482F; box-shadow: 0 0 0 3px rgba(229,72,47,.16);
     animation: dotPulse .95s ease-in-out infinite; }
   @keyframes dotPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.5); } }
+  .chat-pill.empty { display: none; }
   .chat-pill.unread { border-color: #EFB697; background: rgba(255,246,238,.94); }
   .chat-pill.unread .cp-txt { color: #A8501E; font-weight: 600; }
   .chat-page { position: fixed; inset: 0; z-index: 80; display: none; align-items: flex-end;
@@ -1782,10 +1783,7 @@ try {
       <button id="flush" class="flush" disabled>倒夜壶 0/5</button>
     </div>
     <div class="chat-pill" id="chatPeek" role="button" aria-label="世界频道">
-      <i class="ce-dot" id="ceDot"></i><span class="cp-txt" id="chatPeekTxt">世界频道 · 点开聊两句</span>
-    </div>
-    <div class="chat-pill" id="chatPeek" role="button" aria-label="世界频道">
-      <i class="ce-dot" id="ceDot"></i><span class="cp-txt" id="chatPeekTxt">世界频道 · 点开聊两句</span>
+      <i class="ce-dot" id="ceDot"></i><span class="cp-txt" id="chatPeekTxt"></span>
     </div>
     <a id="adBanner" class="ad-banner"></a>
   </footer>
@@ -1918,7 +1916,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span>版本 / 更新</span><button id="verBtn" class="ghost sm">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.03.127</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.03.135</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -2000,9 +1998,9 @@ try {
 </div>
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.03.134.js"></script>
-<script src="cloud.2026.12.03.133.js"></script>
-<script src="game.2026.12.03.134.js"></script>
+<script src="config.2026.12.03.135.js"></script>
+<script src="cloud.2026.12.03.135.js"></script>
+<script src="game.2026.12.03.135.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {
