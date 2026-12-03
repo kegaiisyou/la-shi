@@ -3034,10 +3034,10 @@
         '<span class="equip-label">' + sl.name + '</span></button>';
     });
     html += '</div><div class="equip-stats">' +
-      '<div class="equip-stat"><b>' + fmt(bag) + '</b><span>💩 累计</span></div>' +
-      '<div class="equip-stat"><b>' + lv + '</b><span>⚡ 等级</span></div>' +
-      '<div class="equip-stat"><b>' + fmt(comboBest) + '</b><span>🔥 连击</span></div>' +
-      '<div class="equip-stat"><b>' + Object.keys(equipped).length + '/' + EQUIP_SLOTS.length + '</b><span>🛡️ 装备</span></div>' +
+      '<div class="equip-stat"><b>' + fmt(bag) + '</b><span>' + itemPic('poop') + ' 累计</span></div>' +
+      '<div class="equip-stat"><b>' + lv + '</b><span>' + itemPic('t_pace') + ' 等级</span></div>' +
+      '<div class="equip-stat"><b>' + fmt(comboBest) + '</b><span>' + itemPic('t_combo') + ' 连击</span></div>' +
+      '<div class="equip-stat"><b>' + Object.keys(equipped).length + '/' + EQUIP_SLOTS.length + '</b><span>' + itemPic('e_lid') + ' 装备</span></div>' +
       '</div>';
     el.innerHTML = html;
   }
@@ -3561,7 +3561,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.03.127';
+  var LS_VER = '2026.12.03.128';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
