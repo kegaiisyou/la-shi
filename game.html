@@ -1569,7 +1569,46 @@
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
 <script src="config.v3.js"></script>
-<script src="cloud.2026.12.02.43.js"></script>
-<script src="game.2026.12.02.43.js"></script>
+<script src="cloud.2026.12.02.44.js"></script>
+<script src="game.2026.12.02.44.js"></script>
+
+<!-- 挑战塔浮动战斗小窗：挂在右下角，切换面板时仍可见 -->
+<div id="towerBattleFloat" class="tower-battle-float" style="display:none">
+  <div class="tbf-header"><span class="tbf-title" id="tbfTitle">⚔ 战斗中</span><button class="tbf-close" id="tbfClose">✕</button></div>
+  <div class="tbf-row">
+    <span class="tbf-label" id="tbfEnemyName">敌人</span>
+    <div class="tbf-hp-wrap"><div class="tbf-hp-bg"><div class="tbf-hp-fill tbf-enemy" id="tbfEnemyHp"></div></div><span class="tbf-hp-num" id="tbfEnemyHpNum"></span></div>
+  </div>
+  <div class="tbf-attack-bar-wrap">
+    <div class="tbf-attack-track"><div class="tbf-attack-fill" id="tbfAttackFill"></div></div>
+    <span class="tbf-attack-label">攻击节奏</span>
+  </div>
+  <div class="tbf-row">
+    <span class="tbf-label">你</span>
+    <div class="tbf-hp-wrap"><div class="tbf-hp-bg"><div class="tbf-hp-fill tbf-player" id="tbfPlayerHp"></div></div><span class="tbf-hp-num" id="tbfPlayerHpNum"></span></div>
+  </div>
+  <div class="tbf-meta"><span id="tbfFloorInfo"></span><span id="tbfTurnInfo"></span></div>
+</div>
+<style>
+.tower-battle-float{position:fixed;bottom:80px;right:12px;width:200px;background:rgba(30,18,5,.92);border-radius:10px;padding:10px 12px;color:#f5e6c8;font-size:12px;z-index:9999;box-shadow:0 4px 20px rgba(0,0,0,.45);backdrop-filter:blur(6px);user-select:none;border:1px solid rgba(220,190,130,.2);}
+.tower-battle-float.minimized{height:36px;overflow:hidden;}
+.tbf-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.tbf-title{font-weight:bold;font-size:13px;color:#ffd9a0;}
+.tbf-close{background:none;border:none;color:#a08060;cursor:pointer;font-size:14px;line-height:1;padding:0 2px;}
+.tbf-close:hover{color:#fff;}
+.tbf-row{display:flex;align-items:center;gap:6px;margin:4px 0;}
+.tbf-label{width:28px;font-size:11px;color:#c0a070;flex-shrink:0;text-align:right;}
+.tbf-hp-wrap{flex:1;display:flex;align-items:center;gap:5px;}
+.tbf-hp-bg{flex:1;height:8px;background:rgba(255,255,255,.1);border-radius:4px;overflow:hidden;position:relative;}
+.tbf-hp-fill{height:100%;border-radius:4px;transition:width .2s ease;}
+.tbf-enemy{background:linear-gradient(90deg,#e06030,#ff8c42);}
+.tbf-player{background:linear-gradient(90deg,#3aaa60,#6dd88a);}
+.tbf-hp-num{font-size:10px;color:#b09070;white-space:nowrap;width:56px;text-align:right;}
+.tbf-attack-bar-wrap{margin:6px 0 4px;}
+.tbf-attack-track{height:5px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden;margin-bottom:2px;}
+.tbf-attack-fill{height:100%;width:0%;background:linear-gradient(90deg,#d4a030,#f0c060);border-radius:3px;transition:width .1s linear;}
+.tbf-attack-label{font-size:10px;color:#807060;}
+.tbf-meta{display:flex;justify-content:space-between;font-size:10px;color:#908070;margin-top:4px;}
+</style>
 </body>
 </html>

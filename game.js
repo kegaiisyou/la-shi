@@ -832,6 +832,8 @@
     persist();
     openMenu('tower');
     renderTowerPanel();
+    renderTowerFloat(); // 显示浮动战斗小窗
+    startTowerFloatAnimation(); // 开始攻击进度条动画
     towerTickStart();
     toast('挑战开始！（后台也会继续战斗）');
     return true;
@@ -862,10 +864,12 @@
     towerLastTickTime = Date.now();
     persist(); // 每次 tick 都存档，确保后台断线能恢复
     renderTowerPanel();
+    renderTowerFloat(); // 更新浮动小窗血条
   }
 
   function battleWin() {
     towerTickStop();
+    stopTowerFloatAnimation(); // 停止进度条动画
     var b = towerBattle;
     var fi = b.floor;
     towerCleared[fi] = true;
@@ -883,7 +887,7 @@
     toast('挑战成功！+' + b.rr + ' 便便');
     banner('💎 攻克第 ' + (fi+1) + ' 层！');
     sfxFlush(Math.min(4, Math.floor(fi / 2)));
-    setTimeout(function () { towerBattle = null; openMenu('tower'); }, 2000);
+    setTimeout(function () { towerBattle = null; openMenu('tower'); hideTowerFloat(); }, 2000);
   }
 
   function battleLose() {
@@ -892,7 +896,7 @@
     b.log.push('❌ 你被打败了...');
     renderTowerPanel();
     toast('挑战失败，再接再厉');
-    setTimeout(function () { towerBattle = null; openMenu('tower'); }, 1800);
+    setTimeout(function () { towerBattle = null; openMenu('tower'); hideTowerFloat(); }, 1800);
   }
 
   function closeTowerBattle(forced) {
@@ -2062,6 +2066,93 @@
 
   try { window.__clogChance = clogChance; } catch (e) {}
   try { window.__mergeSaveLocalRemote = mergeSave; } catch (e) {}
+
+  /* ===== 挑战塔浮动战斗小窗 ===== */
+  var _tbfRAF = null;           /* requestAnimationFrame ID */
+  var _tbfAtkProgress = 0;      /* 当前攻击进度条 0~1 */
+  var _tbfLastTick = 0;         /* 上次 tick 的时间戳，用于平滑动画 */
+  var _tbfVisible = false;      /* 小窗是否可见 */
+
+  function renderTowerFloat() {
+    if (!towerBattle) {
+      $('towerBattleFloat').style.display = 'none';
+      _tbfVisible = false;
+      return;
+    }
+    var b = towerBattle;
+    // 计算 HP 百分比
+    var ePct = Math.max(0, Math.min(100, b.hp / b.maxHp * 100));
+    var pPct = Math.max(0, Math.min(100, b.playerHp / b.playerMaxHp * 100));
+    // 更新 DOM
+    var elEnemyName = $('tbfEnemyName');
+    if (elEnemyName) elEnemyName.textContent = b.name;
+    var elEnemyHp = $('tbfEnemyHp');
+    if (elEnemyHp) elEnemyHp.style.width = ePct.toFixed(1) + '%';
+    var elEnemyHpNum = $('tbfEnemyHpNum');
+    if (elEnemyHpNum) elEnemyHpNum.textContent = Math.max(0, Math.round(b.hp)) + '/' + b.maxHp;
+    var elPlayerHp = $('tbfPlayerHp');
+    if (elPlayerHp) elPlayerHp.style.width = pPct.toFixed(1) + '%';
+    var elPlayerHpNum = $('tbfPlayerHpNum');
+    if (elPlayerHpNum) elPlayerHpNum.textContent = Math.max(0, Math.round(b.playerHp)) + '/' + b.playerMaxHp;
+    var elFloorInfo = $('tbfFloorInfo');
+    if (elFloorInfo) elFloorInfo.textContent = '第' + (b.floor + 1) + '层';
+    var elTurnInfo = $('tbfTurnInfo');
+    if (elTurnInfo) elTurnInfo.textContent = '回合' + b.turn;
+    var elTitle = $('tbfTitle');
+    if (elTitle) elTitle.textContent = (b.boss ? '👑 Boss ' : '⚔ ') + b.name;
+    // 显示小窗
+    $('towerBattleFloat').style.display = 'block';
+    _tbfVisible = true;
+  }
+
+  function startTowerFloatAnimation() {
+    if (_tbfRAF) cancelAnimationFrame(_tbfRAF);
+    _tbfLastTick = Date.now();
+    function tick() {
+      if (!towerBattle) { _tbfRAF = null; return; }
+      var now = Date.now();
+      var elapsed = now - _tbfLastTick;
+      // 攻击进度条：每个 TOWER_TICK_MS 完成一轮攻击
+      var progress = Math.min(1, elapsed / TOWER_TICK_MS);
+      var elFill = $('tbfAttackFill');
+      if (elFill) elFill.style.width = (progress * 100).toFixed(1) + '%';
+      _tbfLastTick = now;
+      _tbfRAF = requestAnimationFrame(tick);
+    }
+    _tbfRAF = requestAnimationFrame(tick);
+  }
+
+  function stopTowerFloatAnimation() {
+    if (_tbfRAF) { cancelAnimationFrame(_tbfRAF); _tbfRAF = null; }
+    var elFill = $('tbfAttackFill');
+    if (elFill) elFill.style.width = '0%';
+    _tbfAtkProgress = 0;
+  }
+
+  function hideTowerFloat() {
+    $('towerBattleFloat').style.display = 'none';
+    stopTowerFloatAnimation();
+    _tbfVisible = false;
+  }
+
+  // 初始化关闭按钮
+  (function initTowerFloat() {
+    var btn = document.getElementById('tbfClose');
+    if (btn) {
+      btn.addEventListener('click', function () {
+        hideTowerFloat();
+      });
+    }
+    // 点击小窗主体切换最小化（可选）
+    var box = document.getElementById('towerBattleFloat');
+    if (box) {
+      box.addEventListener('click', function (e) {
+        if (e.target.classList.contains('tbf-close')) return;
+        box.classList.toggle('minimized');
+      });
+    }
+  })();
+
   try { window.towerEnter = towerEnter; } catch (e) {}
   $('reset').addEventListener('click', function () {
     function ask() { $('resetOverlay').classList.add('show'); }
