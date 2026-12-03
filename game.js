@@ -259,8 +259,7 @@
       ';--core:' + mixHex(s.body, s.dark, .34) + ';--glow:' + (s.glow || 'rgba(0,0,0,0)');
   }
   function skinPreview(s) {
-    return '<svg viewBox="0 0 210 210" class="skin-' + s.id + (s.rainbow ? ' rainbow' : '') + '" ' +
-      'style="' + varsStyle(s) + '">' + tiers() + '</svg>';
+    return '<img class="skin-pv" src="assets/art/s_' + s.id + '.webp" alt="" draggable="false" loading="lazy">';
   }
 
   /* ---- 落地屎：和玩家捏的完全同一坨（四段软体 + 脸 + 皮肤），飞出后堆在地上 ---- */
@@ -3561,7 +3560,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.03.128';
+  var LS_VER = '2026.12.03.129';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {

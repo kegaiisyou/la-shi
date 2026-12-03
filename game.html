@@ -1341,6 +1341,8 @@
   .skin-item.locked .pv { filter: grayscale(.72) brightness(.96); }
   .pv { display: block; line-height: 0; margin-bottom: 2px; }
   .pv svg { width: 52px; height: 52px; }
+  .pv .skin-pv { width: 100%; height: 66px; object-fit: contain; display: block; }
+  .skin-item.locked .pv .skin-pv { filter: grayscale(.75) brightness(.98); opacity: .8; }
   .skin-name { font-size: 10.5px; font-weight: 700; color: #6B4222; }
   .skin-cond { font-size: 9.5px; color: #A2855F; margin-top: 2px; min-height: 12px; }
   .skin-item.on .skin-cond { color: #C2762A; font-weight: 700; }
@@ -1859,7 +1861,7 @@ try {
             <div id="fbList" class="fb-list"></div>
           </div>
           <div class="set-row"><span>版本 / 更新</span><button id="verBtn" class="ghost sm">检查更新</button></div>
-          <p class="panel-note" id="verNote">当前版本 2026.12.03.128</p>
+          <p class="panel-note" id="verNote">当前版本 2026.12.03.129</p>
           <p class="panel-note" id="diagNote">环境检测中…</p>
           <div class="set-row"><span>云存档</span><button id="cloudRestore" class="ghost sm">☁️ 从云端恢复</button></div>
           <p class="panel-note">本机档看起来不对时，点这个用云端那份覆盖本机。</p>
@@ -1944,9 +1946,9 @@ try {
 </div>
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.03.128.js"></script>
-<script src="cloud.2026.12.03.128.js"></script>
-<script src="game.2026.12.03.128.js"></script>
+<script src="config.2026.12.03.129.js"></script>
+<script src="cloud.2026.12.03.129.js"></script>
+<script src="game.2026.12.03.129.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {
