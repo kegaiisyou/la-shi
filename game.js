@@ -799,14 +799,15 @@
     { hp: 800, atk: 60, def: 15, boss: true, reward: { items: [{id:'essence',n:3},{id:'shards',n:8}] }, rr: 200, stars: 3, name: '卫生纸女王' }
   ];
   var TOWER_TICK_MS = 1200;           /* 每回合自动攻击间隔（毫秒） */
+  var TOWER_SAVE_KEY = 'ls_tower_battle'; /* localStorage key for tower battle state */
 
   /* ---- 挑战塔状态 ---- */
   var towerBest = 0;
   var towerStars = 0;
   var towerCleared = {};            /* { [floorIndex]: true } */
   var towerBattle = null;           /* 当前战斗状态，null=未开战 */
-  var towerRafId = null;            /* requestAnimationFrame ID */
   var towerTimer = null;            /* 自动回合计时器 */
+  var towerLastTickTime = 0;        /* 上次 tick 的墙钟时间戳，用于后台补算 */
 
   function getTowerTicketCost(fIdx) { return Math.max(1, Math.floor((fIdx + 1) * 2)); }
 
@@ -827,10 +828,12 @@
       playerAtk: 10 + Math.floor(bag / 500), playerDef: 0,
       turn: 0
     };
+    towerLastTickTime = Date.now();
+    persist();
     openMenu('tower');
     renderTowerPanel();
     towerTickStart();
-    toast('挑战开始！');
+    toast('挑战开始！（后台也会继续战斗）');
     return true;
   }
 
@@ -856,6 +859,8 @@
     b.playerHp -= eDmg;
     b.log.push(b.name + ' → 你 ' + eDmg + '点伤害');
     if (b.playerHp <= 0) { battleLose(); return; }
+    towerLastTickTime = Date.now();
+    persist(); // 每次 tick 都存档，确保后台断线能恢复
     renderTowerPanel();
   }
 
@@ -1120,6 +1125,17 @@
       autoOn: autoOn, lastAutoAt: lastAutoAt, autoOfflineMs: autoOfflineMs, holdSince: holdSince,
       items: bagItems, equipped: equipped, rawPoop: rawPoop, tech: tech, daily: daily,
       towerBest: towerBest, towerStars: towerStars, towerCleared: towerCleared,
+      // 挑战塔后台战斗状态：保存时若正在战斗，则写入当前 battleSnapshot
+      towerBattleSnap: towerBattle ? {
+        floor: towerBattle.floor, name: towerBattle.name,
+        maxHp: towerBattle.maxHp, hp: towerBattle.hp, atk: towerBattle.atk, def: towerBattle.def,
+        boss: towerBattle.boss, reward: towerBattle.reward, rr: towerBattle.rr, stars: towerBattle.stars,
+        log: towerBattle.log,
+        playerHp: towerBattle.playerHp, playerMaxHp: towerBattle.playerMaxHp,
+        playerAtk: towerBattle.playerAtk, playerDef: towerBattle.playerDef,
+        turn: towerBattle.turn
+      } : null,
+      towerLastTickTime: towerLastTickTime,
       res: { earned: resEarned, spent: resSpent, itemEarned: itemEarned, itemSpent: itemSpent } };
   }
   var storageWarned = false;
@@ -3080,6 +3096,40 @@
     best = bag; lv = levelFrom(bag);
     towerBest = numOf(d.towerBest) || 0; towerStars = numOf(d.towerStars) || 0;
     towerCleared = (d.towerCleared && typeof d.towerCleared === 'object') ? d.towerCleared : {};
+    // 恢复挑战塔后台战斗状态（如果有存档的战斗快照）
+    var snap = d.towerBattleSnap;
+    if (snap && typeof snap === 'object' && !towerCleared[snap.floor]) {
+      towerLastTickTime = numOf(d.towerLastTickTime) || Date.now();
+      var elapsed = Date.now() - towerLastTickTime;
+      // 只恢复间隔 ≤ 3 轮（约 3.6 秒）的战斗，防止长期离线后数据漂移
+      if (elapsed <= TOWER_TICK_MS * 3) {
+        var rounds = Math.min(Math.max(1, Math.floor(elapsed / TOWER_TICK_MS)), 3);
+        towerBattle = {
+          floor: snap.floor, name: snap.name,
+          maxHp: snap.maxHp, hp: snap.hp, atk: snap.atk, def: snap.def,
+          boss: snap.boss, reward: snap.reward, rr: snap.rr, stars: snap.stars,
+          log: snap.log || [], playerHp: snap.playerHp, playerMaxHp: snap.playerMaxHp,
+          playerAtk: snap.playerAtk, playerDef: snap.playerDef,
+          turn: snap.turn || 0
+        };
+        // 补算错过的 tick 数
+        while (rounds > 0 && towerBattle) {
+          battleTick();
+          rounds--;
+        }
+        // 若仍未结束则重启计时器
+        if (towerBattle) {
+          towerTickStart();
+          renderTowerPanel();
+        }
+      } else {
+        towerBattle = null;
+        towerLastTickTime = 0;
+      }
+    } else {
+      towerBattle = null;
+      towerLastTickTime = 0;
+    }
   }
   function cloudSaveNow() {
     if (!window.CloudAuth || !CloudAuth.isCloud || !CloudAuth.isCloud()) return;
@@ -3187,6 +3237,23 @@
   /* 页面被隐藏 / 关闭前，把还没推上去的那几秒进度补上 */
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden') cloudSaveNow();
+  });
+  /* 挑战塔后台战斗：切后台时暂停计时器（防节流乱打），回前台时补算已错过的回合数再重启 */
+  var _towerBackAt = 0;
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') {
+      _towerBackAt = Date.now();
+      towerTickStop();
+      persist(); // 后台前保存当前战斗状态
+      return;
+    }
+    // 回到前台：恢复并补算错过的 tick
+    if (!towerBattle) return;
+    // 如果在后台战斗已开始但没结束，恢复计时器
+    if (!towerTimer && towerBattle.hp > 0 && towerBattle.playerHp > 0) {
+      towerTickStart();
+      renderTowerPanel();
+    }
   });
   window.addEventListener('pagehide', cloudSaveNow);
 
