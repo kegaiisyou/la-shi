@@ -29,14 +29,9 @@ test('新物品 shards 与 essence 已在 BAG_ITEMS 中', () => {
   assert.ok(code.includes("id: 'essence'"), '缺少 essence 物品');
 });
 
-test('tower1 科技节点存在且 cost 合理', () => {
-  assert.ok(code.includes("id: 'tower1'"), '缺少 tower1 科技');
-  assert.ok(code.includes("group: 'battle'"), 'tower1 应在 battle 分组');
-  // cost 应该是 800 左右
-  const m = code.match(/id: 'tower1'.*?cost:\s*(\d+)/s);
-  assert.ok(m, 'tower1 需要有 cost');
-  const cost = parseInt(m[1], 10);
-  assert.ok(cost >= 500 && cost <= 2000, `tower1 cost=${cost} 应在 500~2000`);
+test('战斗不再需要科技准入', () => {
+  assert.ok(!code.includes("id: 'tower1'"), 'tower1 准入科技应已移除');
+  assert.ok(!code.includes("need: 'tower1'"), '战斗面板不应有科技门槛');
 });
 
 // ---- 函数存在性 ----
@@ -47,13 +42,15 @@ test('towerEnter / battleTick / renderTowerPanel 等核心函数已定义', () =
   }
 });
 
-test('PANELS 中包含 tower 面板项', () => {
+test('PANELS 中包含 tower 面板项且无门槛', () => {
   assert.ok(code.includes("id: 'tower'"), 'PANELS 缺 tower 项');
-  assert.ok(code.includes("need: 'tower1'"), 'tower 面板应有 need 门槛');
 });
 
-test('TECH_GROUPS 包含 battle 分组', () => {
-  assert.ok(code.includes("id: 'battle'"), 'TECH_GROUPS 缺 battle 分组');
+test('场地解锁只需打赢前一场地任意一只', () => {
+  const m = code.match(/function arenaUnlocked[\s\S]*?\n  }/);
+  assert.ok(m, '缺少 arenaUnlocked');
+  assert.ok(/towerCleared\[i\)/.test(m[0]) || /towerCleared\[i\]/.test(m[0]), '应按 towerCleared 判定');
+  assert.ok(/return true/.test(m[0]));
 });
 
 // ---- 存档集成 ----

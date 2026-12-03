@@ -842,7 +842,6 @@
     { id: 'comboext',  name: '连击延时',     icon: '🔗', desc: '连击加速时长 5 秒 → 9 秒（需先解锁连击）', cost: 900,  group: 'combo' },
     { id: 'unclog2',   name: '高压疏通',     icon: '🚿', desc: '满容器冲水的堵点概率再降到 5%', cost: 1200, group: 'vessel' },
     { id: 'goldboost', name: '黄金回炉',     icon: '🏆', desc: '把黄金工艺回炉进产线：永久 +12% 挤压速度', cost: 8000, group: 'craft' },
-    { id: 'tower1',   name: '挑战塔准入',   icon: '⚔',  desc: '开放挑战塔面板：消耗压缩便便门票，击败敌人获取稀有材料与精华', cost: 800, group: 'battle' }
   ];
   var TECH_NODES = BASE_TECH_NODES.concat(SQUEEZE_TECH_NODES, MULTI_MORE_TECH_NODES, PACE_TECH_NODES, COMBO_TECH_NODES, BURST_TECH_NODES, AUTO_SPEED_TECH_NODES, HELPER_CNT_TECH_NODES, HELPER_YIELD_TECH_NODES, SCOOP_TECH_NODES, IDLE_TECH_NODES, VESSEL_TECH_NODES, EXTRA_TECH_NODES);
   var TECH_GROUPS = [
@@ -854,7 +853,6 @@
     { id: 'idle', name: '🤖 小屎崽' },
     { id: 'vessel', name: '🚽 容器与冲水' },
     { id: 'craft', name: '🧪 制作与稀有' },
-    { id: 'battle', name: '挑战塔' }
   ];
   var RECIPES = [
     { id: 'compressed', name: '压缩便便', icon: '🧱', out: 1, cost: 10, mat: {}, tech: 'compress1', desc: '10 坨便便压成 1 块' },
@@ -1254,9 +1252,9 @@
   function arenaUnlocked(a) {
     if (a <= 0) return true;
     for (var i = 0; i < TOWER_FLOORS.length; i++) {
-      if (TOWER_FLOORS[i].arena === a - 1 && !towerCleared[i]) return false;
+      if (TOWER_FLOORS[i].arena === a - 1 && towerCleared[i]) return true;   /* 打败前一场地任意一只就开放 */
     }
-    return true;
+    return false;
   }
   function arenaCleared(a) {
     var n = 0, c = 0;
@@ -1267,14 +1265,9 @@
     var b = $('towerBody');
     if (!b) return;
     if (towerBattle) return renderTowerBattle();
-    var unlocked = techUnlocked('tower1');
-    if (!unlocked) {
-      b.innerHTML = '<p class="panel-note">解锁「挑战塔准入」科技后可进入挑战战场。</p>';
-      return;
-    }
     var doneN = 0;
     for (var k = 0; k < TOWER_FLOORS.length; k++) if (towerCleared[k]) doneN++;
-    var html = '<p class="panel-note">每个场地住着一群怪物，可以任选一只挑战；打通整个场地才会开放下一个场地。</p>';
+    var html = '<p class="panel-note">每个场地住着一群怪物，可以任选一只挑战；打败前一场地任意一只，就会开放下一个场地。</p>';
     html += '<div class="cap-note">累计进度：已击败 ' + doneN + '/' + TOWER_FLOORS.length + ' 只 · ' + towerStars + ' 星</div>';
 
     for (var ai = 0; ai < ARENAS.length; ai++) {
@@ -1282,7 +1275,7 @@
       html += '<div class="arena-card' + (open ? '' : ' off') + '" style="--tone:' + A.tone + ';--abg:' + A.bg + '">';
       html += '<div class="arena-head"><b>' + A.name + '</b>' +
         '<span class="arena-prog">' + prog.c + '/' + prog.n + '</span>' +
-        (open ? '' : '<span class="arena-lock">🔒 清空上一场地</span>') + '</div>';
+        (open ? '' : '<span class="arena-lock">🔒 先打赢上一场地</span>') + '</div>';
       html += '<div class="arena-desc">' + A.desc + '</div>';
       html += '<div class="monster-grid">';
       for (var i = 0; i < TOWER_FLOORS.length; i++) {
@@ -3260,7 +3253,7 @@
     { id: 'tech',   icon: '🧬', label: '科技', title: '🧬 科技树',   render: renderTechPanel },
     { id: 'task',   icon: '📜', label: '任务', title: '📜 每日任务', render: renderTaskPanel },
     { id: 'craft',  icon: '🧱', label: '制作', title: '🧱 制作',     render: renderCraftPanel, need: 'compress1' },
-    { id: 'tower',  icon: '⚔',  label: '战斗', title: '挑战塔',    render: renderTowerPanel, need: 'tower1' },
+    { id: 'tower',  icon: '⚔',  label: '战斗', title: '挑战塔',    render: renderTowerPanel },
     { id: 'rank',   icon: '🏆', label: '排行', title: '🏆 排行榜',   render: renderRank },
     { id: 'set',    icon: '⚙️', label: '设置', title: '⚙️ 设置',     render: renderDiag },
     { id: 'dev',    icon: '🛠', label: '调试', title: '🛠 调试台', render: renderDev, need: function () { return isAdmin(); } }
@@ -3469,7 +3462,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.03.95';
+  var LS_VER = '2026.12.03.96';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
