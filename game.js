@@ -15,7 +15,15 @@
     { id:'lava',    name:'岩浆屎',  need:4000,  body:'#C74E2B', dark:'#78220F', light:'#FF9B4A', blush:'#FF7A45', worth:3.2 },
     { id:'rainbow', name:'彩虹屎',  need:10000, body:'#D06ABA', dark:'#7A3A78', light:'#FFC7EF', blush:'#FF8FD2', rainbow:true, worth:10 },
     { id:'shades',  name:'墨镜屎',  need:25000, needC:25, body:'#A9713C', dark:'#6E421F', light:'#C78B51', blush:'#E98B7A', deco:'shades', worth:12 },
-    { id:'super',   name:'超人屎',  need:60000, needC:40, body:'#A9713C', dark:'#6E421F', light:'#C78B51', blush:'#E98B7A', deco:'super', worth:15 }
+    { id:'super',   name:'超人屎',  need:60000, needC:40, body:'#A9713C', dark:'#6E421F', light:'#C78B51', blush:'#E98B7A', deco:'super', worth:15 },
+    { id:'candy',   name:'糖果屎',  need:9000,   body:'#F58BB0', dark:'#B0577F', light:'#FFD3E4', blush:'#FFB3C8', deco:'dots',  worth:5 },
+    { id:'neon',    name:'霓虹屎',  need:18000,  body:'#6FF5B0', dark:'#1E8C58', light:'#C9FFE2', blush:'#7CFFC4', glow:'#2BF59B', worth:7 },
+    { id:'galaxy',  name:'银河屎',  need:42000,  body:'#3E3A78', dark:'#171436', light:'#8F86E0', blush:'#C6A8FF', deco:'star', glow:'#7C6BFF', worth:20 },
+    { id:'diamond', name:'钻石屎',  need:85000,  body:'#BFE7F7', dark:'#5C93B0', light:'#FFFFFF', blush:'#FFC6DA', deco:'star', glow:'#9FE4FF', worth:26 },
+    { id:'mecha',   name:'机甲屎',  need:150000, body:'#7E8B98', dark:'#3C4650', light:'#C8D4DE', blush:'#FF9B8A', deco:'bolt', glow:'#FF5A5A', worth:34 },
+    { id:'dragon',  name:'龙王屎',  need:260000, body:'#C9A227', dark:'#6B4A05', light:'#FFE27A', blush:'#FF8B72', deco:'scale', glow:'#FFC23C', worth:44 },
+    { id:'ghost',   name:'幽灵屎',  need:420000, body:'#E8EEF5', dark:'#8C9AAE', light:'#FFFFFF', blush:'#A9D8FF', glow:'#9AD6FF', worth:56 },
+    { id:'void',    name:'虚空屎',  need:700000, body:'#14121F', dark:'#000000', light:'#6B5BC7', blush:'#B14BFF', deco:'star', glow:'#B14BFF', worth:78 }
   ];
   var curSkin = 'classic';
   try { curSkin = localStorage.getItem('ls_skin') || 'classic'; } catch (e) {}
@@ -38,7 +46,7 @@
     /* 披风跟在 t4 这一层里：待机缩小、生长放大、消失，都和角色同一个形变 */
     return '<g class="tier t4">' + capeMarkup() + '<ellipse class="p-t4" cx="105" cy="164" rx="68" ry="38"/>' + tierShade(68, 38, 164) + '</g>' +
       '<g class="tier t3"><ellipse class="p-t3" cx="105" cy="126" rx="46" ry="30"/>' + tierShade(46, 30, 126) +
-        face() + decoShades() + decoSuper() + '</g>' +
+        face() + decoShades() + decoSuper() + decoDots() + decoStar() + decoBolt() + decoScale() + '</g>' +
       '<g class="tier t2"><ellipse class="p-t2" cx="105" cy="98" rx="29" ry="20"/>' + tierShade(29, 20, 98) + '</g>' +
       '<g class="tier t1"><path class="p-t1" d="M98 88 C92 70 100 54 114 49 C126 45 135 54 129 63 C123 72 114 77 112 89 Z"/>' +
         '<ellipse class="p-light" cx="120" cy="56" rx="8" ry="5" opacity=".28" transform="rotate(14 120 56)" style="filter:blur(4px)"/>' +
@@ -143,6 +151,41 @@
       '<path d="M77 114 L83 116" stroke="#7C6A5E" stroke-width="2.4" opacity=".9"/>' +
       '<path d="M113 114 L119 116" stroke="#7C6A5E" stroke-width="2.4" opacity=".9"/>' +
     '</g>';
+  }
+  function decoDots() {
+    var d = '', pts = [[78,168],[104,176],[132,166],[90,148],[122,150],[148,174],[66,150],[112,190]];
+    for (var i = 0; i < pts.length; i++) d += '<circle cx="' + pts[i][0] + '" cy="' + pts[i][1] + '" r="' + (3.4 + (i % 3) * .7) + '" fill="#FFFFFF" opacity=".72"/>';
+    return '<g class="deco deco-dots">' + d + '</g>';
+  }
+  function starPath(cx, cy, r) {
+    return '<path d="M' + cx + ' ' + (cy - r) + ' L' + (cx + r * .32) + ' ' + (cy - r * .32) + ' L' + (cx + r) + ' ' + cy +
+      ' L' + (cx + r * .32) + ' ' + (cy + r * .32) + ' L' + cx + ' ' + (cy + r) + ' L' + (cx - r * .32) + ' ' + (cy + r * .32) +
+      ' L' + (cx - r) + ' ' + cy + ' L' + (cx - r * .32) + ' ' + (cy - r * .32) + ' Z" fill="#FFE9A8"/>';
+  }
+  function decoStar() {
+    var pts = [[70,160,4.2],[96,180,3],[126,168,4.6],[146,146,3.2],[82,138,2.6],[110,156,2.2],[138,190,3.4]];
+    var d = '';
+    for (var i = 0; i < pts.length; i++) d += starPath(pts[i][0], pts[i][1], pts[i][2]);
+    return '<g class="deco deco-star">' + d + '</g>';
+  }
+  function decoBolt() {
+    return '<g class="deco deco-bolt">' +
+      '<path d="M46 150 C70 160 96 164 105 164 C114 164 140 160 164 150" fill="none" stroke="#3C4650" stroke-width="3" opacity=".55"/>' +
+      '<circle cx="60" cy="140" r="4.6" fill="#C8D4DE"/><circle cx="60" cy="140" r="2.2" fill="#3C4650"/>' +
+      '<circle cx="150" cy="140" r="4.6" fill="#C8D4DE"/><circle cx="150" cy="140" r="2.2" fill="#3C4650"/>' +
+      '<circle cx="105" cy="186" r="4" fill="#C8D4DE"/><circle cx="105" cy="186" r="1.9" fill="#3C4650"/>' +
+      '<path d="M88 108 L96 116 M122 108 L114 116" stroke="#FF5A5A" stroke-width="2.6" opacity=".85"/>' +
+    '</g>';
+  }
+  function decoScale() {
+    var d = '';
+    for (var row = 0; row < 2; row++) {
+      for (var i = 0; i < 4; i++) {
+        var x = 74 + i * 20 + (row ? 10 : 0), y = 172 + row * 16;
+        d += '<path d="M' + x + ' ' + y + ' q10 9 0 18" fill="none" stroke="#8A6A10" stroke-width="2.2" opacity=".45"/>';
+      }
+    }
+    return '<g class="deco deco-scale">' + d + '</g>';
   }
   function decoSuper() {
     /* 红色眼罩：包住两只眼睛但把眼白露出来，比整块红布盖脸可爱得多 */
@@ -3216,7 +3259,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.83';
+  var LS_VER = '2026.12.02.84';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
