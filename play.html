@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>拉屎大作战</title>
+<style>html,body{margin:0;padding:0;height:100%;background:#F8EDD8;}</style>
+</head>
+<body>
+<script>
+(function () {
+  var FALLBACK = '/main.2026.12.02.72.html';
+  var done = false;
+  function go(u) {
+    if (done) return; done = true;
+    try { sessionStorage.setItem('ls_portal', '1'); } catch (e) {}
+    location.replace(u);
+  }
+  var s = document.createElement('script');
+  s.src = '/version.js?t=' + Date.now();
+  s.onload = function () { var v = window.__LS_VER; go(v && v.main ? v.main : FALLBACK); };
+  s.onerror = function () { go(FALLBACK); };
+  document.head.appendChild(s);
+  setTimeout(function () { go(FALLBACK); }, 1500);
+})();
+</script>
+</body>
+</html>

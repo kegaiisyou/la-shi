@@ -1310,6 +1310,15 @@
 </style>
 </head>
 <body>
+<script>
+/* 从入口跳进来后把地址栏改回入口地址：看着干净，刷新也永远走最新版本 */
+try {
+  if (sessionStorage.getItem('ls_portal') === '1') {
+    sessionStorage.removeItem('ls_portal');
+    if (location.pathname.indexOf('/main.') === 0) history.replaceState(null, '', '/');
+  }
+} catch (e) {}
+</script>
 <div id="boot" aria-hidden="true">
   <div class="boot-wrap">
     <svg class="boot-art" viewBox="0 0 260 175" role="img" aria-label="有人跪在门口敲门，后面还有人排队">
@@ -1560,7 +1569,7 @@
             <div id="fbList" class="fb-list"></div>
           </div>
           <div class="set-row"><span>版本 / 更新</span><button id="verBtn" class="ghost sm">检查更新</button></div>
-          <p class="panel-note" id="verNote">当前版本 2026.12.02.72</p>
+          <p class="panel-note" id="verNote">当前版本 2026.12.02.73</p>
           <p class="panel-note" id="diagNote">环境检测中…</p>
           <div class="set-row danger"><span>重置账号</span><button id="reset" class="ghost sm">重置</button></div>
           <p class="panel-note">重置会清空背包、容器、皮肤解锁和排行榜，无法撤销。</p>
@@ -1644,8 +1653,8 @@
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
 <script src="config.v3.js"></script>
-<script src="cloud.2026.12.02.72.js"></script>
-<script src="game.2026.12.02.72.js"></script>
+<script src="cloud.2026.12.02.73.js"></script>
+<script src="game.2026.12.02.73.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {
