@@ -1726,18 +1726,18 @@
         document.body.appendChild(el);
         /* 绝对坐标 → 相对起点的位移，避免算错方向 */
         var yA = cy - 46 - si * 12;            /* 先弹起一点 */
-        var yB = Math.max(cy + 60, vh * .58);  /* 贴边下滑到画面下半部 */
+        var yB = Math.max(cy + 60, vh * .74);  /* 贴边滑到屏幕下沿附近 */
         var yC = vh + 80;                      /* 滑出屏幕 */
         var xA = cx - dir * (16 + si * 12);
         var xB = dir < 0 ? 12 + si * 8 : vw - 12 - si * 8;
         var xC = xB + dir * 22;
-        var dur = 1500 + si * 160;             /* Web Animations 用毫秒 */
+        var dur = 1900 + si * 180;             /* Web Animations 用毫秒 */
         var anim = el.animate([
           { transform: 'translate(0,0) scale(.5) rotate(0deg)', opacity: 1 },
           { transform: 'translate(' + (xA - cx).toFixed(1) + 'px,' + (yA - cy).toFixed(1) + 'px) scale(1.08) rotate(' + (-dir * 14) + 'deg)', opacity: 1, offset: .18 },
           { transform: 'translate(' + (xB - cx).toFixed(1) + 'px,' + (yB - cy).toFixed(1) + 'px) scaleY(1.45) scaleX(.78) rotate(' + (dir * 190) + 'deg)', opacity: .95, offset: .64 },
           { transform: 'translate(' + (xC - cx).toFixed(1) + 'px,' + (yC - cy).toFixed(1) + 'px) scaleY(1.75) scaleX(.64) rotate(' + (dir * 400) + 'deg)', opacity: .45 }
-        ], { duration: dur, easing: 'cubic-bezier(.42,.02,.35,1)', fill: 'forwards' });
+        ], { duration: dur, easing: 'cubic-bezier(.35,.18,.55,.95)', fill: 'forwards' });
         var kill = function () { if (el.parentNode) el.parentNode.removeChild(el); };
         anim.onfinish = kill;
         setTimeout(kill, dur + 250);
@@ -2989,7 +2989,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.54';
+  var LS_VER = '2026.12.02.55';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {

@@ -1,5 +1,5 @@
 const {chromium}=require('playwright-core');
-const U='https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.02.53.html?t='+Date.now();
+const U='https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.02.55.html?t='+Date.now();
 (async()=>{
 const b=await chromium.launch({executablePath:'/opt/browser/chrome',args:['--no-sandbox','--disable-gpu']});
 const p=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:2});
@@ -17,14 +17,14 @@ await p.mouse.down();
 await p.waitForTimeout(60);
 console.log('toast:', await p.evaluate(()=>document.getElementById('toast').textContent));
 console.log('t60 数量:', await p.evaluate(()=>document.querySelectorAll('.of-poop').length), '类:', await p.evaluate(()=>document.getElementById('poop').className), '舞台:', await p.evaluate(()=>document.getElementById('stage').className));
-await p.waitForTimeout(360);
+await p.waitForTimeout(200);
 console.log('poop rect:', await p.evaluate(()=>{const r=document.getElementById('poop').getBoundingClientRect(); const pr=document.getElementById('poopPile').getBoundingClientRect(); return JSON.stringify({poop:[Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height)],pile:[Math.round(pr.x),Math.round(pr.y),Math.round(pr.width),Math.round(pr.height)],vh:innerHeight,vw:innerWidth});}));
 console.log('元素详情:', await p.evaluate(()=>{const e=document.querySelector('.of-poop'); if(!e) return 'none'; const r=e.getBoundingClientRect(); const cs=getComputedStyle(e); const svg=e.querySelector('svg'); return JSON.stringify({x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height),op:cs.opacity,disp:cs.display,vis:cs.visibility,pos:cs.position,svgW:svg?Math.round(svg.getBoundingClientRect().width):-1,sv:svg?getComputedStyle(svg).fill:'-'});}));
 console.log('t400 数量:', await p.evaluate(()=>document.querySelectorAll('.of-poop').length));
 await p.screenshot({path:'overflow1.png'});
-await p.waitForTimeout(420);
+await p.waitForTimeout(500);
 await p.screenshot({path:'overflow2.png'});
-await p.waitForTimeout(480);
+await p.waitForTimeout(700);
 await p.screenshot({path:'overflow3.png'});
 await p.mouse.up();
 console.log('滑出元素数:', await p.evaluate(()=>document.querySelectorAll('.of-poop').length));
