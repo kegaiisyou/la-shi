@@ -1805,7 +1805,10 @@
         document.body.appendChild(el);
         activeFly++;
 
-        var splatX = Math.max(74, Math.min(vw - 74, cx + (Math.random() - .5) * Math.min(220, vw * .52) + dir * 30));
+        /* 同批两坨分别落在左右两侧，避免叠成一团 */
+        var spread = Math.min(185, vw * .46);
+        var splatX = Math.max(74, Math.min(vw - 74,
+          cx + dir * (spread * (si ? -0.9 : 0.52)) + (Math.random() - .5) * 26));
         var splatY = Math.min(Math.max(cy - 120 + si * 74 + (si ? 12 : 0), 236), vh * .56);
         var dx = splatX - cx, dy = splatY - cy;
         var dur = 1750, delay = si * 130;
@@ -3099,7 +3102,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.70';
+  var LS_VER = '2026.12.02.71';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
