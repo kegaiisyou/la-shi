@@ -730,7 +730,7 @@
     width: 36px; height: 36px; border-radius: 10px; padding: 0;
     display: flex; align-items: center; justify-content: center;
     background: transparent; color: #8A6038;
-    box-shadow: none; line-height: 1; touch-action: manipulation;
+    box-shadow: none; line-height: 1;
   }
   .side-rail button .ic { display: flex; }
   .side-rail button .ic svg { width: 19px; height: 19px; }
@@ -1770,7 +1770,7 @@ try {
             <div id="fbList" class="fb-list"></div>
           </div>
           <div class="set-row"><span>版本 / 更新</span><button id="verBtn" class="ghost sm">检查更新</button></div>
-          <p class="panel-note" id="verNote">当前版本 2026.12.03.113</p>
+          <p class="panel-note" id="verNote">当前版本 2026.12.03.112</p>
           <p class="panel-note" id="diagNote">环境检测中…</p>
           <div class="set-row"><span>云存档</span><button id="cloudRestore" class="ghost sm">☁️ 从云端恢复</button></div>
           <p class="panel-note">本机档看起来不对时，点这个用云端那份覆盖本机。</p>
@@ -1868,5 +1868,44 @@ setTimeout(function () {
   if (t) t.innerHTML = '加载有点慢，检查下网络<br><a href="javascript:location.reload()" style="color:#C06A22;text-decoration:underline">点这里重试</a>';
 }, 6000);
 </script>
+
+<!-- 挑战塔浮动战斗小窗：右下角实时血条 + 攻击进度条 -->
+<div id="towerBattleFloat" class="tower-battle-float" style="display:none">
+  <div class="tbf-header"><span class="tbf-title" id="tbfTitle">⚔ 战斗中</span><button class="tbf-close" id="tbfClose" onclick="window.__hideTowerFloat&&window.__hideTowerFloat();event.stopPropagation()">✕</button></div>
+  <div class="tbf-row">
+    <span class="tbf-label" id="tbfEnemyName">敌人</span>
+    <div class="tbf-hp-wrap"><div class="tbf-hp-bg"><div class="tbf-hp-fill tbf-enemy" id="tbfEnemyHp"></div></div><span class="tbf-hp-num" id="tbfEnemyHpNum"></span></div>
+  </div>
+  <div class="tbf-attack-bar-wrap">
+    <div class="tbf-attack-track"><div class="tbf-attack-fill" id="tbfAttackFill"></div></div>
+    <span class="tbf-attack-label">攻击节奏</span>
+  </div>
+  <div class="tbf-row">
+    <span class="tbf-label">你</span>
+    <div class="tbf-hp-wrap"><div class="tbf-hp-bg"><div class="tbf-hp-fill tbf-player" id="tbfPlayerHp"></div></div><span class="tbf-hp-num" id="tbfPlayerHpNum"></span></div>
+  </div>
+  <div class="tbf-meta"><span id="tbfFloorInfo"></span><span id="tbfTurnInfo"></span></div>
+</div>
+<style>
+.tower-battle-float{position:fixed;bottom:80px;left:calc(50% + min(100vw, 480px)/2 - 212px);width:200px;background:rgba(30,18,5,.92);border-radius:10px;padding:10px 12px;color:#f5e6c8;font-size:12px;z-index:150;box-shadow:0 4px 20px rgba(0,0,0,.45);backdrop-filter:blur(6px);user-select:none;border:1px solid rgba(220,190,130,.2);}
+.tower-battle-float.minimized{height:36px;overflow:hidden;}
+.tbf-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.tbf-title{font-weight:bold;font-size:13px;color:#ffd9a0;}
+.tbf-close{background:none;border:none;color:#a08060;cursor:pointer;font-size:14px;line-height:1;padding:0 2px;}
+.tbf-close:hover{color:#fff;}
+.tbf-row{display:flex;align-items:center;gap:6px;margin:4px 0;}
+.tbf-label{width:28px;font-size:11px;color:#c0a070;flex-shrink:0;text-align:right;}
+.tbf-hp-wrap{flex:1;display:flex;align-items:center;gap:5px;}
+.tbf-hp-bg{flex:1;height:8px;background:rgba(255,255,255,.1);border-radius:4px;overflow:hidden;position:relative;}
+.tbf-hp-fill{height:100%;border-radius:4px;transition:width .2s ease;}
+.tbf-enemy{background:linear-gradient(90deg,#e06030,#ff8c42);}
+.tbf-player{background:linear-gradient(90deg,#3aaa60,#6dd88a);}
+.tbf-hp-num{font-size:10px;color:#b09070;white-space:nowrap;width:56px;text-align:right;}
+.tbf-attack-bar-wrap{margin:6px 0 4px;}
+.tbf-attack-track{height:5px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden;margin-bottom:2px;}
+.tbf-attack-fill{height:100%;width:0%;background:linear-gradient(90deg,#d4a030,#f0c060);border-radius:3px;transition:width .1s linear;}
+.tbf-attack-label{font-size:10px;color:#807060;}
+.tbf-meta{display:flex;justify-content:space-between;font-size:10px;color:#908070;margin-top:4px;}
+</style>
 </body>
 </html>
