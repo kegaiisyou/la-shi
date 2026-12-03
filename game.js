@@ -1703,8 +1703,20 @@
   }
 
   var bustTimer = null, stageShakeTimer = null, lastSquirt = 0, overflowTimer = null;
+  /* 贴在屏幕上的污渍印：慢慢淡掉，给下滑一点黏滞的痕迹 */
+  function splatStain(x, y, w, h, dir) {
+    var st = document.createElement('div');
+    st.className = 'of-stain';
+    st.style.cssText = 'left:' + x.toFixed(0) + 'px;top:' + y.toFixed(0) + 'px;width:' + w.toFixed(0) +
+      'px;height:' + h.toFixed(0) + 'px;transform:rotate(' + (dir * 4) + 'deg)';
+    document.body.appendChild(st);
+    var a = st.animate([{ opacity: .5 }, { opacity: .28, offset: .4 }, { opacity: 0 }],
+      { duration: 1500, easing: 'ease-out', fill: 'forwards' });
+    var kill = function () { if (st.parentNode) st.parentNode.removeChild(st); };
+    a.onfinish = kill; setTimeout(kill, 1800);
+  }
   /* 贴屏那一下：白霜圈 + 拍击声 + 屏幕一震 */
-  function splatImpact(x, y) {
+  function splatImpact(x, y, el, dir) {
     var ring = document.createElement('div');
     ring.className = 'of-splat';
     ring.style.cssText = 'left:' + x.toFixed(0) + 'px;top:' + y.toFixed(0) + 'px';
@@ -1715,10 +1727,11 @@
       { transform: 'translate(-50%,-50%) scale(2.2)', opacity: 0 }
     ], { duration: 640, easing: 'cubic-bezier(.2,.7,.4,1)', fill: 'forwards' });
     var kill = function () { if (ring.parentNode) ring.parentNode.removeChild(ring); };
-    a.onfinish = kill;
-    setTimeout(kill, 900);
+    a.onfinish = kill; setTimeout(kill, 900);
+    if (el) el.classList.add('splat');
     tone(560, 150, .09, 'triangle', .05);
     setTimeout(function () { tone(190, 92, .17, 'sawtooth', .045); }, 45);
+    setTimeout(function () { splatStain(x, y - 26, 74, 40, dir); }, 120);
     var st = $('stage');
     if (st) {
       st.classList.remove('shake', 'shake-hard'); void st.offsetWidth; st.classList.add('shake-hard');
@@ -1726,7 +1739,7 @@
       stageShakeTimer = setTimeout(function () { st.classList.remove('shake', 'shake-hard'); }, 520);
     }
   }
-  /* 容器满了还硬挤：屎朝镜头飞过来、bia 在屏幕上被挤变形，再顺着重力滑下去（不给收益，纯反馈） */
+  /* 容器满了还硬挤：屎朝镜头冲过来、bia 在屏幕上被挤扁，再黏黏糊糊地往下滑（不给收益） */
   function overflowSquirt(ev) {
     var now = performance.now();
     if (now - lastSquirt < 850) return;
@@ -1741,35 +1754,44 @@
 
     for (var si = 0; si < 3; si++) {
       (function (si) {
-        var sz = 38 + Math.random() * 8;
+        var sz = 40 + Math.random() * 8;
         var el = document.createElement('div');
         el.className = 'of-poop';
         el.style.cssText = varsStyle(skin) + ';opacity:0;left:' + (cx - sz / 2).toFixed(1) + 'px;top:' +
           (cy - sz / 2).toFixed(1) + 'px;width:' + sz.toFixed(1) + 'px;height:' + sz.toFixed(1) + 'px';
-        el.innerHTML = '<div class="poop-inner">' + landedMarkup(skin) + '</div>';
+        el.innerHTML = '<div class="poop-inner">' + landedMarkup(skin) + '</div><div class="of-gloss"></div>';
         document.body.appendChild(el);
 
-        /* 贴屏位置：散开一点，别全糊在一处 */
-        var splatX = cx + (Math.random() - .5) * Math.min(250, vw * .58) + dir * 26;
-        splatX = Math.max(56, Math.min(vw - 56, splatX));
-        var splatY = Math.min(Math.max(cy - 120 + si * 46, 210), vh * .58);
-        var dxS = splatX - cx, dyS = splatY - cy;
-        var dur = 2500, delay = si * 200;
+        var splatX = Math.max(70, Math.min(vw - 70, cx + (Math.random() - .5) * Math.min(220, vw * .52) + dir * 24));
+        var splatY = Math.min(Math.max(cy - 110 + si * 44, 220), vh * .56);
+        var dx = splatX - cx, dy = splatY - cy;
+        var dur = 3000, delay = si * 180;
 
+        /* 立体感靠三件事：飞行时的投影、贴屏前先"撞上"再压扁、贴屏后加高光 */
         var anim = el.animate([
-          { transform: 'translate(0,0) scale(.5) rotate(0deg)', opacity: .9, filter: 'blur(0px)' },
-          { transform: 'translate(' + (dxS * .26).toFixed(1) + 'px,' + (dyS * .3 - 58).toFixed(1) + 'px) scale(1.2) rotate(' + (dir * 12) + 'deg)', opacity: 1, offset: .16, filter: 'blur(0px)' },
-          { transform: 'translate(' + (dxS * .7).toFixed(1) + 'px,' + (dyS * .8).toFixed(1) + 'px) scale(2.5) rotate(' + (dir * -7) + 'deg)', opacity: 1, offset: .42, filter: 'blur(1.6px)' },
-          { transform: 'translate(' + dxS.toFixed(1) + 'px,' + dyS.toFixed(1) + 'px) scale(3.1, 3.0) rotate(0deg)', opacity: 1, offset: .52, filter: 'blur(0px)' },
-          /* bia ji：糊在屏幕上，整只被压扁 */
-          { transform: 'translate(' + dxS.toFixed(1) + 'px,' + (dyS + 6).toFixed(1) + 'px) scale(3.42,.66) rotate(0deg)', opacity: 1, offset: .575, filter: 'blur(0px)' },
-          { transform: 'translate(' + (dxS + dir * 5).toFixed(1) + 'px,' + (dyS + 16).toFixed(1) + 'px) scale(3.2,.74) rotate(' + (dir * 3) + 'deg)', opacity: .97, offset: .66 },
-          /* 顺着重力往下滑出屏幕 */
-          { transform: 'translate(' + (dxS + dir * 26).toFixed(1) + 'px,' + (vh + 140) + 'px) scale(2.3,.86) rotate(' + (dir * 15) + 'deg)', opacity: .3 }
-        ], { duration: dur, delay: delay, easing: 'cubic-bezier(.28,.08,.32,1)', fill: 'both' });
+          { transform: 'translate(0,0) scale(.5) rotate3d(1,-.6,0,-6deg)', opacity: .9 },
+          { transform: 'translate(' + (dx * .18).toFixed(1) + 'px,' + (dy * .2 - 74).toFixed(1) + 'px) scale(1.05) rotate3d(1,-.5,0,4deg)', opacity: 1, offset: .11 },
+          { transform: 'translate(' + (dx * .58).toFixed(1) + 'px,' + (dy * .62 - 26).toFixed(1) + 'px) scale(1.85) rotate3d(1,-.3,0,-7deg)', opacity: 1, offset: .33 },
+          { transform: 'translate(' + (dx * .9).toFixed(1) + 'px,' + (dy * .92).toFixed(1) + 'px) scale(2.5) rotate3d(1,0,0,0deg)', opacity: 1, offset: .43 },
+          /* 先真的撞上来，还保持着厚度 */
+          { transform: 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(2.95,2.5) rotate(0deg)', opacity: 1, offset: .472 },
+          /* bia：贴在玻璃上被压扁，但留一点厚度，不是纸片 */
+          { transform: 'translate(' + dx.toFixed(1) + 'px,' + (dy + 4).toFixed(1) + 'px) scale(3.25,.8) rotate(0deg)', opacity: 1, offset: .492 },
+          { transform: 'translate(' + dx.toFixed(1) + 'px,' + (dy + 6).toFixed(1) + 'px) scale(3.1,.84) rotate(0deg)', opacity: 1, offset: .53 },
+          /* 黏滞下滑：滑一小段 → 粘住 → 再滑一段 */
+          { transform: 'translate(' + (dx + dir * 5).toFixed(1) + 'px,' + (dy + 78).toFixed(1) + 'px) scale(3.02,.86) rotate(' + (dir * 2) + 'deg)', opacity: 1, offset: .60 },
+          { transform: 'translate(' + (dx + dir * 7).toFixed(1) + 'px,' + (dy + 84).toFixed(1) + 'px) scale(3.0,.9) rotate(' + (dir * 2) + 'deg)', opacity: 1, offset: .645 },
+          { transform: 'translate(' + (dx + dir * 15).toFixed(1) + 'px,' + (dy + 232).toFixed(1) + 'px) scale(2.9,.93) rotate(' + (dir * 3) + 'deg)', opacity: 1, offset: .715 },
+          { transform: 'translate(' + (dx + dir * 17).toFixed(1) + 'px,' + (dy + 240).toFixed(1) + 'px) scale(2.86,.97) rotate(' + (dir * 3) + 'deg)', opacity: 1, offset: .755 },
+          { transform: 'translate(' + (dx + dir * 26).toFixed(1) + 'px,' + (dy + 470).toFixed(1) + 'px) scale(2.6,.98) rotate(' + (dir * 5) + 'deg)', opacity: .95, offset: .86 },
+          { transform: 'translate(' + (dx + dir * 34).toFixed(1) + 'px,' + (vh + 150 - cy).toFixed(1) + 'px) scale(2.2,.92) rotate(' + (dir * 8) + 'deg)', opacity: .2 }
+        ], { duration: dur, delay: delay, easing: 'linear', fill: 'both' });
 
-        /* 贴屏时刻（对应第 4→5 帧） */
-        setTimeout(function () { splatImpact(splatX, splatY); }, delay + dur * .555 + 30);
+        var tSplat = delay + dur * .492;
+        setTimeout(function () { splatImpact(splatX, splatY, el, dir); }, tSplat);
+        /* 两段滑动留下的黏痕 */
+        setTimeout(function () { splatStain(splatX + dir * 4, splatY + 70, 56, 26, dir); }, delay + dur * .60);
+        setTimeout(function () { splatStain(splatX + dir * 14, splatY + 210, 52, 24, dir); }, delay + dur * .715);
         var kill = function () { if (el.parentNode) el.parentNode.removeChild(el); };
         anim.onfinish = kill;
         setTimeout(kill, delay + dur + 350);
@@ -3018,7 +3040,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.58';
+  var LS_VER = '2026.12.02.59';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {

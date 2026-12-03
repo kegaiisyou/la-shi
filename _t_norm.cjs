@@ -1,0 +1,20 @@
+const {chromium}=require('playwright-core');
+const U='https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.02.58.html?t='+Date.now();
+(async()=>{
+const b=await chromium.launch({executablePath:'/opt/browser/chrome',args:['--no-sandbox','--disable-gpu']});
+const p=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+const errs=[]; p.on('pageerror',e=>errs.push(e.message));
+await p.goto(U,{waitUntil:'domcontentloaded'}); await p.waitForTimeout(6500);
+await p.evaluate(()=>{ localStorage.removeItem('ls_cred');
+  localStorage.setItem('ls_save_v1',JSON.stringify({v:4,rev:1,toilet:0,vesselLevel:0,bag:0,rawPoop:0,items:{},tech:{},equipped:{},autoOn:true,lastAutoAt:Date.now()})); });
+await p.reload({waitUntil:'domcontentloaded'}); await p.waitForTimeout(8500);
+const box=await p.locator('#poop').boundingBox();
+await p.mouse.move(box.x+box.width/2,box.y+box.height*0.8);
+await p.mouse.down(); await p.waitForTimeout(900); await p.mouse.up();
+await p.waitForTimeout(600);
+console.log('槽位:', await p.evaluate(()=>document.getElementById('flush').textContent));
+console.log('累计:', await p.evaluate(()=>document.getElementById('best').textContent));
+console.log('溢出元素:', await p.evaluate(()=>document.querySelectorAll('.of-poop').length));
+console.log('报错:', errs.length?errs.join('|'):'无');
+await p.screenshot({path:'normal_after.png'});
+await b.close();})();
