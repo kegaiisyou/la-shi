@@ -1702,7 +1702,7 @@
     }
   }
 
-  var bustTimer = null, stageShakeTimer = null, lastSquirt = 0;
+  var bustTimer = null, stageShakeTimer = null, lastSquirt = 0, overflowTimer = null;
   /* 容器满了还硬挤：几坨顺着画面边缘滑出去（不给收益，纯搞怪反馈） */
   function overflowSquirt(ev) {
     var now = performance.now();
@@ -1874,7 +1874,10 @@
     if (toilet >= currentVessel().cap) {
       var t = performance.now(), fv = currentVessel();
       if (t - lastFullTip > 1400) { lastFullTip = t; toast(fv.name + '满了，先' + fv.label + '吧！'); }
-      overflowSquirt(e);
+      if (!overflowTimer) {                     /* 按住不放就一直往外溢 */
+        overflowSquirt(e);
+        overflowTimer = setInterval(function () { overflowSquirt(e); }, 950);
+      }
       return;
     }
     pressing = true;
@@ -1883,6 +1886,7 @@
   }
   function pressOff() {
     pressing = false;
+    if (overflowTimer) { clearInterval(overflowTimer); overflowTimer = null; }
     var h = $('hint');
     if (!h || !h.classList.contains('burst')) return;
     /* 等这一节彻底缩回去，环再浮回来，避免环和残影叠在一起；
@@ -2989,7 +2993,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.56';
+  var LS_VER = '2026.12.02.57';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
