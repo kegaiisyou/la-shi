@@ -1805,8 +1805,8 @@
         document.body.appendChild(el);
         activeFly++;
 
-        var splatX = Math.max(70, Math.min(vw - 70, cx + (Math.random() - .5) * Math.min(210, vw * .5) + dir * 24));
-        var splatY = Math.min(Math.max(cy - 108 + si * 40, 230), vh * .54);
+        var splatX = Math.max(74, Math.min(vw - 74, cx + (Math.random() - .5) * Math.min(220, vw * .52) + dir * 30));
+        var splatY = Math.min(Math.max(cy - 120 + si * 74 + (si ? 12 : 0), 236), vh * .56);
         var dx = splatX - cx, dy = splatY - cy;
         var dur = 1750, delay = si * 130;
 
