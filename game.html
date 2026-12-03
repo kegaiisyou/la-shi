@@ -334,6 +334,8 @@
     transition: transform .26s cubic-bezier(.2,.9,.3,1), opacity .26s ease;
     will-change: transform, opacity;
   }
+  .vic { display: inline-flex; vertical-align: -3px; margin-right: 4px; }
+  .vic svg { width: 15px; height: 15px; }
   .hint svg {
     position: absolute; inset: 0; width: 100%; height: 100%; display: block;
     animation: hintRing 2s ease-in-out infinite;
@@ -353,8 +355,9 @@
     0%, 100% { transform: scale(1); opacity: .8; }
     50%      { transform: scale(1.5); opacity: .3; }
   }
+  .hint-tip { transition: opacity .2s ease, transform .2s ease; }
   .hint-tip {
-    position: absolute; left: 0; right: 0; top: 57.5%;
+    position: absolute; left: 0; right: 0; top: 84%;
     display: flex; flex-direction: column; align-items: center; gap: 1px;
     font-size: 12.5px; font-weight: 700; color: #8A5F2E;
     letter-spacing: 1px; line-height: 1.45;
@@ -365,8 +368,8 @@
   /* 学会之后：环留着（不然又变成空地没主体），只淡下去、不再呼吸；
      文字和点也留一半，玩家回头再回来说得清「这儿按住」 */
   .hint.learned svg { animation: none; opacity: .52; }
-  .hint.learned .hint-dot { animation: none; opacity: .55; }
-  .hint.learned .hint-tip { opacity: .62; }
+  .hint.learned .hint-dot { animation: none; opacity: 0; }
+  .hint.learned .hint-tip { opacity: 0; transform: translateY(-6px); }
   /* 按住：环被顶开撑大、淡成影子；文字和点先让位 */
   .hint.burst {
     transform: scale(1.13); opacity: .13;
@@ -1698,7 +1701,7 @@ try {
             <div id="fbList" class="fb-list"></div>
           </div>
           <div class="set-row"><span>版本 / 更新</span><button id="verBtn" class="ghost sm">检查更新</button></div>
-          <p class="panel-note" id="verNote">当前版本 2026.12.03.99</p>
+          <p class="panel-note" id="verNote">当前版本 2026.12.03.100</p>
           <p class="panel-note" id="diagNote">环境检测中…</p>
           <div class="set-row"><span>云存档</span><button id="cloudRestore" class="ghost sm">☁️ 从云端恢复</button></div>
           <p class="panel-note">本机档看起来不对时，点这个用云端那份覆盖本机。</p>
@@ -1784,8 +1787,8 @@ try {
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
 <script src="config.v3.js"></script>
-<script src="cloud.2026.12.03.99.js"></script>
-<script src="game.2026.12.03.99.js"></script>
+<script src="cloud.2026.12.03.100.js"></script>
+<script src="game.2026.12.03.100.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {

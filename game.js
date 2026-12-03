@@ -22,6 +22,7 @@
     menu:  ico('<path d="M4 7h16M4 12h16M4 17h16"/>'),
     heart: ico('<path d="M12 20.2C12 20.2 4.2 15.4 4.2 10.2A3.9 3.9 0 0 1 12 8.6 3.9 3.9 0 0 1 19.8 10.2C19.8 15.4 12 20.2 12 20.2Z"/>'),
     sound: ico('<path d="M4.6 9.4h2.8l3.6-3.4v11.2l-3.6-3.4H4.6z"/><path d="M15.4 8.6a4.6 4.6 0 0 1 0 6.8"/>'),
+    pot:   ico('<path d="M7.4 8.4h9.2l1.4 9.8a1.8 1.8 0 0 1-1.8 2.1H7.8a1.8 1.8 0 0 1-1.8-2.1L7.4 8.4Z"/><path d="M9.6 8.4c0-2 1.1-3.4 2.4-3.4s2.4 1.4 2.4 3.4"/><path d="M5.4 6.6c-1.7.3-2.6 1.4-2.6 2.9"/>'),
     mute:  ico('<path d="M4.6 9.4h2.8l3.6-3.4v11.2l-3.6-3.4H4.6z"/><path d="M15 9.4l4 5M19 9.4l-4 5"/>')
   };
 
@@ -2676,7 +2677,7 @@
     var from = need(lv - 1), to = need(lv);
     $('bar').style.width = Math.min(100, Math.max(0, (bag - from) / (to - from) * 100)) + '%';
     $('best').textContent = fmt(bag);
-    $('vesselName').textContent = v.icon + ' ' + v.name;
+    $('vesselName').innerHTML = '<span class="vic">' + ICONS.pot + '</span>' + v.name;
     $('toiletPct').textContent = fmt(toilet) + ' / ' + fmt(cap);
     $('toiletSlots').style.display = compact ? 'none' : 'flex';
     var slots = $('toiletSlots').children;
@@ -2689,10 +2690,11 @@
     var has = toilet > 0, fb = $('flush');
     fb.disabled = !has;                      /* 有 1~cap 坨就能冲，满容器只是高亮提示 */
     fb.classList.toggle('ready', toilet >= cap);
-    fb.textContent = has ? v.icon + ' ' + v.label + ' +' + fmt(toilet) : v.icon + ' ' + v.label + ' 0/' + fmt(cap);
+    fb.innerHTML = '<span class="vic">' + ICONS.pot + '</span>' +
+      (has ? v.label + ' +' + fmt(toilet) : v.label + ' 0/' + fmt(cap));
     fb.title = v.name + ' · 容量 ' + fmt(cap) + (toilet >= cap ? ' · 满桶冲水可能堵，疏通科技可降低概率' : '');
     var at = $('autoToggle');
-    if (at) at.textContent = autoOn ? '🤖 自动：开' : '🤖 自动：关';
+    if (at) at.textContent = autoOn ? '自动：开' : '自动：关';
     updateComboBuffHud();
     updateHelper();
     updateBurst();
@@ -3501,7 +3503,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.03.99';
+  var LS_VER = '2026.12.03.100';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
