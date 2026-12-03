@@ -1359,9 +1359,11 @@
   .skin-item.on .skin-cond { color: #C2762A; font-weight: 700; }
   .lock-tag {
     position: absolute; top: 5px; right: 5px; font-size: 10px;
-    padding: 1px 5px; border-radius: 8px;
-    background: rgba(120,85,50,.12); color: #8A6038;
+    width: 18px; height: 18px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(120,85,50,.22); color: #7A5230;
   }
+  .lock-tag svg { width: 11px; height: 11px; stroke-width: 2.2; }
 
   /* ---------- 排行榜 ---------- */
   .rank-row {
@@ -1872,7 +1874,7 @@ try {
             <div id="fbList" class="fb-list"></div>
           </div>
           <div class="set-row"><span>版本 / 更新</span><button id="verBtn" class="ghost sm">检查更新</button></div>
-          <p class="panel-note" id="verNote">当前版本 2026.12.03.132</p>
+          <p class="panel-note" id="verNote">当前版本 2026.12.03.133</p>
           <p class="panel-note" id="diagNote">环境检测中…</p>
           <div class="set-row"><span>云存档</span><button id="cloudRestore" class="ghost sm">☁️ 从云端恢复</button></div>
           <p class="panel-note">本机档看起来不对时，点这个用云端那份覆盖本机。</p>
@@ -1957,9 +1959,9 @@ try {
 </div>
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.03.132.js"></script>
-<script src="cloud.2026.12.03.132.js"></script>
-<script src="game.2026.12.03.132.js"></script>
+<script src="config.2026.12.03.133.js"></script>
+<script src="cloud.2026.12.03.133.js"></script>
+<script src="game.2026.12.03.133.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {
