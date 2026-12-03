@@ -4,24 +4,90 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>拉屎大作战</title>
-<style>html,body{margin:0;padding:0;height:100%;background:#F8EDD8;}</style>
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #f6e7c8; }
+  iframe { display: block; width: 100%; height: 100%; border: 0; }
+</style>
 </head>
 <body>
+<iframe id="gameFrame" allow="autoplay; fullscreen" title="拉屎大作战"></iframe>
 <script>
 (function () {
-  var FALLBACK = '/main.2026.12.02.72.html';
-  var done = false;
-  function go(u) {
-    if (done) return; done = true;
-    try { sessionStorage.setItem('ls_portal', '1'); } catch (e) {}
-    location.replace(u);
+  var CLOUD = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
+  var CRED = 'ls_cred', CLEAR = 'ls_cred_cleared';
+  function read() {
+    var v = '', c = false;
+    try { v = localStorage.getItem(CRED) || ''; c = localStorage.getItem(CLEAR) === '1'; } catch (e) {}
+    return { value: v, cleared: c };
   }
-  var s = document.createElement('script');
-  s.src = '/version.js?t=' + Date.now();
-  s.onload = function () { var v = window.__LS_VER; go(v && v.main ? v.main : FALLBACK); };
-  s.onerror = function () { go(FALLBACK); };
-  document.head.appendChild(s);
-  setTimeout(function () { go(FALLBACK); }, 1500);
+  function write(v, cleared) {
+    try {
+      if (v) { localStorage.setItem(CRED, v); localStorage.removeItem(CLEAR); }
+      else { localStorage.removeItem(CRED); localStorage.setItem(CLEAR, '1'); }
+    } catch (e) {}
+  }
+  function outgoing(v, cleared) {
+    return { __lsBridge: 1, type: 'cred', value: String(v || ''), cleared: !!cleared, from: 'wrapper' };
+  }
+
+  /* 隐藏桥页模式：只同步凭据，不加载游戏本体 */
+  if (/[?&]bridge=1/.test(location.search)) {
+    function target() {
+      try {
+        if (location.ancestorOrigins && location.ancestorOrigins.length)
+          return location.ancestorOrigins[location.ancestorOrigins.length - 1] || CLOUD;
+      } catch (e) {}
+      return CLOUD;
+    }
+    function allowed(origin) {
+      var o = String(origin || '');
+      return o === CLOUD || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o);
+    }
+    function reply() {
+      var s = read();
+      try { parent.postMessage(outgoing(s.value, s.cleared), target()); } catch (e) {}
+    }
+    window.addEventListener('message', function (e) {
+      if (!allowed(e.origin) || e.source !== parent) return;
+      var d = e.data;
+      if (!d || d.__lsBridge !== 1 || d.from !== 'game') return;
+      if (d.type === 'request') { reply(); return; }
+      if (d.type === 'cred') write(d.value || '', true);
+    });
+    return;
+  }
+
+  /* 正常短地址模式：顶层 localStorage 是可靠的 first-party 存储 */
+  var iframe = document.querySelector('iframe');
+  var saved = read();
+  /* 入口先问云端最新版本：新版本是独立路径，能绕开 CDN 的路径缓存 */
+  function withCred(u) {
+    return u + (saved.value ? '#lscred=' + encodeURIComponent(saved.value) : '');
+  }
+  function boot(u) {
+    if (iframe.src) return;
+    iframe.src = withCred(u);
+  }
+  var guard = setTimeout(function () { boot(CLOUD + '/'); }, 700);
+  try {
+    fetch(CLOUD + '/version.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (v) {
+        if (v && v.main) { clearTimeout(guard); boot(CLOUD + v.main); }
+      })
+      .catch(function () {});
+  } catch (e) {}
+  iframe.addEventListener('load', function () {
+    var s = read();
+    if (!s.value && !s.cleared) return;
+    try { iframe.contentWindow.postMessage(outgoing(s.value, s.cleared), CLOUD); } catch (e) {}
+  });
+  window.addEventListener('message', function (e) {
+    if (e.origin !== CLOUD || e.source !== iframe.contentWindow) return;
+    var d = e.data;
+    if (!d || d.__lsBridge !== 1 || d.type !== 'cred' || d.from !== 'game') return;
+    write(d.value || '', true);
+  });
 })();
 </script>
 </body>
