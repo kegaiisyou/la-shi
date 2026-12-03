@@ -955,17 +955,17 @@
         '<path d="M53 90 q7 6 14 0" stroke="#2E1C0F" stroke-width="2.8" fill="none" stroke-linecap="round"/>');
     }
     if (kind === 'guard') {
-      return svg('<path d="M96 34 L96 102" stroke="#8A6A44" stroke-width="4.5" stroke-linecap="round"/>' +
-        '<path d="M96 34 L104 44 L96 54 L88 44 Z" fill="#C9AE84"/>' +
-        '<rect x="26" y="60" width="62" height="42" rx="12" fill="#9B7A54"/>' +
-        '<rect x="26" y="60" width="62" height="15" rx="7" fill="#6E5238"/>' +
-        '<path d="M40 62 h34" stroke="#B08A5E" stroke-width="2.4" opacity=".7"/>' +
-        '<circle cx="57" cy="47" r="18" fill="#C9AE84"/>' +
-        '<path d="M39 45 q18 -7 36 0" stroke="#8A6A44" stroke-width="3" fill="none"/>' +
-        '<rect x="44" y="45" width="11" height="8" rx="3.5" fill="#2E1C0F"/>' +
-        '<rect x="60" y="45" width="11" height="8" rx="3.5" fill="#2E1C0F"/>' +
-        '<ellipse cx="34" cy="80" rx="6" ry="4" fill="#8A5A2E" opacity=".4"/>' +
-        blush(42, 72, 68));
+      return svg('<path d="M100 40 L100 104" stroke="#8A6A44" stroke-width="4.5" stroke-linecap="round"/>' +
+        '<path d="M100 38 L108 48 L100 58 L92 48 Z" fill="#C9AE84"/>' +
+        '<rect x="24" y="66" width="62" height="40" rx="12" fill="#9B7A54"/>' +
+        '<rect x="24" y="66" width="62" height="13" rx="6" fill="#6E5238"/>' +
+        '<circle cx="55" cy="52" r="17" fill="#C9AE84"/>' +
+        '<path d="M38 52 A17 17 0 0 1 72 52 Z" fill="#8C9AAE"/>' +
+        '<path d="M55 35 q0 -7 6 -9" stroke="#8C9AAE" stroke-width="3.4" fill="none" stroke-linecap="round"/>' +
+        eyes(48, 62, 58, 5.2) +
+        '<path d="M51 67 q4 3 8 0" stroke="#2E1C0F" stroke-width="2.2" fill="none" stroke-linecap="round"/>' +
+        blush(38, 72, 63) +
+        '<ellipse cx="34" cy="86" rx="6" ry="4" fill="#8A5A2E" opacity=".4"/>');
     }
     if (kind === 'rat') {
       return svg('<path d="M92 92 q22 6 22 18" stroke="#6E6259" stroke-width="5" fill="none" stroke-linecap="round"/>' +
@@ -990,14 +990,18 @@
         '<ellipse cx="84" cy="78" rx="6" ry="3.6" fill="#B9D6B0" opacity=".7"/>');
     }
     if (kind === 'knight') {
-      return svg('<rect x="24" y="54" width="70" height="50" rx="8" fill="#A9743F"/>' +
-        '<path d="M24 70 h70 M24 88 h70" stroke="#8A5A2E" stroke-width="2.6" opacity=".7"/>' +
-        '<path d="M46 54 v50 M76 54 v50" stroke="#8A5A2E" stroke-width="2.6" opacity=".55"/>' +
-        '<path d="M30 54 q30 -22 58 0 Z" fill="#8C9AAE"/>' +
-        '<rect x="38" y="46" width="44" height="9" rx="4" fill="#3C4650"/>' +
-        '<path d="M60 32 q3 -10 10 -12" stroke="#8C9AAE" stroke-width="4" fill="none" stroke-linecap="round"/>' +
-        '<circle cx="72" cy="19" r="4.5" fill="#D9433F"/>' +
-        eyes(52, 70, 62, 5.6) + blush(38, 84, 94));
+      return svg('<rect x="22" y="72" width="72" height="36" rx="7" fill="#A9743F"/>' +
+        '<path d="M22 84 h72 M22 97 h72" stroke="#8A5A2E" stroke-width="2.4" opacity=".7"/>' +
+        '<path d="M46 72 v36 M76 72 v36" stroke="#8A5A2E" stroke-width="2.4" opacity=".5"/>' +
+        '<circle cx="58" cy="56" r="18" fill="#C9AE84"/>' +
+        '<path d="M40 56 A18 18 0 0 1 76 56 Z" fill="#8C9AAE"/>' +
+        '<rect x="42" y="50" width="34" height="6" rx="3" fill="#3C4650" opacity=".9"/>' +
+        '<path d="M58 37 q2 -8 8 -9" stroke="#8C9AAE" stroke-width="3.6" fill="none" stroke-linecap="round"/>' +
+        '<circle cx="69" cy="26" r="4" fill="#D9433F"/>' +
+        eyes(50, 66, 62, 5.2) +
+        '<path d="M53 70 q5 3 10 0" stroke="#2E1C0F" stroke-width="2.2" fill="none" stroke-linecap="round"/>' +
+        blush(40, 76, 68) +
+        '<path d="M100 62 L108 70 L108 96 L100 104 Z" fill="#B9C6D2" stroke="#8C9AAE" stroke-width="2"/>');
     }
     if (kind === 'beast') {
       return svg('<path d="M24 50 L18 30 L34 40 Z" fill="#5E7A4A"/><path d="M96 50 L102 30 L86 40 Z" fill="#5E7A4A"/>' +
@@ -3451,7 +3455,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.91';
+  var LS_VER = '2026.12.02.92';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
