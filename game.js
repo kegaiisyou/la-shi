@@ -925,157 +925,143 @@
     { arena:3, art:'queen',    name:'卫生纸女王',   hp:900, atk:60, def:15, reward:{items:[{id:'essence',n:4},{id:'shards',n:12}]}, rr:300, stars:3, boss:true }
   ];
   /* ===== 怪物立绘：同一套圆润可爱的手绘风，用形状区分种类 ===== */
+  /* 怪物立绘：统一画风（同一套描边/高光/投影/眼睛），每只一个标志物 */
   function monsterArt(kind) {
-    var eyes = function (cx1, cx2, cy, r) {
-      return '<g>' +
-        '<ellipse cx="' + cx1 + '" cy="' + cy + '" rx="' + r + '" ry="' + (r * 1.12) + '" fill="#FFF6E6"/>' +
-        '<ellipse cx="' + cx2 + '" cy="' + cy + '" rx="' + r + '" ry="' + (r * 1.12) + '" fill="#FFF6E6"/>' +
-        '<ellipse cx="' + (cx1 + r * .12) + '" cy="' + (cy + r * .3) + '" rx="' + (r * .5) + '" ry="' + (r * .62) + '" fill="#2E1C0F"/>' +
-        '<ellipse cx="' + (cx2 + r * .12) + '" cy="' + (cy + r * .3) + '" rx="' + (r * .5) + '" ry="' + (r * .62) + '" fill="#2E1C0F"/>' +
-        '<circle cx="' + (cx1 - r * .26) + '" cy="' + (cy - r * .1) + '" r="' + (r * .22) + '" fill="#fff"/>' +
-        '<circle cx="' + (cx2 - r * .26) + '" cy="' + (cy - r * .1) + '" r="' + (r * .22) + '" fill="#fff"/>' +
-        '</g>';
-    };
-    var blush = function (cx1, cx2, cy) {
-      return '<ellipse cx="' + cx1 + '" cy="' + cy + '" rx="7" ry="4.4" fill="#E98B7A" opacity=".5"/>' +
-        '<ellipse cx="' + cx2 + '" cy="' + cy + '" rx="7" ry="4.4" fill="#E98B7A" opacity=".5"/>';
-    };
-    var svg = function (inner) {
+    var INK = '#3A2418';
+    function eye(cx, cy, r) {
+      return '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + r + '" ry="' + (r * 1.15) + '" fill="#FFFAEE" stroke="' + INK + '" stroke-width="1.4"/>' +
+        '<circle cx="' + cx + '" cy="' + (cy + r * .16) + '" r="' + (r * .6) + '" fill="#2B1B10"/>' +
+        '<circle cx="' + (cx - r * .2) + '" cy="' + cy + '" r="' + (r * .22) + '" fill="#fff"/>' +
+        '<circle cx="' + (cx + r * .22) + '" cy="' + (cy + r * .42) + '" r="' + (r * .1) + '" fill="#fff" opacity=".75"/>';
+    }
+    function eyes(cx1, cx2, cy, r) { return eye(cx1, cy, r) + eye(cx2, cy, r); }
+    function blush(cx1, cx2, cy, w) {
+      w = w || 6.5;
+      return '<ellipse cx="' + cx1 + '" cy="' + cy + '" rx="' + w + '" ry="' + (w * .6) + '" fill="#E4776A" opacity=".42"/>' +
+        '<ellipse cx="' + cx2 + '" cy="' + cy + '" rx="' + w + '" ry="' + (w * .6) + '" fill="#E4776A" opacity=".42"/>';
+    }
+    function smile(cx, cy, w, h) {
+      return '<path d="M' + (cx - w / 2) + ' ' + cy + ' q' + (w / 2) + ' ' + h + ' ' + w + ' 0" stroke="' + INK +
+        '" stroke-width="2.4" fill="none" stroke-linecap="round"/>';
+    }
+    function ground(cy, rx) {
+      return '<ellipse cx="60" cy="' + cy + '" rx="' + rx + '" ry="' + (rx * .26) + '" fill="#6B4A2E" opacity=".15"/>';
+    }
+    function gloss(cx, cy, rx, ry) {
+      return '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '" fill="#fff" opacity=".26"/>';
+    }
+    function svg(inner) {
       return '<svg viewBox="0 0 120 120" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" class="mon-art mon-' + kind + '">' + inner + '</svg>';
-    };
-    if (kind === 'slime') {
-      return svg('<ellipse cx="60" cy="86" rx="41" ry="28" fill="#A9713C"/>' +
-        '<ellipse cx="60" cy="78" rx="34" ry="23" fill="#BE8450"/>' +
-        '<path d="M64 50 q4 -16 15 -18" stroke="#A9713C" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
-        '<ellipse cx="31" cy="92" rx="5" ry="3.6" fill="#8A5A2E" opacity=".55"/>' +
-        '<ellipse cx="90" cy="95" rx="4" ry="3" fill="#8A5A2E" opacity=".45"/>' +
-        eyes(48, 72, 74, 7) + blush(40, 80, 86) +
-        '<path d="M53 90 q7 6 14 0" stroke="#2E1C0F" stroke-width="2.8" fill="none" stroke-linecap="round"/>');
     }
-    if (kind === 'guard') {
-      return svg('<path d="M100 40 L100 104" stroke="#8A6A44" stroke-width="4.5" stroke-linecap="round"/>' +
-        '<path d="M100 38 L108 48 L100 58 L92 48 Z" fill="#C9AE84"/>' +
-        '<rect x="24" y="66" width="62" height="40" rx="12" fill="#9B7A54"/>' +
-        '<rect x="24" y="66" width="62" height="13" rx="6" fill="#6E5238"/>' +
-        '<circle cx="55" cy="52" r="17" fill="#C9AE84"/>' +
-        '<path d="M38 52 A17 17 0 0 1 72 52 Z" fill="#8C9AAE"/>' +
-        '<path d="M55 35 q0 -7 6 -9" stroke="#8C9AAE" stroke-width="3.4" fill="none" stroke-linecap="round"/>' +
-        eyes(48, 62, 58, 5.2) +
-        '<path d="M51 67 q4 3 8 0" stroke="#2E1C0F" stroke-width="2.2" fill="none" stroke-linecap="round"/>' +
-        blush(38, 72, 63) +
-        '<ellipse cx="34" cy="86" rx="6" ry="4" fill="#8A5A2E" opacity=".4"/>');
-    }
-    if (kind === 'rat') {
-      return svg('<path d="M92 92 q22 6 22 18" stroke="#6E6259" stroke-width="5" fill="none" stroke-linecap="round"/>' +
-        '<ellipse cx="70" cy="80" rx="34" ry="27" fill="#6E6259"/>' +
-        '<circle cx="88" cy="58" r="13" fill="#6E6259"/><circle cx="88" cy="58" r="7" fill="#C79A9A"/>' +
-        '<circle cx="58" cy="50" r="10" fill="#6E6259"/><circle cx="58" cy="50" r="5" fill="#C79A9A"/>' +
-        '<ellipse cx="42" cy="84" rx="20" ry="16" fill="#857A70"/>' +
-        '<ellipse cx="30" cy="86" rx="7" ry="5.4" fill="#3A2E28"/>' +
-        '<path d="M24 92 L24 100 M32 92 L32 100" stroke="#FFF6E6" stroke-width="4" stroke-linecap="round"/>' +
-        eyes(44, 58, 76, 5.6) + blush(34, 60, 92));
-    }
-    if (kind === 'ghost') {
-      return svg('<path d="M60 24 C36 24 26 46 26 70 C26 86 29 95 35 100 C39 91 43 100 49 95 ' +
-        'C53 103 57 95 60 100 C63 95 67 103 71 95 C77 100 81 91 85 100 C91 95 94 86 94 70 ' +
-        'C94 46 84 24 60 24 Z" fill="#D8E8CF" opacity=".93"/>' +
-        '<ellipse cx="46" cy="66" rx="8" ry="9.4" fill="#8FAE86" opacity=".55"/>' +
-        '<ellipse cx="74" cy="66" rx="8" ry="9.4" fill="#8FAE86" opacity=".55"/>' +
-        '<ellipse cx="46" cy="66" rx="3.4" ry="4" fill="#2E1C0F" opacity=".8"/>' +
-        '<ellipse cx="74" cy="66" rx="3.4" ry="4" fill="#2E1C0F" opacity=".8"/>' +
-        '<ellipse cx="60" cy="84" rx="7" ry="8.4" fill="#5C7A55" opacity=".7"/>' +
-        '<ellipse cx="36" cy="78" rx="6" ry="3.6" fill="#B9D6B0" opacity=".7"/>' +
-        '<ellipse cx="84" cy="78" rx="6" ry="3.6" fill="#B9D6B0" opacity=".7"/>');
-    }
-    if (kind === 'knight') {
-      return svg('<rect x="22" y="72" width="72" height="36" rx="7" fill="#A9743F"/>' +
-        '<path d="M22 84 h72 M22 97 h72" stroke="#8A5A2E" stroke-width="2.4" opacity=".7"/>' +
-        '<path d="M46 72 v36 M76 72 v36" stroke="#8A5A2E" stroke-width="2.4" opacity=".5"/>' +
-        '<circle cx="58" cy="56" r="18" fill="#C9AE84"/>' +
-        '<path d="M40 56 A18 18 0 0 1 76 56 Z" fill="#8C9AAE"/>' +
-        '<rect x="42" y="50" width="34" height="6" rx="3" fill="#3C4650" opacity=".9"/>' +
-        '<path d="M58 37 q2 -8 8 -9" stroke="#8C9AAE" stroke-width="3.6" fill="none" stroke-linecap="round"/>' +
-        '<circle cx="69" cy="26" r="4" fill="#D9433F"/>' +
-        eyes(50, 66, 62, 5.2) +
-        '<path d="M53 70 q5 3 10 0" stroke="#2E1C0F" stroke-width="2.2" fill="none" stroke-linecap="round"/>' +
-        blush(40, 76, 68) +
-        '<path d="M100 62 L108 70 L108 96 L100 104 Z" fill="#B9C6D2" stroke="#8C9AAE" stroke-width="2"/>');
-    }
-    if (kind === 'beast') {
-      return svg('<path d="M24 50 L18 30 L34 40 Z" fill="#5E7A4A"/><path d="M96 50 L102 30 L86 40 Z" fill="#5E7A4A"/>' +
-        '<ellipse cx="60" cy="80" rx="45" ry="36" fill="#7B8A4A"/>' +
-        '<ellipse cx="60" cy="92" rx="30" ry="20" fill="#66743F"/>' +
-        '<ellipse cx="44" cy="62" rx="7" ry="8" fill="#FFF6E6"/><ellipse cx="60" cy="58" rx="7" ry="8" fill="#FFF6E6"/>' +
-        '<ellipse cx="76" cy="62" rx="7" ry="8" fill="#FFF6E6"/>' +
-        '<ellipse cx="44" cy="63" rx="3.2" ry="4" fill="#2E1C0F"/><ellipse cx="60" cy="59" rx="3.2" ry="4" fill="#2E1C0F"/>' +
-        '<ellipse cx="76" cy="63" rx="3.2" ry="4" fill="#2E1C0F"/>' +
-        '<path d="M40 90 q20 -10 40 0 q-20 18 -40 0 Z" fill="#3A2216"/>' +
-        '<path d="M46 90 L50 100 L54 90 M66 90 L70 100 L74 90" stroke="#FFF6E6" stroke-width="3.4" stroke-linejoin="round" fill="none"/>' +
-        blush(32, 88, 74));
-    }
-    if (kind === 'plunger') {
-      return svg('<rect x="54" y="14" width="12" height="46" rx="6" fill="#8B5A2B"/>' +
-        '<ellipse cx="60" cy="88" rx="43" ry="27" fill="#C0433A"/>' +
-        '<ellipse cx="60" cy="80" rx="34" ry="20" fill="#D9584C"/>' +
-        '<ellipse cx="46" cy="84" rx="8" ry="5" fill="#E88A7E" opacity=".8"/>' +
-        '<path d="M38 60 q22 -8 44 0" stroke="#9B3129" stroke-width="3" fill="none"/>' +
-        eyes(50, 72, 86, 6.4) +
-        '<path d="M52 100 q8 -5 16 0" stroke="#5A1E19" stroke-width="3" fill="none" stroke-linecap="round"/>' +
-        blush(38, 84, 98));
-    }
-    if (kind === 'gold') {
-      return svg('<ellipse cx="60" cy="84" rx="42" ry="32" fill="#E5B945"/>' +
-        '<ellipse cx="60" cy="76" rx="33" ry="22" fill="#F4D071"/>' +
-        '<path d="M40 46 L44 30 L54 38 L60 24 L66 38 L76 30 L80 46 Z" fill="#FFE08A" stroke="#B98F1E" stroke-width="2"/>' +
-        '<circle cx="60" cy="24" r="3.4" fill="#FF6F61"/>' +
-        '<path d="M100 70 L110 62 L110 92 L100 100 Z" fill="#D8A930"/>' +
-        '<circle cx="105" cy="80" r="4" fill="#FFE08A"/>' +
-        eyes(48, 72, 74, 6.6) + blush(38, 82, 90) +
-        '<path d="M54 92 q6 5 12 0" stroke="#B98F1E" stroke-width="2.6" fill="none" stroke-linecap="round"/>');
-    }
-    if (kind === 'alien') {
-      return svg('<path d="M46 100 q-12 12 -22 8" stroke="#4FA98C" stroke-width="5" fill="none" stroke-linecap="round"/>' +
-        '<path d="M60 104 q0 14 -6 16" stroke="#4FA98C" stroke-width="5" fill="none" stroke-linecap="round"/>' +
-        '<path d="M74 100 q12 12 22 8" stroke="#4FA98C" stroke-width="5" fill="none" stroke-linecap="round"/>' +
-        '<ellipse cx="60" cy="68" rx="33" ry="30" fill="#6BC6A0"/>' +
-        '<ellipse cx="60" cy="74" rx="24" ry="18" fill="#8EDCBC" opacity=".7"/>' +
-        '<path d="M52 42 q-6 -16 -16 -18" stroke="#6BC6A0" stroke-width="3.6" fill="none"/>' +
-        '<path d="M68 42 q6 -16 16 -18" stroke="#6BC6A0" stroke-width="3.6" fill="none"/>' +
-        '<circle cx="36" cy="23" r="4.4" fill="#FFD2F2"/><circle cx="84" cy="23" r="4.4" fill="#FFD2F2"/>' +
-        '<ellipse cx="46" cy="64" rx="6.6" ry="7.6" fill="#FFF6E6"/><ellipse cx="60" cy="60" rx="6.6" ry="7.6" fill="#FFF6E6"/>' +
-        '<ellipse cx="74" cy="64" rx="6.6" ry="7.6" fill="#FFF6E6"/>' +
-        '<ellipse cx="46" cy="66" rx="3" ry="3.6" fill="#2E1C0F"/><ellipse cx="60" cy="62" rx="3" ry="3.6" fill="#2E1C0F"/>' +
-        '<ellipse cx="74" cy="66" rx="3" ry="3.6" fill="#2E1C0F"/>' +
-        '<ellipse cx="60" cy="86" rx="6" ry="4" fill="#3E7A62" opacity=".8"/>');
-    }
-    if (kind === 'alchemy') {
-      return svg('<ellipse cx="60" cy="92" rx="40" ry="26" fill="#D8CBB2"/>' +
-        '<ellipse cx="60" cy="56" rx="30" ry="24" fill="#B9A683"/>' +
-        '<path d="M46 40 q14 -8 28 0" stroke="#8B7A5C" stroke-width="3" fill="none"/>' +
-        '<circle cx="48" cy="54" r="9.6" fill="#7E8BA0" stroke="#3C4650" stroke-width="2.4"/>' +
-        '<circle cx="72" cy="54" r="9.6" fill="#7E8BA0" stroke="#3C4650" stroke-width="2.4"/>' +
-        '<ellipse cx="48" cy="55" rx="3.4" ry="4" fill="#2E1C0F"/>' +
-        '<ellipse cx="72" cy="55" rx="3.4" ry="4" fill="#2E1C0F"/>' +
-        '<path d="M96 58 L96 92 L112 92 Z" fill="#DCEFE4" stroke="#8FA898" stroke-width="2"/>' +
-        '<path d="M99 74 L99 90 L109 90 Z" fill="#8FD08A"/>' +
-        '<circle cx="104" cy="70" r="3" fill="#8FD08A" opacity=".8"/>' +
-        '<circle cx="108" cy="63" r="2" fill="#8FD08A" opacity=".7"/>' +
-        '<ellipse cx="40" cy="92" rx="8" ry="4" fill="#B9A683" opacity=".6"/>');
-    }
-    if (kind === 'queen') {
-      return svg('<path d="M32 112 L88 112 L96 76 L24 76 Z" fill="#FFF7EC"/>' +
-        '<path d="M30 88 h64 M28 100 h68" stroke="#E6D6C0" stroke-width="2.4" opacity=".8"/>' +
-        '<circle cx="40" cy="46" r="12" fill="#FFF7EC"/><circle cx="40" cy="46" r="5" fill="#DCC7AE"/>' +
-        '<circle cx="60" cy="34" r="14" fill="#FFF7EC"/><circle cx="60" cy="34" r="6" fill="#DCC7AE"/>' +
-        '<circle cx="80" cy="46" r="12" fill="#FFF7EC"/><circle cx="80" cy="46" r="5" fill="#DCC7AE"/>' +
-        '<ellipse cx="60" cy="72" rx="26" ry="22" fill="#F2E3D0"/>' +
-        '<ellipse cx="50" cy="68" rx="6.4" ry="7.4" fill="#FFF6E6"/><ellipse cx="70" cy="68" rx="6.4" ry="7.4" fill="#FFF6E6"/>' +
-        '<ellipse cx="50" cy="69" rx="3" ry="3.6" fill="#2E1C0F"/><ellipse cx="70" cy="69" rx="3" ry="3.6" fill="#2E1C0F"/>' +
-        '<path d="M54 82 q6 5 12 0" stroke="#C05A6A" stroke-width="2.8" fill="none" stroke-linecap="round"/>' +
-        blush(42, 78, 80));
-    }
-    /* 兜底：一只小屎 */
-    return svg('<ellipse cx="60" cy="86" rx="38" ry="28" fill="#A9713C"/>' + eyes(48, 72, 74, 7) + blush(40, 80, 86));
+
+    if (kind === 'slime') return svg(ground(106, 36) +
+      '<path d="M64 30 q2 -9 8 -13" stroke="#B0763C" stroke-width="7" fill="none" stroke-linecap="round"/>' +
+      '<path d="M60 30 C42 30 30 50 30 72 C30 92 41 104 60 104 C79 104 90 92 90 72 C90 50 78 30 60 30 Z" fill="#C98A4B" stroke="' + INK + '" stroke-width="2.2"/>' +
+      '<ellipse cx="60" cy="86" rx="26" ry="15" fill="#DB9C5C" opacity=".55"/>' +
+      gloss(44, 52, 12, 7) +
+      eyes(48, 72, 68, 7.2) + blush(35, 85, 82, 7) + smile(60, 86, 17, 7));
+
+    if (kind === 'guard') return svg(ground(106, 36) +
+      '<path d="M99 24 L99 104" stroke="#8C6A44" stroke-width="3.4" stroke-linecap="round"/>' +
+      '<path d="M99 18 L105 28 L99 38 L93 28 Z" fill="#D8C39B" stroke="' + INK + '" stroke-width="1.8"/>' +
+      '<rect x="27" y="62" width="64" height="42" rx="13" fill="#B0804E" stroke="' + INK + '" stroke-width="2.2"/>' +
+      '<path d="M30 76 h58 M30 90 h58" stroke="#8C6238" stroke-width="2" opacity=".7"/>' +
+      gloss(38, 70, 9, 4) +
+      '<circle cx="59" cy="47" r="17" fill="#D9B588" stroke="' + INK + '" stroke-width="2.2"/>' +
+      '<path d="M42 44 A17 17 0 0 1 76 44 L74 40 L44 40 Z" fill="#9DAABB" stroke="' + INK + '" stroke-width="2"/>' +
+      '<rect x="56" y="35" width="5.4" height="9" fill="#7C8A9C"/>' +
+      eyes(51, 67, 54, 4.6) + smile(59, 63, 10, 3.6) + blush(42, 76, 62, 5));
+
+    if (kind === 'rat') return svg(ground(106, 34) +
+      '<path d="M86 94 q20 2 20 16" stroke="#6C6056" stroke-width="5" fill="none" stroke-linecap="round"/>' +
+      '<ellipse cx="62" cy="80" rx="32" ry="26" fill="#7E7168" stroke="' + INK + '" stroke-width="2.2"/>' +
+      '<circle cx="80" cy="52" r="12" fill="#7E7168" stroke="' + INK + '" stroke-width="2"/>' +
+      '<circle cx="80" cy="52" r="5.8" fill="#D0A2A2"/>' +
+      '<ellipse cx="42" cy="62" rx="21" ry="19" fill="#8D8076" stroke="' + INK + '" stroke-width="2.2"/>' +
+      '<ellipse cx="24" cy="64" rx="6" ry="4.4" fill="#4A342A"/>' +
+      '<path d="M20 70 l-8 2 M20 70 l-8 -3" stroke="#C9C0B6" stroke-width="1.2"/>' +
+      '<path d="M31 73 v7 M37 73 v7" stroke="#FFFAEE" stroke-width="4" stroke-linecap="round"/>' +
+      eyes(38, 52, 60, 5) + blush(27, 62, 74, 5.5) + smile(45, 80, 11, 4));
+
+    if (kind === 'ghost') return svg(ground(106, 30) +
+      '<path d="M60 26 C38 26 28 46 28 70 C28 84 31 94 37 101 C41 92 46 101 52 96 C56 104 60 96 64 101 C70 104 74 92 79 96 C85 101 89 90 89 77 C91 56 80 26 60 26 Z" fill="#D9EBCF" opacity=".95" stroke="#7FA173" stroke-width="1.8"/>' +
+      '<ellipse cx="47" cy="63" rx="8.2" ry="9.8" fill="' + INK + '"/>' +
+      '<ellipse cx="73" cy="63" rx="8.2" ry="9.8" fill="' + INK + '"/>' +
+      '<circle cx="44" cy="59" r="2.6" fill="#fff"/><circle cx="70" cy="59" r="2.6" fill="#fff"/>' +
+      '<ellipse cx="60" cy="83" rx="6.2" ry="7.4" fill="' + INK + '" opacity=".8"/>' +
+      '<ellipse cx="34" cy="76" rx="6" ry="3.4" fill="#A9C99D" opacity=".55"/>' +
+      '<ellipse cx="86" cy="76" rx="6" ry="3.4" fill="#A9C99D" opacity=".55"/>' +
+      '<circle cx="44" cy="30" r="3.6" fill="#fff" opacity=".5"/><circle cx="72" cy="24" r="2.8" fill="#fff" opacity=".4"/>');
+
+    if (kind === 'knight') return svg(ground(106, 36) +
+      '<path d="M20 66 q13 5 13 17 q0 12 -13 18 Z" fill="#CDB189" stroke="' + INK + '" stroke-width="2"/>' +
+      '<rect x="26" y="64" width="68" height="42" rx="8" fill="#B07C48" stroke="' + INK + '" stroke-width="2.2"/>' +
+      '<path d="M30 76 h60 M30 88 h60" stroke="#8A5F35" stroke-width="2" opacity=".65"/>' +
+      '<path d="M50 64 v42 M70 64 v42" stroke="#8A5F35" stroke-width="1.8" opacity=".4"/>' +
+      '<rect x="42" y="34" width="36" height="30" rx="9" fill="#9DAABB" stroke="' + INK + '" stroke-width="2.2"/>' +
+      '<rect x="46" y="48" width="28" height="6" rx="3" fill="#2E3A45"/>' +
+      '<circle cx="54" cy="51" r="2.4" fill="#FFD98A"/><circle cx="66" cy="51" r="2.4" fill="#FFD98A"/>' +
+      '<path d="M60 34 v-8" stroke="#D9433F" stroke-width="3" stroke-linecap="round"/>' +
+      '<circle cx="60" cy="22" r="4.2" fill="#D9433F" stroke="' + INK + '" stroke-width="1.4"/>');
+
+    if (kind === 'beast') return svg(ground(106, 40) +
+      '<circle cx="38" cy="44" r="9" fill="#BBD59B" opacity=".85" stroke="#7E9A56" stroke-width="1.6"/>' +
+      '<circle cx="76" cy="38" r="6" fill="#BBD59B" opacity=".7" stroke="#7E9A56" stroke-width="1.4"/>' +
+      '<ellipse cx="60" cy="76" rx="42" ry="34" fill="#8FA663" stroke="' + INK + '" stroke-width="2.2"/>' +
+      '<ellipse cx="60" cy="88" rx="30" ry="19" fill="#A6BC78" opacity=".6"/>' +
+      eyes(46, 74, 64, 7) +
+      '<ellipse cx="60" cy="46" rx="5" ry="5.6" fill="#FFD98A" stroke="' + INK + '" stroke-width="1.2"/>' +
+      '<path d="M40 86 q20 16 40 0" fill="#54372A" stroke="' + INK + '" stroke-width="2"/>' +
+      '<path d="M44 88 l4 8 l4 -8 M68 88 l4 8 l4 -8" fill="#FFFAEE" stroke="' + INK + '" stroke-width="1.2"/>' +
+      blush(34, 88, 76, 6));
+
+    if (kind === 'plunger') return svg(ground(106, 32) +
+      '<rect x="56" y="16" width="8" height="52" rx="4" fill="#D2A76E" stroke="' + INK + '" stroke-width="1.8"/>' +
+      '<path d="M34 68 q0 -18 26 -18 q26 0 26 18 q0 24 -26 24 q-26 0 -26 -24 Z" fill="#D9584F" stroke="' + INK + '" stroke-width="2.2"/>' +
+      gloss(46, 62, 8, 4) +
+      eyes(50, 70, 72, 6) + smile(60, 84, 14, 5) + blush(38, 82, 82, 5.5));
+
+    if (kind === 'gold') return svg(ground(106, 36) +
+      '<path d="M60 36 C46 36 34 54 34 73 C34 90 44 102 60 102 C76 102 86 90 86 73 C86 54 74 36 60 36 Z" fill="#E8B43C" stroke="' + INK + '" stroke-width="2.2"/>' +
+      '<ellipse cx="60" cy="84" rx="24" ry="14" fill="#F6D06A" opacity=".65"/>' +
+      gloss(46, 56, 10, 6) +
+      '<path d="M44 32 l5 -11 l7 8 l4 -12 l4 12 l7 -8 l5 11 Z" fill="#F6D06A" stroke="' + INK + '" stroke-width="1.8"/>' +
+      '<circle cx="60" cy="27" r="2.4" fill="#D9433F"/>' +
+      eyes(50, 70, 68, 6.4) + smile(60, 86, 16, 6) + blush(40, 80, 80, 6));
+
+    if (kind === 'alien') return svg(ground(106, 34) +
+      '<path d="M60 28 C44 28 32 46 32 68 C32 84 40 96 52 100 L56 110 L60 100 L64 110 L68 100 C80 96 88 84 88 68 C88 46 76 28 60 28 Z" fill="#9C7BC8" stroke="' + INK + '" stroke-width="2.2"/>' +
+      '<ellipse cx="60" cy="86" rx="22" ry="13" fill="#B79AE0" opacity=".55"/>' +
+      eyes(46, 74, 62, 8.2) +
+      '<ellipse cx="60" cy="46" rx="5.2" ry="5.8" fill="#FFD98A" stroke="' + INK + '" stroke-width="1.2"/>' +
+      '<ellipse cx="60" cy="80" rx="5" ry="3.6" fill="#4E3A63"/>' +
+      '<circle cx="40" cy="44" r="2.8" fill="#fff" opacity=".5"/><circle cx="82" cy="52" r="2.2" fill="#fff" opacity=".45"/>');
+
+    if (kind === 'alchemy') return svg(ground(106, 34) +
+      '<path d="M60 40 C46 40 36 56 36 74 C36 90 46 102 60 102 C74 102 84 90 84 74 C84 56 74 40 60 40 Z" fill="#B07E4C" stroke="' + INK + '" stroke-width="2.2"/>' +
+      '<path d="M60 34 L46 18 L74 18 Z" fill="#5B4374" stroke="' + INK + '" stroke-width="2"/>' +
+      '<ellipse cx="60" cy="18" rx="15" ry="4" fill="#6C5289" stroke="' + INK + '" stroke-width="1.6"/>' +
+      '<circle cx="48" cy="62" r="8" fill="#D8E8CF" stroke="' + INK + '" stroke-width="1.8"/>' +
+      '<circle cx="72" cy="62" r="8" fill="#D8E8CF" stroke="' + INK + '" stroke-width="1.8"/>' +
+      '<path d="M56 62 h8" stroke="' + INK + '" stroke-width="2"/>' +
+      '<circle cx="48" cy="63" r="3.2" fill="' + INK + '"/><circle cx="72" cy="63" r="3.2" fill="' + INK + '"/>' +
+      smile(60, 84, 13, 5) +
+      '<path d="M86 68 h9 v12 a4.5 4.5 0 0 1 -9 0 Z" fill="#A8D7B3" stroke="' + INK + '" stroke-width="1.6"/>' +
+      '<circle cx="90" cy="76" r="2" fill="#fff" opacity=".7"/>');
+
+    if (kind === 'queen') return svg(ground(106, 38) +
+      '<path d="M28 102 q6 -24 32 -24 q26 0 32 24 Z" fill="#FBF3E4" stroke="' + INK + '" stroke-width="2"/>' +
+      '<path d="M34 93 q26 -8 52 0" stroke="#D9C8AE" stroke-width="1.6" fill="none"/>' +
+      '<path d="M60 46 C48 46 40 58 40 74 C40 86 48 94 60 94 C72 94 80 86 80 74 C80 58 72 46 60 46 Z" fill="#D9A25F" stroke="' + INK + '" stroke-width="2.2"/>' +
+      '<path d="M48 34 l4 -10 l6 7 l4 -11 l4 11 l6 -7 l4 10 Z" fill="#F2C94C" stroke="' + INK + '" stroke-width="1.8"/>' +
+      '<circle cx="60" cy="29" r="2.4" fill="#D9433F"/>' +
+      eyes(52, 68, 66, 6) +
+      '<path d="M44 58 l-4 -3 M76 58 l4 -3" stroke="' + INK + '" stroke-width="1.6"/>' +
+      smile(60, 80, 12, 5) + blush(44, 76, 76, 5.5));
+
+    return svg(ground(106, 32) +
+      '<ellipse cx="60" cy="74" rx="32" ry="27" fill="#C98A4B" stroke="' + INK + '" stroke-width="2.2"/>' +
+      gloss(48, 62, 10, 6) + eyes(48, 72, 72, 7) + blush(36, 84, 84, 6.5) + smile(60, 88, 15, 6));
   }
 
   var TOWER_TICK_MS = 1200;           /* 每回合自动攻击间隔（毫秒） */
@@ -1288,8 +1274,8 @@
         html += '<div class="' + cls + '">' +
           (cleared ? '<span class="got-tag">✓</span>' : '') +
           '<div class="mon-art-box">' + monsterArt(fl.art) + '</div>' +
-          '<div class="mon-name">' + fl.name +
-            (fl.boss ? '<span class="b-tag">Boss</span>' : (fl.elite ? '<span class="b-tag elite">精英</span>' : '')) + '</div>' +
+          '<div class="mon-name">' + fl.name + '</div>' +
+          '<div class="mon-tag">' + (fl.boss ? '<span class="b-tag">Boss</span>' : (fl.elite ? '<span class="b-tag elite">精英</span>' : '')) + '</div>' +
           '<div class="mon-stat">HP ' + fl.hp + ' · ATK ' + fl.atk + '</div>' +
           '<div class="mon-stat dim">门票 ×' + cost + '</div>';
         if (cleared) {
@@ -3462,7 +3448,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.03.96';
+  var LS_VER = '2026.12.03.97';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
