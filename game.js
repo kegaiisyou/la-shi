@@ -27,7 +27,7 @@
     mute:  ico('<path d="M4.6 9.4h2.8l3.6-3.4v11.2l-3.6-3.4H4.6z"/><path d="M15 9.4l4 5M19 9.4l-4 5"/>'),
     lock:  ico('<rect x="5.2" y="10.4" width="13.6" height="9.6" rx="2.4"/><path d="M8.4 10.4V8a3.6 3.6 0 0 1 7.2 0v2.4"/><path d="M12 14v2.4"/>'),
     check: ico('<path d="M4.8 12.6l4.4 4.4L19.2 6.8"/>'),
-    cloud: ico('<path d="M7.4 18.4a4.2 4.2 0 0 1-.6-8.4 5.4 5.4 0 0 1 10.4-1.2 3.8 3.8 0 0 1 .4 9.6H7.4Z"/>'),
+    cloud: ico('<path d="M7.4 16.6a4 4 0 0 1-.6-8 5.2 5.2 0 0 1 10-1.2 3.6 3.6 0 0 1 .4 9.2H7.4Z"/><path d="M12 13.4v5.4M9.8 16.6l2.2 2.2 2.2-2.2"/>'),
     robot: ico('<rect x="4.6" y="8.4" width="14.8" height="10.4" rx="3.4"/><path d="M12 4.6v3.8M9 12.6v1.6M15 12.6v1.6"/><path d="M9 19v1.6M15 19v1.6"/>'),
     bug:   ico('<rect x="7.4" y="8.2" width="9.2" height="11.4" rx="4.4"/><path d="M7.6 11.4H4.4M7.6 15.4H4.4M16.4 11.4h3.2M16.4 15.4h3.2M9 8l-1.6-2.4M15 8l1.6-2.4"/>'),
     mail:  ico('<rect x="3.6" y="6.2" width="16.8" height="11.6" rx="2.2"/><path d="M4.6 7.4l7.4 5.4 7.4-5.4"/>'),
@@ -3571,7 +3571,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.03.131';
+  var LS_VER = '2026.12.03.132';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
