@@ -154,7 +154,7 @@
   }
   function decoDots() {
     var d = '', pts = [[78,168],[104,176],[132,166],[90,148],[122,150],[148,174],[66,150],[112,190]];
-    for (var i = 0; i < pts.length; i++) d += '<circle cx="' + pts[i][0] + '" cy="' + pts[i][1] + '" r="' + (3.4 + (i % 3) * .7) + '" fill="#FFFFFF" opacity=".72"/>';
+    for (var i = 0; i < pts.length; i++) d += '<circle cx="' + pts[i][0] + '" cy="' + pts[i][1] + '" r="' + (5 + (i % 3) * 1.1) + '" fill="#FFFFFF" opacity=".72"/>';
     return '<g class="deco deco-dots">' + d + '</g>';
   }
   function starPath(cx, cy, r) {
@@ -163,7 +163,7 @@
       ' L' + (cx - r) + ' ' + cy + ' L' + (cx - r * .32) + ' ' + (cy - r * .32) + ' Z" fill="#FFE9A8"/>';
   }
   function decoStar() {
-    var pts = [[70,160,4.2],[96,180,3],[126,168,4.6],[146,146,3.2],[82,138,2.6],[110,156,2.2],[138,190,3.4]];
+    var pts = [[68,158,7],[98,182,5.2],[128,166,8],[148,142,5.6],[80,134,4.2],[110,152,4],[140,192,6]];
     var d = '';
     for (var i = 0; i < pts.length; i++) d += starPath(pts[i][0], pts[i][1], pts[i][2]);
     return '<g class="deco deco-star">' + d + '</g>';
@@ -3259,7 +3259,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.84';
+  var LS_VER = '2026.12.02.85';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
