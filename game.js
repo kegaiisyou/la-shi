@@ -1720,7 +1720,7 @@
         var sz = 27 - si * 4 + Math.random() * 5;
         var el = document.createElement('div');
         el.className = 'of-poop';
-        el.style.cssText = 'left:' + (cx - sz / 2).toFixed(1) + 'px;top:' + (cy - sz / 2).toFixed(1) +
+        el.style.cssText = varsStyle(skin) + ';left:' + (cx - sz / 2).toFixed(1) + 'px;top:' + (cy - sz / 2).toFixed(1) +
           'px;width:' + sz.toFixed(1) + 'px;height:' + sz.toFixed(1) + 'px';
         el.innerHTML = '<div class="poop-inner">' + landedMarkup(skin) + '</div>';
         document.body.appendChild(el);
@@ -2984,7 +2984,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.50';
+  var LS_VER = '2026.12.02.51';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
