@@ -821,11 +821,11 @@
   /* 溢出滑出画面的屎 */
   .of-poop {
     position: fixed; pointer-events: none; z-index: 90; will-change: transform, opacity, filter;
-    filter: drop-shadow(0 18px 22px rgba(74,44,18,.34)) drop-shadow(0 3px 5px rgba(74,44,18,.22));
+    filter: drop-shadow(0 12px 14px rgba(74,44,18,.30));
       /* 飞行时给一层落地投影，看起来是立体的、悬在空中 */
   }
   .of-poop.splat {
-    filter: drop-shadow(0 3px 4px rgba(74,44,18,.5));
+    filter: drop-shadow(0 2px 3px rgba(74,44,18,.42));
       /* 贴到玻璃上以后投影收紧，像压在屏幕上 */
   }
   .of-poop .of-gloss {
@@ -1557,7 +1557,7 @@
             <div id="fbList" class="fb-list"></div>
           </div>
           <div class="set-row"><span>版本 / 更新</span><button id="verBtn" class="ghost sm">检查更新</button></div>
-          <p class="panel-note" id="verNote">当前版本 2026.12.02.62</p>
+          <p class="panel-note" id="verNote">当前版本 2026.12.02.63</p>
           <p class="panel-note" id="diagNote">环境检测中…</p>
           <div class="set-row danger"><span>重置账号</span><button id="reset" class="ghost sm">重置</button></div>
           <p class="panel-note">重置会清空背包、容器、皮肤解锁和排行榜，无法撤销。</p>
@@ -1641,7 +1641,7 @@
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
 <script src="config.v3.js"></script>
-<script src="cloud.2026.12.02.62.js"></script>
-<script src="game.2026.12.02.62.js"></script>
+<script src="cloud.2026.12.02.63.js"></script>
+<script src="game.2026.12.02.63.js"></script>
 </body>
 </html>
