@@ -1720,12 +1720,6 @@
   /* 增益期间的心情：3 害羞、8 上火、18 火力全开，只在持续时间内出现 */
   function setMood(lv) {
     var el = $('poop');
-    if (el && !el.querySelector('.of-under')) {
-      var u = document.createElement('div');
-      u.className = 'of-under';
-      u.innerHTML = trailMarkup();
-      el.insertBefore(u, el.firstChild);
-    }
     if (el) {
       el.classList.remove('mood-shy', 'mood-angry', 'mood-fire');
       if (lv >= 3) el.classList.add('mood-fire');
@@ -1863,7 +1857,15 @@
     fa.onfinish = function () { if (fl.parentNode) fl.parentNode.removeChild(fl); };
     splatSpread(x, y, dir);
     splatChips(x, y);
-    if (el) { el.classList.remove('flying'); el.classList.add('splat'); }
+    if (el) {
+      el.classList.remove('flying'); el.classList.add('splat');
+      if (!el.querySelector('.of-under')) {
+        var u = document.createElement('div');
+        u.className = 'of-under';
+        u.innerHTML = trailMarkup();
+        el.insertBefore(u, el.firstChild);
+      }
+    }
     tone(620, 130, .07, 'triangle', .055);
     setTimeout(function () { tone(150, 78, .16, 'sawtooth', .05); }, 35);
     setTimeout(function () { splatStain(x, y - 30, 78, 42, dir); }, 110);
@@ -3213,7 +3215,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.80';
+  var LS_VER = '2026.12.02.81';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
