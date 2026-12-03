@@ -362,7 +362,7 @@
   }
   .hint-tip { transition: opacity .2s ease, transform .2s ease; }
   .hint-tip {
-    position: absolute; left: 0; right: 0; top: 84%;
+    position: absolute; left: 0; right: 0; top: 103%;
     display: flex; flex-direction: column; align-items: center; gap: 1px;
     font-size: 12.5px; font-weight: 700; color: #8A5F2E;
     letter-spacing: 1px; line-height: 1.45;
@@ -504,7 +504,7 @@
                  box-shadow: 0 4px 18px rgba(255,110,50,.5); }
 
   /* ---------- footer ---------- */
-  .foot { position: relative; z-index: 5; padding: 0 16px 0; }
+  .foot { position: relative; z-index: 5; padding: 0 16px calc(8px + env(safe-area-inset-bottom)); }
   .bar-wrap { width: 100%; max-width: 340px; margin: 0 auto; }
   .bar-label {
     display: flex; justify-content: space-between; align-items: center;
@@ -1763,7 +1763,7 @@ try {
             <div id="fbList" class="fb-list"></div>
           </div>
           <div class="set-row"><span>版本 / 更新</span><button id="verBtn" class="ghost sm">检查更新</button></div>
-          <p class="panel-note" id="verNote">当前版本 2026.12.03.105</p>
+          <p class="panel-note" id="verNote">当前版本 2026.12.03.106</p>
           <p class="panel-note" id="diagNote">环境检测中…</p>
           <div class="set-row"><span>云存档</span><button id="cloudRestore" class="ghost sm">☁️ 从云端恢复</button></div>
           <p class="panel-note">本机档看起来不对时，点这个用云端那份覆盖本机。</p>
@@ -1849,8 +1849,8 @@ try {
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
 <script src="config.v3.js"></script>
-<script src="cloud.2026.12.03.105.js"></script>
-<script src="game.2026.12.03.105.js"></script>
+<script src="cloud.2026.12.03.106.js"></script>
+<script src="game.2026.12.03.106.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {
