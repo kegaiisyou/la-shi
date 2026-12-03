@@ -653,6 +653,7 @@
   .chat-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
   .chat-head b { font-size: 15px; color: #6B3E16; letter-spacing: 1px; }
   .chat-who { margin-left: auto; margin-right: 10px; font-size: 10.5px; color: #8A6A46;
+    max-width: 44%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     max-width: 132px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .chat-who i { font-style: normal; color: #C0703A; }
   .chat-who.anon { color: #A8845E; cursor: pointer; text-decoration: underline dotted rgba(168,132,94,.6); }
@@ -1675,7 +1676,7 @@ try {
 
   <div class="chat-page" id="chatPage">
     <div class="chat-inner">
-      <div class="chat-head"><b>💬 世界频道</b><span class="chat-who" id="chatWho">你：…</span><button id="chatClose" class="sm ghost">关闭</button></div>
+      <div class="chat-head"><b><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:6px"><path d="M4.6 5.4h14.8v8.6H9.8l-5.2 4V5.4Z"/></svg>世界频道</b><span class="chat-who" id="chatWho">你：…</span><button id="chatClose" class="sm ghost">关闭</button></div>
       <div class="chat-list" id="chatList"><div class="chat-note">正在连接…</div></div>
       <div class="chat-bar">
         <input id="chatInput" maxlength="40" placeholder="说点什么…" autocomplete="off">
@@ -1770,7 +1771,7 @@ try {
             <div id="fbList" class="fb-list"></div>
           </div>
           <div class="set-row"><span>版本 / 更新</span><button id="verBtn" class="ghost sm">检查更新</button></div>
-          <p class="panel-note" id="verNote">当前版本 2026.12.03.110</p>
+          <p class="panel-note" id="verNote">当前版本 2026.12.03.111</p>
           <p class="panel-note" id="diagNote">环境检测中…</p>
           <div class="set-row"><span>云存档</span><button id="cloudRestore" class="ghost sm">☁️ 从云端恢复</button></div>
           <p class="panel-note">本机档看起来不对时，点这个用云端那份覆盖本机。</p>
@@ -1856,8 +1857,8 @@ try {
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
 <script src="config.v3.js"></script>
-<script src="cloud.2026.12.03.110.js"></script>
-<script src="game.2026.12.03.110.js"></script>
+<script src="cloud.2026.12.03.111.js"></script>
+<script src="game.2026.12.03.111.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {
