@@ -2709,7 +2709,6 @@
           if (done) return;
           done = true;
           /* 真退出：连"记住账号"一起清掉，否则刷新后会被自动登录又拉回来 */
-          try { if (window.CloudAuth.lockRelease) CloudAuth.lockRelease(); } catch (e) {}
           try { if (window.CloudAuth.clearCred) CloudAuth.clearCred(); } catch (e) {}
           window.CloudAuth.logout();
           /* 不管推没推上，本机一律清干净：退出就该是不留痕迹的数据 */
@@ -3857,10 +3856,24 @@
     try { if (typeof refreshChat === 'function') refreshChat(true); } catch (e) {}
   }
 
-  /* 拉云端：有档就整档覆盖；没档而本机这份属于该账号，就用本机初始化 */
+  /* 拉云端：有档就整档覆盖；若 5 分钟内被另一台设备写过，先问一句 */
   function doCloudPull(u) {
     return CloudAuth.savePull().then(function (d) {
-      if (d) { applyRemoteSave(d, '已加载云端存档'); return 'pulled'; }
+      if (d) {
+        var myDev = (window.CloudAuth.deviceId ? CloudAuth.deviceId() : '');
+        var otherPlayed = d._dev && d._dev !== myDev && (Date.now() - numOf(d._at) < 300000);
+        if (otherPlayed && !conflicting) {
+          conflicting = true;
+          var go = true;
+          try {
+            go = window.confirm('这个账号 5 分钟前还在另一台设备上玩。\n\n点「确定」在这里继续，以云端进度为准；点「取消」先不打开，那台设备照常保存。');
+          } catch (e) { go = true; }
+          conflicting = false;
+          if (!go) { toast('已暂停：先在另一台设备退出再进'); return 'hold'; }
+        }
+        applyRemoteSave(d, '已加载云端存档');
+        return 'pulled';
+      }
       var lr = localRawSave();
       if (lr && numOf(lr.bag) > 0 && (ownerGet() === u || !ownerGet())) {
         cloudBaseRev = -1;
@@ -3886,16 +3899,6 @@
     toast('新账号 · 从头开始');
   }
 
-  /* 锁被别人占着：让玩家决定是否接管 */
-  function askTakeover(u, lk) {
-    var go = true;
-    try {
-      go = window.confirm('这个账号正在「' + (lk.owner || '另一台设备') + '」上游戏。\n\n继续在这里玩，那台设备会停止保存。要继续吗？');
-    } catch (e) { go = true; }
-    if (!go) { toast('已取消，另一台设备继续保存'); return; }
-    CloudAuth.lockClaim(true).then(function () { doCloudPull(u); });
-  }
-
   /* 账号监听：只在账号变化时才动存档 */
   function syncAccount() {
     var u = cloudUser();
@@ -3907,18 +3910,12 @@
     if (owner && owner !== u) {
       try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
       saveExtras = {};
-      CloudAuth.lockClaim().then(function (lk) {
-        if (lk && lk.code === 'locked') { askTakeover(u, lk); return; }
-        cloudSwitchTo(u);
-        doCloudPull(u);
-      });
+      cloudSwitchTo(u);
+      doCloudPull(u);
       return;
     }
     ownerSet(u);
-    CloudAuth.lockClaim().then(function (lk) {
-      if (lk && lk.code === 'locked') { askTakeover(u, lk); return; }
-      doCloudPull(u);
-    });
+    doCloudPull(u);
   }
   function watchAccount() { syncAccount(); }
   setTimeout(watchAccount, 1600);
