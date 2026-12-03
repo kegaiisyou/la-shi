@@ -859,10 +859,10 @@
   }
   /* ③ 玻璃反光 */
   .of-gleam {
-    position: fixed; width: 340px; height: 120px; z-index: 96; pointer-events: none;
-    mix-blend-mode: screen; border-radius: 24px; filter: blur(6px);
-    background: linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.5) 42%,
-      rgba(255,255,255,.92) 50%, rgba(255,255,255,.5) 58%, rgba(255,255,255,0) 100%);
+    position: fixed; width: 320px; height: 110px; z-index: 96; pointer-events: none;
+    border-radius: 999px; filter: blur(7px);
+    background: linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.55) 40%,
+      rgba(255,255,255,.96) 50%, rgba(255,255,255,.55) 60%, rgba(255,255,255,0) 100%);
   }
   /* ④ 飞行拖尾 */
   .of-ghost { position: fixed; z-index: 88; pointer-events: none; filter: blur(1.5px); }
@@ -1596,7 +1596,7 @@ try {
             <div id="fbList" class="fb-list"></div>
           </div>
           <div class="set-row"><span>版本 / 更新</span><button id="verBtn" class="ghost sm">检查更新</button></div>
-          <p class="panel-note" id="verNote">当前版本 2026.12.02.77</p>
+          <p class="panel-note" id="verNote">当前版本 2026.12.02.78</p>
           <p class="panel-note" id="diagNote">环境检测中…</p>
           <div class="set-row danger"><span>重置账号</span><button id="reset" class="ghost sm">重置</button></div>
           <p class="panel-note">重置会清空背包、容器、皮肤解锁和排行榜，无法撤销。</p>
@@ -1680,8 +1680,8 @@ try {
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
 <script src="config.v3.js"></script>
-<script src="cloud.2026.12.02.77.js"></script>
-<script src="game.2026.12.02.77.js"></script>
+<script src="cloud.2026.12.02.78.js"></script>
+<script src="game.2026.12.02.78.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {

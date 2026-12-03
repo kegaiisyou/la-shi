@@ -1790,7 +1790,7 @@
     document.body.appendChild(g);
     var a = g.animate([
       { transform: 'translate(-38%,-32%) rotate(-20deg)', opacity: 0 },
-      { transform: 'translate(-8%,-4%) rotate(-20deg)', opacity: .55, offset: .38 },
+      { transform: 'translate(-8%,-4%) rotate(-20deg)', opacity: .82, offset: .38 },
       { transform: 'translate(28%,38%) rotate(-20deg)', opacity: 0 }
     ], { duration: 560, easing: 'ease-in-out' });
     a.onfinish = function () { if (g.parentNode) g.parentNode.removeChild(g); };
@@ -1850,7 +1850,7 @@
     fa.onfinish = function () { if (fl.parentNode) fl.parentNode.removeChild(fl); };
     splatSpread(x, y, dir);
     splatChips(x, y);
-    setTimeout(function () { glassGleam(x, y); }, 60);
+    setTimeout(function () { glassGleam(x, y); }, 0);
     if (el) { el.classList.remove('flying'); el.classList.add('splat'); }
     tone(620, 130, .07, 'triangle', .055);
     setTimeout(function () { tone(150, 78, .16, 'sawtooth', .05); }, 35);
@@ -3201,7 +3201,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.77';
+  var LS_VER = '2026.12.02.78';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
