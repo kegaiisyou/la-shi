@@ -4,100 +4,20 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>拉屎大作战</title>
-<style>
-  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #f6e7c8; }
-  iframe { display: block; width: 100%; height: 100%; border: 0; }
-</style>
+<style>html,body{margin:0;padding:0;height:100%;background:#F8EDD8;}</style>
 </head>
 <body>
-<iframe id="gameFrame" allow="autoplay; fullscreen" title="拉屎大作战"></iframe>
 <script>
 (function () {
-  var CLOUD = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
-  var CRED = 'ls_cred', CLEAR = 'ls_cred_cleared';
-  function read() {
-    var v = '', c = false;
-    try { v = localStorage.getItem(CRED) || ''; c = localStorage.getItem(CLEAR) === '1'; } catch (e) {}
-    return { value: v, cleared: c };
-  }
-  function write(v, cleared) {
-    try {
-      if (v) { localStorage.setItem(CRED, v); localStorage.removeItem(CLEAR); }
-      else { localStorage.removeItem(CRED); localStorage.setItem(CLEAR, '1'); }
-    } catch (e) {}
-  }
-  function outgoing(v, cleared) {
-    return { __lsBridge: 1, type: 'cred', value: String(v || ''), cleared: !!cleared, from: 'wrapper' };
-  }
-
-  /* 隐藏桥页模式：只同步凭据，不加载游戏本体 */
-  if (/[?&]bridge=1/.test(location.search)) {
-    function target() {
-      try {
-        if (location.ancestorOrigins && location.ancestorOrigins.length)
-          return location.ancestorOrigins[location.ancestorOrigins.length - 1] || CLOUD;
-      } catch (e) {}
-      return CLOUD;
-    }
-    function allowed(origin) {
-      var o = String(origin || '');
-      return o === CLOUD || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o);
-    }
-    function reply() {
-      var s = read();
-      try { parent.postMessage(outgoing(s.value, s.cleared), target()); } catch (e) {}
-    }
-    window.addEventListener('message', function (e) {
-      if (!allowed(e.origin) || e.source !== parent) return;
-      var d = e.data;
-      if (!d || d.__lsBridge !== 1 || d.from !== 'game') return;
-      if (d.type === 'request') { reply(); return; }
-      if (d.type === 'cred') write(d.value || '', true);
-    });
-    return;
-  }
-
-  /* 从后台/后退恢复时给一次干净重载：否则可能一直停留在旧版本页面 */
-  window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
-
-  /* 正常短地址模式：顶层 localStorage 是可靠的 first-party 存储 */
-  var iframe = document.querySelector('iframe');
-  var saved = read();
-  /* 入口先问云端最新版本：新版本是独立路径，能绕开 CDN 的路径缓存 */
-  function withCred(u) {
-    return u + (saved.value ? '#lscred=' + encodeURIComponent(saved.value) : '');
-  }
-  function boot(u) {
-    if (iframe.src) return;
-    iframe.src = withCred(u);
-  }
-  /* 用 script 标签取版本信息：静态托管的 json 不带 CORS 头，fetch 会被浏览器拦下 */
-  (function () {
-    var done = false;
-    function go(u) { if (done) return; done = true; boot(u); }
-    var guard = setTimeout(function () { go(CLOUD + '/'); }, 1200);
-    window.__LS_VER = null;
-    var s = document.createElement('script');
-    s.src = CLOUD + '/version.js?t=' + Date.now();
-    s.onload = function () {
-      clearTimeout(guard);
-      var v = window.__LS_VER;
-      go(v && v.main ? CLOUD + v.main : CLOUD + '/');
-    };
-    s.onerror = function () { clearTimeout(guard); go(CLOUD + '/'); };
-    document.head.appendChild(s);
-  })();
-  iframe.addEventListener('load', function () {
-    var s = read();
-    if (!s.value && !s.cleared) return;
-    try { iframe.contentWindow.postMessage(outgoing(s.value, s.cleared), CLOUD); } catch (e) {}
-  });
-  window.addEventListener('message', function (e) {
-    if (e.origin !== CLOUD || e.source !== iframe.contentWindow) return;
-    var d = e.data;
-    if (!d || d.__lsBridge !== 1 || d.type !== 'cred' || d.from !== 'game') return;
-    write(d.value || '', true);
-  });
+  var FALLBACK = '/main.2026.12.02.65.html';
+  var done = false;
+  function go(u) { if (done) return; done = true; location.replace(u); }
+  var s = document.createElement('script');
+  s.src = '/version.js?t=' + Date.now();
+  s.onload = function () { var v = window.__LS_VER; go(v && v.main ? v.main : FALLBACK); };
+  s.onerror = function () { go(FALLBACK); };
+  document.head.appendChild(s);
+  setTimeout(function () { go(FALLBACK); }, 1500);
 })();
 </script>
 </body>
