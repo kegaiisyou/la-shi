@@ -657,6 +657,26 @@
     max-width: 132px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .chat-who i { font-style: normal; color: #C0703A; }
   .chat-who.anon { color: #A8845E; cursor: pointer; text-decoration: underline dotted rgba(168,132,94,.6); }
+  .chat-tabs { display: flex; gap: 6px; margin: 0 0 8px; }
+  .chat-tabs button {
+    flex: 0 0 auto; padding: 5px 14px; border-radius: 12px; font-size: 11.5px;
+    background: rgba(255,255,255,.62); color: #8A6038; border: 1px solid rgba(203,169,126,.32);
+    box-shadow: none;
+  }
+  .chat-tabs button.on { background: linear-gradient(180deg,#E9A33C,#C9771E); color: #fff; border-color: #C9771E; }
+  .dm-back {
+    display: inline-flex; align-items: center; gap: 4px; align-self: flex-start;
+    margin-bottom: 4px; padding: 3px 10px; border-radius: 9px; font-size: 10.5px;
+    background: rgba(255,255,255,.7); color: #8A6038; border: 1px solid rgba(203,169,126,.3);
+    cursor: pointer;
+  }
+  .dm-item {
+    display: flex; align-items: center; gap: 9px; padding: 9px 10px; border-radius: 12px;
+    background: rgba(255,255,255,.66); border: 1px solid rgba(203,169,126,.26);
+    cursor: pointer; font-size: 12px; color: #6B4A2F;
+  }
+  .dm-item b { flex: 1; font-weight: 700; }
+  .dm-list { display: flex; flex-direction: column; gap: 7px; }
   .chat-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; padding-right: 2px; }
   .cm { display: flex; gap: 7px; align-items: flex-start; }
   .cm .cav { width: 26px; height: 26px; border-radius: 50%; background: #F2DFC2;
@@ -1700,7 +1720,12 @@ try {
 
   <div class="chat-page" id="chatPage">
     <div class="chat-inner">
-      <div class="chat-head"><b><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:6px"><path d="M4.6 5.4h14.8v8.6H9.8l-5.2 4V5.4Z"/></svg>世界频道</b><span class="chat-who" id="chatWho">你：…</span><button id="chatClose" class="sm ghost">关闭</button></div>
+      <div class="chat-head"><b id="chatTitle"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:6px"><path d="M4.6 5.4h14.8v8.6H9.8l-5.2 4V5.4Z"/></svg>世界频道</b><span class="chat-who" id="chatWho">你：…</span><button id="chatClose" class="sm ghost">关闭</button></div>
+      <div class="chat-tabs" id="chatTabs">
+        <button type="button" data-ctab="world" class="on">世界</button>
+        <button type="button" data-ctab="dm">私聊</button>
+        <button type="button" data-ctab="team">组队</button>
+      </div>
       <div class="chat-list" id="chatList"><div class="chat-note">正在连接…</div></div>
       <div class="chat-bar">
         <input id="chatInput" maxlength="40" placeholder="说点什么…" autocomplete="off">
@@ -1794,7 +1819,7 @@ try {
             <div id="fbList" class="fb-list"></div>
           </div>
           <div class="set-row"><span>版本 / 更新</span><button id="verBtn" class="ghost sm">检查更新</button></div>
-          <p class="panel-note" id="verNote">当前版本 2026.12.03.116</p>
+          <p class="panel-note" id="verNote">当前版本 2026.12.03.117</p>
           <p class="panel-note" id="diagNote">环境检测中…</p>
           <div class="set-row"><span>云存档</span><button id="cloudRestore" class="ghost sm">☁️ 从云端恢复</button></div>
           <p class="panel-note">本机档看起来不对时，点这个用云端那份覆盖本机。</p>
@@ -1880,8 +1905,8 @@ try {
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
 <script src="config.v3.js"></script>
-<script src="cloud.2026.12.03.116.js"></script>
-<script src="game.2026.12.03.116.js"></script>
+<script src="cloud.2026.12.03.117.js"></script>
+<script src="game.2026.12.03.117.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {

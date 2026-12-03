@@ -350,12 +350,13 @@
     });
   }
 
-  function chatList(limit) {
+  function chatList(limit, room) {
     limit = limit || 30;
+    room = room || 'world';
     if (!cloud) return Promise.resolve([]);
     return ensureAuth().then(function () {
       return send(db.from('ls_chat').select('id,name,body,created_at,uid')
-        .eq('room', 'world').order('created_at', { ascending: false }).limit(limit));
+        .eq('room', room).order('created_at', { ascending: false }).limit(limit));
     }).then(function (res) {
       return (res.data || []).slice().reverse().map(function (r) {
         return { id: r.id, name: r.name || '路人', body: r.body || '', uid: r.uid || '', t: r.created_at };
@@ -363,12 +364,12 @@
     }).catch(function () { return []; });
   }
 
-  function chatSend(text) {
+  function chatSend(text, room) {
     var v = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 40);
     if (!v) return Promise.resolve({ ok: false, msg: '先说点什么' });
     if (!cloud) return Promise.resolve({ ok: false, msg: '云端没连上，刷新一下' });
     return self().then(function (w) {
-      return send(db.from('ls_chat').insert([{ room: 'world', uid: w.uid, name: w.name, body: v }]))
+      return send(db.from('ls_chat').insert([{ room: (room || 'world'), uid: w.uid, name: w.name, body: v }]))
         .then(function () { return { ok: true, name: w.name }; });
     }).catch(function (e) {
       var m2 = errMsg(e);

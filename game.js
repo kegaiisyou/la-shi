@@ -3546,7 +3546,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.03.116';
+  var LS_VER = '2026.12.03.117';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -4101,6 +4101,8 @@
 
   /* ===================== 世界频道 ===================== */
   var CHAT_COOL_KEY = 'ls_chat_last', CHAT_GAP = 12;
+  var CHAT_PEERS_KEY = 'ls_dm_peers';
+  var chatTab = 'world', chatPeer = null, chatMyUid = '';
   var chatPollTimer = 0, chatCoolTick = 0, chatMine = '', chatMaxId = 0;
   var chatAnonId = '', chatLogged = false;
   var CHAT_SEEN_KEY = 'ls_chat_seen';
@@ -4122,9 +4124,68 @@
     btn.disabled = left > 0;
     btn.textContent = left > 0 ? left + 's' : '发送';
   }
-  function chatAv(name) {
+  function chatAv(name, uid) {
     var c = (name || '路')[0];
-    return '<span class="cav">' + c + '</span>';
+    if (!uid) return '<span class="cav">' + c + '</span>';
+    return '<span class="cav tap" data-uid="' + esc(uid) + '" data-nm="' + esc(name) + '" title="私聊 ' + esc(name) + '">' + c + '</span>';
+  }
+  function chatPeers() {
+    try { var l = JSON.parse(localStorage.getItem(CHAT_PEERS_KEY) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; }
+  }
+  function rememberPeer(p) {
+    var l = chatPeers().filter(function (x) { return x.uid !== p.uid; });
+    l.unshift({ uid: p.uid, name: p.name });
+    if (l.length > 8) l.length = 8;
+    try { localStorage.setItem(CHAT_PEERS_KEY, JSON.stringify(l)); } catch (e) {}
+  }
+  function chatRoomKey() {
+    if (chatTab === 'team') return 'team';
+    if (chatTab === 'dm') {
+      if (!chatPeer) return null;
+      var a = chatMyUid || chatAnonId, b = chatPeer.uid;
+      return 'dm:' + [a, b].sort().join('|');
+    }
+    return 'world';
+  }
+  function syncChatTabs() {
+    var tabs = $('chatTabs');
+    if (tabs) Array.prototype.forEach.call(tabs.children, function (b) {
+      b.classList.toggle('on', b.getAttribute('data-ctab') === chatTab);
+    });
+    var t = $('chatTitle');
+    if (t) {
+      var label = chatTab === 'world' ? '世界频道' : chatTab === 'team' ? '组队大厅' :
+        (chatPeer ? '私聊 · ' + chatPeer.name : '私聊会话');
+      var lead = t.querySelector('svg');
+      t.textContent = label;
+      if (lead) t.insertBefore(lead, t.firstChild);
+    }
+    var inp = $('chatInput');
+    if (inp) inp.placeholder = chatTab === 'team' ? '发个招募：缺 2 人 · 刷下水道…' :
+      chatTab === 'dm' ? (chatPeer ? '和 ' + chatPeer.name + ' 说点什么…' : '先选一个会话') : '说点什么…';
+  }
+  function startDm(uid, name) {
+    if (!uid || !name) return;
+    if (uid === chatMyUid) return toast('这是你自己');
+    chatPeer = { uid: uid, name: name };
+    rememberPeer(chatPeer);
+    chatTab = 'dm';
+    syncChatTabs();
+    refreshChat(true);
+    toast('私聊 · ' + name);
+  }
+  function renderDmList() {
+    var box = $('chatList');
+    if (!box) return;
+    var peers = chatPeers();
+    box.innerHTML = '<div class="chat-note">点世界/组队里别人的头像就能开私聊。' +
+      '对方未登录时换设备可能收不到。</div>' + (peers.length ? '<div class="dm-list">' + peers.map(function (p) {
+        return '<div class="dm-item" data-dm="' + esc(p.uid) + '" data-nm="' + esc(p.name) + '">' +
+          chatAv(p.name) + '<b>' + esc(p.name) + '</b><span style="color:#A8763E">进入 ›</span></div>';
+      }).join('') + '</div>' : '');
+    Array.prototype.forEach.call(box.querySelectorAll('.dm-item'), function (el) {
+      el.onclick = function () { startDm(el.getAttribute('data-dm'), el.getAttribute('data-nm')); };
+    });
   }
   function chatTime(t) {
     var s = String(t || '');
@@ -4145,7 +4206,7 @@
       var mine = chatLogged && chatAnonId && m.uid === chatAnonId;
       var nm = mine ? chatMine : m.name;
       var self = nm === chatMine;
-      return '<div class="cm' + (self ? ' me' : '') + '">' + chatAv(nm) +
+      return '<div class="cm' + (self ? ' me' : '') + '">' + chatAv(nm, self || chatTab === 'dm' ? '' : (m.uid || '')) +
         '<div class="cbd"><span class="cnm">' + esc(nm) + '<i class="ct">' + chatTime(m.t) + '</i></span>' +
         '<span class="ctx">' + esc(m.body) + '</span></div></div>';
     }).join('');
@@ -4161,20 +4222,30 @@
       if (chatBootTry < 8) { chatBootTry++; setTimeout(function () { refreshChat(); }, 1200); }
       return;
     }
+    var room = chatRoomKey();
+    if (!room) { renderDmList(); return; }       /* 私聊还没选人：先列会话 */
     chatBootTry = 0;
-    CloudAuth.chatList(30).then(function (list) {
+    CloudAuth.chatList(30, room).then(function (list) {
       var box = $('chatList');
       if (box) {
         var atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
-        box.innerHTML = chatBubbles(list);
+        box.innerHTML = (chatTab === 'dm' && chatPeer ? '<span class="dm-back" id="dmBack">‹ 会话列表</span>' : '') +
+          chatBubbles(list);
         if (scroll || atBottom) box.scrollTop = box.scrollHeight;
+        Array.prototype.forEach.call(box.querySelectorAll('.cav[data-uid]'), function (el) {
+          el.onclick = function () { startDm(el.getAttribute('data-uid'), el.getAttribute('data-nm')); };
+        });
+        var bk = $('dmBack');
+        if (bk) bk.onclick = function () { chatPeer = null; syncChatTabs(); renderDmList(); };
       }
-      chatMaxId = list.length ? list[list.length - 1].id : 0;
-      try { updateChatPill(list); } catch (e) {}
-      var dot = $('ceDot');
-      if (dot) {
-        var unread = chatMaxId > chatSeenId() && chatMaxId > 0;
-        dot.classList.toggle('on', unread && !$('chatPage').classList.contains('show'));
+      if (chatTab === 'world') {
+        chatMaxId = list.length ? list[list.length - 1].id : 0;
+        try { updateChatPill(list); } catch (e) {}
+        var dot = $('ceDot');
+        if (dot) {
+          var unread = chatMaxId > chatSeenId() && chatMaxId > 0;
+          dot.classList.toggle('on', unread && !$('chatPage').classList.contains('show'));
+        }
       }
     });
   }
@@ -4203,7 +4274,7 @@
   function refreshChatWho() {
     if (!$('chatPage').classList.contains('show') || !chatCloudOk()) return;
     window.CloudAuth.chatSelf().then(function (w) {
-      chatMine = w.name; chatAnonId = w.anonId || ''; chatLogged = !!w.logged;
+      chatMine = w.name; chatAnonId = w.anonId || ''; chatMyUid = w.uid || ''; chatLogged = !!w.logged;
       chatSyncWho(w);
     }).catch(function () {});
   }
@@ -4214,8 +4285,10 @@
       CloudAuth.chatSelf().then(function (w) {
         chatMine = w.name;
         chatAnonId = w.anonId || '';
+        chatMyUid = w.uid || '';
         chatLogged = !!w.logged;
         chatSyncWho(w);
+        syncChatTabs();
         refreshChat();
       });
     });
@@ -4246,9 +4319,11 @@
     if (chatCoolLeft() > 0) return;
     var v = ($('chatInput').value || '').trim();
     if (!v) { toast('先说点什么'); return; }
+    var room = chatRoomKey();
+    if (!room) { toast('先在上面选一个私聊对象'); return; }
     $('chatBtn').disabled = true;
     $('chatBtn').textContent = '…';
-    CloudAuth.chatSend(v).then(function (r) {
+    CloudAuth.chatSend(v, room).then(function (r) {
       if (r.ok) {
         $('chatInput').value = '';
         chatMine = r.name || chatMine;
@@ -4261,6 +4336,19 @@
       chatSyncBtn();
     });
   });
+  (function () {
+    var tabs = $('chatTabs');
+    if (!tabs) return;
+    Array.prototype.forEach.call(tabs.children, function (b) {
+      b.onclick = function () {
+        var id = b.getAttribute('data-ctab');
+        if (id === chatTab && id === 'dm') chatPeer = null;   /* 再点一次私聊＝回到列表 */
+        chatTab = id;
+        syncChatTabs();
+        refreshChat(true);
+      };
+    });
+  })();
   $('chatWho').addEventListener('click', function () {
     if (!this.classList.contains('anon')) return;
     closeChat();
