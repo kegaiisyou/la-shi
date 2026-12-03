@@ -1103,6 +1103,7 @@
   var towerRafId = null;
   var towerEndTimer = null;      /* 结束回列表的计时器 */
   var towerPendingResume = false; /* 刷新后有待继续的塔战斗 */
+  var towerAutoChain = true;      /* 打赢后自动接着打同一只（门票不够自动停） */
   var towerTimer = null;            /* 自动回合计时器 */
 
   /* 4 回合内击破所需的最低便量（玩家攻击 = 10 + bag/500） */
@@ -1111,10 +1112,10 @@
   }
   function getTowerTicketCost(fIdx) { return Math.max(1, Math.floor((fIdx + 1) * 2)); }
 
-  function towerEnter(fIdx) {
+  function towerEnter(fIdx, opts) {
     towerEndTimerClear();
+    var silent = !!(opts && opts.silent);
     if (fIdx < 0 || fIdx >= TOWER_FLOORS.length) return false;
-    if (towerCleared[fIdx]) return toast('这层已经通过了');
     var cost = getTowerTicketCost(fIdx);
     if (bagCount('compressed') < cost) return toast('需要 ' + cost + ' 块压缩便便作为门票');
     takeItem('compressed', cost);
@@ -1129,11 +1130,12 @@
       playerAtk: 10 + Math.floor(bag / 500), playerDef: 0,
       turn: 0
     };
-    openMenu('tower');
+    if (!silent) openMenu('tower');
     renderTowerPanel();
     towerTickStart();
     persist();
-    toast('挑战开始！');
+    updBattleMini();
+    if (!silent) toast('挑战开始！');
     return true;
   }
 
@@ -1160,6 +1162,7 @@
     b.log.push(b.name + ' → 你 ' + eDmg + '点伤害');
     if (b.playerHp <= 0) { battleLose(); return; }
     renderTowerPanel();
+    updBattleMini();
     if (b.turn % 5 === 0) persist();
   }
 
@@ -1183,20 +1186,44 @@
     toast('挑战成功！+' + b.rr + ' 便便');
     banner('攻克第 ' + (fi+1) + ' 层！');
     sfxFlush(Math.min(4, Math.floor(fi / 2)));
-    towerEndTimerSet();
+    updBattleMini();
+    towerEndTimerSet(fi);
   }
 
   function towerEndTimerClear() {
     if (towerEndTimer) { clearTimeout(towerEndTimer); towerEndTimer = null; }
   }
-  function towerEndTimerSet() {
+  function towerEndTimerSet(contIdx) {
     towerEndTimerClear();
     towerEndTimer = setTimeout(function () {
       towerEndTimer = null;
+      var fi = (typeof contIdx === 'number') ? contIdx : -1;
+      if (fi >= 0 && towerAutoChain && bagCount('compressed') >= getTowerTicketCost(fi)) {
+        towerBattle = null;
+        towerEnter(fi, { silent: true });      /* 安静连战：不抢面板 */
+        return;
+      }
+      if (fi >= 0 && towerAutoChain) toast('门票不够 · 连战暂停');
       towerBattle = null;
       persist();
-      openMenu('tower');
+      updBattleMini();
+      renderTowerPanel();
     }, 2000);
+  }
+
+  /* 离开战斗面板时的悬浮战况：只显示双方血条，点一下回到战斗 */
+  function updBattleMini() {
+    var el = $('battleMini');
+    if (!el) return;
+    var b = towerBattle;
+    var panelOpen = $('menuOverlay') && $('menuOverlay').classList.contains('show');
+    var show = !!(b && !b.ended && !panelOpen);
+    el.classList.toggle('show', show);
+    if (!show) return;
+    if ($('bmName')) $('bmName').textContent = b.name;
+    if ($('bmTurn')) $('bmTurn').textContent = 'R' + b.turn;
+    if ($('bmE')) $('bmE').style.width = Math.max(0, Math.min(100, b.hp / b.maxHp * 100)).toFixed(1) + '%';
+    if ($('bmP')) $('bmP').style.width = Math.max(0, Math.min(100, b.playerHp / b.playerMaxHp * 100)).toFixed(1) + '%';
   }
 
   function battleLose() {
@@ -1207,7 +1234,8 @@
     renderTowerPanel();
     persist();
     toast('挑战失败，再接再厉');
-    towerEndTimerSet();
+    updBattleMini();
+    towerEndTimerSet(-1);
   }
 
   function closeTowerBattle(forced) {
@@ -1282,7 +1310,7 @@
     if (towerBattle) return renderTowerBattle();
     var doneN = 0;
     for (var k = 0; k < TOWER_FLOORS.length; k++) if (towerCleared[k]) doneN++;
-    var html = '<p class="panel-note">每个场地住着一群怪物，可以任选一只挑战；打败前一场地任意一只，就会开放下一个场地。</p>';
+    var html = '<p class="panel-note">每只怪可以反复挑战，打赢会自动接着打（门票不够自动停）；打败前一场地任意一只，就会开放下一个场地。</p>';
     html += '<div class="cap-note">累计进度：已击败 ' + doneN + '/' + TOWER_FLOORS.length + ' 只 · ' + towerStars + ' 星</div>';
 
     for (var ai = 0; ai < ARENAS.length; ai++) {
@@ -1308,10 +1336,10 @@
           '<div class="mon-stat">HP ' + fl.hp + '</div>' +
           '<div class="mon-stat">ATK ' + fl.atk + '</div>' +
           '<div class="mon-stat dim">门票 ×' + cost + '</div>';
-        if (cleared) {
-          html += '<button class="ghost sm done" disabled>已击败</button>';
-        } else if (!open) {
+        if (!open) {
           html += '<button class="ghost sm off" disabled>未开放</button>';
+        } else if (cleared) {
+          html += '<button class="sm got-btn" data-tower="' + i + '"' + (have ? '' : ' disabled') + '>再战</button>';
         } else {
           html += '<button class="' + (have ? 'sm' : 'ghost sm') + '" data-tower="' + i + '"' + (have ? '' : ' disabled') + '>挑战</button>';
         }
@@ -3454,11 +3482,8 @@
   }
   function openMenu(id) {
     var p = panelById(id || curPanel);
-    if (towerBattle && !towerPendingResume && p.id !== 'tower') { /* 离开挑战塔就中断战斗，避免看不见还在打 */
-      towerTickStop();
-      towerBattle = null;
-      toast('战斗中断 · 门票不退');
-    }
+    /* 离开战斗面板不再中断：战斗在后台继续，主界面用浮窗显示双方血条 */
+
     curPanel = p.id;
     if (p.id === 'equip') equipSlot = null;
     $('menuTitle').textContent = p.title;
@@ -3477,6 +3502,7 @@
     p.render();
     if (p.id === 'set') syncFeedbackAdmin();
     $('menuOverlay').classList.add('show');
+    updBattleMini();
   }
   function buildRail() {
     $('menuRail').innerHTML = PANELS.filter(panelAllowed).map(function (p) {
@@ -3488,7 +3514,8 @@
       b.classList.toggle('on', b.getAttribute('data-panel') === curPanel);
     });
   }
-  $('menuBtn').onclick = function () { openMenu(); };
+  if ($('menuBtn')) $('menuBtn').onclick = function () { openMenu(); };
+  if ($('battleMini')) $('battleMini').onclick = function () { openMenu('tower'); };
 
   /* 底部主导航：四个高频面板 + 更多 */
   var TAB_IDS = ['bag', 'skin', 'tech', 'tower'];
@@ -3498,10 +3525,9 @@
     if (!el) return;
     var html = '';
     var bare = el.classList.contains('side-rail');   /* 侧边栏只留图标，靠 toast 报名字 */
-    TAB_IDS.forEach(function (id) {
-      var p = panelById(id);
-      if (!p || !panelAllowed(p)) return;
-      html += '<button type="button" data-tab="' + id + '" aria-label="' + p.label + '" title="' + p.label +
+    var list = PANELS.filter(panelAllowed);
+    list.forEach(function (p) {
+      html += '<button type="button" data-tab="' + p.id + '" aria-label="' + p.label + '" title="' + p.label +
         '"><span class="ic">' + p.icon + '</span>' + (bare ? '' : '<span class="lb">' + p.label + '</span>') +
         '</button>';
     });
@@ -3520,7 +3546,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.03.113';
+  var LS_VER = '2026.12.03.114';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -4279,7 +4305,10 @@
     }, 300);
     toast('小屎崽的成长都在科技树里');
   });
-  $('menuClose').onclick = function () { $('menuOverlay').classList.remove('show'); };
+  $('menuClose').onclick = function () {
+    $('menuOverlay').classList.remove('show');
+    updBattleMini();
+  };
   $('menuOverlay').addEventListener('click', function (e) { if (e.target === this) $('menuClose').click(); });
   function showBagItem(id) {
     var d = bagItemDef(id);
@@ -4380,7 +4409,7 @@
     st.addEventListener('touchstart', function (e) {
       var t = e.target;
       /* 小屎崽 / 频道入口是点按目标，别把它们的 click 一起吞掉 */
-      if (t && t.closest && t.closest('.helper, .burst-btn, .side-rail')) return;
+      if (t && t.closest && t.closest('.helper, .burst-btn, .side-rail, .battle-mini')) return;
       if (e.cancelable) e.preventDefault();
     }, { passive: false });
     st.addEventListener('contextmenu', function (e) { e.preventDefault(); });
