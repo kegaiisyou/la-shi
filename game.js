@@ -196,6 +196,44 @@
   }
 
   /* ---- 落地屎：和玩家捏的完全同一坨（四段软体 + 脸 + 皮肤），飞出后堆在地上 ---- */
+  /* 飞向镜头的那一坨：单颗圆润的立体屎球，脸放大、有高光，比落地那串更好看 */
+  function flyMarkup(skin) {
+    return '<svg class="poop-svg skin-' + skin.id + (skin.rainbow ? ' rainbow' : '') + '" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">' +
+      '<g class="f-body">' +
+        '<path d="M55 48 q-1 -21 11 -26 q11 -4 14 7" fill="none" stroke="var(--ink)" stroke-width="17" stroke-linecap="round"/>' +
+        '<path d="M55 48 q-1 -21 11 -26 q11 -4 14 7" fill="none" stroke="var(--t2)" stroke-width="12" stroke-linecap="round"/>' +
+        '<ellipse cx="60" cy="76" rx="40" ry="35" fill="var(--t3)" stroke="var(--ink)" stroke-width="2.2"/>' +
+        '<ellipse cx="60" cy="71" rx="32" ry="27" fill="var(--t2)"/>' +
+        '<ellipse cx="45" cy="55" rx="13" ry="8.6" fill="#FFFFFF" opacity=".4"/>' +
+      '</g>' +
+      '<g class="f-norm">' +
+        '<ellipse cx="46" cy="66" rx="9.2" ry="9.8" fill="#FFF6E6" stroke="#2E1C0F" stroke-width="1.7"/>' +
+        '<ellipse cx="74" cy="66" rx="9.2" ry="9.8" fill="#FFF6E6" stroke="#2E1C0F" stroke-width="1.7"/>' +
+        '<ellipse cx="47" cy="68.4" rx="3.5" ry="3.9" fill="#2E1C0F"/>' +
+        '<ellipse cx="75" cy="68.4" rx="3.5" ry="3.9" fill="#2E1C0F"/>' +
+        '<circle cx="48.6" cy="66.2" r="1.4" fill="#fff"/><circle cx="76.6" cy="66.2" r="1.4" fill="#fff"/>' +
+        '<ellipse cx="60" cy="88" rx="6.2" ry="7.4" fill="#3B2213"/>' +
+        '<ellipse cx="30" cy="79" rx="8.2" ry="4.8" fill="var(--blush)" opacity=".6"/>' +
+        '<ellipse cx="90" cy="79" rx="8.2" ry="4.8" fill="var(--blush)" opacity=".6"/>' +
+        '<path d="M92 42 q3.6 7 0 9.8 -3.6-2.8 0-9.8z" fill="#9FD8F0" opacity=".92"/>' +
+      '</g>' +
+      '<g class="f-pain">' +
+        '<path d="M38 62 l10 10 M48 62 l-10 10" stroke="#2E1C0F" stroke-width="3.2" stroke-linecap="round"/>' +
+        '<path d="M72 62 l10 10 M82 62 l-10 10" stroke="#2E1C0F" stroke-width="3.2" stroke-linecap="round"/>' +
+        '<path d="M52 86 q8 9 16 0 q-2 10 -16 0z" fill="#C4555A"/>' +
+        '<ellipse cx="60" cy="95" rx="5" ry="4" fill="#E2797A"/>' +
+        '<ellipse cx="30" cy="79" rx="9" ry="5.4" fill="var(--blush)" opacity=".72"/>' +
+        '<ellipse cx="90" cy="79" rx="9" ry="5.4" fill="var(--blush)" opacity=".72"/>' +
+      '</g>' +
+      '<g class="f-dizzy">' +
+        '<path d="M42 66 a5.4 5.4 0 1 1 5 -5.4 M47 63 a3 3 0 1 0 -3 3" fill="none" stroke="#2E1C0F" stroke-width="2.7" stroke-linecap="round"/>' +
+        '<path d="M78 66 a5.4 5.4 0 1 0 -5 -5.4 M73 63 a3 3 0 1 1 3 3" fill="none" stroke="#2E1C0F" stroke-width="2.7" stroke-linecap="round"/>' +
+        '<ellipse cx="60" cy="89" rx="7" ry="6" fill="#3B2213"/>' +
+        '<path d="M52 97 q8 4 16 -1" fill="none" stroke="#E2797A" stroke-width="3" stroke-linecap="round"/>' +
+      '</g>' +
+      '</svg>';
+  }
+
   function landedMarkup(skin) {
     return '<svg class="poop-svg skin-' + skin.id + (skin.rainbow ? ' rainbow' : '') + '" viewBox="0 0 210 210" xmlns="http://www.w3.org/2000/svg">' +
       capeMarkup() + tiers() + '</svg>';
@@ -1793,7 +1831,7 @@
       ? (ev.clientX < vw / 2 ? -1 : 1)
       : (Math.random() < .5 ? -1 : 1);
 
-    for (var si = 0; si < 2; si++) {
+    for (var si = 0; si < 1; si++) {
       if (activeFly >= 6) break;
       (function (si) {
         var sz = 42 + Math.random() * 8;
@@ -1801,17 +1839,17 @@
         el.className = 'of-poop flying';
         el.style.cssText = varsStyle(skin) + ';opacity:0;left:' + (cx - sz / 2).toFixed(1) + 'px;top:' +
           (cy - sz / 2).toFixed(1) + 'px;width:' + sz.toFixed(1) + 'px;height:' + sz.toFixed(1) + 'px';
-        el.innerHTML = '<div class="poop-inner">' + landedMarkup(skin) + '</div><div class="of-gloss"></div>';
+        el.innerHTML = '<div class="poop-inner">' + flyMarkup(skin) + '</div><div class="of-gloss"></div>';
         document.body.appendChild(el);
         activeFly++;
 
         /* 同批两坨分别落在左右两侧，避免叠成一团 */
-        var spread = Math.min(185, vw * .46);
+        var spread = Math.min(120, vw * .34);
         var splatX = Math.max(74, Math.min(vw - 74,
           cx + dir * (spread * (si ? -0.9 : 0.52)) + (Math.random() - .5) * 26));
         var splatY = Math.min(Math.max(cy - 120 + si * 74 + (si ? 12 : 0), 236), vh * .56);
         var dx = splatX - cx, dy = splatY - cy;
-        var dur = 1750, delay = si * 130;
+        var dur = 1750, delay = 0;
 
         /* 抛物线：先被甩出去向上划一道弧，到顶点后砸下来糊在屏幕上 */
         var peak = dy - 96;               /* 弧顶比落点再高 96px */
@@ -3102,7 +3140,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.73';
+  var LS_VER = '2026.12.02.74';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
