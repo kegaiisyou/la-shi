@@ -903,20 +903,179 @@
   function bagCount(id) { return id === 'poop' ? rawPoop : (bagItems[id] || 0); }
 
   /* ===== 挑战塔数据与战斗核心 ===== */
-  var TOWER_FLOORS = [
-    // floor 1-9 普通敌人, 5 & 10 为 Boss
-    // { hp, atk, def, reward: { items: [{id,n}] }, rawPoopReward, stars: 1|2|3 }
-    { hp: 30, atk: 5, def: 0, reward: { items: [{id:'shards',n:1}] }, rr: 10, stars: 1, name: '便便史莱姆' },
-    { hp: 50, atk: 8, def: 1, reward: { items: [{id:'shards',n:1}] }, rr: 15, stars: 1, name: '压缩卫兵' },
-    { hp: 80, atk: 12, def: 2, reward: { items: [{id:'shards',n:2}] }, rr: 20, stars: 1, name: '干粪砖骑士' },
-    { hp: 120, atk: 16, def: 3, reward: { items: [{id:'shards',n:2}] }, rr: 25, stars: 2, name: '发酵巨兽' },
-    { hp: 200, atk: 22, def: 5, boss: true, reward: { items: [{id:'essence',n:1},{id:'shards',n:3}] }, rr: 50, stars: 2, name: '马桶搋子守卫' },
-    { hp: 260, atk: 28, def: 6, reward: { items: [{id:'shards',n:3}] }, rr: 60, stars: 2, name: '黄金便便守卫' },
-    { hp: 340, atk: 35, def: 8, reward: { items: [{id:'shards',n:4}] }, rr: 80, stars: 2, name: '沼气幽灵' },
-    { hp: 440, atk: 42, def: 10, reward: { items: [{id:'shards',n:5}] }, rr: 100, stars: 2, name: '下水道巨鼠' },
-    { hp: 560, atk: 50, def: 12, reward: { items: [{id:'shards',n:5},{id:'essence',n:1}] }, rr: 120, stars: 2, name: '便便炼金师' },
-    { hp: 800, atk: 60, def: 15, boss: true, reward: { items: [{id:'essence',n:3},{id:'shards',n:8}] }, rr: 200, stars: 3, name: '卫生纸女王' }
+  var ARENAS = [
+    { name: '下水道',      tone: '#8A6A44', bg: '#EFE0C6', desc: '潮气最重的一段暗渠，粪水正在慢慢流过' },
+    { name: '化粪池',      tone: '#5E7A4A', bg: '#E6EBD6', desc: '发酵中的绿色沼泽，气泡一天到晚往上冒' },
+    { name: '宇宙厕所',    tone: '#4A3E7A', bg: '#E2DEEE', desc: '漂在轨道上的瓷白遗迹，重力早就坏掉了' },
+    { name: '卫生纸神殿',  tone: '#9B6FBF', bg: '#F3E5F2', desc: '卷纸堆成的最后圣殿，女王住在最里面' }
   ];
+  var TOWER_FLOORS = [
+    /* arena 0 · 下水道 */
+    { arena:0, art:'slime',    name:'便便史莱姆', hp:30,  atk:5,  def:0,  reward:{items:[{id:'shards',n:1}]}, rr:10, stars:1 },
+    { arena:0, art:'guard',    name:'压缩卫兵',   hp:50,  atk:8,  def:1,  reward:{items:[{id:'shards',n:1}]}, rr:15, stars:1 },
+    { arena:0, art:'rat',      name:'下水道巨鼠', hp:80,  atk:12, def:2,  reward:{items:[{id:'shards',n:2}]}, rr:22, stars:1 },
+    /* arena 1 · 化粪池 */
+    { arena:1, art:'ghost',    name:'沼气幽灵',   hp:110, atk:15, def:3,  reward:{items:[{id:'shards',n:2}]}, rr:30, stars:1 },
+    { arena:1, art:'knight',   name:'干粪砖骑士', hp:150, atk:19, def:4,  reward:{items:[{id:'shards',n:3}]}, rr:40, stars:2 },
+    { arena:1, art:'beast',    name:'发酵巨兽',   hp:200, atk:22, def:5,  reward:{items:[{id:'essence',n:1},{id:'shards',n:3}]}, rr:60, stars:2, elite:true },
+    /* arena 2 · 宇宙厕所 */
+    { arena:2, art:'plunger',  name:'马桶搋子守卫', hp:280, atk:28, def:6,  reward:{items:[{id:'shards',n:4}]}, rr:80, stars:2 },
+    { arena:2, art:'gold',     name:'黄金便便守卫', hp:380, atk:34, def:8,  reward:{items:[{id:'shards',n:5},{id:'essence',n:1}]}, rr:110, stars:2 },
+    { arena:2, art:'alien',    name:'外星触手屎',   hp:500, atk:42, def:10, reward:{items:[{id:'shards',n:6},{id:'essence',n:1}]}, rr:150, stars:2 },
+    /* arena 3 · 卫生纸神殿 */
+    { arena:3, art:'alchemy',  name:'便便炼金师',   hp:680, atk:50, def:12, reward:{items:[{id:'shards',n:8},{id:'essence',n:2}]}, rr:200, stars:3 },
+    { arena:3, art:'queen',    name:'卫生纸女王',   hp:900, atk:60, def:15, reward:{items:[{id:'essence',n:4},{id:'shards',n:12}]}, rr:300, stars:3, boss:true }
+  ];
+  /* ===== 怪物立绘：同一套圆润可爱的手绘风，用形状区分种类 ===== */
+  function monsterArt(kind) {
+    var eyes = function (cx1, cx2, cy, r) {
+      return '<g>' +
+        '<ellipse cx="' + cx1 + '" cy="' + cy + '" rx="' + r + '" ry="' + (r * 1.12) + '" fill="#FFF6E6"/>' +
+        '<ellipse cx="' + cx2 + '" cy="' + cy + '" rx="' + r + '" ry="' + (r * 1.12) + '" fill="#FFF6E6"/>' +
+        '<ellipse cx="' + (cx1 + r * .12) + '" cy="' + (cy + r * .3) + '" rx="' + (r * .5) + '" ry="' + (r * .62) + '" fill="#2E1C0F"/>' +
+        '<ellipse cx="' + (cx2 + r * .12) + '" cy="' + (cy + r * .3) + '" rx="' + (r * .5) + '" ry="' + (r * .62) + '" fill="#2E1C0F"/>' +
+        '<circle cx="' + (cx1 - r * .26) + '" cy="' + (cy - r * .1) + '" r="' + (r * .22) + '" fill="#fff"/>' +
+        '<circle cx="' + (cx2 - r * .26) + '" cy="' + (cy - r * .1) + '" r="' + (r * .22) + '" fill="#fff"/>' +
+        '</g>';
+    };
+    var blush = function (cx1, cx2, cy) {
+      return '<ellipse cx="' + cx1 + '" cy="' + cy + '" rx="7" ry="4.4" fill="#E98B7A" opacity=".5"/>' +
+        '<ellipse cx="' + cx2 + '" cy="' + cy + '" rx="7" ry="4.4" fill="#E98B7A" opacity=".5"/>';
+    };
+    var svg = function (inner) {
+      return '<svg viewBox="0 0 120 120" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" class="mon-art mon-' + kind + '">' + inner + '</svg>';
+    };
+    if (kind === 'slime') {
+      return svg('<ellipse cx="60" cy="86" rx="41" ry="28" fill="#A9713C"/>' +
+        '<ellipse cx="60" cy="78" rx="34" ry="23" fill="#BE8450"/>' +
+        '<path d="M64 50 q4 -16 15 -18" stroke="#A9713C" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<ellipse cx="31" cy="92" rx="5" ry="3.6" fill="#8A5A2E" opacity=".55"/>' +
+        '<ellipse cx="90" cy="95" rx="4" ry="3" fill="#8A5A2E" opacity=".45"/>' +
+        eyes(48, 72, 74, 7) + blush(40, 80, 86) +
+        '<path d="M53 90 q7 6 14 0" stroke="#2E1C0F" stroke-width="2.8" fill="none" stroke-linecap="round"/>');
+    }
+    if (kind === 'guard') {
+      return svg('<path d="M96 34 L96 102" stroke="#8A6A44" stroke-width="4.5" stroke-linecap="round"/>' +
+        '<path d="M96 34 L104 44 L96 54 L88 44 Z" fill="#C9AE84"/>' +
+        '<rect x="26" y="60" width="62" height="42" rx="12" fill="#9B7A54"/>' +
+        '<rect x="26" y="60" width="62" height="15" rx="7" fill="#6E5238"/>' +
+        '<path d="M40 62 h34" stroke="#B08A5E" stroke-width="2.4" opacity=".7"/>' +
+        '<circle cx="57" cy="47" r="18" fill="#C9AE84"/>' +
+        '<path d="M39 45 q18 -7 36 0" stroke="#8A6A44" stroke-width="3" fill="none"/>' +
+        '<rect x="44" y="45" width="11" height="8" rx="3.5" fill="#2E1C0F"/>' +
+        '<rect x="60" y="45" width="11" height="8" rx="3.5" fill="#2E1C0F"/>' +
+        '<ellipse cx="34" cy="80" rx="6" ry="4" fill="#8A5A2E" opacity=".4"/>' +
+        blush(42, 72, 68));
+    }
+    if (kind === 'rat') {
+      return svg('<path d="M92 92 q22 6 22 18" stroke="#6E6259" stroke-width="5" fill="none" stroke-linecap="round"/>' +
+        '<ellipse cx="70" cy="80" rx="34" ry="27" fill="#6E6259"/>' +
+        '<circle cx="88" cy="58" r="13" fill="#6E6259"/><circle cx="88" cy="58" r="7" fill="#C79A9A"/>' +
+        '<circle cx="58" cy="50" r="10" fill="#6E6259"/><circle cx="58" cy="50" r="5" fill="#C79A9A"/>' +
+        '<ellipse cx="42" cy="84" rx="20" ry="16" fill="#857A70"/>' +
+        '<ellipse cx="30" cy="86" rx="7" ry="5.4" fill="#3A2E28"/>' +
+        '<path d="M24 92 L24 100 M32 92 L32 100" stroke="#FFF6E6" stroke-width="4" stroke-linecap="round"/>' +
+        eyes(44, 58, 76, 5.6) + blush(34, 60, 92));
+    }
+    if (kind === 'ghost') {
+      return svg('<path d="M60 24 C36 24 26 46 26 70 C26 86 29 95 35 100 C39 91 43 100 49 95 ' +
+        'C53 103 57 95 60 100 C63 95 67 103 71 95 C77 100 81 91 85 100 C91 95 94 86 94 70 ' +
+        'C94 46 84 24 60 24 Z" fill="#D8E8CF" opacity=".93"/>' +
+        '<ellipse cx="46" cy="66" rx="8" ry="9.4" fill="#8FAE86" opacity=".55"/>' +
+        '<ellipse cx="74" cy="66" rx="8" ry="9.4" fill="#8FAE86" opacity=".55"/>' +
+        '<ellipse cx="46" cy="66" rx="3.4" ry="4" fill="#2E1C0F" opacity=".8"/>' +
+        '<ellipse cx="74" cy="66" rx="3.4" ry="4" fill="#2E1C0F" opacity=".8"/>' +
+        '<ellipse cx="60" cy="84" rx="7" ry="8.4" fill="#5C7A55" opacity=".7"/>' +
+        '<ellipse cx="36" cy="78" rx="6" ry="3.6" fill="#B9D6B0" opacity=".7"/>' +
+        '<ellipse cx="84" cy="78" rx="6" ry="3.6" fill="#B9D6B0" opacity=".7"/>');
+    }
+    if (kind === 'knight') {
+      return svg('<rect x="24" y="54" width="70" height="50" rx="8" fill="#A9743F"/>' +
+        '<path d="M24 70 h70 M24 88 h70" stroke="#8A5A2E" stroke-width="2.6" opacity=".7"/>' +
+        '<path d="M46 54 v50 M76 54 v50" stroke="#8A5A2E" stroke-width="2.6" opacity=".55"/>' +
+        '<path d="M30 54 q30 -22 58 0 Z" fill="#8C9AAE"/>' +
+        '<rect x="38" y="46" width="44" height="9" rx="4" fill="#3C4650"/>' +
+        '<path d="M60 32 q3 -10 10 -12" stroke="#8C9AAE" stroke-width="4" fill="none" stroke-linecap="round"/>' +
+        '<circle cx="72" cy="19" r="4.5" fill="#D9433F"/>' +
+        eyes(52, 70, 62, 5.6) + blush(38, 84, 94));
+    }
+    if (kind === 'beast') {
+      return svg('<path d="M24 50 L18 30 L34 40 Z" fill="#5E7A4A"/><path d="M96 50 L102 30 L86 40 Z" fill="#5E7A4A"/>' +
+        '<ellipse cx="60" cy="80" rx="45" ry="36" fill="#7B8A4A"/>' +
+        '<ellipse cx="60" cy="92" rx="30" ry="20" fill="#66743F"/>' +
+        '<ellipse cx="44" cy="62" rx="7" ry="8" fill="#FFF6E6"/><ellipse cx="60" cy="58" rx="7" ry="8" fill="#FFF6E6"/>' +
+        '<ellipse cx="76" cy="62" rx="7" ry="8" fill="#FFF6E6"/>' +
+        '<ellipse cx="44" cy="63" rx="3.2" ry="4" fill="#2E1C0F"/><ellipse cx="60" cy="59" rx="3.2" ry="4" fill="#2E1C0F"/>' +
+        '<ellipse cx="76" cy="63" rx="3.2" ry="4" fill="#2E1C0F"/>' +
+        '<path d="M40 90 q20 -10 40 0 q-20 18 -40 0 Z" fill="#3A2216"/>' +
+        '<path d="M46 90 L50 100 L54 90 M66 90 L70 100 L74 90" stroke="#FFF6E6" stroke-width="3.4" stroke-linejoin="round" fill="none"/>' +
+        blush(32, 88, 74));
+    }
+    if (kind === 'plunger') {
+      return svg('<rect x="54" y="14" width="12" height="46" rx="6" fill="#8B5A2B"/>' +
+        '<ellipse cx="60" cy="88" rx="43" ry="27" fill="#C0433A"/>' +
+        '<ellipse cx="60" cy="80" rx="34" ry="20" fill="#D9584C"/>' +
+        '<ellipse cx="46" cy="84" rx="8" ry="5" fill="#E88A7E" opacity=".8"/>' +
+        '<path d="M38 60 q22 -8 44 0" stroke="#9B3129" stroke-width="3" fill="none"/>' +
+        eyes(50, 72, 86, 6.4) +
+        '<path d="M52 100 q8 -5 16 0" stroke="#5A1E19" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+        blush(38, 84, 98));
+    }
+    if (kind === 'gold') {
+      return svg('<ellipse cx="60" cy="84" rx="42" ry="32" fill="#E5B945"/>' +
+        '<ellipse cx="60" cy="76" rx="33" ry="22" fill="#F4D071"/>' +
+        '<path d="M40 46 L44 30 L54 38 L60 24 L66 38 L76 30 L80 46 Z" fill="#FFE08A" stroke="#B98F1E" stroke-width="2"/>' +
+        '<circle cx="60" cy="24" r="3.4" fill="#FF6F61"/>' +
+        '<path d="M100 70 L110 62 L110 92 L100 100 Z" fill="#D8A930"/>' +
+        '<circle cx="105" cy="80" r="4" fill="#FFE08A"/>' +
+        eyes(48, 72, 74, 6.6) + blush(38, 82, 90) +
+        '<path d="M54 92 q6 5 12 0" stroke="#B98F1E" stroke-width="2.6" fill="none" stroke-linecap="round"/>');
+    }
+    if (kind === 'alien') {
+      return svg('<path d="M46 100 q-12 12 -22 8" stroke="#4FA98C" stroke-width="5" fill="none" stroke-linecap="round"/>' +
+        '<path d="M60 104 q0 14 -6 16" stroke="#4FA98C" stroke-width="5" fill="none" stroke-linecap="round"/>' +
+        '<path d="M74 100 q12 12 22 8" stroke="#4FA98C" stroke-width="5" fill="none" stroke-linecap="round"/>' +
+        '<ellipse cx="60" cy="68" rx="33" ry="30" fill="#6BC6A0"/>' +
+        '<ellipse cx="60" cy="74" rx="24" ry="18" fill="#8EDCBC" opacity=".7"/>' +
+        '<path d="M52 42 q-6 -16 -16 -18" stroke="#6BC6A0" stroke-width="3.6" fill="none"/>' +
+        '<path d="M68 42 q6 -16 16 -18" stroke="#6BC6A0" stroke-width="3.6" fill="none"/>' +
+        '<circle cx="36" cy="23" r="4.4" fill="#FFD2F2"/><circle cx="84" cy="23" r="4.4" fill="#FFD2F2"/>' +
+        '<ellipse cx="46" cy="64" rx="6.6" ry="7.6" fill="#FFF6E6"/><ellipse cx="60" cy="60" rx="6.6" ry="7.6" fill="#FFF6E6"/>' +
+        '<ellipse cx="74" cy="64" rx="6.6" ry="7.6" fill="#FFF6E6"/>' +
+        '<ellipse cx="46" cy="66" rx="3" ry="3.6" fill="#2E1C0F"/><ellipse cx="60" cy="62" rx="3" ry="3.6" fill="#2E1C0F"/>' +
+        '<ellipse cx="74" cy="66" rx="3" ry="3.6" fill="#2E1C0F"/>' +
+        '<ellipse cx="60" cy="86" rx="6" ry="4" fill="#3E7A62" opacity=".8"/>');
+    }
+    if (kind === 'alchemy') {
+      return svg('<ellipse cx="60" cy="92" rx="40" ry="26" fill="#D8CBB2"/>' +
+        '<ellipse cx="60" cy="56" rx="30" ry="24" fill="#B9A683"/>' +
+        '<path d="M46 40 q14 -8 28 0" stroke="#8B7A5C" stroke-width="3" fill="none"/>' +
+        '<circle cx="48" cy="54" r="9.6" fill="#7E8BA0" stroke="#3C4650" stroke-width="2.4"/>' +
+        '<circle cx="72" cy="54" r="9.6" fill="#7E8BA0" stroke="#3C4650" stroke-width="2.4"/>' +
+        '<ellipse cx="48" cy="55" rx="3.4" ry="4" fill="#2E1C0F"/>' +
+        '<ellipse cx="72" cy="55" rx="3.4" ry="4" fill="#2E1C0F"/>' +
+        '<path d="M96 58 L96 92 L112 92 Z" fill="#DCEFE4" stroke="#8FA898" stroke-width="2"/>' +
+        '<path d="M99 74 L99 90 L109 90 Z" fill="#8FD08A"/>' +
+        '<circle cx="104" cy="70" r="3" fill="#8FD08A" opacity=".8"/>' +
+        '<circle cx="108" cy="63" r="2" fill="#8FD08A" opacity=".7"/>' +
+        '<ellipse cx="40" cy="92" rx="8" ry="4" fill="#B9A683" opacity=".6"/>');
+    }
+    if (kind === 'queen') {
+      return svg('<path d="M32 112 L88 112 L96 76 L24 76 Z" fill="#FFF7EC"/>' +
+        '<path d="M30 88 h64 M28 100 h68" stroke="#E6D6C0" stroke-width="2.4" opacity=".8"/>' +
+        '<circle cx="40" cy="46" r="12" fill="#FFF7EC"/><circle cx="40" cy="46" r="5" fill="#DCC7AE"/>' +
+        '<circle cx="60" cy="34" r="14" fill="#FFF7EC"/><circle cx="60" cy="34" r="6" fill="#DCC7AE"/>' +
+        '<circle cx="80" cy="46" r="12" fill="#FFF7EC"/><circle cx="80" cy="46" r="5" fill="#DCC7AE"/>' +
+        '<ellipse cx="60" cy="72" rx="26" ry="22" fill="#F2E3D0"/>' +
+        '<ellipse cx="50" cy="68" rx="6.4" ry="7.4" fill="#FFF6E6"/><ellipse cx="70" cy="68" rx="6.4" ry="7.4" fill="#FFF6E6"/>' +
+        '<ellipse cx="50" cy="69" rx="3" ry="3.6" fill="#2E1C0F"/><ellipse cx="70" cy="69" rx="3" ry="3.6" fill="#2E1C0F"/>' +
+        '<path d="M54 82 q6 5 12 0" stroke="#C05A6A" stroke-width="2.8" fill="none" stroke-linecap="round"/>' +
+        blush(42, 78, 80));
+    }
+    /* 兜底：一只小屎 */
+    return svg('<ellipse cx="60" cy="86" rx="38" ry="28" fill="#A9713C"/>' + eyes(48, 72, 74, 7) + blush(40, 80, 86));
+  }
+
   var TOWER_TICK_MS = 1200;           /* 每回合自动攻击间隔（毫秒） */
 
   /* ---- 挑战塔状态 ---- */
@@ -1054,11 +1213,16 @@
         'background:' + color + ';transition:width .35s"></i></div>';
     };
     var logs = t.log.slice(-6).map(function (x) { return '<div class="set-sub" style="margin:2px 0">' + esc(x) + '</div>'; }).join('');
+    var arena = ARENAS[fl.arena] || ARENAS[0];
     box.innerHTML =
+      '<div class="mb-stage" style="--abg:' + arena.bg + '">' +
+        '<div class="mb-art">' + monsterArt(fl.art) + '</div>' +
+        '<div class="mb-arena">' + arena.name + '</div>' +
+      '</div>' +
       '<div class="set-row" style="display:block;border-color:#E3CBA6">' +
         '<div style="display:flex;align-items:baseline;gap:6px"><b>' + esc(t.name) + '</b>' +
           (t.boss ? '<span class="b-tag" style="font-size:10px">Boss</span>' : '') +
-          '<span class="set-sub" style="margin-left:auto">第 ' + (t.floor + 1) + ' 层 · 回合 ' + t.turn + '</span></div>' +
+          '<span class="set-sub" style="margin-left:auto">回合 ' + t.turn + '</span></div>' +
         bar(ePct, 'linear-gradient(90deg,#F0A64B,#D9542A)') +
         '<span class="set-sub">HP ' + Math.max(0, Math.round(t.hp)) + ' / ' + t.maxHp +
           ' · ATK ' + t.atk + ' · DEF ' + t.def +
@@ -1083,40 +1247,64 @@
     if (bk) bk.onclick = function () { towerEndTimerClear(); towerTickStop(); towerBattle = null; persist(); renderTowerPanel(); };
   }
 
+  function arenaUnlocked(a) {
+    if (a <= 0) return true;
+    for (var i = 0; i < TOWER_FLOORS.length; i++) {
+      if (TOWER_FLOORS[i].arena === a - 1 && !towerCleared[i]) return false;
+    }
+    return true;
+  }
+  function arenaCleared(a) {
+    var n = 0, c = 0;
+    for (var i = 0; i < TOWER_FLOORS.length; i++) if (TOWER_FLOORS[i].arena === a) { n++; if (towerCleared[i]) c++; }
+    return { n: n, c: c };
+  }
   function renderTowerPanel() {
     var b = $('towerBody');
     if (!b) return;
     if (towerBattle) return renderTowerBattle();
     var unlocked = techUnlocked('tower1');
     if (!unlocked) {
-      b.innerHTML = '<p class="panel-note">解锁「挑战塔准入」科技后可进入挑战塔。</p>';
+      b.innerHTML = '<p class="panel-note">解锁「挑战塔准入」科技后可进入挑战战场。</p>';
       return;
     }
-    var html = '<p class="panel-note">消耗压缩便便作为门票攻陷敌人，通关可获得精华与稀有材料。排行榜分数不受影响。</p>';
-    html += '<div class="cap-note">累计进度：已通 ' + towerBest + '/' + TOWER_FLOORS.length + ' 层 · ' + towerStars + ' 星</div>';
-    html += '<h3 style="margin:12px 0 6px">楼层列表</h3>';
-    for (var i = 0; i < TOWER_FLOORS.length; i++) {
-      var fl = TOWER_FLOORS[i];
-      var cleared = !!towerCleared[i];
-      var locked = i > towerBest;
-      var cost = getTowerTicketCost(i);
-      var have = bagCount('compressed') >= cost;
-      html += '<div class="set-row" style="display:block;padding:10px 12px">';
-      html += '<div style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap">' +
-                '<b style="font-size:14px">第 ' + (i + 1) + ' 层 · ' + fl.name + '</b>' +
-                (fl.boss ? '<span class="b-tag" style="font-size:10px">Boss</span>' : '') +
-                '<span class="set-sub" style="margin-left:auto">' + (cleared ? '已通过' : (locked ? '未解锁' : '可挑战')) + '</span>' +
-              '</div>';
-      html += '<div class="set-sub" style="margin:4px 0 9px">HP ' + fl.hp + ' · ATK ' + fl.atk + ' · DEF ' + fl.def +
-              ' · 门票 ×' + cost + ' · 建议便量 ≈ ' + towerRecBag(fl) + '</div>';
-      if (!locked && !cleared) {
-        html += '<button class="' + (have ? 'sm' : 'ghost sm') + '" data-tower="' + i + '" style="width:100%" ' + (!have ? 'disabled' : '') + '>挑战</button>';
-      } else if (cleared) {
-        html += '<button class="ghost sm done" disabled style="width:100%">已通过</button>';
-      } else {
-        html += '<button class="ghost sm off" disabled style="width:100%">通关上一层后解锁</button>';
+    var doneN = 0;
+    for (var k = 0; k < TOWER_FLOORS.length; k++) if (towerCleared[k]) doneN++;
+    var html = '<p class="panel-note">每个场地住着一群怪物，可以任选一只挑战；打通整个场地才会开放下一个场地。</p>';
+    html += '<div class="cap-note">累计进度：已击败 ' + doneN + '/' + TOWER_FLOORS.length + ' 只 · ' + towerStars + ' 星</div>';
+
+    for (var ai = 0; ai < ARENAS.length; ai++) {
+      var A = ARENAS[ai], open = arenaUnlocked(ai), prog = arenaCleared(ai);
+      html += '<div class="arena-card' + (open ? '' : ' off') + '" style="--tone:' + A.tone + ';--abg:' + A.bg + '">';
+      html += '<div class="arena-head"><b>' + A.name + '</b>' +
+        '<span class="arena-prog">' + prog.c + '/' + prog.n + '</span>' +
+        (open ? '' : '<span class="arena-lock">🔒 清空上一场地</span>') + '</div>';
+      html += '<div class="arena-desc">' + A.desc + '</div>';
+      html += '<div class="monster-grid">';
+      for (var i = 0; i < TOWER_FLOORS.length; i++) {
+        var fl = TOWER_FLOORS[i];
+        if (fl.arena !== ai) continue;
+        var cleared = !!towerCleared[i];
+        var cost = getTowerTicketCost(i);
+        var have = bagCount('compressed') >= cost;
+        var cls = 'mon-card' + (cleared ? ' got' : '') + (open ? '' : ' locked');
+        html += '<div class="' + cls + '">' +
+          (cleared ? '<span class="got-tag">✓</span>' : '') +
+          '<div class="mon-art-box">' + monsterArt(fl.art) + '</div>' +
+          '<div class="mon-name">' + fl.name +
+            (fl.boss ? '<span class="b-tag">Boss</span>' : (fl.elite ? '<span class="b-tag elite">精英</span>' : '')) + '</div>' +
+          '<div class="mon-stat">HP ' + fl.hp + ' · ATK ' + fl.atk + '</div>' +
+          '<div class="mon-stat dim">门票 ×' + cost + '</div>';
+        if (cleared) {
+          html += '<button class="ghost sm done" disabled>已击败</button>';
+        } else if (!open) {
+          html += '<button class="ghost sm off" disabled>未开放</button>';
+        } else {
+          html += '<button class="' + (have ? 'sm' : 'ghost sm') + '" data-tower="' + i + '"' + (have ? '' : ' disabled') + '>挑战</button>';
+        }
+        html += '</div>';
       }
-      html += '</div>';
+      html += '</div></div>';
     }
     html += '<p style="margin-top:10px;font-size:12px;color:#888">道具说明：压缩便便=重击 · 干粪砖=护盾 · 有机肥=治疗 · 黄金便便=终结技</p>';
     b.innerHTML = html;
@@ -3263,7 +3451,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.88';
+  var LS_VER = '2026.12.02.90';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
