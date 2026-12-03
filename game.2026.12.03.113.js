@@ -1131,8 +1131,6 @@
     };
     openMenu('tower');
     renderTowerPanel();
-    showTowerFloat();
-    startTowerFloatAnimation();
     towerTickStart();
     persist();
     toast('挑战开始！');
@@ -1162,13 +1160,11 @@
     b.log.push(b.name + ' → 你 ' + eDmg + '点伤害');
     if (b.playerHp <= 0) { battleLose(); return; }
     renderTowerPanel();
-    renderTowerFloat();
     if (b.turn % 5 === 0) persist();
   }
 
   function battleWin() {
     towerTickStop();
-    stopTowerFloatAnimation();
     var b = towerBattle;
     var fi = b.floor;
     towerCleared[fi] = true;
@@ -1198,7 +1194,6 @@
     towerEndTimer = setTimeout(function () {
       towerEndTimer = null;
       towerBattle = null;
-      hideTowerFloat();
       persist();
       openMenu('tower');
     }, 2000);
@@ -1206,7 +1201,6 @@
 
   function battleLose() {
     towerTickStop();
-    stopTowerFloatAnimation();
     var b = towerBattle;
     b.ended = 'lose';
     b.log.push('你被打败了…');
@@ -1221,7 +1215,6 @@
     if (towerRafId) { cancelAnimationFrame(towerRafId); towerRafId = null; }
     towerTickStop();
     towerBattle = null;
-    hideTowerFloat();
     persist();
     openMenu(curPanel || 'tech');
   }
@@ -2661,69 +2654,6 @@
 
   try { window.__clogChance = clogChance; } catch (e) {}
   try { window.__mergeSaveLocalRemote = mergeSave; } catch (e) {}
-  /* ===== 挑战塔浮动战斗小窗 ===== */
-  var _tbfRAF = null, _tbfLastTick = 0, _tbfVisible = false, _tbfDismissed = false;
-  function renderTowerFloat() {
-    var box = $('towerBattleFloat');
-    if (!box) return;
-    if (!towerBattle) { box.style.display = 'none'; _tbfVisible = false; return; }
-    if (_tbfDismissed) return;
-    var b = towerBattle;
-    var ePct = Math.max(0, Math.min(100, b.hp / b.maxHp * 100));
-    var pPct = Math.max(0, Math.min(100, b.playerHp / b.playerMaxHp * 100));
-    var set = function (id, val) { var el = $(id); if (el) el.textContent = val; };
-    var setW = function (id, val) { var el = $(id); if (el) el.style.width = val; };
-    set('tbfEnemyName', b.name);
-    setW('tbfEnemyHp', ePct.toFixed(1) + '%');
-    set('tbfEnemyHpNum', Math.max(0, Math.round(b.hp)) + '/' + b.maxHp);
-    setW('tbfPlayerHp', pPct.toFixed(1) + '%');
-    set('tbfPlayerHpNum', Math.max(0, Math.round(b.playerHp)) + '/' + b.playerMaxHp);
-    set('tbfFloorInfo', '第' + (b.floor + 1) + '层');
-    set('tbfTurnInfo', '回合' + b.turn);
-    set('tbfTitle', (b.boss ? '👑 Boss ' : '⚔ ') + b.name);
-    box.style.display = 'block';
-    _tbfVisible = true;
-  }
-  function startTowerFloatAnimation() {
-    if (_tbfRAF) cancelAnimationFrame(_tbfRAF);
-    _tbfLastTick = Date.now();
-    function tick() {
-      if (!towerBattle) { _tbfRAF = null; return; }
-      var now = Date.now();
-      var progress = Math.min(1, (now - _tbfLastTick) / TOWER_TICK_MS);
-      var elFill = $('tbfAttackFill');
-      if (elFill) elFill.style.width = (progress * 100).toFixed(1) + '%';
-      _tbfLastTick = now;
-      _tbfRAF = requestAnimationFrame(tick);
-    }
-    _tbfRAF = requestAnimationFrame(tick);
-  }
-  function stopTowerFloatAnimation() {
-    if (_tbfRAF) { cancelAnimationFrame(_tbfRAF); _tbfRAF = null; }
-    var elFill = $('tbfAttackFill');
-    if (elFill) elFill.style.width = '0%';
-  }
-  function hideTowerFloat() {
-    var box = $('towerBattleFloat');
-    if (box) box.style.display = 'none';
-    stopTowerFloatAnimation();
-    _tbfVisible = false;
-    _tbfDismissed = true;
-  }
-  function showTowerFloat() { _tbfDismissed = false; renderTowerFloat(); }
-  window.__hideTowerFloat = hideTowerFloat;
-  function bindTowerFloatBox() {
-    var box = document.getElementById('towerBattleFloat');
-    if (!box || box.__bound) return;
-    box.__bound = true;
-    box.addEventListener('click', function (e) {
-      if (e.target && e.target.classList && (e.target.classList.contains('tbf-close') || e.target.id === 'tbfClose')) return;
-      box.classList.toggle('minimized');
-    });
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindTowerFloatBox);
-  else bindTowerFloatBox();
-
   try { window.towerEnter = towerEnter; } catch (e) {}
   $('reset').addEventListener('click', function () {
     function ask() { $('resetOverlay').classList.add('show'); }
@@ -3527,7 +3457,6 @@
     if (towerBattle && !towerPendingResume && p.id !== 'tower') { /* 离开挑战塔就中断战斗，避免看不见还在打 */
       towerTickStop();
       towerBattle = null;
-      hideTowerFloat();
       toast('战斗中断 · 门票不退');
     }
     curPanel = p.id;
@@ -3542,8 +3471,6 @@
     $('panelScroll').scrollTop = 0;
     if (p.id === 'tower' && towerBattle && towerPendingResume) {
       towerPendingResume = false;
-      showTowerFloat();
-      startTowerFloatAnimation();
       towerTickStart();
       toast('上次的战斗已恢复，继续打');
     }
@@ -3593,7 +3520,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.03.112';
+  var LS_VER = '2026.12.03.113';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -4453,7 +4380,7 @@
     st.addEventListener('touchstart', function (e) {
       var t = e.target;
       /* 小屎崽 / 频道入口是点按目标，别把它们的 click 一起吞掉 */
-      if (t && t.closest && t.closest('.helper, .burst-btn')) return;
+      if (t && t.closest && t.closest('.helper, .burst-btn, .side-rail')) return;
       if (e.cancelable) e.preventDefault();
     }, { passive: false });
     st.addEventListener('contextmenu', function (e) { e.preventDefault(); });

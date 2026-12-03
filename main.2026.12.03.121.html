@@ -765,20 +765,6 @@
   .who { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--ink2); min-height: 22px; max-width: 150px; }
   .who .dot { width: 7px; height: 7px; border-radius: 50%; background: #B9A58C; flex: 0 0 auto; }
   .who .dot.on { background: #5FAF6A; box-shadow: 0 0 0 2px rgba(95,175,106,.18); }
-  #userinfo { cursor: pointer; }
-  #userinfo:active { transform: scale(.97); }
-  .me-ava { width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; flex: 0 0 auto; box-shadow: inset 0 0 0 1.5px rgba(107,66,34,.15); }
-  .set-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
-  .set-tabs button { flex: 1; padding: 8px 2px; border-radius: 10px; border: 1px solid #E9D5B3; background: #FFFBF2; font-size: 11.5px; font-weight: 700; color: #A2855F; box-shadow: none; }
-  .set-tabs button.on { background: linear-gradient(180deg,#F5B940,#D8842A); border-color: transparent; color: #FFF8EC; box-shadow: 0 2px 0 #8A4512; }
-  .me-card { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 12px; background: #FFFBF2; border: 1px solid #E9D5B3; margin-bottom: 12px; }
-  .me-big { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; background: #F3E7CF; flex: 0 0 auto; }
-  .me-info { min-width: 0; }
-  .me-info b { display: block; font-size: 13px; color: #6B4222; }
-  .me-info small { display: block; font-size: 10.5px; color: #A2855F; margin-top: 2px; }
-  .ava-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-  .ava-grid button { width: 34px; height: 34px; min-width: 0; border-radius: 10px; border: 1.5px solid #E9D5B3; background: #FFFBF2; font-size: 18px; padding: 0; box-shadow: none; }
-  .ava-grid button.on { border-color: #D8842A; box-shadow: 0 0 0 2px rgba(216,132,42,.22); }
   .who #whoTxt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: #6B4A2F; }
   #useracts { display: none !important; }
 
@@ -1569,6 +1555,42 @@
     0%,60%,100% { opacity: .22; transform: translateY(0) }
     30% { opacity: 1; transform: translateY(-2px) }
   }
+
+  /* ---------- 视觉统一层（图标化后统一卡片质感） ---------- */
+  .menu-main {
+    background: linear-gradient(180deg, rgba(255,253,246,.82), rgba(255,246,229,.68));
+    border-radius: 20px;
+    box-shadow: 0 1px 0 rgba(255,255,255,.7) inset, 0 10px 26px rgba(96,62,26,.10);
+  }
+  .panel-pane .panel-note {
+    font-size: 10.5px; color: #A2836A; line-height: 1.7;
+    padding-left: 8px; border-left: 2px solid rgba(206,168,116,.38);
+  }
+  .bag-slot {
+    background: linear-gradient(180deg, #FFFCF4, #FFF2DD);
+    border: 1px solid #E7CFA6;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.92), 0 1px 3px rgba(120,80,40,.07);
+    overflow: hidden;
+  }
+  .bag-slot > span:first-child { padding: 7px; }
+  .bag-slot .ii { width: 100%; height: 100%; object-fit: contain; }
+  .bag-slot .bag-count {
+    right: 3px; top: 3px; bottom: auto; min-width: 16px; padding: 1px 4px;
+    border-radius: 7px; font-size: 9px; line-height: 1.5;
+    color: #FFF8EC; background: rgba(86,52,24,.80);
+    box-shadow: none;
+  }
+  .bag-slot .bag-count.long { font-size: 8px; padding: 1px 3px; }
+  .panel-stat {
+    background: linear-gradient(180deg,#FFFCF3,#FFF4E2);
+    border: 1px solid #E9D5B3;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.9);
+  }
+  .mon-art-box, .mon-art-box .mon-art-img {
+    filter: none;
+  }
+  .map-art-slot .ii { width: 100%; height: 100%; object-fit: contain; }
+
 </style>
 </head>
 <body>
@@ -1661,7 +1683,7 @@ try {
 
   <header class="hud">
     <div class="hud-top">
-      <span id="userinfo" class="who" role="button" tabindex="0" title="账号设置"><b class="me-ava" id="meAva" hidden></b><i class="dot" id="stDot"></i><span id="whoTxt">未登录</span></span>
+      <span id="userinfo" class="who"><i class="dot" id="stDot"></i><span id="whoTxt">未登录</span></span>
       <div class="hud-acts">
         <button id="supportBtn" class="icon" aria-label="支持作者" title="支持作者"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19.6S4.6 15.2 4.6 10.4A3.8 3.8 0 0 1 12 9.2 3.8 3.8 0 0 1 7.4 1.2c0 4.8-7.4 9.2-7.4 9.2Z"/></svg></button>
         <button id="soundBtn" class="icon" aria-label="音效开关"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 9.4h2.8l3.6-3.4v11.2l-3.6-3.4H4.6z"/><path d="M15.4 8.6a4.6 4.6 0 0 1 0 6.8"/></svg></button>
@@ -1823,50 +1845,26 @@ try {
           <div id="rankList"><div class="rank-empty">加载中…</div></div>
         </section>
         <section class="panel-pane" id="panel-set">
-          <div class="set-tabs" id="setTabs">
-            <button type="button" data-stab="account" class="on">👤 账号</button>
-            <button type="button" data-stab="sound">🔊 音效</button>
-            <button type="button" data-stab="game">🎮 游戏</button>
-            <button type="button" data-stab="ver">ℹ️ 版本</button>
+          <p class="panel-note">本地设置与账号管理。</p>
+          <div class="set-row"><span>账号</span>
+            <button id="setLogin" class="primary sm">登录 / 注册</button>
+            <button id="setLogout" class="ghost sm" hidden>退出登录</button>
           </div>
-          <div class="set-pane" id="setPane-account">
-            <div class="me-card" id="meCard">
-              <b class="me-big" id="meAvaBig">🙂</b>
-              <div class="me-info"><b id="meName">未登录</b><small id="meSub">进度只存在本机</small></div>
-            </div>
-            <p class="panel-note">自定义头像（存在本机，左上角会跟着变）</p>
-            <div class="ava-grid" id="avaEmoji"></div>
-            <p class="panel-note">头像底色</p>
-            <div class="ava-grid" id="avaBg"></div>
-            <div class="set-row"><span>账号</span>
-              <button id="setLogin" class="primary sm">登录 / 注册</button>
-              <button id="setLogout" class="ghost sm" hidden>退出登录</button>
-            </div>
-            <p class="panel-note" id="setWho">未登录 · 进度只存在本机</p>
-            <div class="set-row danger"><span>重置账号</span><button id="reset" class="ghost sm">重置</button></div>
-            <p class="panel-note">重置会清空背包、容器、皮肤解锁和排行榜，无法撤销。</p>
+          <p class="panel-note" id="setWho">未登录 · 进度只存在本机</p>
+          <div class="set-row"><span>小屎崽自动产出</span><button id="autoToggle" class="ghost sm">🤖 自动：开</button></div>
+          <div class="set-row"><span>遇到卡住 / 有想法</span><button id="fbOpen" class="ghost sm">🐞 反馈</button></div>
+          <p class="panel-note">按钮不好按、卡顿、想加玩法，都可以写给我们。</p>
+          <div id="fbInbox" style="display:none">
+            <div class="set-row"><span>📮 反馈收件箱</span><button id="fbRefresh" class="ghost sm">刷新</button></div>
+            <div id="fbList" class="fb-list"></div>
           </div>
-          <div class="set-pane" id="setPane-sound" hidden>
-            <div class="set-row"><span>音效</span><button id="setMute" class="ghost sm">🔊 音效：开</button></div>
-            <div class="set-row"><span>音量</span><input id="setVol" type="range" min="0" max="100" step="5" style="flex:1;max-width:150px"></div>
-            <p class="panel-note">音量即时生效，<button id="sfxTry" class="ghost sm" style="min-width:0">点这里试听</button>。</p>
-          </div>
-          <div class="set-pane" id="setPane-game" hidden>
-            <div class="set-row"><span>小屎崽自动产出</span><button id="autoToggle" class="ghost sm">🤖 自动：开</button></div>
-            <div class="set-row"><span>遇到卡住 / 有想法</span><button id="fbOpen" class="ghost sm">🐞 反馈</button></div>
-            <p class="panel-note">按钮不好按、卡顿、想加玩法，都可以写给我们。</p>
-            <div id="fbInbox" style="display:none">
-              <div class="set-row"><span>📮 反馈收件箱</span><button id="fbRefresh" class="ghost sm">刷新</button></div>
-              <div id="fbList" class="fb-list"></div>
-            </div>
-            <div class="set-row"><span>云存档</span><button id="cloudRestore" class="ghost sm">☁️ 从云端恢复</button></div>
-            <p class="panel-note">本机档看起来不对时，点这个用云端那份覆盖本机。</p>
-          </div>
-          <div class="set-pane" id="setPane-ver" hidden>
-            <div class="set-row"><span>版本 / 更新</span><button id="verBtn" class="ghost sm">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.03.121</p>
-            <p class="panel-note" id="diagNote">环境检测中…</p>
-          </div>
+          <div class="set-row"><span>版本 / 更新</span><button id="verBtn" class="ghost sm">检查更新</button></div>
+          <p class="panel-note" id="verNote">当前版本 2026.12.03.121</p>
+          <p class="panel-note" id="diagNote">环境检测中…</p>
+          <div class="set-row"><span>云存档</span><button id="cloudRestore" class="ghost sm">☁️ 从云端恢复</button></div>
+          <p class="panel-note">本机档看起来不对时，点这个用云端那份覆盖本机。</p>
+          <div class="set-row danger"><span>重置账号</span><button id="reset" class="ghost sm">重置</button></div>
+          <p class="panel-note">重置会清空背包、容器、皮肤解锁和排行榜，无法撤销。</p>
         </section>
         <section class="panel-pane" id="panel-dev">
           <div id="devBody"></div>
@@ -1947,7 +1945,7 @@ try {
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
 <script src="config.v3.js"></script>
-<script src="cloud.2026.12.03.120.js"></script>
+<script src="cloud.2026.12.03.121.js"></script>
 <script src="game.2026.12.03.121.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */

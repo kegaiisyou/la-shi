@@ -85,6 +85,20 @@
         '<path d="M95 103 q7 -11 14 -4" fill="none" stroke="#FFF6E6" stroke-width="3" opacity=".8"/>' +
         '<path d="M125 103 q-7 -11 -14 -4" fill="none" stroke="#FFF6E6" stroke-width="3" opacity=".8"/>' +
       '</g>' +
+      '<g class="mood mood-bust">' +
+        '<g stroke="#2E1C0F" stroke-width="3.6" stroke-linecap="round" fill="none">' +
+          '<path d="M83 114 L95 126"/><path d="M95 114 L83 126"/>' +
+          '<path d="M115 114 L127 126"/><path d="M127 114 L115 126"/>' +
+        '</g>' +
+        '<ellipse cx="105" cy="147" rx="10.5" ry="12" fill="#3B2213"/>' +
+        '<path d="M99 153 Q105 164 111 153 Q105 158 99 153" fill="#E2797A"/>' +
+        '<ellipse cx="70" cy="137" rx="11" ry="6" fill="#F2808C" opacity=".72"/>' +
+        '<ellipse cx="140" cy="137" rx="11" ry="6" fill="#F2808C" opacity=".72"/>' +
+        '<path class="m-bust-sweat" d="M151 99 q4 8 0 11 -4 -3 0 -11z" fill="#9FD8F0" opacity=".92"/>' +
+        '<path class="m-bust-sweat2" d="M56 95 q3 6 0 9 -3 -2 0 -9z" fill="#9FD8F0" opacity=".85"/>' +
+        '<g transform="translate(141,54)"><rect width="5" height="15" rx="2.5" fill="#E4593C"/>' +
+          '<circle cy="21" r="2.9" fill="#E4593C"/></g>' +
+      '</g>' +
       '<g class="mood mood-fire">' +
         '<g transform="translate(104,2)"><g class="m-fire-flame">' +
           '<path d="M0 48 c4-15 13-19 17-9 3-9 13-10 15 0 1 7-4 12-9 15z" fill="#FF9A3C" opacity=".92"/>' +
@@ -735,7 +749,7 @@
     { id: 'idle', name: '🤖 小屎崽' },
     { id: 'vessel', name: '🚽 容器与冲水' },
     { id: 'craft', name: '🧪 制作与稀有' },
-    { id: 'battle', name: '⚔ 挑战塔' }
+    { id: 'battle', name: '挑战塔' }
   ];
   var RECIPES = [
     { id: 'compressed', name: '压缩便便', icon: '🧱', out: 1, cost: 10, mat: {}, tech: 'compress1', desc: '10 坨便便压成 1 块' },
@@ -799,18 +813,16 @@
     { hp: 800, atk: 60, def: 15, boss: true, reward: { items: [{id:'essence',n:3},{id:'shards',n:8}] }, rr: 200, stars: 3, name: '卫生纸女王' }
   ];
   var TOWER_TICK_MS = 1200;           /* 每回合自动攻击间隔（毫秒） */
-  var TOWER_SAVE_KEY = 'ls_tower_battle'; /* localStorage key for tower battle state */
 
   /* ---- 挑战塔状态 ---- */
   var towerBest = 0;
   var towerStars = 0;
   var towerCleared = {};            /* { [floorIndex]: true } */
   var towerBattle = null;           /* 当前战斗状态，null=未开战 */
-  var towerRafId = null;            /* requestAnimationFrame ID */
+  var towerRafId = null;
   var towerEndTimer = null;      /* 结束回列表的计时器 */
   var towerPendingResume = false; /* 刷新后有待继续的塔战斗 */
   var towerTimer = null;            /* 自动回合计时器 */
-  var towerLastTickTime = 0;        /* 上次 tick 的墙钟时间戳，用于后台补算 */
 
   /* 4 回合内击破所需的最低便量（玩家攻击 = 10 + bag/500） */
   function towerRecBag(fl) {
@@ -819,6 +831,7 @@
   function getTowerTicketCost(fIdx) { return Math.max(1, Math.floor((fIdx + 1) * 2)); }
 
   function towerEnter(fIdx) {
+    towerEndTimerClear();
     if (fIdx < 0 || fIdx >= TOWER_FLOORS.length) return false;
     if (towerCleared[fIdx]) return toast('这层已经通过了');
     var cost = getTowerTicketCost(fIdx);
@@ -830,19 +843,16 @@
       maxHp: fl.hp, hp: fl.hp, atk: fl.atk, def: fl.def,
       boss: !!fl.boss,
       reward: fl.reward, rr: fl.rr, stars: fl.stars,
-      log: ['⚔ 进入 ' + fl.name + ' 的战斗！'],
+      log: ['开战 · ' + fl.name],
       playerHp: 200 + Math.floor(bag / 1000), playerMaxHp: 200 + Math.floor(bag / 1000),
       playerAtk: 10 + Math.floor(bag / 500), playerDef: 0,
       turn: 0
     };
-    towerLastTickTime = Date.now();
-    persist();
     openMenu('tower');
     renderTowerPanel();
-    renderTowerFloat(); // 显示浮动战斗小窗
-    startTowerFloatAnimation(); // 开始攻击进度条动画
     towerTickStart();
-    toast('挑战开始！（后台也会继续战斗）');
+    persist();
+    toast('挑战开始！');
     return true;
   }
 
@@ -855,7 +865,7 @@
   }
 
   function battleTick() {
-    if (!towerBattle) return;
+    if (!towerBattle || towerBattle.ended) return;
     var b = towerBattle;
     b.turn++;
     // Player attacks
@@ -868,15 +878,12 @@
     b.playerHp -= eDmg;
     b.log.push(b.name + ' → 你 ' + eDmg + '点伤害');
     if (b.playerHp <= 0) { battleLose(); return; }
-    towerLastTickTime = Date.now();
-    persist(); // 每次 tick 都存档，确保后台断线能恢复
     renderTowerPanel();
-    renderTowerFloat(); // 更新浮动小窗血条
+    if (b.turn % 5 === 0) persist();
   }
 
   function battleWin() {
     towerTickStop();
-    stopTowerFloatAnimation(); // 停止进度条动画
     var b = towerBattle;
     var fi = b.floor;
     towerCleared[fi] = true;
@@ -941,7 +948,7 @@
         '<i style="display:block;height:100%;width:' + pct.toFixed(1) + '%;border-radius:5px;' +
         'background:' + color + ';transition:width .35s"></i></div>';
     };
-    var logs = t.log.slice(-5).map(function (x) { return '<div class="set-sub" style="margin:2px 0">' + esc(x) + '</div>'; }).join('');
+    var logs = t.log.slice(-6).map(function (x) { return '<div class="set-sub" style="margin:2px 0">' + esc(x) + '</div>'; }).join('');
     box.innerHTML =
       '<div class="set-row" style="display:block;border-color:#E3CBA6">' +
         '<div style="display:flex;align-items:baseline;gap:6px"><b>' + esc(t.name) + '</b>' +
@@ -949,20 +956,26 @@
           '<span class="set-sub" style="margin-left:auto">第 ' + (t.floor + 1) + ' 层 · 回合 ' + t.turn + '</span></div>' +
         bar(ePct, 'linear-gradient(90deg,#F0A64B,#D9542A)') +
         '<span class="set-sub">HP ' + Math.max(0, Math.round(t.hp)) + ' / ' + t.maxHp +
-          ' · ATK ' + t.atk + ' · DEF ' + t.def + '</span>' +
+          ' · ATK ' + t.atk + ' · DEF ' + t.def +
+          (t.ended ? '' : ' · 再 ' + Math.max(1, Math.ceil(t.hp / Math.max(1, t.playerAtk - t.def))) + ' 回合可击破') + '</span>' +
       '</div>' +
       '<div class="set-row" style="display:block;border-color:#E3CBA6">' +
         '<div style="display:flex;align-items:baseline;gap:6px"><b>你</b>' +
           '<span class="set-sub" style="margin-left:auto">攻击 ' + t.playerAtk + '</span></div>' +
         bar(pPct, 'linear-gradient(90deg,#8FD08A,#2E9B55)') +
-        '<span class="set-sub">HP ' + Math.max(0, Math.round(t.playerHp)) + ' / ' + t.playerMaxHp + '</span>' +
+        '<span class="set-sub">HP ' + Math.max(0, Math.round(t.playerHp)) + ' / ' + t.playerMaxHp +
+          (t.ended ? '' : ' · 还能挨 ' + Math.max(0, Math.ceil(t.playerHp / Math.max(1, t.atk))) + ' 下') + '</span>' +
       '</div>' +
       '<div class="cap-note" style="max-height:132px;overflow:auto">' + logs + '</div>' +
       '<div style="display:flex;gap:8px;margin-top:10px">' +
-        '<button class="ghost sm" id="tpRetreat" style="flex:1">🏃 撤退（门票不退）</button>' +
+        (t.ended
+          ? '<button class="sm" id="tpBack" style="flex:1">' + (t.ended === 'win' ? '返回楼层列表' : '返回楼层列表') + '</button>'
+          : '<button class="ghost sm" id="tpRetreat" style="flex:1">🏃 撤退（门票不退）</button>') +
       '</div>';
     var rb = document.getElementById('tpRetreat');
-    if (rb) rb.onclick = function () { towerTickStop(); towerBattle = null; toast('已撤退'); renderTowerPanel(); };
+    if (rb) rb.onclick = function () { towerEndTimerClear(); towerTickStop(); towerBattle = null; persist(); toast('已撤退'); renderTowerPanel(); };
+    var bk = document.getElementById('tpBack');
+    if (bk) bk.onclick = function () { towerEndTimerClear(); towerTickStop(); towerBattle = null; persist(); renderTowerPanel(); };
   }
 
   function renderTowerPanel() {
@@ -971,30 +984,32 @@
     if (towerBattle) return renderTowerBattle();
     var unlocked = techUnlocked('tower1');
     if (!unlocked) {
-      b.innerHTML = '<p class="panel-note">解锁「挑战塔准入」科技后可进入挑战塔。</p>'
-        + '<div class="cap-note">需先点「⚔ 挑战塔」打开面板。</div>';
+      b.innerHTML = '<p class="panel-note">解锁「挑战塔准入」科技后可进入挑战塔。</p>';
       return;
     }
     var html = '<p class="panel-note">消耗压缩便便作为门票攻陷敌人，通关可获得精华与稀有材料。排行榜分数不受影响。</p>';
-    html += '<div class="cap-note">累计进度：已通 ' + towerBest + '/' + TOWER_FLOORS.length + ' 层 · ⭐ ' + towerStars + ' 星</div>';
-    html += '<h3 style="margin:8px 0">🗺 楼层列表</h3>';
+    html += '<div class="cap-note">累计进度：已通 ' + towerBest + '/' + TOWER_FLOORS.length + ' 层 · ' + towerStars + ' 星</div>';
+    html += '<h3 style="margin:12px 0 6px">楼层列表</h3>';
     for (var i = 0; i < TOWER_FLOORS.length; i++) {
       var fl = TOWER_FLOORS[i];
       var cleared = !!towerCleared[i];
       var locked = i > towerBest;
       var cost = getTowerTicketCost(i);
       var have = bagCount('compressed') >= cost;
-      var cls = locked ? 'ghost sm off' : (cleared ? 'ghost sm done' : (have ? '' : 'ghost sm'));
-      var label = cleared ? '✅ ' : (locked ? '🔒 ' : '') + '第 ' + (i+1) + ' 层';
-      html += '<div class="set-row" style="gap:6px">';
-      html += '<span style="flex:1"><b>' + label + '</b> ' + fl.name + (fl.boss ? ' 【Boss】' : '') +
-              '<br><span class="set-sub">HP ' + fl.hp + ' / ATK ' + fl.atk + ' / DEF ' + fl.def + ' · 门票 ×' + cost + '</span></span>';
+      html += '<div class="set-row" style="display:block;padding:10px 12px">';
+      html += '<div style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap">' +
+                '<b style="font-size:14px">第 ' + (i + 1) + ' 层 · ' + fl.name + '</b>' +
+                (fl.boss ? '<span class="b-tag" style="font-size:10px">Boss</span>' : '') +
+                '<span class="set-sub" style="margin-left:auto">' + (cleared ? '已通过' : (locked ? '未解锁' : '可挑战')) + '</span>' +
+              '</div>';
+      html += '<div class="set-sub" style="margin:4px 0 9px">HP ' + fl.hp + ' · ATK ' + fl.atk + ' · DEF ' + fl.def +
+              ' · 门票 ×' + cost + ' · 建议便量 ≈ ' + towerRecBag(fl) + '</div>';
       if (!locked && !cleared) {
-        html += '<button class="' + cls + '" data-tower="' + i + '" ' + (!have ? 'disabled' : '') + '>⚔ 挑战</button>';
+        html += '<button class="' + (have ? 'sm' : 'ghost sm') + '" data-tower="' + i + '" style="width:100%" ' + (!have ? 'disabled' : '') + '>挑战</button>';
       } else if (cleared) {
-        html += '<button class="ghost sm done" disabled>已通过</button>';
+        html += '<button class="ghost sm done" disabled style="width:100%">已通过</button>';
       } else {
-        html += '<span class="set-sub">尚未解锁</span>';
+        html += '<button class="ghost sm off" disabled style="width:100%">通关上一层后解锁</button>';
       }
       html += '</div>';
     }
@@ -1136,6 +1151,22 @@
           }
         }
       }
+      if (o) {
+        /* 挑战塔进度与进行态：本地加载也要读回来，否则刷新即丢（含塔层/星级/进行中的战斗） */
+        towerBest = clampInt(o.towerBest || 0, 0, TOWER_FLOORS.length);
+        towerStars = clampInt(o.towerStars || 0, 0, 999999);
+        towerCleared = {};
+        if (o.towerCleared && typeof o.towerCleared === 'object') {
+          Object.keys(o.towerCleared).forEach(function (k) {
+            if (/^\d+$/.test(k) && o.towerCleared[k]) towerCleared[+k] = true;
+          });
+        }
+        var tfl = o.towerFight;
+        if (tfl && typeof tfl === 'object' && numOf(tfl.hp) > 0 && numOf(tfl.playerHp) > 0 &&
+            numOf(tfl.floor) >= 0 && numOf(tfl.floor) < TOWER_FLOORS.length) {
+          towerBattle = tfl; towerPendingResume = true;
+        }
+      }
     } catch (e) {}
     var oldBest = localBest();                 /* 旧版单局最高分迁移为背包起始值，不丢老进度 */
     if (oldBest > bag) bag = oldBest;
@@ -1149,6 +1180,7 @@
     lv = levelFrom(bag);
   }
   /* 完整存档对象：本地落盘与云端 savePush 共用同一份，保证两边一致 */
+  /* 塔战斗进行态（刷新后能接着打，不用重扣门票） */
   function towerFightSnap() {
     if (!towerBattle || towerBattle.ended) return null;
     if (towerBattle.hp <= 0 || towerBattle.playerHp <= 0) return null;
@@ -1161,8 +1193,7 @@
     return { v: 4, rev: saveRev, updatedAt: saveAt, bag: bag, toilet: toilet, vesselLevel: vesselLevel,
       autoOn: autoOn, lastAutoAt: lastAutoAt, autoOfflineMs: autoOfflineMs, holdSince: holdSince,
       items: bagItems, equipped: equipped, rawPoop: rawPoop, tech: tech, daily: daily,
-      towerBest: towerBest, towerStars: towerStars, towerCleared: towerCleared,
-      towerFight: towerFightSnap(),
+      towerBest: towerBest, towerStars: towerStars, towerCleared: towerCleared, towerFight: towerFightSnap(),
       res: { earned: resEarned, spent: resSpent, itemEarned: itemEarned, itemSpent: itemSpent } };
   }
   var storageWarned = false;
@@ -1671,9 +1702,114 @@
     }
   }
 
+  var bustTimer = null, stageShakeTimer = null, lastSquirt = 0, overflowTimer = null;
+  /* 贴在屏幕上的污渍印：慢慢淡掉，给下滑一点黏滞的痕迹 */
+  function splatStain(x, y, w, h, dir) {
+    var st = document.createElement('div');
+    st.className = 'of-stain';
+    st.style.cssText = 'left:' + x.toFixed(0) + 'px;top:' + y.toFixed(0) + 'px;width:' + w.toFixed(0) +
+      'px;height:' + h.toFixed(0) + 'px;transform:rotate(' + (dir * 4) + 'deg)';
+    document.body.appendChild(st);
+    var a = st.animate([{ opacity: .5 }, { opacity: .28, offset: .4 }, { opacity: 0 }],
+      { duration: 1500, easing: 'ease-out', fill: 'forwards' });
+    var kill = function () { if (st.parentNode) st.parentNode.removeChild(st); };
+    a.onfinish = kill; setTimeout(kill, 1800);
+  }
+  /* 贴屏那一下：白霜圈 + 拍击声 + 屏幕一震 */
+  function splatImpact(x, y, el, dir) {
+    var ring = document.createElement('div');
+    ring.className = 'of-splat';
+    ring.style.cssText = 'left:' + x.toFixed(0) + 'px;top:' + y.toFixed(0) + 'px';
+    document.body.appendChild(ring);
+    var a = ring.animate([
+      { transform: 'translate(-50%,-50%) scale(.35)', opacity: .95 },
+      { transform: 'translate(-50%,-50%) scale(1.45)', opacity: .4, offset: .5 },
+      { transform: 'translate(-50%,-50%) scale(2.2)', opacity: 0 }
+    ], { duration: 640, easing: 'cubic-bezier(.2,.7,.4,1)', fill: 'forwards' });
+    var kill = function () { if (ring.parentNode) ring.parentNode.removeChild(ring); };
+    a.onfinish = kill; setTimeout(kill, 900);
+    if (el) el.classList.add('splat');
+    tone(560, 150, .09, 'triangle', .05);
+    setTimeout(function () { tone(190, 92, .17, 'sawtooth', .045); }, 45);
+    setTimeout(function () { splatStain(x, y - 26, 74, 40, dir); }, 120);
+    var st = $('stage');
+    if (st) {
+      st.classList.remove('shake', 'shake-hard'); void st.offsetWidth; st.classList.add('shake-hard');
+      clearTimeout(stageShakeTimer);
+      stageShakeTimer = setTimeout(function () { st.classList.remove('shake', 'shake-hard'); }, 520);
+    }
+  }
+  /* 容器满了还硬挤：屎朝镜头冲过来、bia 在屏幕上被挤扁，再黏黏糊糊地往下滑（不给收益） */
+  function overflowSquirt(ev) {
+    var now = performance.now();
+    if (now - lastSquirt < 850) return;
+    lastSquirt = now;
+    var skin = skinById(curSkin);
+    var pr = poop.getBoundingClientRect();
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var cx = pr.left + pr.width / 2, cy = pr.top + pr.height * 0.74;
+    var dir = (ev && typeof ev.clientX === 'number' && ev.clientX)
+      ? (ev.clientX < vw / 2 ? -1 : 1)
+      : (Math.random() < .5 ? -1 : 1);
+
+    for (var si = 0; si < 3; si++) {
+      (function (si) {
+        var sz = 40 + Math.random() * 8;
+        var el = document.createElement('div');
+        el.className = 'of-poop';
+        el.style.cssText = varsStyle(skin) + ';opacity:0;left:' + (cx - sz / 2).toFixed(1) + 'px;top:' +
+          (cy - sz / 2).toFixed(1) + 'px;width:' + sz.toFixed(1) + 'px;height:' + sz.toFixed(1) + 'px';
+        el.innerHTML = '<div class="poop-inner">' + landedMarkup(skin) + '</div><div class="of-gloss"></div>';
+        document.body.appendChild(el);
+
+        var splatX = Math.max(70, Math.min(vw - 70, cx + (Math.random() - .5) * Math.min(220, vw * .52) + dir * 24));
+        var splatY = Math.min(Math.max(cy - 110 + si * 44, 220), vh * .56);
+        var dx = splatX - cx, dy = splatY - cy;
+        var dur = 3000, delay = si * 180;
+
+        /* 立体感靠三件事：飞行时的投影、贴屏前先"撞上"再压扁、贴屏后加高光 */
+        var anim = el.animate([
+          { transform: 'translate(0,0) scale(.5) rotate3d(1,-.6,0,-6deg)', opacity: .9 },
+          { transform: 'translate(' + (dx * .18).toFixed(1) + 'px,' + (dy * .2 - 74).toFixed(1) + 'px) scale(1.05) rotate3d(1,-.5,0,4deg)', opacity: 1, offset: .11 },
+          { transform: 'translate(' + (dx * .58).toFixed(1) + 'px,' + (dy * .62 - 26).toFixed(1) + 'px) scale(1.85) rotate3d(1,-.3,0,-7deg)', opacity: 1, offset: .33 },
+          { transform: 'translate(' + (dx * .9).toFixed(1) + 'px,' + (dy * .92).toFixed(1) + 'px) scale(2.5) rotate3d(1,0,0,0deg)', opacity: 1, offset: .43 },
+          /* 先真的撞上来，还保持着厚度 */
+          { transform: 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(2.95,2.5) rotate(0deg)', opacity: 1, offset: .472 },
+          /* bia：贴在玻璃上被压扁，但留一点厚度，不是纸片 */
+          { transform: 'translate(' + dx.toFixed(1) + 'px,' + (dy + 4).toFixed(1) + 'px) scale(3.25,.8) rotate(0deg)', opacity: 1, offset: .492 },
+          { transform: 'translate(' + dx.toFixed(1) + 'px,' + (dy + 6).toFixed(1) + 'px) scale(3.1,.84) rotate(0deg)', opacity: 1, offset: .53 },
+          /* 黏滞下滑：滑一小段 → 粘住 → 再滑一段 */
+          { transform: 'translate(' + (dx + dir * 5).toFixed(1) + 'px,' + (dy + 78).toFixed(1) + 'px) scale(3.02,.86) rotate(' + (dir * 2) + 'deg)', opacity: 1, offset: .60 },
+          { transform: 'translate(' + (dx + dir * 7).toFixed(1) + 'px,' + (dy + 84).toFixed(1) + 'px) scale(3.0,.9) rotate(' + (dir * 2) + 'deg)', opacity: 1, offset: .645 },
+          { transform: 'translate(' + (dx + dir * 15).toFixed(1) + 'px,' + (dy + 232).toFixed(1) + 'px) scale(2.9,.93) rotate(' + (dir * 3) + 'deg)', opacity: 1, offset: .715 },
+          { transform: 'translate(' + (dx + dir * 17).toFixed(1) + 'px,' + (dy + 240).toFixed(1) + 'px) scale(2.86,.97) rotate(' + (dir * 3) + 'deg)', opacity: 1, offset: .755 },
+          { transform: 'translate(' + (dx + dir * 26).toFixed(1) + 'px,' + (dy + 470).toFixed(1) + 'px) scale(2.6,.98) rotate(' + (dir * 5) + 'deg)', opacity: .95, offset: .86 },
+          { transform: 'translate(' + (dx + dir * 34).toFixed(1) + 'px,' + (vh + 150 - cy).toFixed(1) + 'px) scale(2.2,.92) rotate(' + (dir * 8) + 'deg)', opacity: .2 }
+        ], { duration: dur, delay: delay, easing: 'linear', fill: 'both' });
+
+        var tSplat = delay + dur * .492;
+        setTimeout(function () { splatImpact(splatX, splatY, el, dir); }, tSplat);
+        /* 两段滑动留下的黏痕 */
+        setTimeout(function () { splatStain(splatX + dir * 4, splatY + 70, 56, 26, dir); }, delay + dur * .60);
+        setTimeout(function () { splatStain(splatX + dir * 14, splatY + 210, 52, 24, dir); }, delay + dur * .715);
+        var kill = function () { if (el.parentNode) el.parentNode.removeChild(el); };
+        anim.onfinish = kill;
+        setTimeout(kill, delay + dur + 350);
+      })(si);
+    }
+
+    var p = $('poop');
+    if (p) {
+      p.classList.add('bust');
+      clearTimeout(bustTimer);
+      bustTimer = setTimeout(function () { p.classList.remove('bust'); }, 1050);
+    }
+    if (navigator.vibrate) navigator.vibrate(8);
+  }
+
   function burst(ev) {
     var cap = currentVessel().cap;
-    if (toilet >= cap) { pressing = false; pq = 0; return; }
+    if (toilet >= cap) { pressing = false; pq = 0; overflowSquirt(ev); return; }
     /* 科技决定这一次出几坨；池子剩多少就装多少，不溢出 */
     var mult = Math.max(1, Math.min(holdMult(), cap - toilet));
     var skin = skinById(curSkin);
@@ -1785,6 +1921,10 @@
     if (toilet >= currentVessel().cap) {
       var t = performance.now(), fv = currentVessel();
       if (t - lastFullTip > 1400) { lastFullTip = t; toast(fv.name + '满了，先' + fv.label + '吧！'); }
+      if (!overflowTimer) {                     /* 按住不放就一直往外溢 */
+        overflowSquirt(e);
+        overflowTimer = setInterval(function () { overflowSquirt(e); }, 950);
+      }
       return;
     }
     pressing = true;
@@ -1793,6 +1933,7 @@
   }
   function pressOff() {
     pressing = false;
+    if (overflowTimer) { clearInterval(overflowTimer); overflowTimer = null; }
     var h = $('hint');
     if (!h || !h.classList.contains('burst')) return;
     /* 等这一节彻底缩回去，环再浮回来，避免环和残影叠在一起；
@@ -2089,93 +2230,6 @@
 
   try { window.__clogChance = clogChance; } catch (e) {}
   try { window.__mergeSaveLocalRemote = mergeSave; } catch (e) {}
-
-  /* ===== 挑战塔浮动战斗小窗 ===== */
-  var _tbfRAF = null;           /* requestAnimationFrame ID */
-  var _tbfAtkProgress = 0;      /* 当前攻击进度条 0~1 */
-  var _tbfLastTick = 0;         /* 上次 tick 的时间戳，用于平滑动画 */
-  var _tbfVisible = false;      /* 小窗是否可见 */
-
-  function renderTowerFloat() {
-    if (!towerBattle) {
-      $('towerBattleFloat').style.display = 'none';
-      _tbfVisible = false;
-      return;
-    }
-    var b = towerBattle;
-    // 计算 HP 百分比
-    var ePct = Math.max(0, Math.min(100, b.hp / b.maxHp * 100));
-    var pPct = Math.max(0, Math.min(100, b.playerHp / b.playerMaxHp * 100));
-    // 更新 DOM
-    var elEnemyName = $('tbfEnemyName');
-    if (elEnemyName) elEnemyName.textContent = b.name;
-    var elEnemyHp = $('tbfEnemyHp');
-    if (elEnemyHp) elEnemyHp.style.width = ePct.toFixed(1) + '%';
-    var elEnemyHpNum = $('tbfEnemyHpNum');
-    if (elEnemyHpNum) elEnemyHpNum.textContent = Math.max(0, Math.round(b.hp)) + '/' + b.maxHp;
-    var elPlayerHp = $('tbfPlayerHp');
-    if (elPlayerHp) elPlayerHp.style.width = pPct.toFixed(1) + '%';
-    var elPlayerHpNum = $('tbfPlayerHpNum');
-    if (elPlayerHpNum) elPlayerHpNum.textContent = Math.max(0, Math.round(b.playerHp)) + '/' + b.playerMaxHp;
-    var elFloorInfo = $('tbfFloorInfo');
-    if (elFloorInfo) elFloorInfo.textContent = '第' + (b.floor + 1) + '层';
-    var elTurnInfo = $('tbfTurnInfo');
-    if (elTurnInfo) elTurnInfo.textContent = '回合' + b.turn;
-    var elTitle = $('tbfTitle');
-    if (elTitle) elTitle.textContent = (b.boss ? '👑 Boss ' : '⚔ ') + b.name;
-    // 显示小窗
-    $('towerBattleFloat').style.display = 'block';
-    _tbfVisible = true;
-  }
-
-  function startTowerFloatAnimation() {
-    if (_tbfRAF) cancelAnimationFrame(_tbfRAF);
-    _tbfLastTick = Date.now();
-    function tick() {
-      if (!towerBattle) { _tbfRAF = null; return; }
-      var now = Date.now();
-      var elapsed = now - _tbfLastTick;
-      // 攻击进度条：每个 TOWER_TICK_MS 完成一轮攻击
-      var progress = Math.min(1, elapsed / TOWER_TICK_MS);
-      var elFill = $('tbfAttackFill');
-      if (elFill) elFill.style.width = (progress * 100).toFixed(1) + '%';
-      _tbfLastTick = now;
-      _tbfRAF = requestAnimationFrame(tick);
-    }
-    _tbfRAF = requestAnimationFrame(tick);
-  }
-
-  function stopTowerFloatAnimation() {
-    if (_tbfRAF) { cancelAnimationFrame(_tbfRAF); _tbfRAF = null; }
-    var elFill = $('tbfAttackFill');
-    if (elFill) elFill.style.width = '0%';
-    _tbfAtkProgress = 0;
-  }
-
-  function hideTowerFloat() {
-    $('towerBattleFloat').style.display = 'none';
-    stopTowerFloatAnimation();
-    _tbfVisible = false;
-  }
-
-  // 初始化关闭按钮
-  (function initTowerFloat() {
-    var btn = document.getElementById('tbfClose');
-    if (btn) {
-      btn.addEventListener('click', function () {
-        hideTowerFloat();
-      });
-    }
-    // 点击小窗主体切换最小化（可选）
-    var box = document.getElementById('towerBattleFloat');
-    if (box) {
-      box.addEventListener('click', function (e) {
-        if (e.target.classList.contains('tbf-close')) return;
-        box.classList.toggle('minimized');
-      });
-    }
-  })();
-
   try { window.towerEnter = towerEnter; } catch (e) {}
   $('reset').addEventListener('click', function () {
     function ask() { $('resetOverlay').classList.add('show'); }
@@ -2791,7 +2845,7 @@
     { id: 'tech',   icon: '🧬', label: '科技', title: '🧬 科技树',   render: renderTechPanel },
     { id: 'task',   icon: '📜', label: '任务', title: '📜 每日任务', render: renderTaskPanel },
     { id: 'craft',  icon: '🧱', label: '制作', title: '🧱 制作',     render: renderCraftPanel, need: 'compress1' },
-    { id: 'tower',  icon: '⚔',  label: '战斗', title: '⚔ 挑战塔',    render: renderTowerPanel, need: 'tower1' },
+    { id: 'tower',  icon: '⚔',  label: '战斗', title: '挑战塔',    render: renderTowerPanel, need: 'tower1' },
     { id: 'rank',   icon: '🏆', label: '排行', title: '🏆 排行榜',   render: renderRank },
     { id: 'set',    icon: '⚙️', label: '设置', title: '⚙️ 设置',     render: renderDiag },
     { id: 'dev',    icon: '🛠', label: '调试', title: '🛠 调试台', render: renderDev, need: function () { return isAdmin(); } }
@@ -2986,7 +3040,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.40';
+  var LS_VER = '2026.12.02.59';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -3215,39 +3269,11 @@
     best = bag; lv = levelFrom(bag);
     towerBest = numOf(d.towerBest) || 0; towerStars = numOf(d.towerStars) || 0;
     towerCleared = (d.towerCleared && typeof d.towerCleared === 'object') ? d.towerCleared : {};
-    // 恢复挑战塔后台战斗状态（如果有存档的战斗快照）
-    var snap = d.towerBattleSnap;
-    if (snap && typeof snap === 'object' && !towerCleared[snap.floor]) {
-      towerLastTickTime = numOf(d.towerLastTickTime) || Date.now();
-      var elapsed = Date.now() - towerLastTickTime;
-      // 只恢复间隔 ≤ 3 轮（约 3.6 秒）的战斗，防止长期离线后数据漂移
-      if (elapsed <= TOWER_TICK_MS * 3) {
-        var rounds = Math.min(Math.max(1, Math.floor(elapsed / TOWER_TICK_MS)), 3);
-        towerBattle = {
-          floor: snap.floor, name: snap.name,
-          maxHp: snap.maxHp, hp: snap.hp, atk: snap.atk, def: snap.def,
-          boss: snap.boss, reward: snap.reward, rr: snap.rr, stars: snap.stars,
-          log: snap.log || [], playerHp: snap.playerHp, playerMaxHp: snap.playerMaxHp,
-          playerAtk: snap.playerAtk, playerDef: snap.playerDef,
-          turn: snap.turn || 0
-        };
-        // 补算错过的 tick 数
-        while (rounds > 0 && towerBattle) {
-          battleTick();
-          rounds--;
-        }
-        // 若仍未结束则重启计时器
-        if (towerBattle) {
-          towerTickStart();
-          renderTowerPanel();
-        }
-      } else {
-        towerBattle = null;
-        towerLastTickTime = 0;
-      }
-    } else {
-      towerBattle = null;
-      towerLastTickTime = 0;
+    /* 恢复没打完的塔战斗：不自动推进，等玩家重新打开战斗面板再续 */
+    var tf = d.towerFight;
+    if (tf && typeof tf === 'object' && numOf(tf.hp) > 0 && numOf(tf.playerHp) > 0 &&
+        numOf(tf.floor) >= 0 && numOf(tf.floor) < TOWER_FLOORS.length) {
+      towerBattle = tf; towerPendingResume = true;
     }
   }
   function cloudSaveNow() {
@@ -3356,23 +3382,6 @@
   /* 页面被隐藏 / 关闭前，把还没推上去的那几秒进度补上 */
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden') cloudSaveNow();
-  });
-  /* 挑战塔后台战斗：切后台时暂停计时器（防节流乱打），回前台时补算已错过的回合数再重启 */
-  var _towerBackAt = 0;
-  document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'hidden') {
-      _towerBackAt = Date.now();
-      towerTickStop();
-      persist(); // 后台前保存当前战斗状态
-      return;
-    }
-    // 回到前台：恢复并补算错过的 tick
-    if (!towerBattle) return;
-    // 如果在后台战斗已开始但没结束，恢复计时器
-    if (!towerTimer && towerBattle.hp > 0 && towerBattle.playerHp > 0) {
-      towerTickStart();
-      renderTowerPanel();
-    }
   });
   window.addEventListener('pagehide', cloudSaveNow);
 

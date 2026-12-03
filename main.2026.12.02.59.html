@@ -809,10 +809,58 @@
   .mood { opacity: 0; transition: opacity .22s ease; pointer-events: none; }
   .poop.mood-shy .mood-shy,
   .poop.mood-angry .mood-angry,
-  .poop.mood-fire .mood-fire { opacity: 1; }
+  .poop.mood-fire .mood-fire,
+  .poop.bust .mood-bust { opacity: 1; }
   .poop.mood-shy .eyes, .poop.mood-angry .eyes, .poop.mood-fire .eyes,
   .poop.mood-shy .mouth-smile, .poop.mood-angry .mouth-smile, .poop.mood-fire .mouth-smile,
-  .poop.mood-shy .mouth-open, .poop.mood-angry .mouth-open, .poop.mood-fire .mouth-open { opacity: 0; }
+  .poop.mood-shy .mouth-open, .poop.mood-angry .mouth-open, .poop.mood-fire .mouth-open,
+  .poop.bust .eyes, .poop.bust .mouth-smile, .poop.bust .mouth-open { opacity: 0; }
+  .m-bust-sweat { animation: sweatDrop 1s ease-in-out infinite; transform-origin: 151px 105px; }
+  .m-bust-sweat2 { animation: sweatDrop 1s ease-in-out infinite .3s; transform-origin: 56px 100px; }
+  @keyframes sweatDrop { from { transform: translateY(-3px) scale(.9); opacity: .4; } to { transform: translateY(3px) scale(1.05); opacity: 1; } }
+  /* 溢出滑出画面的屎 */
+  .of-poop {
+    position: fixed; pointer-events: none; z-index: 90; will-change: transform, opacity, filter;
+    filter: drop-shadow(0 18px 22px rgba(74,44,18,.34)) drop-shadow(0 3px 5px rgba(74,44,18,.22));
+      /* 飞行时给一层落地投影，看起来是立体的、悬在空中 */
+  }
+  .of-poop.splat {
+    filter: drop-shadow(0 3px 4px rgba(74,44,18,.5));
+      /* 贴到玻璃上以后投影收紧，像压在屏幕上 */
+  }
+  .of-poop .of-gloss {
+    position: absolute; inset: 0; opacity: 0; border-radius: 50%;
+    background: radial-gradient(circle at 36% 26%, rgba(255,255,255,.85) 0%, rgba(255,255,255,.35) 30%, rgba(255,255,255,0) 62%);
+    pointer-events: none; transition: opacity .16s ease;
+  }
+  .of-poop.splat .of-gloss { opacity: .55; }
+  .of-stain {
+    position: fixed; pointer-events: none; z-index: 88; border-radius: 50%;
+    background: radial-gradient(circle, rgba(120,78,38,.5) 0%, rgba(140,96,52,.28) 46%, rgba(150,110,60,0) 76%);
+  }
+  .of-poop .poop-inner { width: 100%; height: 100%; }
+  .of-poop .mood-bust { opacity: 1; }
+  .of-poop .eyes, .of-poop .mouth-smile, .of-poop .mouth-open { opacity: 0; }
+  .of-poop svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .of-splat {
+    position: fixed; width: 150px; height: 150px; border-radius: 50%;
+    pointer-events: none; z-index: 95; mix-blend-mode: screen;
+    background: radial-gradient(circle, rgba(255,255,255,.92) 0%, rgba(255,252,238,.55) 40%, rgba(255,250,235,0) 72%);
+  }
+  #stage.shake { animation: stageShake .5s cubic-bezier(.36,.07,.19,.97) both; }
+  #stage.shake-hard { animation: stageShakeHard .5s cubic-bezier(.36,.07,.19,.97) both; }
+  @keyframes stageShakeHard {
+    8%, 92% { transform: translate(-3px, 2px) scale(1.006); }
+    18%, 78% { transform: translate(5px, -3px) scale(.995); }
+    28%, 48%, 68% { transform: translate(-7px, 3px) scale(1.008); }
+    38%, 58% { transform: translate(7px, -3px) scale(.996); }
+  }
+  @keyframes stageShake {
+    10%, 90% { transform: translate(-1.5px, 1px); }
+    20%, 80% { transform: translate(2.5px, -1px); }
+    30%, 50%, 70% { transform: translate(-3.5px, 1.5px); }
+    40%, 60% { transform: translate(3.5px, -1.5px); }
+  }
   .poop.mood-shy .poop-svg { filter: drop-shadow(0 0 12px rgba(246,140,178,.75)) drop-shadow(0 0 4px rgba(255,190,215,.8)); }
   .poop.mood-angry .poop-svg { filter: drop-shadow(0 0 14px rgba(224,72,44,.8)) drop-shadow(0 0 5px rgba(255,140,100,.75)); }
   .poop.mood-fire .poop-svg { filter: drop-shadow(0 0 20px rgba(255,150,52,.95)) drop-shadow(0 0 8px rgba(255,214,120,.9)); }
@@ -1485,7 +1533,7 @@
             <div id="fbList" class="fb-list"></div>
           </div>
           <div class="set-row"><span>版本 / 更新</span><button id="verBtn" class="ghost sm">检查更新</button></div>
-          <p class="panel-note" id="verNote">当前版本 2026.12.02.42</p>
+          <p class="panel-note" id="verNote">当前版本 2026.12.02.59</p>
           <p class="panel-note" id="diagNote">环境检测中…</p>
           <div class="set-row danger"><span>重置账号</span><button id="reset" class="ghost sm">重置</button></div>
           <p class="panel-note">重置会清空背包、容器、皮肤解锁和排行榜，无法撤销。</p>
@@ -1571,44 +1619,5 @@
 <script src="config.v3.js"></script>
 <script src="cloud.2026.12.02.59.js"></script>
 <script src="game.2026.12.02.59.js"></script>
-
-<!-- 挑战塔浮动战斗小窗：挂在右下角，切换面板时仍可见 -->
-<div id="towerBattleFloat" class="tower-battle-float" style="display:none">
-  <div class="tbf-header"><span class="tbf-title" id="tbfTitle">⚔ 战斗中</span><button class="tbf-close" id="tbfClose">✕</button></div>
-  <div class="tbf-row">
-    <span class="tbf-label" id="tbfEnemyName">敌人</span>
-    <div class="tbf-hp-wrap"><div class="tbf-hp-bg"><div class="tbf-hp-fill tbf-enemy" id="tbfEnemyHp"></div></div><span class="tbf-hp-num" id="tbfEnemyHpNum"></span></div>
-  </div>
-  <div class="tbf-attack-bar-wrap">
-    <div class="tbf-attack-track"><div class="tbf-attack-fill" id="tbfAttackFill"></div></div>
-    <span class="tbf-attack-label">攻击节奏</span>
-  </div>
-  <div class="tbf-row">
-    <span class="tbf-label">你</span>
-    <div class="tbf-hp-wrap"><div class="tbf-hp-bg"><div class="tbf-hp-fill tbf-player" id="tbfPlayerHp"></div></div><span class="tbf-hp-num" id="tbfPlayerHpNum"></span></div>
-  </div>
-  <div class="tbf-meta"><span id="tbfFloorInfo"></span><span id="tbfTurnInfo"></span></div>
-</div>
-<style>
-.tower-battle-float{position:fixed;bottom:80px;right:12px;width:200px;background:rgba(30,18,5,.92);border-radius:10px;padding:10px 12px;color:#f5e6c8;font-size:12px;z-index:9999;box-shadow:0 4px 20px rgba(0,0,0,.45);backdrop-filter:blur(6px);user-select:none;border:1px solid rgba(220,190,130,.2);}
-.tower-battle-float.minimized{height:36px;overflow:hidden;}
-.tbf-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
-.tbf-title{font-weight:bold;font-size:13px;color:#ffd9a0;}
-.tbf-close{background:none;border:none;color:#a08060;cursor:pointer;font-size:14px;line-height:1;padding:0 2px;}
-.tbf-close:hover{color:#fff;}
-.tbf-row{display:flex;align-items:center;gap:6px;margin:4px 0;}
-.tbf-label{width:28px;font-size:11px;color:#c0a070;flex-shrink:0;text-align:right;}
-.tbf-hp-wrap{flex:1;display:flex;align-items:center;gap:5px;}
-.tbf-hp-bg{flex:1;height:8px;background:rgba(255,255,255,.1);border-radius:4px;overflow:hidden;position:relative;}
-.tbf-hp-fill{height:100%;border-radius:4px;transition:width .2s ease;}
-.tbf-enemy{background:linear-gradient(90deg,#e06030,#ff8c42);}
-.tbf-player{background:linear-gradient(90deg,#3aaa60,#6dd88a);}
-.tbf-hp-num{font-size:10px;color:#b09070;white-space:nowrap;width:56px;text-align:right;}
-.tbf-attack-bar-wrap{margin:6px 0 4px;}
-.tbf-attack-track{height:5px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden;margin-bottom:2px;}
-.tbf-attack-fill{height:100%;width:0%;background:linear-gradient(90deg,#d4a030,#f0c060);border-radius:3px;transition:width .1s linear;}
-.tbf-attack-label{font-size:10px;color:#807060;}
-.tbf-meta{display:flex;justify-content:space-between;font-size:10px;color:#908070;margin-top:4px;}
-</style>
 </body>
 </html>

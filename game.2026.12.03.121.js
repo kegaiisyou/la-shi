@@ -1385,23 +1385,23 @@
     { id: 'trinket', name: '饰品', icon: '📿' }
   ];
   var EQUIP_ITEMS = [
-    { id: 'crown',   slot: 'head',    name: '黄金便冠', icon: '👑', need: 50 },
-    { id: 'hat',     slot: 'head',    name: '星际礼帽', icon: '🎩', need: 200 },
-    { id: 'shades',  slot: 'face',    name: '酷炫墨镜', icon: '🕶️', need: 15 },
-    { id: 'goggles', slot: 'face',    name: '护目镜',   icon: '🥽', need: 150 },
-    { id: 'spoon',   slot: 'weapon',  name: '黄金勺',   icon: '🥄', need: 0 },
-    { id: 'sword',   slot: 'weapon',  name: '银河剑',   icon: '⚔️', need: 300 },
-    { id: 'tee',     slot: 'body',    name: '休闲上衣', icon: '👕', need: 0 },
-    { id: 'coat',    slot: 'body',    name: '实验大褂', icon: '🥼', need: 120 },
-    { id: 'lid',     slot: 'shield',  name: '锅盖盾',   icon: ICONS.equip, need: 30 },
-    { id: 'mirror',  slot: 'shield',  name: '镜面盾',   icon: '🪞', need: 250 },
-    { id: 'glove',   slot: 'hands',   name: '棉手套',   icon: '🧤', need: 10 },
-    { id: 'boxing',  slot: 'hands',   name: '拳击手套', icon: '🥊', need: 180 },
-    { id: 'pants',   slot: 'legs',    name: '工装裤',   icon: '👖', need: 0 },
-    { id: 'shorts',  slot: 'legs',    name: '沙滩裤',   icon: '🩳', need: 80 },
-    { id: 'boots',   slot: 'feet',    name: '雨靴',     icon: '👢', need: 20 },
-    { id: 'sneaker', slot: 'feet',    name: '跑鞋',     icon: '👟', need: 100 },
-    { id: 'scarf',   slot: 'trinket', name: '围巾',     icon: '🧣', need: 40 },
+    { id: 'crown',   slot: 'head',    name: '黄金便冠', icon: itemPic('e_crown'), need: 50 },
+    { id: 'hat',     slot: 'head',    name: '星际礼帽', icon: itemPic('e_hat'), need: 200 },
+    { id: 'shades',  slot: 'face',    name: '酷炫墨镜', icon: itemPic('e_shades'), need: 15 },
+    { id: 'goggles', slot: 'face',    name: '护目镜',   icon: itemPic('e_goggles'), need: 150 },
+    { id: 'spoon',   slot: 'weapon',  name: '黄金勺',   icon: itemPic('e_spoon'), need: 0 },
+    { id: 'sword',   slot: 'weapon',  name: '银河剑',   icon: itemPic('e_sword'), need: 300 },
+    { id: 'tee',     slot: 'body',    name: '休闲上衣', icon: itemPic('e_tee'), need: 0 },
+    { id: 'coat',    slot: 'body',    name: '实验大褂', icon: itemPic('e_coat'), need: 120 },
+    { id: 'lid',     slot: 'shield',  name: '锅盖盾',   icon: itemPic('e_lid'), need: 30 },
+    { id: 'mirror',  slot: 'shield',  name: '镜面盾',   icon: itemPic('e_mirror'), need: 250 },
+    { id: 'glove',   slot: 'hands',   name: '棉手套',   icon: itemPic('e_glove'), need: 10 },
+    { id: 'boxing',  slot: 'hands',   name: '拳击手套', icon: itemPic('e_boxing'), need: 180 },
+    { id: 'pants',   slot: 'legs',    name: '工装裤',   icon: itemPic('e_pants'), need: 0 },
+    { id: 'shorts',  slot: 'legs',    name: '沙滩裤',   icon: itemPic('e_shorts'), need: 80 },
+    { id: 'boots',   slot: 'feet',    name: '雨靴',     icon: itemPic('e_boots'), need: 20 },
+    { id: 'sneaker', slot: 'feet',    name: '跑鞋',     icon: itemPic('e_sneaker'), need: 100 },
+    { id: 'scarf',   slot: 'trinket', name: '围巾',     icon: itemPic('e_scarf'), need: 40 },
     { id: 'chain',   slot: 'trinket', name: '星链',     icon: '📿', need: 500 }
   ];
   var equipped = {};
@@ -1893,8 +1893,6 @@
      ============================================================ */
   var AC = null, master = null, noiseBuf = null, muted = false;
   try { muted = localStorage.getItem('ls_mute') === '1'; } catch (e) {}
-  var sfxVol = 55;
-  try { var _sv = parseInt(localStorage.getItem('ls_vol'), 10); if (!isNaN(_sv)) sfxVol = Math.max(0, Math.min(100, _sv)); } catch (e) {}
   $('soundBtn').innerHTML = muted ? ICONS.mute : ICONS.sound;
 
   function audioReady() {
@@ -1903,7 +1901,7 @@
     if (!C) return false;
     AC = new C();
     master = AC.createGain();
-    master.gain.value = sfxVol / 100;
+    master.gain.value = 0.55;
     master.connect(AC.destination);
     var len = Math.floor(AC.sampleRate * 0.4);
     noiseBuf = AC.createBuffer(1, len, AC.sampleRate);
@@ -1960,7 +1958,6 @@
     muted = !muted;
     try { localStorage.setItem('ls_mute', muted ? '1' : '0'); } catch (e) {}
     soundBtn.innerHTML = muted ? ICONS.mute : ICONS.sound;
-    if (typeof syncSoundUI === 'function') syncSoundUI();
     if (!muted) { audioReady(); sfxTap(1); }
     toast(muted ? '已静音' : '音效已开启');
   };
@@ -2777,7 +2774,6 @@
       $('useracts').innerHTML = '<button id="login" class="sm ghost">登录 / 注册</button>';
       $('login').onclick = openAuth;
     }
-    updateAvatarChip();
     /* 设置面板里的账号块 */
     var sw = $('setWho');
     if (sw) sw.textContent = me ? (me.nickname + ' · 存档已同步' + (cloudOn ? '云端' : '')) : '未登录 · 进度只存在本机';
@@ -3447,123 +3443,7 @@
     }
   }
 
-  /* ===== 设置页子标签（账号/音效/游戏/版本）+ 自定义头像 ===== */
-  var AVA_EMOJI = ['🙂','😎','🤠','😴','🤖','👻','🐼','🐶','🐱','🦊','🐸','🐵','🐷','🐔','🦄','🐙','🦖','🍏','🌶','🍩','🍕','👽','🧟','💩','👑','🚀'];
-  var AVA_BGS = ['#F7C948','#F2789F','#7EC8E3','#8FD694','#B79CED','#FF8C69','#9EBDFF','#C0B283','#FFF8EC'];
-  var AVA_KEY = 'ls_avatar';
-  var setTabCur = 'account';
-  function avatarGet() { try { var a = JSON.parse(localStorage.getItem(AVA_KEY) || 'null'); return (a && a.e) ? a : null; } catch (e) { return null; } }
-  function avatarSet(a) { try { if (a) localStorage.setItem(AVA_KEY, JSON.stringify(a)); else localStorage.removeItem(AVA_KEY); } catch (e) {} }
-  function updateAvatarChip() {
-    var el = $('meAva');
-    var a = avatarGet();
-    if (el) {
-      if (a) { el.hidden = false; el.textContent = a.e; el.style.background = a.b || '#F3E7CF'; }
-      else el.hidden = true;
-    }
-    var big = $('meAvaBig');
-    if (big) { big.textContent = a ? a.e : '🙂'; big.style.background = a ? (a.b || '#F3E7CF') : '#F3E7CF'; }
-  }
-  function syncSoundUI() {
-    var mb = $('setMute'), vs = $('setVol');
-    if (mb) mb.textContent = muted ? '🔇 音效：关' : '🔊 音效：开';
-    if (vs && document.activeElement !== vs) vs.value = sfxVol;
-  }
-  function buildAvatarGrids() {
-    var ge = $('avaEmoji'), gb = $('avaBg'), cur = avatarGet();
-    if (ge && !ge._built) {
-      ge._built = 1;
-      ge.innerHTML = '<button type="button" data-ava="">默认</button>' +
-        AVA_EMOJI.map(function (e) { return '<button type="button" data-ava="' + e + '">' + e + '</button>'; }).join('');
-      Array.prototype.forEach.call(ge.children, function (b) {
-        b.onclick = function () {
-          var e = b.getAttribute('data-ava');
-          if (!e) avatarSet(null);
-          else avatarSet({ e: e, b: (avatarGet() && avatarGet().b) || AVA_BGS[0] });
-          buildAvatarGrids(); updateAvatarChip();
-        };
-      });
-    }
-    if (gb && !gb._built) {
-      gb._built = 1;
-      gb.innerHTML = AVA_BGS.map(function (c) {
-        return '<button type="button" data-bg="' + c + '" style="background:' + c + '"></button>';
-      }).join('');
-      Array.prototype.forEach.call(gb.children, function (b) {
-        b.onclick = function () {
-          var a = avatarGet();
-          if (!a) return toast('先在上面选一个头像表情');
-          a.b = b.getAttribute('data-bg');
-          avatarSet(a); buildAvatarGrids(); updateAvatarChip();
-        };
-      });
-    }
-    if (ge) Array.prototype.forEach.call(ge.children, function (b) {
-      b.classList.toggle('on', cur ? b.getAttribute('data-ava') === cur.e : b.getAttribute('data-ava') === '');
-    });
-    if (gb) Array.prototype.forEach.call(gb.children, function (b) {
-      b.classList.toggle('on', !!cur && b.getAttribute('data-bg') === cur.b);
-    });
-  }
-  function setTab(name) {
-    setTabCur = name;
-    var tabs = $('setTabs');
-    if (tabs) Array.prototype.forEach.call(tabs.children, function (b) {
-      b.classList.toggle('on', b.getAttribute('data-stab') === name);
-    });
-    ['account', 'sound', 'game', 'ver'].forEach(function (id) {
-      var el = $('setPane-' + id);
-      if (el) el.hidden = id !== name;
-    });
-    if (name === 'sound') syncSoundUI();
-    if (name === 'account') { buildAvatarGrids(); updateAvatarChip(); }
-    try { localStorage.setItem('ls_settab', name); } catch (e) {}
-  }
-  function settingsSync() {
-    var tabs = $('setTabs');
-    if (tabs && !tabs._bound) {
-      tabs._bound = 1;
-      Array.prototype.forEach.call(tabs.children, function (b) {
-        b.onclick = function () { setTab(b.getAttribute('data-stab')); };
-      });
-    }
-    var mb = $('setMute');
-    if (mb && !mb._bound) { mb._bound = 1; mb.onclick = function () { soundBtn.click(); }; }
-    var vs = $('setVol');
-    if (vs && !vs._bound) {
-      vs._bound = 1;
-      vs.oninput = function () {
-        sfxVol = Math.max(0, Math.min(100, parseInt(vs.value, 10) || 0));
-        try { localStorage.setItem('ls_vol', String(sfxVol)); } catch (e) {}
-        if (master) master.gain.value = sfxVol / 100;
-      };
-      vs.onchange = function () { if (!muted) { audioReady(); sfxTap(1); } };
-    }
-    var tr = $('sfxTry');
-    if (tr && !tr._bound) {
-      tr._bound = 1;
-      tr.onclick = function () { if (!muted) { audioReady(); sfxTap(1); } else toast('先打开音效再试听'); };
-    }
-    var bb = $('meAvaBig');
-    if (bb) {
-      var m = (window.CloudAuth && CloudAuth.me) ? CloudAuth.me() : null;
-      $('meName').textContent = (m ? (m.nickname || m.user) : '未登录') + (m && isAdmin() ? ' · 管理员' : '');
-      $('meSub').textContent = m ? '存档已同步' + (cloudOn ? '云端' : '') : '未登录 · 进度只存在本机';
-    }
-    updateAvatarChip();
-    syncSoundUI();
-  }
-  /* 左上角用户区（绿点+昵称）点击直达账号设置 */
-  (function () {
-    var chip = $('userinfo');
-    if (chip && !chip._bound) {
-      chip._bound = 1;
-      chip.onclick = function () { openMenu('set'); setTab('account'); };
-    }
-  })();
   function renderDiag() {
-    settingsSync();
-    try { setTab(localStorage.getItem('ls_settab') || 'account'); } catch (e) { setTab('account'); }
     var d = $('diagNote');
     if (!d) return;
     var inFrame = window.parent !== window;

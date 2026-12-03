@@ -7,22 +7,21 @@ const root = process.cwd();
 const code = readFileSync(path.join(root, 'game.js'), 'utf8');
 
 // ---- 基础数据完整性 ----
-test('TOWER_FLOORS 共 10 层', () => {
+test('TOWER_FLOORS 共 11 层（4 场地）', () => {
   const m = code.match(/var TOWER_FLOORS = \[(.*?)\];/s);
   assert.ok(m, 'TOWER_FLOORS not found');
   // 数大括号对来估算条目数量（粗略）
   const content = m[1];
-  const count = (content.match(/\{ hp:/g) || []).length;
-  assert.equal(count, 10, '应有 10 层敌人数据');
+  const count = (content.match(/name:'/g) || []).length;
+  assert.equal(count, 11, '应有 11 只敌人数据');
 });
 
-test('第5层与第10层为Boss', () => {
+test('存在 Boss 与精英标记', () => {
   const m = code.match(/var TOWER_FLOORS = \[(.*?)\];/s);
-  const lines = m[1].split(',').filter(l => l.includes('boss:'));
-  assert.equal(lines.length, 2, '应有2个Boss标记');
-  for (const line of lines) {
-    assert.ok(line.includes('boss: true'), 'Boss行应有 boss: true');
-  }
+  assert.ok(m, 'TOWER_FLOORS not found');
+  assert.ok(/boss:\s*true/.test(m[1]), '缺少 Boss 标记');
+  assert.ok(/elite:\s*true/.test(m[1]), '缺少精英标记');
+  assert.ok(/arena:/.test(m[1]), '缺少场地字段 arena');
 });
 
 test('新物品 shards 与 essence 已在 BAG_ITEMS 中', () => {
@@ -30,14 +29,9 @@ test('新物品 shards 与 essence 已在 BAG_ITEMS 中', () => {
   assert.ok(code.includes("id: 'essence'"), '缺少 essence 物品');
 });
 
-test('tower1 科技节点存在且 cost 合理', () => {
-  assert.ok(code.includes("id: 'tower1'"), '缺少 tower1 科技');
-  assert.ok(code.includes("group: 'battle'"), 'tower1 应在 battle 分组');
-  // cost 应该是 800 左右
-  const m = code.match(/id: 'tower1'.*?cost:\s*(\d+)/s);
-  assert.ok(m, 'tower1 需要有 cost');
-  const cost = parseInt(m[1], 10);
-  assert.ok(cost >= 500 && cost <= 2000, `tower1 cost=${cost} 应在 500~2000`);
+test('战斗不再需要科技准入', () => {
+  assert.ok(!code.includes("id: 'tower1'"), 'tower1 准入科技应已移除');
+  assert.ok(!code.includes("need: 'tower1'"), '战斗面板不应有科技门槛');
 });
 
 // ---- 函数存在性 ----
@@ -48,13 +42,15 @@ test('towerEnter / battleTick / renderTowerPanel 等核心函数已定义', () =
   }
 });
 
-test('PANELS 中包含 tower 面板项', () => {
+test('PANELS 中包含 tower 面板项且无门槛', () => {
   assert.ok(code.includes("id: 'tower'"), 'PANELS 缺 tower 项');
-  assert.ok(code.includes("need: 'tower1'"), 'tower 面板应有 need 门槛');
 });
 
-test('TECH_GROUPS 包含 battle 分组', () => {
-  assert.ok(code.includes("id: 'battle'"), 'TECH_GROUPS 缺 battle 分组');
+test('场地解锁只需打赢前一场地任意一只', () => {
+  const m = code.match(/function arenaUnlocked[\s\S]*?\n  }/);
+  assert.ok(m, '缺少 arenaUnlocked');
+  assert.ok(/towerCleared\[i\)/.test(m[0]) || /towerCleared\[i\]/.test(m[0]), '应按 towerCleared 判定');
+  assert.ok(/return true/.test(m[0]));
 });
 
 // ---- 存档集成 ----

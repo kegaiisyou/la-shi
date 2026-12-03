@@ -16,6 +16,7 @@ node -e "new Function(require('fs').readFileSync('cloud.v5.js','utf8'))"
 echo "[2/5] 生成新文件"
 cp game.js "game.${VER}.js"
 cp cloud.v5.js "cloud.${VER}.js"
+cp config.v3.js "config.${VER}.js"
 python3 - "$VER" <<'PY'
 import io, re, sys
 ver = sys.argv[1]
@@ -23,6 +24,7 @@ h = io.open('game.html', encoding='utf-8-sig', newline='').read()
 h = re.sub(r'game\.(?:v)?[0-9][0-9.]*\.js', 'game.%s.js' % ver, h)
 h = re.sub(r'当前版本 [0-9.]+', '当前版本 %s' % ver, h)
 h = re.sub(r'cloud\.[0-9A-Za-z.]*?\.js', 'cloud.%s.js' % ver, h)
+h = re.sub(r'config\.[0-9A-Za-z.]*?\.js', 'config.%s.js' % ver, h)
 io.open('game.html', 'w', encoding='utf-8', newline='').write(h)
 io.open('main.%s.html' % ver, 'w', encoding='utf-8', newline='').write(h)
 io.open('version.json', 'w', encoding='utf-8').write('{"v":"%s","main":"/main.%s.html"}' % (ver, ver))
@@ -31,9 +33,14 @@ print('  -> game.%s.js / cloud.%s.js / main.%s.html / version.json / version.js'
 PY
 
 echo "[3/5] 部署"
-for f in "game.${VER}.js" "cloud.${VER}.js" "main.${VER}.html" version.json version.js; do
+for f in "game.${VER}.js" "cloud.${VER}.js" "config.${VER}.js" "main.${VER}.html" version.json version.js; do
   $TCB hosting deploy "$f" "/$f" -e "$ENV_ID" >/dev/null 2>&1 && echo "  ok $f" || { echo "  FAIL $f"; exit 1; }
 done
+
+echo "[3.5/5] 同步美术资源"
+if [ -d assets ]; then
+  $TCB hosting deploy assets /assets -e "$ENV_ID" >/dev/null 2>&1 && echo "  ok assets" || echo "  WARN 美术资源未同步"
+fi
 
 echo "[4/5] 同步数据库版本（不被 CDN 缓存，游戏内 1~2 秒就能知道新版本）"
 $TCB db execute -e "$ENV_ID" --sql "INSERT INTO public.ls_meta (key, value) VALUES ('version', json_build_object('v','$VER','main','/main.$VER.html')::text) ON CONFLICT (key) DO UPDATE SET value = json_build_object('v','$VER','main','/main.$VER.html')::text, updated_at = now()" >/dev/null 2>&1 && echo "  ok ls_meta.version" || echo "  WARN 数据库版本未更新"

@@ -259,8 +259,7 @@
       ';--core:' + mixHex(s.body, s.dark, .34) + ';--glow:' + (s.glow || 'rgba(0,0,0,0)');
   }
   function skinPreview(s) {
-    return '<svg viewBox="0 0 210 210" class="skin-' + s.id + (s.rainbow ? ' rainbow' : '') + '" ' +
-      'style="' + varsStyle(s) + '">' + tiers() + '</svg>';
+    return '<img class="skin-pv" src="assets/art/s_' + s.id + '.webp" alt="" draggable="false" loading="lazy">';
   }
 
   /* ---- 落地屎：和玩家捏的完全同一坨（四段软体 + 脸 + 皮肤），飞出后堆在地上 ---- */
@@ -1902,8 +1901,6 @@
      ============================================================ */
   var AC = null, master = null, noiseBuf = null, muted = false;
   try { muted = localStorage.getItem('ls_mute') === '1'; } catch (e) {}
-  var sfxVol = 55;
-  try { var _sv = parseInt(localStorage.getItem('ls_vol'), 10); if (!isNaN(_sv)) sfxVol = Math.max(0, Math.min(100, _sv)); } catch (e) {}
   $('soundBtn').innerHTML = muted ? ICONS.mute : ICONS.sound;
 
   function audioReady() {
@@ -1969,7 +1966,6 @@
     muted = !muted;
     try { localStorage.setItem('ls_mute', muted ? '1' : '0'); } catch (e) {}
     soundBtn.innerHTML = muted ? ICONS.mute : ICONS.sound;
-    if (typeof syncSoundUI === 'function') syncSoundUI();
     if (!muted) { audioReady(); sfxTap(1); }
     toast(muted ? '已静音' : '音效已开启');
   };
@@ -2786,7 +2782,6 @@
       $('useracts').innerHTML = '<button id="login" class="sm ghost">登录 / 注册</button>';
       $('login').onclick = openAuth;
     }
-    updateAvatarChip();
     /* 设置面板里的账号块 */
     var sw = $('setWho');
     if (sw) sw.textContent = me ? (me.nickname + ' · 存档已同步' + (cloudOn ? '云端' : '')) : '未登录 · 进度只存在本机';
@@ -3038,10 +3033,10 @@
         '<span class="equip-label">' + sl.name + '</span></button>';
     });
     html += '</div><div class="equip-stats">' +
-      '<div class="equip-stat"><b>' + fmt(bag) + '</b><span>💩 累计</span></div>' +
-      '<div class="equip-stat"><b>' + lv + '</b><span>⚡ 等级</span></div>' +
-      '<div class="equip-stat"><b>' + fmt(comboBest) + '</b><span>🔥 连击</span></div>' +
-      '<div class="equip-stat"><b>' + Object.keys(equipped).length + '/' + EQUIP_SLOTS.length + '</b><span>🛡️ 装备</span></div>' +
+      '<div class="equip-stat"><b>' + fmt(bag) + '</b><span>' + itemPic('poop') + ' 累计</span></div>' +
+      '<div class="equip-stat"><b>' + lv + '</b><span>' + itemPic('t_pace') + ' 等级</span></div>' +
+      '<div class="equip-stat"><b>' + fmt(comboBest) + '</b><span>' + itemPic('t_combo') + ' 连击</span></div>' +
+      '<div class="equip-stat"><b>' + Object.keys(equipped).length + '/' + EQUIP_SLOTS.length + '</b><span>' + itemPic('e_lid') + ' 装备</span></div>' +
       '</div>';
     el.innerHTML = html;
   }
@@ -3681,7 +3676,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.03.127';
+  var LS_VER = '2026.12.03.129';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
