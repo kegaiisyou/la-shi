@@ -994,32 +994,35 @@
       '<circle cx="44" cy="30" r="3.6" fill="#fff" opacity=".5"/><circle cx="72" cy="24" r="2.8" fill="#fff" opacity=".4"/>');
 
     if (kind === 'knight') return svg(ground(106, 36) +
-      '<path d="M20 66 q13 5 13 17 q0 12 -13 18 Z" fill="#CDB189" stroke="' + INK + '" stroke-width="2"/>' +
-      '<rect x="26" y="64" width="68" height="42" rx="8" fill="#B07C48" stroke="' + INK + '" stroke-width="2.2"/>' +
-      '<path d="M30 76 h60 M30 88 h60" stroke="#8A5F35" stroke-width="2" opacity=".65"/>' +
-      '<path d="M50 64 v42 M70 64 v42" stroke="#8A5F35" stroke-width="1.8" opacity=".4"/>' +
-      '<rect x="42" y="34" width="36" height="30" rx="9" fill="#9DAABB" stroke="' + INK + '" stroke-width="2.2"/>' +
-      '<rect x="46" y="48" width="28" height="6" rx="3" fill="#2E3A45"/>' +
-      '<circle cx="54" cy="51" r="2.4" fill="#FFD98A"/><circle cx="66" cy="51" r="2.4" fill="#FFD98A"/>' +
-      '<path d="M60 34 v-8" stroke="#D9433F" stroke-width="3" stroke-linecap="round"/>' +
-      '<circle cx="60" cy="22" r="4.2" fill="#D9433F" stroke="' + INK + '" stroke-width="1.4"/>');
+      '<path d="M18 62 q17 5 17 22 q0 17 -17 24 Z" fill="#CDB189" stroke="' + INK + '" stroke-width="2"/>' +
+      '<path d="M26 82 h18 M35 72 v22" stroke="#8A6238" stroke-width="2.4" opacity=".8"/>' +
+      '<rect x="30" y="64" width="64" height="42" rx="8" fill="#B07C48" stroke="' + INK + '" stroke-width="2.2"/>' +
+      '<path d="M34 76 h56 M34 88 h56" stroke="#8A5F35" stroke-width="2" opacity=".65"/>' +
+      '<path d="M57 64 v42 M75 64 v42" stroke="#8A5F35" stroke-width="1.8" opacity=".4"/>' +
+      '<rect x="44" y="32" width="34" height="31" rx="9" fill="#9DAABB" stroke="' + INK + '" stroke-width="2.2"/>' +
+      '<rect x="48" y="47" width="26" height="6.5" rx="3" fill="#2E3A45"/>' +
+      '<circle cx="56" cy="50.5" r="2.5" fill="#FFD98A"/><circle cx="66" cy="50.5" r="2.5" fill="#FFD98A"/>' +
+      '<path d="M61 32 q0 -11 9 -13" stroke="#D9433F" stroke-width="4" fill="none" stroke-linecap="round"/>' +
+      '<circle cx="72" cy="18" r="4.4" fill="#D9433F" stroke="' + INK + '" stroke-width="1.4"/>');
 
-    if (kind === 'beast') return svg(ground(106, 40) +
-      '<circle cx="38" cy="44" r="9" fill="#BBD59B" opacity=".85" stroke="#7E9A56" stroke-width="1.6"/>' +
-      '<circle cx="76" cy="38" r="6" fill="#BBD59B" opacity=".7" stroke="#7E9A56" stroke-width="1.4"/>' +
-      '<ellipse cx="60" cy="76" rx="42" ry="34" fill="#8FA663" stroke="' + INK + '" stroke-width="2.2"/>' +
-      '<ellipse cx="60" cy="88" rx="30" ry="19" fill="#A6BC78" opacity=".6"/>' +
-      eyes(46, 74, 64, 7) +
-      '<ellipse cx="60" cy="46" rx="5" ry="5.6" fill="#FFD98A" stroke="' + INK + '" stroke-width="1.2"/>' +
-      '<path d="M40 86 q20 16 40 0" fill="#54372A" stroke="' + INK + '" stroke-width="2"/>' +
-      '<path d="M44 88 l4 8 l4 -8 M68 88 l4 8 l4 -8" fill="#FFFAEE" stroke="' + INK + '" stroke-width="1.2"/>' +
-      blush(34, 88, 76, 6));
+    if (kind === 'beast') return svg(ground(106, 42) +
+      '<circle cx="34" cy="42" r="8" fill="#BBD59B" opacity=".85" stroke="#7E9A56" stroke-width="1.6"/>' +
+      '<circle cx="82" cy="38" r="5.5" fill="#BBD59B" opacity=".7" stroke="#7E9A56" stroke-width="1.4"/>' +
+      '<ellipse cx="60" cy="76" rx="43" ry="34" fill="#8FA663" stroke="' + INK + '" stroke-width="2.2"/>' +
+      '<ellipse cx="60" cy="90" rx="30" ry="18" fill="#A6BC78" opacity=".55"/>' +
+      eyes(42, 78, 62, 6.4) +
+      '<ellipse cx="60" cy="40" rx="5.4" ry="6" fill="#FFD98A" stroke="' + INK + '" stroke-width="1.2"/>' +
+      '<path d="M34 82 q26 22 52 0" fill="#4A3025" stroke="' + INK + '" stroke-width="2"/>' +
+      '<path d="M40 84 l4 9 l4 -8 M54 87 l4 9 l4 -9 M68 86 l4 8 l4 -8" fill="#FFFAEE" stroke="' + INK + '" stroke-width="1.1"/>' +
+      blush(31, 89, 74, 5.5));
 
-    if (kind === 'plunger') return svg(ground(106, 32) +
-      '<rect x="56" y="16" width="8" height="52" rx="4" fill="#D2A76E" stroke="' + INK + '" stroke-width="1.8"/>' +
-      '<path d="M34 68 q0 -18 26 -18 q26 0 26 18 q0 24 -26 24 q-26 0 -26 -24 Z" fill="#D9584F" stroke="' + INK + '" stroke-width="2.2"/>' +
-      gloss(46, 62, 8, 4) +
-      eyes(50, 70, 72, 6) + smile(60, 84, 14, 5) + blush(38, 82, 82, 5.5));
+    if (kind === 'plunger') return svg(ground(108, 34) +
+      '<rect x="56.5" y="12" width="7" height="60" rx="3.5" fill="#D2A76E" stroke="' + INK + '" stroke-width="1.8"/>' +
+      '<ellipse cx="60" cy="14" rx="5" ry="3" fill="#B98D57" stroke="' + INK + '" stroke-width="1.2"/>' +
+      '<path d="M32 66 q0 -16 28 -16 q28 0 28 16 q0 26 -28 26 q-28 0 -28 -26 Z" fill="#D9584F" stroke="' + INK + '" stroke-width="2.2"/>' +
+      '<ellipse cx="60" cy="92" rx="22" ry="5.5" fill="#B8433B" stroke="' + INK + '" stroke-width="1.6"/>' +
+      gloss(46, 60, 8, 4.4) +
+      eyes(50, 70, 70, 6) + smile(60, 82, 14, 5) + blush(38, 82, 80, 5.5));
 
     if (kind === 'gold') return svg(ground(106, 36) +
       '<path d="M60 36 C46 36 34 54 34 73 C34 90 44 102 60 102 C76 102 86 90 86 73 C86 54 74 36 60 36 Z" fill="#E8B43C" stroke="' + INK + '" stroke-width="2.2"/>' +
@@ -1029,13 +1032,14 @@
       '<circle cx="60" cy="27" r="2.4" fill="#D9433F"/>' +
       eyes(50, 70, 68, 6.4) + smile(60, 86, 16, 6) + blush(40, 80, 80, 6));
 
-    if (kind === 'alien') return svg(ground(106, 34) +
-      '<path d="M60 28 C44 28 32 46 32 68 C32 84 40 96 52 100 L56 110 L60 100 L64 110 L68 100 C80 96 88 84 88 68 C88 46 76 28 60 28 Z" fill="#9C7BC8" stroke="' + INK + '" stroke-width="2.2"/>' +
-      '<ellipse cx="60" cy="86" rx="22" ry="13" fill="#B79AE0" opacity=".55"/>' +
-      eyes(46, 74, 62, 8.2) +
-      '<ellipse cx="60" cy="46" rx="5.2" ry="5.8" fill="#FFD98A" stroke="' + INK + '" stroke-width="1.2"/>' +
-      '<ellipse cx="60" cy="80" rx="5" ry="3.6" fill="#4E3A63"/>' +
-      '<circle cx="40" cy="44" r="2.8" fill="#fff" opacity=".5"/><circle cx="82" cy="52" r="2.2" fill="#fff" opacity=".45"/>');
+    if (kind === 'alien') return svg(ground(108, 36) +
+      '<path d="M46 96 q-10 10 -6 20 M60 98 q0 12 0 20 M74 96 q10 10 6 20" stroke="#8C6BB8" stroke-width="5" fill="none" stroke-linecap="round"/>' +
+      '<path d="M60 26 C43 26 31 45 31 68 C31 85 40 97 52 100 L60 104 L68 100 C80 97 89 85 89 68 C89 45 77 26 60 26 Z" fill="#9C7BC8" stroke="' + INK + '" stroke-width="2.2"/>' +
+      '<ellipse cx="60" cy="84" rx="22" ry="12" fill="#B79AE0" opacity=".5"/>' +
+      eyes(46, 74, 60, 8) +
+      '<ellipse cx="60" cy="42" rx="5" ry="5.6" fill="#FFD98A" stroke="' + INK + '" stroke-width="1.2"/>' +
+      '<ellipse cx="60" cy="78" rx="5" ry="3.4" fill="#4E3A63"/>' +
+      '<circle cx="38" cy="40" r="2.6" fill="#fff" opacity=".5"/><circle cx="84" cy="50" r="2" fill="#fff" opacity=".45"/>');
 
     if (kind === 'alchemy') return svg(ground(106, 34) +
       '<path d="M60 40 C46 40 36 56 36 74 C36 90 46 102 60 102 C74 102 84 90 84 74 C84 56 74 40 60 40 Z" fill="#B07E4C" stroke="' + INK + '" stroke-width="2.2"/>' +
