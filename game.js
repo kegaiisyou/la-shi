@@ -1724,15 +1724,20 @@
           'px;width:' + sz.toFixed(1) + 'px;height:' + sz.toFixed(1) + 'px';
         el.innerHTML = '<div class="poop-inner">' + landedMarkup(skin) + '</div>';
         document.body.appendChild(el);
-        var edgeX = (dir < 0 ? 8 : vw - 8) + dir * si * 9;
-        var midX = cx - dir * (20 + si * 12);
-        var dur = 900 + si * 140;      /* Web Animations 用毫秒，写成秒会瞬间结束 */
+        /* 绝对坐标 → 相对起点的位移，避免算错方向 */
+        var yA = cy - 46 - si * 12;            /* 先弹起一点 */
+        var yB = Math.max(cy + 60, vh * .58);  /* 贴边下滑到画面下半部 */
+        var yC = vh + 80;                      /* 滑出屏幕 */
+        var xA = cx - dir * (16 + si * 12);
+        var xB = dir < 0 ? 12 + si * 8 : vw - 12 - si * 8;
+        var xC = xB + dir * 22;
+        var dur = 1500 + si * 160;             /* Web Animations 用毫秒 */
         var anim = el.animate([
-          { transform: 'translate(0,0) scale(.55) rotate(0deg)', opacity: 1 },
-          { transform: 'translate(' + (midX - cx).toFixed(1) + 'px,' + (-32 - si * 9) + 'px) scale(1.06) rotate(' + (-dir * 16) + 'deg)', opacity: 1, offset: .17 },
-          { transform: 'translate(' + (edgeX - cx).toFixed(1) + 'px,' + (vh * .4).toFixed(0) + 'px) scaleY(1.4) scaleX(.8) rotate(' + (dir * 200) + 'deg)', opacity: .92, offset: .62 },
-          { transform: 'translate(' + (edgeX - cx + dir * 30).toFixed(1) + 'px,' + (vh + 100) + 'px) scaleY(1.7) scaleX(.66) rotate(' + (dir * 430) + 'deg)', opacity: .5 }
-        ], { duration: dur, easing: 'cubic-bezier(.3,.7,.35,1)', fill: 'forwards' });
+          { transform: 'translate(0,0) scale(.5) rotate(0deg)', opacity: 1 },
+          { transform: 'translate(' + (xA - cx).toFixed(1) + 'px,' + (yA - cy).toFixed(1) + 'px) scale(1.08) rotate(' + (-dir * 14) + 'deg)', opacity: 1, offset: .18 },
+          { transform: 'translate(' + (xB - cx).toFixed(1) + 'px,' + (yB - cy).toFixed(1) + 'px) scaleY(1.45) scaleX(.78) rotate(' + (dir * 190) + 'deg)', opacity: .95, offset: .64 },
+          { transform: 'translate(' + (xC - cx).toFixed(1) + 'px,' + (yC - cy).toFixed(1) + 'px) scaleY(1.75) scaleX(.64) rotate(' + (dir * 400) + 'deg)', opacity: .45 }
+        ], { duration: dur, easing: 'cubic-bezier(.42,.02,.35,1)', fill: 'forwards' });
         var kill = function () { if (el.parentNode) el.parentNode.removeChild(el); };
         anim.onfinish = kill;
         setTimeout(kill, dur + 250);
@@ -2984,7 +2989,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.52';
+  var LS_VER = '2026.12.02.53';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
