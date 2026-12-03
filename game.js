@@ -1810,24 +1810,32 @@
         var dx = splatX - cx, dy = splatY - cy;
         var dur = 1750, delay = si * 130;
 
-        /* 节奏：0.32 之前必须砸到屏幕上，所以前段位移按陡峭曲线压 */
+        /* 抛物线：先被甩出去向上划一道弧，到顶点后砸下来糊在屏幕上 */
+        var peak = dy - 96;               /* 弧顶比落点再高 96px */
+        var y1 = peak * .55,  y2 = peak,  y3 = dy - 52, y4 = dy - 16;
+        var x1 = dx * .224, x2 = dx * .478, x3 = dx * .731, x4 = dx * .912;
         var anim = el.animate([
-          { transform: 'translate(0,0) scale(.5) rotate3d(1,-.6,0,-8deg)', opacity: .92 },
-          { transform: 'translate(' + (dx * .12).toFixed(1) + 'px,' + (dy * .1 - 62).toFixed(1) + 'px) scale(1.0) rotate3d(1,-.5,0,3deg)', opacity: 1, offset: .06 },
-          { transform: 'translate(' + (dx * .55).toFixed(1) + 'px,' + (dy * .55 - 18).toFixed(1) + 'px) scale(1.9) rotate3d(1,-.3,0,-9deg)', opacity: 1, offset: .19 },
-          { transform: 'translate(' + (dx * .93).toFixed(1) + 'px,' + (dy * .95).toFixed(1) + 'px) scale(2.6) rotate3d(1,0,0,0deg)', opacity: 1, offset: .285 },
-          /* 撞上：还带着体积 */
-          { transform: 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(2.98,2.55) rotate(0deg)', opacity: 1, offset: .325 },
-          /* 压扁，脸被挤到玻璃上 */
-          { transform: 'translate(' + dx.toFixed(1) + 'px,' + (dy + 5).toFixed(1) + 'px) scale(3.02,1.02) rotate(0deg)', opacity: 1, offset: .355 },
-          { transform: 'translate(' + dx.toFixed(1) + 'px,' + (dy + 7).toFixed(1) + 'px) scale(2.94,1.06) rotate(0deg)', opacity: 1, offset: .40 },
+          { transform: 'translate(0,0) scale(.5) rotate3d(1,.45,0,-28deg) rotate(-6deg)', opacity: .9 },
+          /* 上升：纵向拉长（被甩出去的那一下） */
+          { transform: 'translate(' + x1.toFixed(1) + 'px,' + y1.toFixed(1) + 'px) scale(.95,1.22) rotate3d(1,.34,0,-16deg) rotate(5deg)', opacity: 1, offset: .075 },
+          /* 弧顶 */
+          { transform: 'translate(' + x2.toFixed(1) + 'px,' + y2.toFixed(1) + 'px) scale(1.42,1.36) rotate3d(1,.22,0,7deg) rotate(-7deg)', opacity: 1, offset: .16 },
+          /* 下落：横向铺开、纵向收一点，像往下砸 */
+          { transform: 'translate(' + x3.toFixed(1) + 'px,' + y3.toFixed(1) + 'px) scale(1.95,1.52) rotate3d(1,.12,0,20deg) rotate(4deg)', opacity: 1, offset: .245 },
+          { transform: 'translate(' + x4.toFixed(1) + 'px,' + y4.toFixed(1) + 'px) scale(2.42,2.0) rotate3d(1,.05,0,8deg)', opacity: 1, offset: .305 },
+          /* 撞上，还带着厚度 */
+          { transform: 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(2.8,2.55) rotate(0deg)', opacity: 1, offset: .335 },
+          /* 压扁是渐进的，不是一刀切：先缓压，再回弹一点，最后定住 */
+          { transform: 'translate(' + dx.toFixed(1) + 'px,' + (dy + 3.5).toFixed(1) + 'px) scale(2.96,1.95) rotate(0deg)', opacity: 1, offset: .372 },
+          { transform: 'translate(' + dx.toFixed(1) + 'px,' + (dy + 6).toFixed(1) + 'px) scale(3.04,1.46) rotate(0deg)', opacity: 1, offset: .408 },
+          { transform: 'translate(' + dx.toFixed(1) + 'px,' + (dy + 6.6).toFixed(1) + 'px) scale(3.05,1.32) rotate(' + (dir * 1) + 'deg)', opacity: 1, offset: .445 },
           /* 黏着往下蹭：滑 → 粘 → 滑 → 粘 */
-          { transform: 'translate(' + (dx + dir * 5).toFixed(1) + 'px,' + (dy + 76).toFixed(1) + 'px) scale(2.92,1.08) rotate(' + (dir * 2) + 'deg)', opacity: 1, offset: .50 },
-          { transform: 'translate(' + (dx + dir * 7).toFixed(1) + 'px,' + (dy + 83).toFixed(1) + 'px) scale(2.9,1.11) rotate(' + (dir * 2) + 'deg)', opacity: 1, offset: .545 },
-          { transform: 'translate(' + (dx + dir * 15).toFixed(1) + 'px,' + (dy + 222).toFixed(1) + 'px) scale(2.82,1.14) rotate(' + (dir * 3) + 'deg)', opacity: .97, offset: .62 },
-          { transform: 'translate(' + (dx + dir * 17).toFixed(1) + 'px,' + (dy + 230).toFixed(1) + 'px) scale(2.8,1.17) rotate(' + (dir * 3) + 'deg)', opacity: .95, offset: .665 },
-          { transform: 'translate(' + (dx + dir * 26).toFixed(1) + 'px,' + (dy + 430).toFixed(1) + 'px) scale(2.55,1.1) rotate(' + (dir * 5) + 'deg)', opacity: .8, offset: .80 },
-          { transform: 'translate(' + (dx + dir * 34).toFixed(1) + 'px,' + (vh + 80 - cy).toFixed(1) + 'px) scale(2.2,1.0) rotate(' + (dir * 8) + 'deg)', opacity: 0 }
+          { transform: 'translate(' + (dx + dir * 6).toFixed(1) + 'px,' + (dy + 72).toFixed(1) + 'px) scale(3.0,1.36) rotate(' + (dir * 2) + 'deg)', opacity: 1, offset: .52 },
+          { transform: 'translate(' + (dx + dir * 8).toFixed(1) + 'px,' + (dy + 80).toFixed(1) + 'px) scale(2.98,1.4) rotate(' + (dir * 2) + 'deg)', opacity: 1, offset: .565 },
+          { transform: 'translate(' + (dx + dir * 16).toFixed(1) + 'px,' + (dy + 220).toFixed(1) + 'px) scale(2.9,1.44) rotate(' + (dir * 3) + 'deg)', opacity: .97, offset: .64 },
+          { transform: 'translate(' + (dx + dir * 18).toFixed(1) + 'px,' + (dy + 228).toFixed(1) + 'px) scale(2.88,1.47) rotate(' + (dir * 3) + 'deg)', opacity: .95, offset: .685 },
+          { transform: 'translate(' + (dx + dir * 28).toFixed(1) + 'px,' + (dy + 430).toFixed(1) + 'px) scale(2.6,1.32) rotate(' + (dir * 5) + 'deg)', opacity: .8, offset: .82 },
+          { transform: 'translate(' + (dx + dir * 36).toFixed(1) + 'px,' + (vh + 80 - cy).toFixed(1) + 'px) scale(2.2,1.1) rotate(' + (dir * 8) + 'deg)', opacity: 0 }
         ], { duration: dur, delay: delay, easing: 'linear', fill: 'both' });
 
         var tSplat = delay + dur * .355;
@@ -3089,7 +3097,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.66';
+  var LS_VER = '2026.12.02.67';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
