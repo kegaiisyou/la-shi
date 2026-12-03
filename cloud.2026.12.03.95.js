@@ -463,7 +463,9 @@
         var rRev = rd && typeof rd.rev === 'number' ? rd.rev : -1;
         var baseRev = typeof opt.baseRev === 'number' ? opt.baseRev : null;
         /* 云端 rev 比我这边的基线大 → 别的设备写过，交给玩家决定，不静默覆盖 */
-        if (rd && !opt.force && baseRev !== null && rRev > baseRev) {
+        /* 没带基线（旧版客户端）时退回用本地 rev 比较，绝不让旧档盖掉新档 */
+        var ahead = rd && (baseRev !== null ? rRev > baseRev : rRev > (data && typeof data.rev === 'number' ? data.rev : 0));
+        if (ahead && !opt.force) {
           return { ok: false, code: 'conflict', remote: rd, rev: rRev };
         }
         var rev = (rRev < 0 ? 0 : rRev) + 1;
