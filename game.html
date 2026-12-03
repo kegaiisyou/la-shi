@@ -55,29 +55,31 @@
   .bgfx { position: absolute; inset: 0; pointer-events: none; opacity: .8; }
 
   /* ---------- HUD ---------- */
-  .hud { position: relative; z-index: 5; padding: 16px 18px 0; }
+  .hud { position: relative; z-index: 5; padding: 12px 16px 0; }
   .hud-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
   h1 {
-    margin: 0; font-size: 22px; letter-spacing: 3px; font-weight: 800;
+    margin: 0; font-size: 18px; letter-spacing: 2px; font-weight: 800;
     background: linear-gradient(180deg, #7A4A22 0%, #A9682C 60%, #C4843C 100%);
     -webkit-background-clip: text; background-clip: text; color: transparent;
     filter: drop-shadow(0 1px 0 rgba(255,255,255,.65));
   }
-  .sub { font-size: 11px; color: var(--ink2); margin-top: 3px; letter-spacing: .6px; }
+  .sub { font-size: 10.5px; color: var(--ink2); margin-top: 2px; letter-spacing: .4px; }
 
   .icon {
-    width: 34px; height: 34px; border-radius: 50%; padding: 0; font-size: 15px;
-    background: rgba(255,255,255,.5); color: #7A5230;
-    border: 1px solid rgba(150,105,60,.28);
-    box-shadow: 0 2px 0 rgba(150,105,60,.16);
+    width: 38px; height: 38px; border-radius: 13px; padding: 0;
+    background: rgba(255,255,255,.62); color: #7A5230;
+    border: 1px solid rgba(150,105,60,.26);
+    box-shadow: 0 2px 0 rgba(150,105,60,.14);
     flex: 0 0 auto; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
   }
+  .icon svg { width: 19px; height: 19px; display: block; }
   .icon:active { transform: translateY(2px); box-shadow: none; }
-  .hud-acts { display: flex; gap: 8px; flex: 0 0 auto; }
+  .hud-acts { display: flex; gap: 6px; flex: 0 0 auto; }
 
   .userbar {
     display: flex; align-items: center; justify-content: space-between;
-    font-size: 11.5px; color: var(--ink2); margin-top: 10px; min-height: 26px;
+    font-size: 11px; color: var(--ink2); margin-top: 6px; min-height: 22px;
   }
   .userbar .name { font-weight: 700; color: #6B4A2F; }
   .badge.admin { background: rgba(192,106,34,.16); color: #A85A14; font-weight: 700; }
@@ -86,9 +88,9 @@
     background: rgba(160,115,65,.16); color: #8A6038;
   }
 
-  .score-row { text-align: center; margin-top: 2px; }
+  .score-row { text-align: center; margin-top: 0; }
   .score {
-    font-size: 58px; font-weight: 900; line-height: 1.05; letter-spacing: -1px;
+    font-size: 42px; font-weight: 900; line-height: 1.05; letter-spacing: -.5px;
     font-variant-numeric: tabular-nums;
     background: linear-gradient(180deg, #B8621C 0%, #8A4512 55%, #6B3510 100%);
     -webkit-background-clip: text; background-clip: text; color: transparent;
@@ -101,7 +103,7 @@
     42%  { transform: scale(1.16) translateY(-2px); }
     100% { transform: scale(1); }
   }
-  .score-label { font-size: 10.5px; color: var(--ink2); letter-spacing: 3px; margin-top: 1px; }
+  .score-label { font-size: 10px; color: var(--ink2); letter-spacing: 2px; margin-top: 0; }
 
   /* ---------- 舞台 ---------- */
   .stage {
@@ -579,12 +581,13 @@
   button.flush {
     padding: 9px 12px; font-size: 12px; border-radius: 12px; white-space: nowrap;
     max-width: 190px; overflow: hidden; text-overflow: ellipsis;
-    background: linear-gradient(180deg, #E9F6FB 0%, #CFE8F4 100%);
-    color: #2B6E94; box-shadow: 0 3px 0 rgba(46,120,160,.25), 0 6px 12px rgba(46,120,160,.15);
+    background: linear-gradient(180deg, #FFF6E3 0%, #EFD6A9 100%);
+    color: #7C4A18; border: 1px solid #E0C79B;
+    box-shadow: 0 3px 0 rgba(150,105,55,.2);
   }
   button.flush:active { box-shadow: 0 0 0 rgba(46,120,160,.25); }
   button.flush.ready {
-    background: linear-gradient(180deg, #7FD3F7 0%, #2E9BD1 100%);
+    background: linear-gradient(180deg, #F7B551 0%, #C8771D 100%);
     color: #FFF; box-shadow: 0 3px 0 #1B6E9C, 0 7px 16px rgba(46,155,209,.35);
     animation: flushPulse 1.25s ease-in-out infinite;
   }
@@ -685,6 +688,27 @@
 
   /* ---------- 统一面板：左侧导航 + 右侧内容（银河奶牛式） ---------- */
   .menu-overlay { padding: 0; align-items: stretch; }
+  /* ---------- 底部主导航 ---------- */
+  .tabbar {
+    position: relative; z-index: 6;
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px;
+    padding: 5px 8px calc(5px + env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, rgba(255,253,246,.9), rgba(243,228,201,.97));
+    border-top: 1px solid #E3CBA6;
+    box-shadow: 0 -4px 14px rgba(120,80,40,.07);
+  }
+  .tabbar button {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    min-height: 46px; padding: 4px 0 3px; border-radius: 11px;
+    background: transparent; color: #8A6038; font-size: 10px; letter-spacing: .4px;
+    box-shadow: none;
+  }
+  .tabbar button .ic { display: flex; line-height: 1; }
+  .tabbar button .ic svg { width: 21px; height: 21px; }
+  .tabbar button:active { background: rgba(180,130,70,.12); }
+  .tabbar button.on { color: #7A441A; }
+  .tabbar button.on .ic { color: #B0701F; }
+
   .menu-shell {
     width: min(100%, 480px); height: 100%;
     display: flex; gap: 10px; padding: 14px 12px 12px;
@@ -695,13 +719,16 @@
     width: 62px; flex: 0 0 62px; display: flex; flex-direction: column; gap: 5px;
     overflow-y: auto; padding-right: 3px;
   }
+  .menu-rail button .ic { color: #8A6038; }
+  .menu-rail button.on .ic { color: #FFF8EC; }
   .menu-rail button {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
     min-height: 56px; padding: 7px 2px; border-radius: 12px;
     background: transparent; color: #8A6038; box-shadow: none;
     font-size: 9.5px; letter-spacing: 0; line-height: 1.1;
   }
-  .menu-rail button .ic { font-size: 18px; line-height: 1; }
+  .menu-rail button .ic { font-size: 18px; line-height: 1; display: flex; }
+  .menu-rail button .ic svg { width: 20px; height: 20px; }
   .menu-rail button.on {
     background: linear-gradient(180deg,#96602F,#744522); color: #FFF8EC;
     box-shadow: 0 2px 6px rgba(120,80,40,.24);
@@ -1504,9 +1531,9 @@ try {
         <div class="sub">按住不放 · 憋出来 · 松手退回</div>
       </div>
       <div class="hud-acts">
-        <button id="supportBtn" class="icon" aria-label="支持作者" title="支持作者">💖</button>
-        <button id="soundBtn" class="icon" aria-label="音效开关">🔊</button>
-        <button id="menuBtn" class="icon" aria-label="面板" title="背包 / 科技 / 皮肤">📋</button>
+        <button id="supportBtn" class="icon" aria-label="支持作者" title="支持作者"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19.6S4.6 15.2 4.6 10.4A3.8 3.8 0 0 1 12 9.2 3.8 3.8 0 0 1 7.4 1.2c0 4.8-7.4 9.2-7.4 9.2Z"/></svg></button>
+        <button id="soundBtn" class="icon" aria-label="音效开关"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 9.4h2.8l3.6-3.4v11.2l-3.6-3.4H4.6z"/><path d="M15.4 8.6a4.6 4.6 0 0 1 0 6.8"/></svg></button>
+        <button id="menuBtn" class="icon" aria-label="面板" title="背包 / 科技 / 皮肤"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       </div>
     </div>
     <div class="userbar">
@@ -1563,7 +1590,7 @@ try {
         <span class="chat-entry" id="chatPeek" role="button" aria-label="世界频道">
           <i class="ce-dot" id="ceDot"></i>世界频道
         </span>
-        <span class="bag">🎒 <span id="best">0</span></span>
+        <span class="bag"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9h11l-1 11H7.5l-1-11Z"/><path d="M9.2 9V7.2a2.8 2.8 0 0 1 5.6 0V9"/></svg><span id="best">0</span></span>
       </span>
     </div>
     <div class="pod" id="toiletRow">
@@ -1575,6 +1602,7 @@ try {
       <button id="flush" class="flush" disabled>🏺 倒夜壶 0/5</button>
     </div>
     <a id="adBanner" class="ad-banner"></a>
+    <nav class="tabbar" id="tabbar" aria-label="功能导航"></nav>
   </footer>
 
   <div class="chat-page" id="chatPage">
@@ -1669,7 +1697,7 @@ try {
             <div id="fbList" class="fb-list"></div>
           </div>
           <div class="set-row"><span>版本 / 更新</span><button id="verBtn" class="ghost sm">检查更新</button></div>
-          <p class="panel-note" id="verNote">当前版本 2026.12.03.97</p>
+          <p class="panel-note" id="verNote">当前版本 2026.12.03.98</p>
           <p class="panel-note" id="diagNote">环境检测中…</p>
           <div class="set-row"><span>云存档</span><button id="cloudRestore" class="ghost sm">☁️ 从云端恢复</button></div>
           <p class="panel-note">本机档看起来不对时，点这个用云端那份覆盖本机。</p>
@@ -1755,8 +1783,8 @@ try {
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
 <script src="config.v3.js"></script>
-<script src="cloud.2026.12.03.97.js"></script>
-<script src="game.2026.12.03.97.js"></script>
+<script src="cloud.2026.12.03.98.js"></script>
+<script src="game.2026.12.03.98.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {

@@ -3,6 +3,29 @@
   var $ = function (id) { return document.getElementById(id); };
   var RM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  /* 全站统一线条图标（同一套笔画/圆角/尺寸） */
+  var ico = function (d) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ' +
+      'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+  };
+  var ICONS = {
+    bag:   ico('<path d="M6.5 9h11l-1 11H7.5l-1-11Z"/><path d="M9.2 9V7.2a2.8 2.8 0 0 1 5.6 0V9"/>'),
+    equip: ico('<path d="M12 3.2l6.8 2.8v5.6c0 4.6-3.2 7.6-6.8 8.6-3.6-1-6.8-4-6.8-8.6V6L12 3.2Z"/>'),
+    skin:  ico('<circle cx="12" cy="12" r="8"/><circle cx="9.2" cy="9.8" r="1.3"/><circle cx="14.6" cy="8.8" r="1.3"/><circle cx="15.2" cy="14" r="1.3"/>'),
+    tech:  ico('<circle cx="12" cy="12" r="3.1"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>'),
+    task:  ico('<path d="M6.6 4.4h10.8v15.2H6.6z"/><path d="M9.4 8.4h5.2M9.4 12h5.2M9.4 15.6h3.2"/>'),
+    craft: ico('<path d="M4 8.4l8-4 8 4v7.2l-8 4-8-4V8.4Z"/><path d="M4 8.4l8 4 8-4M12 12.4v7.2"/>'),
+    tower: ico('<path d="M5 19l6.4-6.4M13 4l7 7M9.6 4.6l9.8 9.8"/><path d="M3.4 20.6l2-2"/>'),
+    rank:  ico('<path d="M8.2 4h7.6v4.8a3.8 3.8 0 0 1-7.6 0V4Z"/><path d="M8.2 5H5.2v1.6a3 3 0 0 0 3 3M15.8 5h3v1.6a3 3 0 0 1-3 3"/><path d="M12 12.8v3.4M9.2 18.4h5.6"/>'),
+    set:   ico('<circle cx="12" cy="12" r="3.4"/><path d="M12 3.4v2.6M12 18v2.6M3.4 12h2.6M18 12h2.6"/>'),
+    dev:   ico('<path d="M4 20l6.6-6.6"/><circle cx="16" cy="8" r="3.4"/><path d="M13.6 10.4L9 15"/>'),
+    menu:  ico('<path d="M4 7h16M4 12h16M4 17h16"/>'),
+    heart: ico('<path d="M12 20.2C12 20.2 4.2 15.4 4.2 10.2A3.9 3.9 0 0 1 12 8.6 3.9 3.9 0 0 1 19.8 10.2C19.8 15.4 12 20.2 12 20.2Z"/>'),
+    sound: ico('<path d="M4.6 9.4h2.8l3.6-3.4v11.2l-3.6-3.4H4.6z"/><path d="M15.4 8.6a4.6 4.6 0 0 1 0 6.8"/>'),
+    mute:  ico('<path d="M4.6 9.4h2.8l3.6-3.4v11.2l-3.6-3.4H4.6z"/><path d="M15 9.4l4 5M19 9.4l-4 5"/>')
+  };
+
+
   /* ============================================================
      1. 皮肤：手工调色板（同一个矢量角色，换配色而不是滤镜）
      ============================================================ */
@@ -595,7 +618,7 @@
   var BASE_TECH_NODES = [
     { id: 'multi2', name: '双份挤压技术', icon: '⚡', desc: '肠腔分道：按住一次蓄满，同时挤出 2 坨便便', cost: 20, group: 'squeeze' },
     { id: 'multi3', name: '三份挤压技术', icon: '🌪️', desc: '肠腔三分：一次蓄满同时挤出 3 坨便便', cost: 80, group: 'squeeze' },
-    { id: 'compress1', name: '初级大便压缩技术', icon: '🧱', desc: '开放制作面板：10 坨便便压成 1 块压缩便便', cost: 10, group: 'craft' },
+    { id: 'compress1', name: '初级大便压缩技术', icon: ICONS.craft, desc: '开放制作面板：10 坨便便压成 1 块压缩便便', cost: 10, group: 'craft' },
     { id: 'unclog1', name: '疏通技术', icon: '🪠', desc: '冲水更顺：堵点概率 手动 ' + Math.round(cfgNum(CLOG.FULL_CHANCE, 0.4, 0, 1) * 100) + '%→' + Math.round(cfgNum(CLOG.FULL_CHANCE_UNCLOG, 0.12, 0, 1) * 100) + '% / 自动 ' + Math.round(cfgNum(CLOG.AUTO_CHANCE, 0.08, 0, 1) * 100) + '%→' + Math.round(cfgNum(CLOG.AUTO_CHANCE_UNCLOG, 0.02, 0, 1) * 100) + '%', cost: 30, group: 'vessel' },
     { id: 'autoflush1', name: '自动冲水', icon: '🚰', desc: '容器满了自动转入背包，小屎崽不再停工', cost: 600, group: 'flush', autoFlush: true },
     { id: 'compress2', name: '高压压缩技术', icon: '🏗️', desc: '更强压机：20 坨便便一次压成 3 块压缩便便', cost: 40, group: 'craft' },
@@ -841,7 +864,7 @@
     { id: 'multi4',    name: '四份挤压技术', icon: '🔥', desc: '肠腔四分流：一次蓄满同时挤出 4 坨便便', cost: 2600, group: 'squeeze' },
     { id: 'comboext',  name: '连击延时',     icon: '🔗', desc: '连击加速时长 5 秒 → 9 秒（需先解锁连击）', cost: 900,  group: 'combo' },
     { id: 'unclog2',   name: '高压疏通',     icon: '🚿', desc: '满容器冲水的堵点概率再降到 5%', cost: 1200, group: 'vessel' },
-    { id: 'goldboost', name: '黄金回炉',     icon: '🏆', desc: '把黄金工艺回炉进产线：永久 +12% 挤压速度', cost: 8000, group: 'craft' },
+    { id: 'goldboost', name: '黄金回炉',     icon: ICONS.rank, desc: '把黄金工艺回炉进产线：永久 +12% 挤压速度', cost: 8000, group: 'craft' },
   ];
   var TECH_NODES = BASE_TECH_NODES.concat(SQUEEZE_TECH_NODES, MULTI_MORE_TECH_NODES, PACE_TECH_NODES, COMBO_TECH_NODES, BURST_TECH_NODES, AUTO_SPEED_TECH_NODES, HELPER_CNT_TECH_NODES, HELPER_YIELD_TECH_NODES, SCOOP_TECH_NODES, IDLE_TECH_NODES, VESSEL_TECH_NODES, EXTRA_TECH_NODES);
   var TECH_GROUPS = [
@@ -855,7 +878,7 @@
     { id: 'craft', name: '🧪 制作与稀有' },
   ];
   var RECIPES = [
-    { id: 'compressed', name: '压缩便便', icon: '🧱', out: 1, cost: 10, mat: {}, tech: 'compress1', desc: '10 坨便便压成 1 块' },
+    { id: 'compressed', name: '压缩便便', icon: ICONS.craft, out: 1, cost: 10, mat: {}, tech: 'compress1', desc: '10 坨便便压成 1 块' },
     { id: 'compressed3', name: '高压压缩', icon: '🏗️', out: 3, cost: 20, outItem: 'compressed', mat: {}, tech: 'compress2', desc: '20 坨便便一次压成 3 块' },
     { id: 'dry', name: '干粪砖', icon: '🟤', out: 1, cost: 10, mat: { compressed: 3 }, tech: 'dry1', desc: '压缩便便 ×3 + 便便 ×10 烘干成 1 块' },
     { id: 'fertilizer', name: '有机肥', icon: '🌱', out: 1, cost: 20, mat: { dry: 2 }, tech: 'ferment1', desc: '干粪砖 ×2 + 便便 ×20 发酵成 1 袋' },
@@ -890,7 +913,7 @@
   /* 背包物品：同类物品合并成一格（堆叠），便便显示的是可用存量 rawPoop */
   var BAG_ITEMS = [
     { id: 'poop', name: '便便', icon: '💩', tip: '冲水后自动入袋，可用于制作' },
-    { id: 'compressed', name: '压缩便便', icon: '🧱', tip: '由便便压缩而成，制作材料' },
+    { id: 'compressed', name: '压缩便便', icon: ICONS.craft, tip: '由便便压缩而成，制作材料' },
     { id: 'dry', name: '干粪砖', icon: '🟤', tip: '烘干后的压缩便便，发酵材料' },
     { id: 'fertilizer', name: '有机肥', icon: '🌱', tip: '发酵完成的肥料，可固化成黄金便便' },
     { id: 'gold', name: '黄金便便', icon: '✨', tip: '稀有收藏品，可用作战斗终结技' },
@@ -1318,7 +1341,7 @@
     { id: 'face',    name: '面部', icon: '🕶️' },
     { id: 'weapon',  name: '武器', icon: '⚔️' },
     { id: 'body',    name: '身体', icon: '👕' },
-    { id: 'shield',  name: '护盾', icon: '🛡️' },
+    { id: 'shield',  name: '护盾', icon: ICONS.equip },
     { id: 'hands',   name: '手套', icon: '🧤' },
     { id: 'legs',    name: '下装', icon: '👖' },
     { id: 'feet',    name: '鞋子', icon: '👢' },
@@ -1333,7 +1356,7 @@
     { id: 'sword',   slot: 'weapon',  name: '银河剑',   icon: '⚔️', need: 300 },
     { id: 'tee',     slot: 'body',    name: '休闲上衣', icon: '👕', need: 0 },
     { id: 'coat',    slot: 'body',    name: '实验大褂', icon: '🥼', need: 120 },
-    { id: 'lid',     slot: 'shield',  name: '锅盖盾',   icon: '🛡️', need: 30 },
+    { id: 'lid',     slot: 'shield',  name: '锅盖盾',   icon: ICONS.equip, need: 30 },
     { id: 'mirror',  slot: 'shield',  name: '镜面盾',   icon: '🪞', need: 250 },
     { id: 'glove',   slot: 'hands',   name: '棉手套',   icon: '🧤', need: 10 },
     { id: 'boxing',  slot: 'hands',   name: '拳击手套', icon: '🥊', need: 180 },
@@ -1753,7 +1776,7 @@
     poop.style.transform =
       'translateY(' + (bob + sink).toFixed(2) + 'px) rotate(' + ch.rot.toFixed(2) + 'deg) ' +
       'scale(' + (ch.sx * baseX).toFixed(3) + ',' + (ch.sy * baseY * pressSquash).toFixed(3) + ')';
-    var fadeIn = Math.min(1, 0.34 + grow * 2.9);
+    var fadeIn = Math.min(1, 0.74 + grow * 1.5);
     if (fadeIn !== lastFade) { lastFade = fadeIn; poop.style.opacity = fadeIn.toFixed(2); }
     shadowEl.style.transform = 'scale(' + (0.92 + (ch.sx * baseX - 1) * 0.5).toFixed(3) + ',' +
       (0.92 - (ch.sy * baseY - 1) * 0.3).toFixed(3) + ')';
@@ -1833,7 +1856,7 @@
      ============================================================ */
   var AC = null, master = null, noiseBuf = null, muted = false;
   try { muted = localStorage.getItem('ls_mute') === '1'; } catch (e) {}
-  $('soundBtn').textContent = muted ? '🔇' : '🔊';
+  $('soundBtn').innerHTML = muted ? ICONS.mute : ICONS.sound;
 
   function audioReady() {
     if (AC) { if (AC.state === 'suspended') AC.resume(); return true; }
@@ -1897,7 +1920,7 @@
   soundBtn.onclick = function () {
     muted = !muted;
     try { localStorage.setItem('ls_mute', muted ? '1' : '0'); } catch (e) {}
-    soundBtn.textContent = muted ? '🔇' : '🔊';
+    soundBtn.innerHTML = muted ? ICONS.mute : ICONS.sound;
     if (!muted) { audioReady(); sfxTap(1); }
     toast(muted ? '已静音' : '音效已开启');
   };
@@ -3238,16 +3261,16 @@
   });
 
   var PANELS = [
-    { id: 'bag',    icon: '🎒', label: '背包', title: '🎒 背包',     render: renderBagPanel },
-    { id: 'equip',  icon: '🛡️', label: '装备', title: '🛡️ 装备栏',   render: renderEquipPanel },
-    { id: 'skin',   icon: '🎨', label: '皮肤', title: '🎨 皮肤',     render: renderSkins },
-    { id: 'tech',   icon: '🧬', label: '科技', title: '🧬 科技树',   render: renderTechPanel },
-    { id: 'task',   icon: '📜', label: '任务', title: '📜 每日任务', render: renderTaskPanel },
-    { id: 'craft',  icon: '🧱', label: '制作', title: '🧱 制作',     render: renderCraftPanel, need: 'compress1' },
-    { id: 'tower',  icon: '⚔',  label: '战斗', title: '挑战塔',    render: renderTowerPanel },
-    { id: 'rank',   icon: '🏆', label: '排行', title: '🏆 排行榜',   render: renderRank },
-    { id: 'set',    icon: '⚙️', label: '设置', title: '⚙️ 设置',     render: renderDiag },
-    { id: 'dev',    icon: '🛠', label: '调试', title: '🛠 调试台', render: renderDev, need: function () { return isAdmin(); } }
+    { id: 'bag',    icon: ICONS.bag, label: '背包', title: '🎒 背包',     render: renderBagPanel },
+    { id: 'equip',  icon: ICONS.equip, label: '装备', title: '🛡️ 装备栏',   render: renderEquipPanel },
+    { id: 'skin',   icon: ICONS.skin, label: '皮肤', title: '🎨 皮肤',     render: renderSkins },
+    { id: 'tech',   icon: ICONS.tech, label: '科技', title: '🧬 科技树',   render: renderTechPanel },
+    { id: 'task',   icon: ICONS.task, label: '任务', title: '📜 每日任务', render: renderTaskPanel },
+    { id: 'craft',  icon: ICONS.craft, label: '制作', title: '🧱 制作',     render: renderCraftPanel, need: 'compress1' },
+    { id: 'tower',  icon: ICONS.tower,  label: '战斗', title: '挑战塔',    render: renderTowerPanel },
+    { id: 'rank',   icon: ICONS.rank, label: '排行', title: '🏆 排行榜',   render: renderRank },
+    { id: 'set',    icon: ICONS.set, label: '设置', title: '⚙️ 设置',     render: renderDiag },
+    { id: 'dev',    icon: ICONS.dev, label: '调试', title: '🛠 调试台', render: renderDev, need: function () { return isAdmin(); } }
   ];
 
   /* ============ 调试台（仅管理猿） ============ */
@@ -3405,6 +3428,7 @@
   }
   /* 登录 / 退出 / 换账号后重排左侧导航（管理猿才会多出“调试台”） */
   function refreshRail() {
+    if (typeof buildTabs === 'function') buildTabs();
     if (typeof buildRail !== 'function' || !$('menuRail')) return;
     buildRail();
     if ($('menuOverlay') && $('menuOverlay').classList.contains('show')) openMenu(curPanel);
@@ -3452,8 +3476,32 @@
   }
   $('menuBtn').onclick = function () { openMenu(); };
 
+  /* 底部主导航：四个高频面板 + 更多 */
+  var TAB_IDS = ['bag', 'skin', 'tech', 'tower'];
+  function buildTabs() {
+    var el = $('tabbar');
+    if (!el) return;
+    var html = '';
+    TAB_IDS.forEach(function (id) {
+      var p = panelById(id);
+      if (!p || !panelAllowed(p)) return;
+      html += '<button type="button" data-tab="' + id + '"><span class="ic">' + p.icon +
+        '</span><span class="lb">' + p.label + '</span></button>';
+    });
+    html += '<button type="button" data-tab="more"><span class="ic">' + ICONS.menu +
+      '</span><span class="lb">更多</span></button>';
+    el.innerHTML = html;
+    Array.prototype.forEach.call(el.children, function (b) {
+      b.onclick = function () {
+        var id = b.getAttribute('data-tab');
+        if (id === 'more') { openMenu(curPanel); return; }
+        openMenu(id);
+      };
+    });
+  }
+
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.03.97';
+  var LS_VER = '2026.12.03.98';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -3902,6 +3950,7 @@
     doCloudPull(u);
   }
   function watchAccount() { syncAccount(); }
+  try { buildTabs(); } catch (e) {}
   setTimeout(watchAccount, 1600);
   accWatchTimer = setInterval(watchAccount, 2500);
   /* 页面被隐藏 / 关闭前，把还没推上去的那几秒进度补上 */
