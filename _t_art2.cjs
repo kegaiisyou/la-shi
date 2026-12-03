@@ -1,5 +1,5 @@
 const {chromium}=require('playwright-core');
-const U='https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.03.121.html';
+const U='https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.03.122.html';
 (async()=>{
 const b=await chromium.launch({executablePath:'/opt/browser/chrome',args:['--no-sandbox','--disable-gpu']});
 const ctx=await b.newContext({viewport:{width:400,height:860},deviceScaleFactor:2,hasTouch:true});
@@ -9,14 +9,14 @@ await p.evaluate(()=>{localStorage.removeItem('ls_cred');localStorage.setItem('l
 await p.reload({waitUntil:'domcontentloaded'});await p.waitForTimeout(2200);
 await p.evaluate(()=>document.querySelector('#tabbar button[data-tab="bag"]')?.click());
 await p.waitForTimeout(1200);
-await p.screenshot({path:'ui_v121_bag.png'});
+await p.screenshot({path:'ui_v122_bag.png'});
 await p.evaluate(()=>document.querySelector('.menu-mask')?.click()||document.querySelector('.menu-overlay')?.click());
 await p.waitForTimeout(600);
 await p.evaluate(()=>document.querySelector('#tabbar button[data-tab="tower"]')?.click());
 await p.waitForTimeout(1500);
-await p.screenshot({path:'ui_v121_tower.png'});
+await p.screenshot({path:'ui_v122_tower.png'});
 await p.evaluate(()=>document.querySelectorAll('.tower-floor')[1]?.click());
 await p.waitForTimeout(1800);
-await p.screenshot({path:'ui_v121_battle.png'});
+await p.screenshot({path:'ui_v122_battle.png'});
 console.log('errs',errs.length?errs:'none');
 await b.close();})();

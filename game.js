@@ -1373,16 +1373,16 @@
   }
 
   /* 装备栏：槽位固定，物品按累计便便解锁；强化数字取账号等级 */
-  var EQUIP_SLOTS = [
-    { id: 'head',    name: '头饰', icon: '👑' },
-    { id: 'face',    name: '面部', icon: '🕶️' },
-    { id: 'weapon',  name: '武器', icon: '⚔️' },
-    { id: 'body',    name: '身体', icon: '👕' },
-    { id: 'shield',  name: '护盾', icon: ICONS.equip },
-    { id: 'hands',   name: '手套', icon: '🧤' },
-    { id: 'legs',    name: '下装', icon: '👖' },
-    { id: 'feet',    name: '鞋子', icon: '👢' },
-    { id: 'trinket', name: '饰品', icon: '📿' }
+    var EQUIP_SLOTS = [
+    { id: 'head', name: '头饰', icon: itemPic('e_crown') },
+    { id: 'face', name: '面部', icon: itemPic('e_shades') },
+    { id: 'weapon', name: '武器', icon: itemPic('e_sword') },
+    { id: 'body', name: '身体', icon: itemPic('e_tee') },
+    { id: 'shield', name: '护盾', icon: itemPic('e_lid') },
+    { id: 'hands', name: '手套', icon: itemPic('e_glove') },
+    { id: 'legs', name: '下装', icon: itemPic('e_pants') },
+    { id: 'feet', name: '鞋子', icon: itemPic('e_boots') },
+    { id: 'trinket', name: '饰品', icon: itemPic('e_scarf') },
   ];
   var EQUIP_ITEMS = [
     { id: 'crown',   slot: 'head',    name: '黄金便冠', icon: itemPic('e_crown'), need: 50 },
@@ -3553,7 +3553,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.03.122';
+  var LS_VER = '2026.12.03.123';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
