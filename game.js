@@ -24,7 +24,18 @@
     sound: ico('<path d="M4.6 9.4h2.8l3.6-3.4v11.2l-3.6-3.4H4.6z"/><path d="M15.4 8.6a4.6 4.6 0 0 1 0 6.8"/>'),
     heap:  ico('<circle cx="12" cy="16.2" r="4.3"/><circle cx="12" cy="11.4" r="3.2"/><circle cx="12" cy="7.6" r="2.2"/><path d="M12 3.4l1.6 2.4h-3.2l1.6-2.4Z"/>'),
     pot:   ico('<path d="M7.4 8.4h9.2l1.4 9.8a1.8 1.8 0 0 1-1.8 2.1H7.8a1.8 1.8 0 0 1-1.8-2.1L7.4 8.4Z"/><path d="M9.6 8.4c0-2 1.1-3.4 2.4-3.4s2.4 1.4 2.4 3.4"/><path d="M5.4 6.6c-1.7.3-2.6 1.4-2.6 2.9"/>'),
-    mute:  ico('<path d="M4.6 9.4h2.8l3.6-3.4v11.2l-3.6-3.4H4.6z"/><path d="M15 9.4l4 5M19 9.4l-4 5"/>')
+    mute:  ico('<path d="M4.6 9.4h2.8l3.6-3.4v11.2l-3.6-3.4H4.6z"/><path d="M15 9.4l4 5M19 9.4l-4 5"/>'),
+    lock:  ico('<rect x="5.2" y="10.4" width="13.6" height="9.6" rx="2.4"/><path d="M8.4 10.4V8a3.6 3.6 0 0 1 7.2 0v2.4"/><path d="M12 14v2.4"/>'),
+    check: ico('<path d="M4.8 12.6l4.4 4.4L19.2 6.8"/>'),
+    cloud: ico('<path d="M7.4 16.6a4 4 0 0 1-.6-8 5.2 5.2 0 0 1 10-1.2 3.6 3.6 0 0 1 .4 9.2H7.4Z"/><path d="M12 13.4v5.4M9.8 16.6l2.2 2.2 2.2-2.2"/>'),
+    robot: ico('<rect x="4.6" y="8.4" width="14.8" height="10.4" rx="3.4"/><path d="M12 4.6v3.8M9 12.6v1.6M15 12.6v1.6"/><path d="M9 19v1.6M15 19v1.6"/>'),
+    bug:   ico('<rect x="7.4" y="8.2" width="9.2" height="11.4" rx="4.4"/><path d="M7.6 11.4H4.4M7.6 15.4H4.4M16.4 11.4h3.2M16.4 15.4h3.2M9 8l-1.6-2.4M15 8l1.6-2.4"/>'),
+    mail:  ico('<rect x="3.6" y="6.2" width="16.8" height="11.6" rx="2.2"/><path d="M4.6 7.4l7.4 5.4 7.4-5.4"/>'),
+    rocket:ico('<path d="M12 3.6c3.2 1.6 4.4 5 3.6 8.4l-1.6 3.6h-4L8.4 12C7.6 8.6 8.8 5.2 12 3.6Z"/><path d="M9.4 16.2l-1.4 3.2 3-1M14.6 16.2l1.4 3.2-3-1"/><circle cx="12" cy="9.6" r="1.6"/>'),
+    broom: ico('<path d="M17 4.6l-6.4 6.4"/><path d="M10.6 11l2.4 2.4-6 6-3.4 1 1-3.4 6-6Z"/>'),
+    idea:  ico('<path d="M12 3.6a5.4 5.4 0 0 1 3 9.9v2.1H9v-2.1a5.4 5.4 0 0 1 3-9.9Z"/><path d="M9.6 18h4.8M10.4 20.4h3.2"/>'),
+    star:  ico('<path d="M12 3.6l2.5 5.2 5.5.8-4 3.9 1 5.5-5-2.7-5 2.7 1-5.5-4-3.9 5.5-.8L12 3.6Z"/>'),
+    upd:   ico('<path d="M12 19V5.4"/><path d="M6.6 10.8L12 5.4l5.4 5.4"/>')
   };
 
 
@@ -367,7 +378,7 @@
   }
   function helperPop(text) {
     if (!helperEl) return;
-    helperBubble.textContent = text || '💩';
+    helperBubble.textContent = text || '';
     helperEl.classList.remove('pop'); void helperEl.offsetWidth; helperEl.classList.add('pop');
     helperEl.classList.remove('squeeze'); void helperEl.offsetWidth; helperEl.classList.add('squeeze');
     clearTimeout(helperPopTimer);
@@ -428,7 +439,7 @@
   }
   function applyAuto(res, quiet) {
     if (!res.made) { updateHelper(); return; }
-    helperPop(res.made > 1 ? '💪' : '💩');
+    helperPop(res.made > 1 ? '咔嚓' : '噗');
     if (res.made > 1) {
       clearLanded(); restorePile();
       if (!quiet) {
@@ -622,11 +633,11 @@
     { id: 'compress1', name: '初级大便压缩技术', icon: ICONS.craft, desc: '开放制作面板：10 坨便便压成 1 块压缩便便', cost: 10, group: 'craft' },
     { id: 'unclog1', name: '疏通技术', icon: '🪠', desc: '冲水更顺：堵点概率 手动 ' + Math.round(cfgNum(CLOG.FULL_CHANCE, 0.4, 0, 1) * 100) + '%→' + Math.round(cfgNum(CLOG.FULL_CHANCE_UNCLOG, 0.12, 0, 1) * 100) + '% / 自动 ' + Math.round(cfgNum(CLOG.AUTO_CHANCE, 0.08, 0, 1) * 100) + '%→' + Math.round(cfgNum(CLOG.AUTO_CHANCE_UNCLOG, 0.02, 0, 1) * 100) + '%', cost: 30, group: 'vessel' },
     { id: 'autoflush1', name: '自动冲水', icon: '🚰', desc: '容器满了自动转入背包，小屎崽不再停工', cost: 600, group: 'flush', autoFlush: true },
-    { id: 'compress2', name: '高压压缩技术', icon: '🏗️', desc: '更强压机：20 坨便便一次压成 3 块压缩便便', cost: 40, group: 'craft' },
+    { id: 'compress2', name: '高压压缩技术', icon: itemPic('compressed'), desc: '更强压机：20 坨便便一次压成 3 块压缩便便', cost: 40, group: 'craft' },
     { id: 'dry1', name: '余热烘干技术', icon: '☀️', desc: '把压缩便便烘干成耐储存的干粪砖', cost: 50, group: 'craft' },
-    { id: 'recycle1', name: '残渣回收技术', icon: '♻️', desc: '多余压缩便便可回收成可用便便（有损耗）', cost: 80, group: 'craft' },
+    { id: 'recycle1', name: '残渣回收技术', icon: itemPic('poop'), desc: '多余压缩便便可回收成可用便便（有损耗）', cost: 80, group: 'craft' },
     { id: 'ferment1', name: '腐熟发酵技术', icon: '🧪', desc: '干粪砖发酵成有机肥，是高级制作材料', cost: 100, group: 'craft' },
-    { id: 'gold1', name: '黄金固化技术', icon: '✨', desc: '有机肥固化成稀有的黄金便便', cost: 150, group: 'craft' }
+    { id: 'gold1', name: '黄金固化技术', icon: itemPic('goldpoop'), desc: '有机肥固化成稀有的黄金便便', cost: 150, group: 'craft' }
   ];
   /* 挂机升级：第 1 档初始就有，后面每级只露下一张卡；解锁后写回 autoOfflineMs */
   var OFFLINE_TECH_DEFAULT = [{cost:15},{cost:60},{cost:240},{cost:720},{cost:2400},{cost:6000}];
@@ -769,7 +780,7 @@
     burstReadyAt = burstUntil + BURST_CD;
     if (gameEl) gameEl.classList.add('bursting');
     helperPop('🚀');
-    banner('💊 ' + BURST_TECH_NODES[lv - 1].name + ' · ×' + BURST_MULT[lv] + ' · ' + (BURST_MS[lv] / 1000) + ' 秒');
+    banner('冲刺 ' + BURST_TECH_NODES[lv - 1].name + ' · ×' + BURST_MULT[lv] + ' · ' + (BURST_MS[lv] / 1000) + ' 秒');
     var rc = anchor();
     pulse(14); confetti(rc.x, rc.y, 30); ring(rc.x, rc.y + 10, 26, 'rgba(255,205,120,.95)', 7, 520, 1.1);
     updateBurst();
@@ -872,11 +883,11 @@
     { id: 'squeeze', name: '<img class="ii" src="assets/art/t_squeeze.webp" alt=""> 💥 挤压产出' },
     { id: 'combo', name: '<img class="ii" src="assets/art/t_combo.webp" alt=""> 🔥 连击' },
     { id: 'pace', name: '<img class="ii" src="assets/art/t_pace.webp" alt=""> ⚡ 挤压节奏' },
-    { id: 'burst', name: '<img class="ii" src="assets/art/t_burst.webp" alt=""> 💊 药理冲刺' },
-    { id: 'auto', name: '<img class="ii" src="assets/art/t_auto.webp" alt=""> ⏱ 产屎速度' },
-    { id: 'idle', name: '<img class="ii" src="assets/art/t_idle.webp" alt=""> 🤖 小屎崽' },
-    { id: 'vessel', name: '<img class="ii" src="assets/art/t_vessel.webp" alt=""> 🚽 容器与冲水' },
-    { id: 'craft', name: '<img class="ii" src="assets/art/t_craft.webp" alt=""> 🧪 制作与稀有' },
+    { id: 'burst', name: '<img class="ii" src="assets/art/t_burst.webp" alt=""> 药理冲刺' },
+    { id: 'auto', name: '<img class="ii" src="assets/art/t_auto.webp" alt=""> 产屎速度' },
+    { id: 'idle', name: '<img class="ii" src="assets/art/t_idle.webp" alt=""> 小屎崽' },
+    { id: 'vessel', name: '<img class="ii" src="assets/art/t_vessel.webp" alt=""> 容器与冲水' },
+    { id: 'craft', name: '<img class="ii" src="assets/art/t_craft.webp" alt=""> 制作与稀有' },
   ];
 
   var TECH_PIC = {};
@@ -888,12 +899,12 @@
   TECH_NODES.forEach(function (n) { if (TECH_PIC[n.group]) n.icon = TECH_PIC[n.group]; });
 
   var RECIPES = [
-    { id: 'compressed', name: '压缩便便', icon: ICONS.craft, out: 1, cost: 10, mat: {}, tech: 'compress1', desc: '10 坨便便压成 1 块' },
-    { id: 'compressed3', name: '高压压缩', icon: '🏗️', out: 3, cost: 20, outItem: 'compressed', mat: {}, tech: 'compress2', desc: '20 坨便便一次压成 3 块' },
-    { id: 'dry', name: '干粪砖', icon: '🟤', out: 1, cost: 10, mat: { compressed: 3 }, tech: 'dry1', desc: '压缩便便 ×3 + 便便 ×10 烘干成 1 块' },
-    { id: 'fertilizer', name: '有机肥', icon: '🌱', out: 1, cost: 20, mat: { dry: 2 }, tech: 'ferment1', desc: '干粪砖 ×2 + 便便 ×20 发酵成 1 袋' },
-    { id: 'recycle', name: '残渣回收', icon: '♻️', out: 50, cost: 0, outItem: 'poop', mat: { compressed: 10 }, tech: 'recycle1', desc: '压缩便便 ×10 回收成 50 坨便便' },
-    { id: 'gold', name: '黄金便便', icon: '✨', out: 1, cost: 50, mat: { fertilizer: 1 }, tech: 'gold1', desc: '有机肥 ×1 + 便便 ×50 固化成 1 块' }
+    { id: 'compressed', name: '压缩便便', icon: itemPic('compressed'), out: 1, cost: 10, mat: {}, tech: 'compress1', desc: '10 坨便便压成 1 块' },
+    { id: 'compressed3', name: '高压压缩', icon: itemPic('compressed'), out: 3, cost: 20, outItem: 'compressed', mat: {}, tech: 'compress2', desc: '20 坨便便一次压成 3 块' },
+    { id: 'dry', name: '干粪砖', icon: itemPic('dry'), out: 1, cost: 10, mat: { compressed: 3 }, tech: 'dry1', desc: '压缩便便 ×3 + 便便 ×10 烘干成 1 块' },
+    { id: 'fertilizer', name: '有机肥', icon: itemPic('fertilizer'), out: 1, cost: 20, mat: { dry: 2 }, tech: 'ferment1', desc: '干粪砖 ×2 + 便便 ×20 发酵成 1 袋' },
+    { id: 'recycle', name: '残渣回收', icon: itemPic('poop'), out: 50, cost: 0, outItem: 'poop', mat: { compressed: 10 }, tech: 'recycle1', desc: '压缩便便 ×10 回收成 50 坨便便' },
+    { id: 'gold', name: '黄金便便', icon: itemPic('goldpoop'), out: 1, cost: 50, mat: { fertilizer: 1 }, tech: 'gold1', desc: '有机肥 ×1 + 便便 ×50 固化成 1 块' }
   ];
   var tech = {};
   function techUnlocked(id) { return !!tech[id]; }
@@ -1299,7 +1310,7 @@
       '<div style="display:flex;gap:8px;margin-top:10px">' +
         (t.ended
           ? '<button class="sm" id="tpBack" style="flex:1">' + '返回战场' + '</button>'
-          : '<button class="ghost sm" id="tpRetreat" style="flex:1">🏃 撤退（门票不退）</button>') +
+          : '<button class="ghost sm" id="tpRetreat" style="flex:1">撤退（门票不退）</button>') +
       '</div>';
     var rb = document.getElementById('tpRetreat');
     if (rb) rb.onclick = function () { towerEndTimerClear(); towerTickStop(); towerBattle = null; persist(); toast('已撤退'); renderTowerPanel(); };
@@ -1333,7 +1344,7 @@
       html += '<div class="arena-card' + (open ? '' : ' off') + '" style="--tone:' + A.tone + ';--abg:' + A.bg + '">';
       html += '<div class="arena-head"><b>' + A.name + '</b>' +
         '<span class="arena-prog">' + prog.c + '/' + prog.n + '</span>' +
-        (open ? '' : '<span class="arena-lock">🔒 先打赢上一场地</span>') + '</div>';
+        (open ? '' : '<span class="arena-lock">' + ICONS.lock + ' 先打赢上一场地</span>') + '</div>';
       html += '<div class="arena-desc">' + A.desc + '</div>';
       html += '<div class="monster-grid">';
       for (var i = 0; i < TOWER_FLOORS.length; i++) {
@@ -1344,7 +1355,7 @@
         var have = bagCount('compressed') >= cost;
         var cls = 'mon-card' + (cleared ? ' got' : '') + (open ? '' : ' locked');
         html += '<div class="' + cls + '">' +
-          (cleared ? '<span class="got-tag">✓</span>' : '') +
+          (cleared ? '<span class="got-tag">' + ICONS.check + '</span>' : '') +
           '<div class="mon-art-box">' + monsterArt(fl.art) + '</div>' +
           '<div class="mon-name">' + fl.name + '</div>' +
           '<div class="mon-tag">' + (fl.boss ? '<span class="b-tag">Boss</span>' : (fl.elite ? '<span class="b-tag elite">精英</span>' : '')) + '</div>' +
@@ -1410,7 +1421,7 @@
     { id: 'boots',   slot: 'feet',    name: '雨靴',     icon: itemPic('e_boots'), need: 20 },
     { id: 'sneaker', slot: 'feet',    name: '跑鞋',     icon: itemPic('e_sneaker'), need: 100 },
     { id: 'scarf',   slot: 'trinket', name: '围巾',     icon: itemPic('e_scarf'), need: 40 },
-    { id: 'chain',   slot: 'trinket', name: '星链',     icon: '📿', need: 500 }
+    { id: 'chain',   slot: 'trinket', name: '星链',     icon: itemPic('e_chain'), need: 500 }
   ];
   var equipped = {};
   function equipItemDef(id) {
@@ -2738,7 +2749,7 @@
       (has ? v.label + ' +' + fmt(toilet) : v.label + ' 0/' + fmt(cap));
     fb.title = v.name + ' · 容量 ' + fmt(cap) + (toilet >= cap ? ' · 满桶冲水可能堵，疏通科技可降低概率' : '');
     var at = $('autoToggle');
-    if (at) at.textContent = autoOn ? '自动：开' : '自动：关';
+    if (at) at.innerHTML = ICONS.robot + (autoOn ? ' 自动：开' : ' 自动：关');
     updateComboBuffHud();
     updateHelper();
     updateBurst();
@@ -2850,7 +2861,7 @@
       var cls = 'skin-item' + (on ? ' on' : '') + (ok ? '' : ' locked');
       var cond = ok ? (on ? '使用中' : '已解锁') :
         (s.needC ? ('最高分 ' + s.need + ' 或连击 ' + s.needC) : ('最高分 ' + s.need));
-      var lock = ok ? '' : '<span class="lock-tag">🔒</span>';
+      var lock = ok ? '' : '<span class="lock-tag">' + ICONS.lock + '</span>';
       return '<div class="' + cls + '" data-skin="' + s.id + '">' + lock +
         '<span class="pv">' + skinPreview(s) + '</span>' +
         '<div class="skin-name">' + s.name + '</div>' +
@@ -2952,7 +2963,7 @@
       $('rankList').innerHTML = tip + rows.map(function (r, i) {
         var cls = 'rank-row' + (i === 0 ? ' top1' : '') + ((me && r.user === me.user) ? ' me' : '');
         return '<div class="' + cls + '"><span class="no">' + (i + 1) + '</span>' +
-          '<span class="nm">' + r.nickname + '</span><span class="sc">💩 ' + r.best + '</span></div>';
+          '<span class="nm">' + r.nickname + '</span><span class="sc">' + itemPic('poop') + ' ' + r.best + '</span></div>';
       }).join('');
     }
     window.CloudAuth.ranking(20).then(function (rows) {
@@ -2995,7 +3006,7 @@
       for (var i = stacks.length; i < 12; i++) html += '<div class="bag-slot empty" aria-hidden="true"></div>';
       html += '</div><div class="bag-tip">点格子看详情 · 空格留给后续道具</div>';
     } else {
-      html += '<div class="empty-state"><span class="em">💩</span>背包还是空的<br>按住主角开始憋便便吧</div>';
+      html += '<div class="empty-state"><span class="em">' + itemPic('poop') + '</span>背包还是空的<br>按住主角开始憋便便吧</div>';
     }
     $('bagBody').innerHTML = html;
   }
@@ -3065,7 +3076,7 @@
     var next = VESSEL_TECH_NODES[vesselLevel];
     if (!next) {
       return '<div class="tech-card done">' +
-        '<span class="tech-ico">✅</span>' +
+        '<span class="tech-ico">' + ICONS.check + '</span>' +
         '<div class="tech-info"><b>容器扩容 · 已满级</b>' +
         '<span>' + curV.icon + ' ' + curV.name + '（' + fmt(curV.cap) + ' 坨）</span>' +
         '<span class="tech-need">无需继续升级</span></div>' +
@@ -3090,7 +3101,7 @@
     var next = list[idx];
     if (!next) {
       return '<div class="tech-card done">' +
-        '<span class="tech-ico">✅</span>' +
+        '<span class="tech-ico">' + ICONS.check + '</span>' +
         '<div class="tech-info"><b>' + label + ' · 已满级</b><span>已经是最高档了</span></div>' +
         '<span class="tech-tag">已到最大</span></div>';
     }
@@ -3177,19 +3188,19 @@
 
   function renderCraftPanel() {
     if (!techUnlocked('compress1')) {
-      $('craftBody').innerHTML = '<div class="empty-state"><span class="em">🔒</span>需要先在科技树解锁「初级大便压缩技术」</div>';
+      $('craftBody').innerHTML = '<div class="empty-state"><span class="em">' + ICONS.lock + '</span>需要先在科技树解锁「初级大便压缩技术」</div>';
       return;
     }
     var list = RECIPES.filter(function (r) { return techUnlocked(r.tech); });
     if (!list.length) {
-      $('craftBody').innerHTML = '<div class="empty-state"><span class="em">🧬</span>暂无已解锁配方，去科技树看看</div>';
+      $('craftBody').innerHTML = '<div class="empty-state"><span class="em">' + ICONS.craft + '</span>暂无已解锁配方，去科技树看看</div>';
       return;
     }
     $('craftBody').innerHTML = '<p class="panel-note">制作只消耗背包里的可用便便和材料，不影响累计分数、皮肤解锁和排行榜。</p>' +
       list.map(function (r) {
         var mats = r.mat || {}, times = craftTimes(r), can = times >= 1;
         var outDef = bagItemDef(r.outItem || r.id);
-        var formula = (r.cost ? '<span>💩 ×' + fmt(r.cost) + '</span>' : '') +
+        var formula = (r.cost ? '<span>' + itemPic('poop') + ' ×' + fmt(r.cost) + '</span>' : '') +
           Object.keys(mats).map(function (id) {
             var d = bagItemDef(id);
             return '<span>' + d.icon + ' ×' + fmt(mats[id]) + '</span>';
@@ -3313,7 +3324,7 @@
     daily.claimed[id] = true;
     addRaw(def.reward);
     persist(); renderTaskPanel(); renderBagPanel(); renderTechPanel();
-    sfxUnlock(); toast('领取 · 💩 ' + fmt(def.reward));
+    sfxUnlock(); toast('领取 · ' + fmt(def.reward) + ' 坨便便');
   });
 
   var PANELS = [
@@ -3396,7 +3407,7 @@
         tech = {}; persist(); render(); renderSkins(); renderTechPanel(); renderBagPanel(); renderDev(); toast('科技已清空'); break;
       case 'offline':
         autoOn = true;
-        if ($('autoToggle')) $('autoToggle').textContent = '🤖 自动：开';
+        if ($('autoToggle')) $('autoToggle').innerHTML = ICONS.robot + ' 自动：开';
         try { LS_AUTO_DEBUG.offlineCard(1800000); } catch (e) {}
         persist(); render(); renderDev(); toast('已模拟离线 30 分钟'); break;
       case 'combo':
@@ -3582,7 +3593,7 @@
         if (!who || !who.user) return toast('先登录再恢复');
         cr.textContent = '读取中…';
         CloudAuth.savePull().then(function (data) {
-          cr.textContent = '☁️ 从云端恢复';
+          cr.innerHTML = ICONS.cloud + ' 从云端恢复';
           if (!data) return toast('云端没有这个账号的存档');
           applyRemoteSave(data, '已用云端存档覆盖本机（已自愈）');
         });
@@ -3676,7 +3687,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.03.129';
+  var LS_VER = '2026.12.03.132';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -3700,7 +3711,7 @@
       if (note) note.textContent = '当前版本 ' + LS_VER + ' · 云端 ' + v.v + (newer ? '（有新版本）' : '（已是最新）');
       if (newer) {
         var btn = $('verBtn');
-        if (btn) btn.textContent = '⬆ 更新到 ' + v.v;
+        if (btn) btn.textContent = ICONS.upd + ' 更新到 ' + v.v;
         if (!silent) toast('有新版本 ' + v.v + '，去设置里点更新');
       }
     }
@@ -4182,7 +4193,7 @@
     });
   });
 
-  function fbKindName(k) { return k === 'idea' ? '💡 想法' : (k === 'other' ? '💬 其他' : '🐞 卡住'); }
+  function fbKindName(k) { return (k === 'idea' ? ICONS.idea + ' 想法' : (k === 'other' ? '其他' : ICONS.bug + ' 卡住')); }
   function loadFeedback() {
     var box = $('fbList');
     if (!box) return;

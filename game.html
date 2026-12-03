@@ -266,6 +266,11 @@
   .mon-art-img { filter: drop-shadow(0 4px 6px rgba(90,55,25,.18)); }
   .ii { width: 1.5em; height: 1.5em; object-fit: contain; vertical-align: -.42em; filter: drop-shadow(0 1px 1px rgba(90,55,25,.18)); }
   .bag-slot .ii, .craft-ico .ii, .task-ico .ii, .ei-ico .ii { width: 100%; height: 100%; vertical-align: middle; }
+  .empty-state .em .ii { width: 2.2em; height: 2.2em; vertical-align: middle; }
+  .empty-state .em { display: inline-block; margin-bottom: 8px; }
+  .helper-drop img { width: 100%; height: 100%; object-fit: contain; }
+  .tech-ico .ii, .arena-lock .ii { vertical-align: -3px; }
+  .lock-tag .ii { width: 1.2em; height: 1.2em; vertical-align: -2px; }
   .mon-card .mon-art { max-height: 92px; }
   .mon-name { width: 100%; height: 17px; line-height: 17px; font-size: 10.5px; font-weight: 700;
     color: #4B2E16; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1187,7 +1192,11 @@
     background: #FFFBF2; border: 1px solid #E9D5B3;
   }
   .craft-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-  .craft-ico { font-size: 28px; line-height: 1; }
+  .craft-ico { font-size: 28px; line-height: 1; flex: 0 0 46px; width: 46px; height: 46px;
+    display: flex; align-items: center; justify-content: center; }
+  .craft-head > div { min-width: 0; }
+  .craft-own .ii, .craft-formula .ii { width: 1.35em; height: 1.35em; vertical-align: -.3em; }
+  .got-tag svg { width: 14px; height: 14px; vertical-align: -2px; }
   .craft-head b { display: block; font-size: 13px; color: #6B4222; }
   .craft-head span { display: block; margin-top: 3px; font-size: 10px; color: var(--ink2); }
   .craft-formula {
@@ -1218,6 +1227,8 @@
     background: #FFFBF2; border: 1px solid #E9D5B3; font-size: 12px; color: #6B4222;
   }
   .set-row.danger button { color: #B05252; }
+  .set-row button svg { width: 15px; height: 15px; vertical-align: -3px; margin-right: 5px; }
+  .panel-btn svg, .set-row button.sm svg { width: 15px; height: 15px; }
   .empty-state { padding: 42px 12px; text-align: center; font-size: 12px; line-height: 1.8; color: var(--ink2); }
   .empty-state .em { display: block; margin-bottom: 10px; font-size: 34px; opacity: .75; }
 
@@ -1709,14 +1720,14 @@ try {
     <div class="poop-pile" id="poopPile" aria-hidden="true"></div>
     <div class="pile-count" id="pileCount" aria-hidden="true"></div>
     <div class="helper" id="helper" aria-label="小屎崽助手" aria-hidden="true">
-      <div class="helper-bubble" id="helperBubble">💤</div>
+      <div class="helper-bubble" id="helperBubble"></div>
       <div class="helper-ring" id="helperRing"><div class="helper-body" id="helperBody"></div></div>
       <div class="helper-name" id="helperName">小屎崽</div>
       <div class="helper-time" id="helperTime">待命</div>
-      <div class="helper-drop">💩</div>
+      <div class="helper-drop"><img src="assets/art/poop.webp" alt=""></div>
     </div>
     <button id="burstBtn" class="burst-btn hide" type="button" aria-label="喷射冲刺">
-      <span>🚀</span><span id="burstTxt">喷射冲刺</span><span class="bcd" id="burstCd">×2</span>
+      <span><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:5px"><path d="M12 3.6c3.2 1.6 4.4 5 3.6 8.4l-1.6 3.6h-4L8.4 12C7.6 8.6 8.8 5.2 12 3.6Z"/><circle cx="12" cy="9.6" r="1.6"/></svg></span><span id="burstTxt">喷射冲刺</span><span class="bcd" id="burstCd">×2</span>
     </button>
     <div class="char-wrap">
       <div class="hint" id="hint" aria-hidden="true">
@@ -1748,11 +1759,11 @@ try {
     <span class="bag" hidden><span id="best">0</span></span>
     <div class="pod" id="toiletRow">
       <div class="pod-l">
-        <div class="pod-head"><span id="vesselName">🏺 夜壶</span><b id="toiletPct">0 / 5</b></div>
+        <div class="pod-head"><span id="vesselName">夜壶</span><b id="toiletPct">0 / 5</b></div>
         <div class="toilet-bar" id="toiletBar" aria-hidden="true"><i id="toiletBarFill"></i></div>
         <div class="toilet-slots" id="toiletSlots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       </div>
-      <button id="flush" class="flush" disabled>🏺 倒夜壶 0/5</button>
+      <button id="flush" class="flush" disabled>倒夜壶 0/5</button>
     </div>
     <div class="chat-pill" id="chatPeek" role="button" aria-label="世界频道">
       <i class="ce-dot" id="ceDot"></i><span class="cp-txt" id="chatPeekTxt">世界频道 · 点开聊两句</span>
@@ -1823,7 +1834,7 @@ try {
     <nav class="menu-rail" id="menuRail" aria-label="面板导航"></nav>
     <div class="menu-main">
       <div class="menu-head">
-        <h2 id="menuTitle">🎒 背包</h2>
+        <h2 id="menuTitle">背包</h2>
         <button id="menuClose" class="menu-close ghost" aria-label="关闭面板">关闭</button>
       </div>
       <div class="panel-scroll" id="panelScroll">
@@ -1853,15 +1864,15 @@ try {
             <button id="setLogout" class="ghost sm" hidden>退出登录</button>
           </div>
           <p class="panel-note" id="setWho">未登录 · 进度只存在本机</p>
-          <div class="set-row"><span>小屎崽自动产出</span><button id="autoToggle" class="ghost sm">🤖 自动：开</button></div>
-          <div class="set-row"><span>遇到卡住 / 有想法</span><button id="fbOpen" class="ghost sm">🐞 反馈</button></div>
+          <div class="set-row"><span>小屎崽自动产出</span><button id="autoToggle" class="ghost sm">自动：开</button></div>
+          <div class="set-row"><span>遇到卡住 / 有想法</span><button id="fbOpen" class="ghost sm"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:5px"><rect x="7.4" y="8.2" width="9.2" height="11.4" rx="4.4"/><path d="M7.6 11.4H4.4M7.6 15.4H4.4M16.4 11.4h3.2M16.4 15.4h3.2M9 8l-1.6-2.4M15 8l1.6-2.4"/></svg>反馈</button></div>
           <p class="panel-note">按钮不好按、卡顿、想加玩法，都可以写给我们。</p>
           <div id="fbInbox" style="display:none">
-            <div class="set-row"><span>📮 反馈收件箱</span><button id="fbRefresh" class="ghost sm">刷新</button></div>
+            <div class="set-row"><span><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:5px"><rect x="3.6" y="6.2" width="16.8" height="11.6" rx="2.2"/><path d="M4.6 7.4l7.4 5.4 7.4-5.4"/></svg>反馈收件箱</span><button id="fbRefresh" class="ghost sm">刷新</button></div>
             <div id="fbList" class="fb-list"></div>
           </div>
           <div class="set-row"><span>版本 / 更新</span><button id="verBtn" class="ghost sm">检查更新</button></div>
-          <p class="panel-note" id="verNote">当前版本 2026.12.03.129</p>
+          <p class="panel-note" id="verNote">当前版本 2026.12.03.132</p>
           <p class="panel-note" id="diagNote">环境检测中…</p>
           <div class="set-row"><span>云存档</span><button id="cloudRestore" class="ghost sm">☁️ 从云端恢复</button></div>
           <p class="panel-note">本机档看起来不对时，点这个用云端那份覆盖本机。</p>
@@ -1879,7 +1890,7 @@ try {
 <!-- 反馈 -->
 <div class="overlay" id="fbOverlay">
   <div class="card fb-card">
-    <h2>🐞 反馈 / 建议</h2>
+    <h2>反馈 / 建议</h2>
     <div class="fb-kinds">
       <button type="button" class="fb-kind on" data-kind="bug">卡住了</button>
       <button type="button" class="fb-kind" data-kind="idea">有想法</button>
@@ -1897,7 +1908,7 @@ try {
 <!-- 支持作者 -->
 <div class="overlay" id="supportOverlay">
   <div class="card">
-    <h2>💖 支持一下</h2>
+    <h2><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:5px"><path d="M12 20.2C12 20.2 4.2 15.4 4.2 10.2A3.9 3.9 0 0 1 12 8.6 3.9 3.9 0 0 1 19.8 10.2C19.8 15.4 12 20.2 12 20.2Z"/></svg>支持一下</h2>
     <div class="support-note" id="supportNote"></div>
     <div id="supportBody"></div>
     <div class="support-tip">游戏免费、无广告。你的支持就是更新的动力。</div>
@@ -1946,9 +1957,9 @@ try {
 </div>
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.03.129.js"></script>
-<script src="cloud.2026.12.03.129.js"></script>
-<script src="game.2026.12.03.129.js"></script>
+<script src="config.2026.12.03.132.js"></script>
+<script src="cloud.2026.12.03.132.js"></script>
+<script src="game.2026.12.03.132.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {
