@@ -3515,7 +3515,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.03.106';
+  var LS_VER = '2026.12.03.107';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -4248,10 +4248,12 @@
   function updateChatPill() {
     var el = $('chatPeekTxt');
     if (!el) return;
-    var rows = document.querySelectorAll('#chatList .chat-row');
+    var rows = document.querySelectorAll('#chatList .cm');
     if (!rows.length) return;
     var last = rows[rows.length - 1];
-    var txt = (last.textContent || '').replace(/\s+/g, ' ').trim();
+    var nm = last.querySelector('.cnm'), bd = last.querySelector('.ctx');
+    var who = nm ? (nm.textContent || '').replace(/\d{1,2}-\d{1,2}\s+\d{2}:\d{2}/, '').trim() : '';
+    var txt = (who ? who + '：' : '') + (bd ? bd.textContent : '');
     if (txt && txt !== el.textContent) el.textContent = txt.slice(0, 46);
   }
   setInterval(updateChatPill, 4000);
