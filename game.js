@@ -1826,18 +1826,18 @@
           /* 撞上，圆滚滚地带着全部体积 */
           { transform: 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(2.8,2.66) rotate(0deg)', opacity: 1, offset: .335 },
           /* 压扁：六段缓压 + 一次回弹，不是一刀切 */
-          { transform: 'translate(' + dx.toFixed(1) + 'px,' + (dy + 2).toFixed(1) + 'px) scale(2.92,2.22) rotate(0deg)', opacity: 1, offset: .366 },
-          { transform: 'translate(' + dx.toFixed(1) + 'px,' + (dy + 4).toFixed(1) + 'px) scale(3.0,1.78) rotate(0deg)', opacity: 1, offset: .398 },
-          { transform: 'translate(' + dx.toFixed(1) + 'px,' + (dy + 5.4).toFixed(1) + 'px) scale(3.05,1.44) rotate(0deg)', opacity: 1, offset: .432 },
-          { transform: 'translate(' + dx.toFixed(1) + 'px,' + (dy + 6).toFixed(1) + 'px) scale(3.06,1.3) rotate(0deg)', opacity: 1, offset: .466 },
-          { transform: 'translate(' + dx.toFixed(1) + 'px,' + (dy + 6.4).toFixed(1) + 'px) scale(3.04,1.38) rotate(0deg)', opacity: 1, offset: .498 },
+          { transform: 'translate(' + dx.toFixed(1) + 'px,' + (dy + 2).toFixed(1) + 'px) scale(2.86,2.24) rotate(0deg)', opacity: 1, offset: .366 },
+          { transform: 'translate(' + dx.toFixed(1) + 'px,' + (dy + 4).toFixed(1) + 'px) scale(2.94,1.92) rotate(0deg)', opacity: 1, offset: .398 },
+          { transform: 'translate(' + dx.toFixed(1) + 'px,' + (dy + 5.4).toFixed(1) + 'px) scale(2.84,1.72) rotate(0deg)', opacity: 1, offset: .432 },
+          { transform: 'translate(' + dx.toFixed(1) + 'px,' + (dy + 6).toFixed(1) + 'px) scale(2.9,1.6) rotate(0deg)', opacity: 1, offset: .466 },
+          { transform: 'translate(' + dx.toFixed(1) + 'px,' + (dy + 6.4).toFixed(1) + 'px) scale(2.88,1.66) rotate(0deg)', opacity: 1, offset: .498 },
           /* 黏着往下蹭：滑 → 粘 → 滑 → 粘 */
-          { transform: 'translate(' + (dx + dir * 6).toFixed(1) + 'px,' + (dy + 76).toFixed(1) + 'px) scale(3.01,1.33) rotate(' + (dir * 2) + 'deg)', opacity: 1, offset: .55 },
-          { transform: 'translate(' + (dx + dir * 8).toFixed(1) + 'px,' + (dy + 84).toFixed(1) + 'px) scale(2.99,1.37) rotate(' + (dir * 2) + 'deg)', opacity: 1, offset: .592 },
-          { transform: 'translate(' + (dx + dir * 16).toFixed(1) + 'px,' + (dy + 218).toFixed(1) + 'px) scale(2.91,1.42) rotate(' + (dir * 3) + 'deg)', opacity: .97, offset: .66 },
-          { transform: 'translate(' + (dx + dir * 18).toFixed(1) + 'px,' + (dy + 226).toFixed(1) + 'px) scale(2.89,1.45) rotate(' + (dir * 3) + 'deg)', opacity: .95, offset: .70 },
-          { transform: 'translate(' + (dx + dir * 28).toFixed(1) + 'px,' + (dy + 430).toFixed(1) + 'px) scale(2.6,1.3) rotate(' + (dir * 5) + 'deg)', opacity: .8, offset: .83 },
-          { transform: 'translate(' + (dx + dir * 36).toFixed(1) + 'px,' + (vh + 80 - cy).toFixed(1) + 'px) scale(2.2,1.1) rotate(' + (dir * 8) + 'deg)', opacity: 0 }
+          { transform: 'translate(' + (dx + dir * 6).toFixed(1) + 'px,' + (dy + 76).toFixed(1) + 'px) scale(2.86,1.62) rotate(' + (dir * 2) + 'deg)', opacity: 1, offset: .55 },
+          { transform: 'translate(' + (dx + dir * 8).toFixed(1) + 'px,' + (dy + 84).toFixed(1) + 'px) scale(2.85,1.66) rotate(' + (dir * 2) + 'deg)', opacity: 1, offset: .592 },
+          { transform: 'translate(' + (dx + dir * 16).toFixed(1) + 'px,' + (dy + 218).toFixed(1) + 'px) scale(2.78,1.7) rotate(' + (dir * 3) + 'deg)', opacity: .97, offset: .66 },
+          { transform: 'translate(' + (dx + dir * 18).toFixed(1) + 'px,' + (dy + 226).toFixed(1) + 'px) scale(2.76,1.72) rotate(' + (dir * 3) + 'deg)', opacity: .95, offset: .70 },
+          { transform: 'translate(' + (dx + dir * 28).toFixed(1) + 'px,' + (dy + 430).toFixed(1) + 'px) scale(2.5,1.55) rotate(' + (dir * 5) + 'deg)', opacity: .8, offset: .83 },
+          { transform: 'translate(' + (dx + dir * 36).toFixed(1) + 'px,' + (vh + 80 - cy).toFixed(1) + 'px) scale(2.1,1.35) rotate(' + (dir * 8) + 'deg)', opacity: 0 }
         ], { duration: dur, delay: delay, easing: 'linear', fill: 'both' });
 
         var tSplat = delay + dur * .336;
@@ -3099,7 +3099,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.69';
+  var LS_VER = '2026.12.02.70';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
