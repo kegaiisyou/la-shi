@@ -870,15 +870,24 @@
   ];
   var TECH_NODES = BASE_TECH_NODES.concat(SQUEEZE_TECH_NODES, MULTI_MORE_TECH_NODES, PACE_TECH_NODES, COMBO_TECH_NODES, BURST_TECH_NODES, AUTO_SPEED_TECH_NODES, HELPER_CNT_TECH_NODES, HELPER_YIELD_TECH_NODES, SCOOP_TECH_NODES, IDLE_TECH_NODES, VESSEL_TECH_NODES, EXTRA_TECH_NODES);
   var TECH_GROUPS = [
-    { id: 'squeeze', name: '💥 挤压产出' },
-    { id: 'combo', name: '🔥 连击' },
-    { id: 'pace', name: '⚡ 挤压节奏' },
-    { id: 'burst', name: '💊 药理冲刺' },
-    { id: 'auto', name: '⏱ 产屎速度' },
-    { id: 'idle', name: '🤖 小屎崽' },
-    { id: 'vessel', name: '🚽 容器与冲水' },
-    { id: 'craft', name: '🧪 制作与稀有' },
+    { id: 'squeeze', name: '<img class="ii" src="assets/art/t_squeeze.webp" alt=""> 💥 挤压产出' },
+    { id: 'combo', name: '<img class="ii" src="assets/art/t_combo.webp" alt=""> 🔥 连击' },
+    { id: 'pace', name: '<img class="ii" src="assets/art/t_pace.webp" alt=""> ⚡ 挤压节奏' },
+    { id: 'burst', name: '<img class="ii" src="assets/art/t_burst.webp" alt=""> 💊 药理冲刺' },
+    { id: 'auto', name: '<img class="ii" src="assets/art/t_auto.webp" alt=""> ⏱ 产屎速度' },
+    { id: 'idle', name: '<img class="ii" src="assets/art/t_idle.webp" alt=""> 🤖 小屎崽' },
+    { id: 'vessel', name: '<img class="ii" src="assets/art/t_vessel.webp" alt=""> 🚽 容器与冲水' },
+    { id: 'craft', name: '<img class="ii" src="assets/art/t_craft.webp" alt=""> 🧪 制作与稀有' },
   ];
+
+  var TECH_PIC = {};
+  TECH_GROUPS.forEach(function (g) {
+    var mm = /assets\/art\/(t_[a-z_]+)\.webp/.exec(g.name);
+    if (mm) TECH_PIC[g.id] = itemPic(mm[1]);
+    g.head = g.name.replace(/^<img[^>]*>\s*/, '');
+  });
+  TECH_NODES.forEach(function (n) { if (TECH_PIC[n.group]) n.icon = TECH_PIC[n.group]; });
+
   var RECIPES = [
     { id: 'compressed', name: '压缩便便', icon: ICONS.craft, out: 1, cost: 10, mat: {}, tech: 'compress1', desc: '10 坨便便压成 1 块' },
     { id: 'compressed3', name: '高压压缩', icon: '🏗️', out: 3, cost: 20, outItem: 'compressed', mat: {}, tech: 'compress2', desc: '20 坨便便一次压成 3 块' },
@@ -3135,8 +3144,7 @@
       var prog = all.length ? ('Lv.' + done + '/' + all.length) : '';
       var title = '<div class="tech-group-title" data-group="' + g.id + '" role="button" aria-expanded="' + (!collapsed ? 'true' : 'false') + '">' +
         '<span class="group-name"><i class="tech-caret">' + (collapsed ? '▶' : '▼') + '</i>' +
-          (function (n) { var sp = n.indexOf(' ');
-            return sp > 0 ? '<span class="grp-ico">' + n.slice(0, sp) + '</span>' + n.slice(sp + 1) : n; })(g.name) + '</span>' +
+          '<span class="grp-ico">' + TECH_PIC[g.id] + '</span>' + g.head + '</span>' +
         (prog ? '<span class="gn">' + prog + '</span>' : '') + '</div>';
 
       if (g.id === 'idle') {
@@ -3553,7 +3561,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.03.123';
+  var LS_VER = '2026.12.03.124';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
