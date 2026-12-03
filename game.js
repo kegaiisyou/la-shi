@@ -85,6 +85,20 @@
         '<path d="M95 103 q7 -11 14 -4" fill="none" stroke="#FFF6E6" stroke-width="3" opacity=".8"/>' +
         '<path d="M125 103 q-7 -11 -14 -4" fill="none" stroke="#FFF6E6" stroke-width="3" opacity=".8"/>' +
       '</g>' +
+      '<g class="mood mood-bust">' +
+        '<g stroke="#2E1C0F" stroke-width="3.6" stroke-linecap="round" fill="none">' +
+          '<path d="M83 114 L95 126"/><path d="M95 114 L83 126"/>' +
+          '<path d="M115 114 L127 126"/><path d="M127 114 L115 126"/>' +
+        '</g>' +
+        '<ellipse cx="105" cy="147" rx="10.5" ry="12" fill="#3B2213"/>' +
+        '<path d="M99 153 Q105 164 111 153 Q105 158 99 153" fill="#E2797A"/>' +
+        '<ellipse cx="70" cy="137" rx="11" ry="6" fill="#F2808C" opacity=".72"/>' +
+        '<ellipse cx="140" cy="137" rx="11" ry="6" fill="#F2808C" opacity=".72"/>' +
+        '<path class="m-bust-sweat" d="M151 99 q4 8 0 11 -4 -3 0 -11z" fill="#9FD8F0" opacity=".92"/>' +
+        '<path class="m-bust-sweat2" d="M56 95 q3 6 0 9 -3 -2 0 -9z" fill="#9FD8F0" opacity=".85"/>' +
+        '<g transform="translate(141,54)"><rect width="5" height="15" rx="2.5" fill="#E4593C"/>' +
+          '<circle cy="21" r="2.9" fill="#E4593C"/></g>' +
+      '</g>' +
       '<g class="mood mood-fire">' +
         '<g transform="translate(104,2)"><g class="m-fire-flame">' +
           '<path d="M0 48 c4-15 13-19 17-9 3-9 13-10 15 0 1 7-4 12-9 15z" fill="#FF9A3C" opacity=".92"/>' +
@@ -1688,9 +1702,62 @@
     }
   }
 
+  var bustTimer = null, stageShakeTimer = null, lastSquirt = 0;
+  /* 容器满了还硬挤：几坨顺着画面边缘滑出去（不给收益，纯搞怪反馈） */
+  function overflowSquirt(ev) {
+    var now = performance.now();
+    if (now - lastSquirt < 900) return;
+    lastSquirt = now;
+    var skin = skinById(curSkin);
+    var pr = poop.getBoundingClientRect();
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var cx = pr.left + pr.width / 2, cy = pr.top + pr.height * 0.66;
+    var dir = (ev && typeof ev.clientX === 'number' && ev.clientX)
+      ? (ev.clientX < vw / 2 ? -1 : 1)
+      : (Math.random() < .5 ? -1 : 1);
+    for (var si = 0; si < 3; si++) {
+      (function (si) {
+        var sz = 27 - si * 4 + Math.random() * 5;
+        var el = document.createElement('div');
+        el.className = 'of-poop';
+        el.style.cssText = 'left:' + (cx - sz / 2).toFixed(1) + 'px;top:' + (cy - sz / 2).toFixed(1) +
+          'px;width:' + sz.toFixed(1) + 'px;height:' + sz.toFixed(1) + 'px';
+        el.innerHTML = '<div class="poop-inner">' + landedMarkup(skin) + '</div>';
+        document.body.appendChild(el);
+        var edgeX = (dir < 0 ? 8 : vw - 8) + dir * si * 9;
+        var midX = cx - dir * (20 + si * 12);
+        var dur = (900 + si * 140) / 1000;
+        var anim = el.animate([
+          { transform: 'translate(0,0) scale(.55) rotate(0deg)', opacity: 1 },
+          { transform: 'translate(' + (midX - cx).toFixed(1) + 'px,' + (-32 - si * 9) + 'px) scale(1.06) rotate(' + (-dir * 16) + 'deg)', opacity: 1, offset: .17 },
+          { transform: 'translate(' + (edgeX - cx).toFixed(1) + 'px,' + (vh * .4).toFixed(0) + 'px) scaleY(1.4) scaleX(.8) rotate(' + (dir * 200) + 'deg)', opacity: .92, offset: .62 },
+          { transform: 'translate(' + (edgeX - cx + dir * 30).toFixed(1) + 'px,' + (vh + 100) + 'px) scaleY(1.7) scaleX(.66) rotate(' + (dir * 430) + 'deg)', opacity: .5 }
+        ], { duration: dur, easing: 'cubic-bezier(.3,.7,.35,1)', fill: 'forwards' });
+        var kill = function () { if (el.parentNode) el.parentNode.removeChild(el); };
+        anim.onfinish = kill;
+        setTimeout(kill, dur + 250);
+      })(si);
+    }
+    var p = $('poop');
+    if (p) {
+      p.classList.add('bust');
+      clearTimeout(bustTimer);
+      bustTimer = setTimeout(function () { p.classList.remove('bust'); }, 1050);
+    }
+    var st = $('stage');
+    if (st) {
+      st.classList.remove('shake'); void st.offsetWidth; st.classList.add('shake');
+      clearTimeout(stageShakeTimer);
+      stageShakeTimer = setTimeout(function () { st.classList.remove('shake'); }, 520);
+    }
+    tone(200, 96, .18, 'sawtooth', .045);
+    setTimeout(function () { tone(130, 82, .14, 'square', .03); }, 230);
+    if (navigator.vibrate) navigator.vibrate(8);
+  }
+
   function burst(ev) {
     var cap = currentVessel().cap;
-    if (toilet >= cap) { pressing = false; pq = 0; return; }
+    if (toilet >= cap) { pressing = false; pq = 0; overflowSquirt(ev); return; }
     /* 科技决定这一次出几坨；池子剩多少就装多少，不溢出 */
     var mult = Math.max(1, Math.min(holdMult(), cap - toilet));
     var skin = skinById(curSkin);
@@ -1802,6 +1869,7 @@
     if (toilet >= currentVessel().cap) {
       var t = performance.now(), fv = currentVessel();
       if (t - lastFullTip > 1400) { lastFullTip = t; toast(fv.name + '满了，先' + fv.label + '吧！'); }
+      overflowSquirt(e);
       return;
     }
     pressing = true;
@@ -2916,7 +2984,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.49';
+  var LS_VER = '2026.12.02.50';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {

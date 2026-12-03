@@ -26,7 +26,7 @@ for (let f=0; f<4; f++){
   let t0=Date.now(), res='?';
   while(Date.now()-t0<26000){
     const txt=await p.evaluate(()=>document.getElementById('towerBody').innerText);
-    if(txt.includes('返回楼层列表')){ res = txt.includes('✅')?'win':'lose'; break; }
+    if(txt.includes('返回楼层列表')){ res = txt.includes('胜利！获得')?'win':'lose'; break; }
     await p.waitForTimeout(900);
 dummy:  ;
   }
