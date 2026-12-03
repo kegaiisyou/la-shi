@@ -899,7 +899,7 @@
   TECH_NODES.forEach(function (n) { if (TECH_PIC[n.group]) n.icon = TECH_PIC[n.group]; });
 
   var RECIPES = [
-    { id: 'compressed', name: '压缩便便', icon: ICONS.craft, out: 1, cost: 10, mat: {}, tech: 'compress1', desc: '10 坨便便压成 1 块' },
+    { id: 'compressed', name: '压缩便便', icon: itemPic('compressed'), out: 1, cost: 10, mat: {}, tech: 'compress1', desc: '10 坨便便压成 1 块' },
     { id: 'compressed3', name: '高压压缩', icon: itemPic('compressed'), out: 3, cost: 20, outItem: 'compressed', mat: {}, tech: 'compress2', desc: '20 坨便便一次压成 3 块' },
     { id: 'dry', name: '干粪砖', icon: itemPic('dry'), out: 1, cost: 10, mat: { compressed: 3 }, tech: 'dry1', desc: '压缩便便 ×3 + 便便 ×10 烘干成 1 块' },
     { id: 'fertilizer', name: '有机肥', icon: itemPic('fertilizer'), out: 1, cost: 20, mat: { dry: 2 }, tech: 'ferment1', desc: '干粪砖 ×2 + 便便 ×20 发酵成 1 袋' },
@@ -1355,7 +1355,7 @@
         var have = bagCount('compressed') >= cost;
         var cls = 'mon-card' + (cleared ? ' got' : '') + (open ? '' : ' locked');
         html += '<div class="' + cls + '">' +
-          (cleared ? '<span class="got-tag">✓</span>' : '') +
+          (cleared ? '<span class="got-tag">' + ICONS.check + '</span>' : '') +
           '<div class="mon-art-box">' + monsterArt(fl.art) + '</div>' +
           '<div class="mon-name">' + fl.name + '</div>' +
           '<div class="mon-tag">' + (fl.boss ? '<span class="b-tag">Boss</span>' : (fl.elite ? '<span class="b-tag elite">精英</span>' : '')) + '</div>' +
@@ -2749,7 +2749,7 @@
       (has ? v.label + ' +' + fmt(toilet) : v.label + ' 0/' + fmt(cap));
     fb.title = v.name + ' · 容量 ' + fmt(cap) + (toilet >= cap ? ' · 满桶冲水可能堵，疏通科技可降低概率' : '');
     var at = $('autoToggle');
-    if (at) at.textContent = autoOn ? '自动：开' : '自动：关';
+    if (at) at.innerHTML = ICONS.robot + (autoOn ? ' 自动：开' : ' 自动：关');
     updateComboBuffHud();
     updateHelper();
     updateBurst();
@@ -3571,7 +3571,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.03.130';
+  var LS_VER = '2026.12.03.131';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
