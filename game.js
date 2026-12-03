@@ -200,18 +200,18 @@
   function flyMarkup(skin) {
     return '<svg class="poop-svg skin-' + skin.id + (skin.rainbow ? ' rainbow' : '') + '" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">' +
       '<g class="f-body">' +
-        '<path d="M55 48 q-1 -21 11 -26 q11 -4 14 7" fill="none" stroke="var(--ink)" stroke-width="17" stroke-linecap="round"/>' +
-        '<path d="M55 48 q-1 -21 11 -26 q11 -4 14 7" fill="none" stroke="var(--t2)" stroke-width="12" stroke-linecap="round"/>' +
-        '<ellipse cx="60" cy="76" rx="40" ry="35" fill="var(--t3)" stroke="var(--ink)" stroke-width="2.2"/>' +
+        '<path d="M57 50 q-1 -16 10 -20 q9 -3 11 6" fill="none" stroke="var(--ink)" stroke-width="15" stroke-linecap="round"/>' +
+        '<path d="M57 50 q-1 -16 10 -20 q9 -3 11 6" fill="none" stroke="var(--t2)" stroke-width="10.5" stroke-linecap="round"/>' +
+        '<ellipse cx="60" cy="76" rx="40" ry="35" fill="var(--t3)" stroke="var(--ink)" stroke-width="1.9"/>' +
         '<ellipse cx="60" cy="71" rx="32" ry="27" fill="var(--t2)"/>' +
         '<ellipse cx="45" cy="55" rx="13" ry="8.6" fill="#FFFFFF" opacity=".4"/>' +
       '</g>' +
       '<g class="f-norm">' +
-        '<ellipse cx="46" cy="66" rx="9.2" ry="9.8" fill="#FFF6E6" stroke="#2E1C0F" stroke-width="1.7"/>' +
-        '<ellipse cx="74" cy="66" rx="9.2" ry="9.8" fill="#FFF6E6" stroke="#2E1C0F" stroke-width="1.7"/>' +
-        '<ellipse cx="47" cy="68.4" rx="3.5" ry="3.9" fill="#2E1C0F"/>' +
-        '<ellipse cx="75" cy="68.4" rx="3.5" ry="3.9" fill="#2E1C0F"/>' +
-        '<circle cx="48.6" cy="66.2" r="1.4" fill="#fff"/><circle cx="76.6" cy="66.2" r="1.4" fill="#fff"/>' +
+        '<ellipse cx="48" cy="67" rx="8.6" ry="9.2" fill="#FFF6E6" stroke="#2E1C0F" stroke-width="1.6"/>' +
+        '<ellipse cx="72" cy="67" rx="8.6" ry="9.2" fill="#FFF6E6" stroke="#2E1C0F" stroke-width="1.6"/>' +
+        '<ellipse cx="49" cy="69.4" rx="3.3" ry="3.7" fill="#2E1C0F"/>' +
+        '<ellipse cx="73" cy="69.4" rx="3.3" ry="3.7" fill="#2E1C0F"/>' +
+        '<circle cx="50.4" cy="67.2" r="1.3" fill="#fff"/><circle cx="74.4" cy="67.2" r="1.3" fill="#fff"/>' +
         '<ellipse cx="60" cy="88" rx="6.2" ry="7.4" fill="#3B2213"/>' +
         '<ellipse cx="30" cy="79" rx="8.2" ry="4.8" fill="var(--blush)" opacity=".6"/>' +
         '<ellipse cx="90" cy="79" rx="8.2" ry="4.8" fill="var(--blush)" opacity=".6"/>' +
@@ -1821,7 +1821,7 @@
   /* 容器满了还硬挤：屎"啪"一下朝镜头糊过来，脸上先惊恐、撞上变 squee、再晕着往下蹭 */
   function overflowSquirt(ev) {
     var now = performance.now();
-    if (now - lastSquirt < 820) return;
+    if (now - lastSquirt < 1000) return;
     lastSquirt = now;
     var skin = skinById(curSkin);
     var pr = poop.getBoundingClientRect();
@@ -2023,7 +2023,7 @@
       if (t - lastFullTip > 1400) { lastFullTip = t; toast(fv.name + '满了，先' + fv.label + '吧！'); }
       if (!overflowTimer) {                     /* 按住不放就一直往外溢 */
         overflowSquirt(e);
-        overflowTimer = setInterval(function () { overflowSquirt(e); }, 1050);
+        overflowTimer = setInterval(function () { overflowSquirt(e); }, 1750);
       }
       return;
     }
@@ -3140,7 +3140,7 @@
   $('menuBtn').onclick = function () { openMenu(); };
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.02.74';
+  var LS_VER = '2026.12.02.75';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
