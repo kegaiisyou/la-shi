@@ -55,29 +55,35 @@
   .bgfx { position: absolute; inset: 0; pointer-events: none; opacity: .8; }
 
   /* ---------- HUD ---------- */
-  .hud { position: relative; z-index: 5; padding: 16px 18px 0; }
+  .hud { position: relative; z-index: 5; padding: 12px 16px 0; }
   .hud-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .brand { min-width: 0; flex: 1 1 auto; }
+  .pay-ic { display: inline-flex; vertical-align: -2px; margin-right: 3px; opacity: .92; }
+  .pay-ic svg { width: 13px; height: 13px; }
   h1 {
-    margin: 0; font-size: 22px; letter-spacing: 3px; font-weight: 800;
+    margin: 0; font-size: 18px; letter-spacing: 2px; font-weight: 800;
     background: linear-gradient(180deg, #7A4A22 0%, #A9682C 60%, #C4843C 100%);
     -webkit-background-clip: text; background-clip: text; color: transparent;
     filter: drop-shadow(0 1px 0 rgba(255,255,255,.65));
   }
-  .sub { font-size: 11px; color: var(--ink2); margin-top: 3px; letter-spacing: .6px; }
+  .sub { font-size: 10.5px; color: var(--ink2); margin-top: 2px; letter-spacing: .4px; }
 
   .icon {
-    width: 34px; height: 34px; border-radius: 50%; padding: 0; font-size: 15px;
-    background: rgba(255,255,255,.5); color: #7A5230;
-    border: 1px solid rgba(150,105,60,.28);
-    box-shadow: 0 2px 0 rgba(150,105,60,.16);
+    width: 38px; height: 38px; border-radius: 13px; padding: 0;
+    background: rgba(255,255,255,.62); color: #7A5230;
+    border: 1px solid rgba(150,105,60,.26);
+    box-shadow: 0 2px 0 rgba(150,105,60,.14);
     flex: 0 0 auto; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
   }
+  .icon svg { width: 19px; height: 19px; display: block; }
   .icon:active { transform: translateY(2px); box-shadow: none; }
-  .hud-acts { display: flex; gap: 8px; flex: 0 0 auto; }
+  .hud-acts { display: flex; gap: 6px; flex: 0 0 auto; }
 
   .userbar {
-    display: flex; align-items: center; justify-content: space-between;
-    font-size: 11.5px; color: var(--ink2); margin-top: 10px; min-height: 26px;
+    display: flex; align-items: center; justify-content: flex-start; gap: 8px;
+    flex-wrap: nowrap; white-space: nowrap; overflow: hidden;
+    font-size: 11px; color: var(--ink2); margin-top: 6px; min-height: 24px;
   }
   .userbar .name { font-weight: 700; color: #6B4A2F; }
   .badge.admin { background: rgba(192,106,34,.16); color: #A85A14; font-weight: 700; }
@@ -86,9 +92,9 @@
     background: rgba(160,115,65,.16); color: #8A6038;
   }
 
-  .score-row { text-align: center; margin-top: 2px; }
+  .score-row { text-align: center; margin-top: 0; }
   .score {
-    font-size: 58px; font-weight: 900; line-height: 1.05; letter-spacing: -1px;
+    font-size: 42px; font-weight: 900; line-height: 1.05; letter-spacing: -.5px;
     font-variant-numeric: tabular-nums;
     background: linear-gradient(180deg, #B8621C 0%, #8A4512 55%, #6B3510 100%);
     -webkit-background-clip: text; background-clip: text; color: transparent;
@@ -101,7 +107,7 @@
     42%  { transform: scale(1.16) translateY(-2px); }
     100% { transform: scale(1); }
   }
-  .score-label { font-size: 10.5px; color: var(--ink2); letter-spacing: 3px; margin-top: 1px; }
+  .score-label { font-size: 10px; color: var(--ink2); letter-spacing: 2px; margin-top: 0; }
 
   /* ---------- 舞台 ---------- */
   .stage {
@@ -233,6 +239,59 @@
   .charge .mouth-open  { opacity: 1; }
 
   /* 彩虹皮肤：整只循环变色 */
+  /* ===== 挑战战场：场地卡 + 怪物卡 + 战斗立绘 ===== */
+  .arena-card {
+    border-radius: 16px; padding: 12px 12px 14px; margin: 0 0 12px;
+    background: linear-gradient(180deg, #FFFDF8, var(--abg, #F7EEDD));
+    border: 1px solid #E3CBA6; box-shadow: 0 4px 14px rgba(120,80,40,.08);
+  }
+  .arena-card.off { filter: saturate(.55) brightness(.96); }
+  .arena-head { display: flex; align-items: center; gap: 8px; }
+  .arena-head b { font-size: 15px; color: var(--tone, #4B2E16); }
+  .arena-prog { margin-left: auto; font-size: 11px; color: #8A6A44; background: #FFF3DE;
+    border-radius: 999px; padding: 2px 8px; }
+  .arena-lock { font-size: 11px; color: #A08560; }
+  .arena-desc { font-size: 11.5px; color: #9A7A58; margin: 4px 0 10px; line-height: 1.5; }
+  .monster-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
+  .mon-card {
+    position: relative; background: #fff; border: 1px solid #EFE0C6; border-radius: 14px;
+    padding: 8px 6px 9px; text-align: center; box-shadow: 0 2px 8px rgba(120,80,40,.07);
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    min-width: 0; overflow: hidden;
+  }
+  .mon-card.locked { opacity: .55; }
+  .mon-card.got { background: linear-gradient(180deg,#FFFDF6,#F6EEDC); }
+  .mon-art-box { width: 100%; flex: 0 0 92px; height: 92px; display: flex; align-items: center; justify-content: center; }
+  .mon-art-box svg, .mon-art { width: 100%; height: 100%; display: block; }
+  .mon-card .mon-art { max-height: 92px; }
+  .mon-name { width: 100%; height: 17px; line-height: 17px; font-size: 10.5px; font-weight: 700;
+    color: #4B2E16; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mon-tag { width: 100%; height: 13px; line-height: 13px; font-size: 9px; overflow: hidden; }
+  .mon-tag .b-tag { display: inline-block; font-size: 9px; line-height: 13px; padding: 0 5px; border-radius: 7px; }
+  .mon-stat { width: 100%; height: 13px; line-height: 13px; font-size: 10px; color: #8A6A44;
+    margin-top: 1px; white-space: nowrap; overflow: hidden; font-variant-numeric: tabular-nums; }
+  .mon-stat.dim { color: #B09877; }
+  .mon-card button { width: 100%; margin-top: auto; font-size: 11.5px; padding: 6px 2px; letter-spacing: .3px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .got-tag { position: absolute; right: 6px; top: 4px; font-size: 11px; color: #2E9B55; font-weight: 700; }
+  .b-tag.elite { background: #8C6AB5; color: #fff; }
+  /* 战斗界面立绘 */
+  .mb-stage {
+    position: relative; border-radius: 16px; margin-bottom: 10px; padding: 10px 0 6px;
+    background: radial-gradient(circle at 50% 62%, #FFFDF8 0%, var(--abg, #F7EEDD) 72%);
+    border: 1px solid #E9D6B6; overflow: hidden;
+  }
+  .mb-stage::after {
+    content: ''; position: absolute; left: 50%; bottom: 26px; width: 132px; height: 26px; margin-left: -66px;
+    border-radius: 50%; background: radial-gradient(ellipse, rgba(120,80,40,.22), rgba(120,80,40,0) 70%);
+  }
+  .mb-art { position: relative; z-index: 1; width: 158px; height: 158px; margin: 0 auto;
+    animation: monIdle 2.6s ease-in-out infinite; transform-origin: 50% 92%; }
+  .mb-arena { position: relative; z-index: 1; text-align: center; font-size: 12px; color: #8A6A44; margin-top: 2px; }
+  @keyframes monIdle {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-3px) scale(1.012); }
+  }
   .rainbow { animation: rainbowHue 3.4s linear infinite; }
   @keyframes rainbowHue { from { filter: hue-rotate(0deg); } to { filter: hue-rotate(360deg); } }
 
@@ -243,6 +302,27 @@
   .skin-super .deco-super { display: block; }
   .skin-super .eyes { opacity: 0; }
   .capeSlot { display: none; }
+  .skin-candy .deco-dots { display: block; }
+  .skin-galaxy .deco-star, .skin-diamond .deco-star, .skin-void .deco-star { display: block; }
+  .skin-mecha .deco-bolt { display: block; }
+  .skin-dragon .deco-scale { display: block; }
+  .deco-star path { animation: decoTwinkle 1.8s ease-in-out infinite alternate; }
+  .deco-star path:nth-child(2n) { animation-delay: .5s; }
+  .deco-star path:nth-child(3n) { animation-delay: 1s; }
+  @keyframes decoTwinkle { from { opacity: .45; } to { opacity: 1; } }
+  /* 发光皮肤：用独立光斑层，不走 SVG filter（部分设备上 filter 会让整只角色消失） */
+  .poop .aura {
+    position: absolute; left: -18%; top: -16%; width: 136%; height: 132%;
+    border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity .24s ease;
+    background: radial-gradient(circle at 50% 54%, var(--glow) 0%, transparent 66%);
+  }
+  .poop.glow-on .aura { opacity: .9; }
+  .poop.glow-on .aura::after {
+    content: ''; position: absolute; inset: 26%; border-radius: 50%;
+    background: radial-gradient(circle, var(--glow) 0%, transparent 72%); opacity: .9;
+  }
+  .skin-void .p-blush { opacity: .7 !important; }
+  .skin-ghost { opacity: .92; }
   .skin-super .capeSlot { display: block; transform-box: fill-box; transform-origin: 50% 96%; animation: capeFlutter 3.2s ease-in-out infinite; }
   @keyframes capeFlutter {
     0%, 100% { transform: rotate(-1.6deg) scaleY(1); }
@@ -259,6 +339,8 @@
     transition: transform .26s cubic-bezier(.2,.9,.3,1), opacity .26s ease;
     will-change: transform, opacity;
   }
+  .vic { display: inline-flex; vertical-align: -3px; margin-right: 4px; }
+  .vic svg { width: 15px; height: 15px; }
   .hint svg {
     position: absolute; inset: 0; width: 100%; height: 100%; display: block;
     animation: hintRing 2s ease-in-out infinite;
@@ -278,8 +360,9 @@
     0%, 100% { transform: scale(1); opacity: .8; }
     50%      { transform: scale(1.5); opacity: .3; }
   }
+  .hint-tip { transition: opacity .2s ease, transform .2s ease; }
   .hint-tip {
-    position: absolute; left: 0; right: 0; top: 57.5%;
+    position: absolute; left: 0; right: 0; top: 103%;
     display: flex; flex-direction: column; align-items: center; gap: 1px;
     font-size: 12.5px; font-weight: 700; color: #8A5F2E;
     letter-spacing: 1px; line-height: 1.45;
@@ -290,8 +373,8 @@
   /* 学会之后：环留着（不然又变成空地没主体），只淡下去、不再呼吸；
      文字和点也留一半，玩家回头再回来说得清「这儿按住」 */
   .hint.learned svg { animation: none; opacity: .52; }
-  .hint.learned .hint-dot { animation: none; opacity: .55; }
-  .hint.learned .hint-tip { opacity: .62; }
+  .hint.learned .hint-dot { animation: none; opacity: 0; }
+  .hint.learned .hint-tip { opacity: 0; transform: translateY(-6px); }
   /* 按住：环被顶开撑大、淡成影子；文字和点先让位 */
   .hint.burst {
     transform: scale(1.13); opacity: .13;
@@ -421,7 +504,7 @@
                  box-shadow: 0 4px 18px rgba(255,110,50,.5); }
 
   /* ---------- footer ---------- */
-  .foot { position: relative; z-index: 5; padding: 0 18px 18px; }
+  .foot { position: relative; z-index: 5; padding: 0 16px calc(8px + env(safe-area-inset-bottom)); }
   .bar-wrap { width: 100%; max-width: 340px; margin: 0 auto; }
   .bar-label {
     display: flex; justify-content: space-between; align-items: center;
@@ -495,6 +578,18 @@
     box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 0 7px rgba(210,130,45,.45);
     transition: width .34s cubic-bezier(.25,.9,.25,1);
   }
+  /* 全站统一「贴纸图标」底座：emoji 一律放进同尺寸圆角底框，看起来像一套设计而不是零散表情 */
+  .tech-ico, .grp-ico, .item-ico, .skin-ico, .task-ico, .eq-ico, .r-ico {
+    display: inline-grid; place-items: center; flex: 0 0 auto;
+    width: 34px; height: 34px; border-radius: 10px;
+    background: linear-gradient(180deg, #FFF8EA 0%, #F5E3C4 100%);
+    border: 1px solid #E6D1AC;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.9);
+    font-size: 17px; line-height: 1;
+  }
+  .tech-ico, .grp-ico { width: 30px; height: 30px; font-size: 15px; border-radius: 9px; }
+  .grp-ico { width: 24px; height: 24px; font-size: 13px; border-radius: 7px; margin-right: 5px; vertical-align: 0; }
+
   .pile-count {
     display: none; position: absolute; left: 50%; bottom: 8%;
     transform: translateX(-50%); z-index: 6; pointer-events: none;
@@ -506,12 +601,13 @@
   button.flush {
     padding: 9px 12px; font-size: 12px; border-radius: 12px; white-space: nowrap;
     max-width: 190px; overflow: hidden; text-overflow: ellipsis;
-    background: linear-gradient(180deg, #E9F6FB 0%, #CFE8F4 100%);
-    color: #2B6E94; box-shadow: 0 3px 0 rgba(46,120,160,.25), 0 6px 12px rgba(46,120,160,.15);
+    background: linear-gradient(180deg, #FFF6E3 0%, #EFD6A9 100%);
+    color: #7C4A18; border: 1px solid #E0C79B;
+    box-shadow: 0 3px 0 rgba(150,105,55,.2);
   }
   button.flush:active { box-shadow: 0 0 0 rgba(46,120,160,.25); }
   button.flush.ready {
-    background: linear-gradient(180deg, #7FD3F7 0%, #2E9BD1 100%);
+    background: linear-gradient(180deg, #F7B551 0%, #C8771D 100%);
     color: #FFF; box-shadow: 0 3px 0 #1B6E9C, 0 7px 16px rgba(46,155,209,.35);
     animation: flushPulse 1.25s ease-in-out infinite;
   }
@@ -536,20 +632,28 @@
   }
   .chat-entry:active { transform: scale(.95); }
   .ce-dot { width: 6px; height: 6px; border-radius: 50%; background: #CBB394; }
-  .ce-dot.on { background: #E4703E; box-shadow: 0 0 0 3px rgba(228,112,62,.16); }
+  .ce-dot.on { background: #E5482F; box-shadow: 0 0 0 3px rgba(229,72,47,.16);
+    animation: dotPulse .95s ease-in-out infinite; }
+  @keyframes dotPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.5); } }
+  .chat-pill.unread { border-color: #EFB697; background: rgba(255,246,238,.94); }
+  .chat-pill.unread .cp-txt { color: #A8501E; font-weight: 600; }
   .chat-page { position: fixed; inset: 0; z-index: 80; display: none; align-items: flex-end;
-    background: rgba(58,36,14,.5); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+    background: rgba(58,36,14,.16);
+    -webkit-backdrop-filter: blur(2px) saturate(1.05); backdrop-filter: blur(2px) saturate(1.05); }
   .chat-page.show { display: flex; }
   .chat-inner {
     width: 100%; height: 86%; border-radius: 26px 26px 0 0;
-    background: linear-gradient(180deg,#FFFDF7,#FFF3DF);
-    display: flex; flex-direction: column; padding: 16px 14px 18px;
+    background: linear-gradient(180deg, rgba(255,253,247,.84), rgba(255,241,220,.9));
+    -webkit-backdrop-filter: blur(16px) saturate(1.15); backdrop-filter: blur(16px) saturate(1.15);
+    border-top: 1px solid rgba(255,255,255,.5);
+    display: flex; flex-direction: column; padding: 16px 14px 20px;
     box-shadow: 0 -14px 40px rgba(50,28,8,.3);
     animation: sheetIn .26s cubic-bezier(.2,1.3,.35,1);
   }
   .chat-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
   .chat-head b { font-size: 15px; color: #6B3E16; letter-spacing: 1px; }
   .chat-who { margin-left: auto; margin-right: 10px; font-size: 10.5px; color: #8A6A46;
+    max-width: 44%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     max-width: 132px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .chat-who i { font-style: normal; color: #C0703A; }
   .chat-who.anon { color: #A8845E; cursor: pointer; text-decoration: underline dotted rgba(168,132,94,.6); }
@@ -612,6 +716,75 @@
 
   /* ---------- 统一面板：左侧导航 + 右侧内容（银河奶牛式） ---------- */
   .menu-overlay { padding: 0; align-items: stretch; }
+  /* ---------- 舞台右侧竖排导航 ---------- */
+  .side-rail {
+    position: absolute; right: 7px; top: 50%; transform: translateY(-50%);
+    display: flex; flex-direction: column; gap: 2px; z-index: 8;
+    padding: 4px; border-radius: 15px;
+    background: rgba(255,252,244,.5);
+    -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px);
+    border: 1px solid rgba(203,169,126,.28);
+    box-shadow: 0 6px 18px rgba(120,80,40,.09);
+  }
+  .side-rail button {
+    width: 36px; height: 36px; border-radius: 10px; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: transparent; color: #8A6038;
+    box-shadow: none; line-height: 1;
+  }
+  .side-rail button .ic { display: flex; }
+  .side-rail button .ic svg { width: 19px; height: 19px; }
+  .side-rail button:active { background: rgba(180,130,70,.14); }
+  .side-rail button.on { color: #7A441A; background: rgba(233,163,60,.16); }
+
+  /* 顶部账号小条 */
+  .who { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--ink2); min-height: 22px; max-width: 150px; }
+  .who .dot { width: 7px; height: 7px; border-radius: 50%; background: #B9A58C; flex: 0 0 auto; }
+  .who .dot.on { background: #5FAF6A; box-shadow: 0 0 0 2px rgba(95,175,106,.18); }
+  .who #whoTxt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; color: #6B4A2F; }
+  #useracts { display: none !important; }
+
+  .score-meta {
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+    font-size: 10.5px; color: var(--ink2); margin-top: 3px;
+    font-variant-numeric: tabular-nums;
+  }
+  .score-meta .lvbar { width: 84px; height: 5px; border-radius: 3px; background: rgba(196,164,124,.34); overflow: hidden; display: inline-block; }
+  .score-meta .lvbar i { display: block; height: 100%; background: linear-gradient(90deg,#E9A33C,#C9771E); border-radius: 3px; }
+
+  /* 单行聊天条 */
+  .chat-pill {
+    display: flex; align-items: center; gap: 7px;
+    margin: 8px auto 6px; padding: 8px 12px; border-radius: 14px;
+    max-width: 356px; background: rgba(255,252,244,.74);
+    border: 1px solid rgba(203,169,126,.3);
+    font-size: 11.5px; color: #6B4A2F;
+    white-space: nowrap; overflow: hidden;
+  }
+  .chat-pill .cp-txt { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+  .chat-pill .cp-more { flex: 0 0 auto; color: #A8763E; font-size: 10.5px; }
+
+  .tabbar {
+    position: relative; z-index: 6;
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px;
+    padding: 5px 8px calc(5px + env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, rgba(255,253,246,.9), rgba(243,228,201,.97));
+    border-top: 1px solid #E3CBA6;
+    box-shadow: 0 -4px 14px rgba(120,80,40,.07);
+    margin-top: 8px;
+  }
+  .tabbar button {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    min-height: 46px; padding: 4px 0 3px; border-radius: 11px;
+    background: transparent; color: #8A6038; font-size: 10px; letter-spacing: .4px;
+    box-shadow: none;
+  }
+  .tabbar button .ic { display: flex; line-height: 1; }
+  .tabbar button .ic svg { width: 21px; height: 21px; }
+  .tabbar button:active { background: rgba(180,130,70,.12); }
+  .tabbar button.on { color: #7A441A; }
+  .tabbar button.on .ic { color: #B0701F; }
+
   .menu-shell {
     width: min(100%, 480px); height: 100%;
     display: flex; gap: 10px; padding: 14px 12px 12px;
@@ -622,13 +795,16 @@
     width: 62px; flex: 0 0 62px; display: flex; flex-direction: column; gap: 5px;
     overflow-y: auto; padding-right: 3px;
   }
+  .menu-rail button .ic { color: #8A6038; }
+  .menu-rail button.on .ic { color: #FFF8EC; }
   .menu-rail button {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
     min-height: 56px; padding: 7px 2px; border-radius: 12px;
     background: transparent; color: #8A6038; box-shadow: none;
     font-size: 9.5px; letter-spacing: 0; line-height: 1.1;
   }
-  .menu-rail button .ic { font-size: 18px; line-height: 1; }
+  .menu-rail button .ic { font-size: 18px; line-height: 1; display: flex; }
+  .menu-rail button .ic svg { width: 20px; height: 20px; }
   .menu-rail button.on {
     background: linear-gradient(180deg,#96602F,#744522); color: #FFF8EC;
     box-shadow: 0 2px 6px rgba(120,80,40,.24);
@@ -809,10 +985,112 @@
   .mood { opacity: 0; transition: opacity .22s ease; pointer-events: none; }
   .poop.mood-shy .mood-shy,
   .poop.mood-angry .mood-angry,
-  .poop.mood-fire .mood-fire { opacity: 1; }
+  .poop.mood-fire .mood-fire,
+  .poop.bust .mood-bust { opacity: 1; }
   .poop.mood-shy .eyes, .poop.mood-angry .eyes, .poop.mood-fire .eyes,
   .poop.mood-shy .mouth-smile, .poop.mood-angry .mouth-smile, .poop.mood-fire .mouth-smile,
-  .poop.mood-shy .mouth-open, .poop.mood-angry .mouth-open, .poop.mood-fire .mouth-open { opacity: 0; }
+  .poop.mood-shy .mouth-open, .poop.mood-angry .mouth-open, .poop.mood-fire .mouth-open,
+  .poop.bust .eyes, .poop.bust .mouth-smile, .poop.bust .mouth-open { opacity: 0; }
+  .m-bust-sweat { animation: sweatDrop 1s ease-in-out infinite; transform-origin: 151px 105px; }
+  .m-bust-sweat2 { animation: sweatDrop 1s ease-in-out infinite .3s; transform-origin: 56px 100px; }
+  @keyframes sweatDrop { from { transform: translateY(-3px) scale(.9); opacity: .4; } to { transform: translateY(3px) scale(1.05); opacity: 1; } }
+  /* 溢出滑出画面的屎 */
+  .of-poop {
+    position: fixed; pointer-events: none; z-index: 90; will-change: transform, opacity, filter;
+    filter: drop-shadow(0 12px 14px rgba(74,44,18,.30));
+      /* 飞行时给一层落地投影，看起来是立体的、悬在空中 */
+  }
+  .of-poop.splat {
+    filter: drop-shadow(0 1px 1.5px rgba(74,44,18,.34));
+      /* 贴到玻璃上以后投影收紧，像压在屏幕上 */
+  }
+  .of-poop .of-gloss {
+    position: absolute; inset: 0; opacity: 0; border-radius: 50%;
+    background: radial-gradient(circle at 36% 26%, rgba(255,255,255,.85) 0%, rgba(255,255,255,.35) 30%, rgba(255,255,255,0) 62%);
+    pointer-events: none; transition: opacity .16s ease;
+  }
+  .of-poop.splat .of-gloss { opacity: .55; transform: scale(1.2,.84); }
+  .of-stain {
+    position: fixed; pointer-events: none; z-index: 88; border-radius: 50%;
+    background: radial-gradient(circle, rgba(120,78,38,.5) 0%, rgba(140,96,52,.28) 46%, rgba(150,110,60,0) 76%);
+  }
+  .of-poop .poop-inner { width: 100%; height: 100%; }
+  .of-poop .f-pain, .of-poop .f-dizzy { opacity: 0; }
+  .of-poop.splat .f-norm { opacity: 0; }
+  .of-poop.splat .f-pain { opacity: 1; }
+  .of-poop.dizzy .f-pain { opacity: 0; }
+  .of-poop.dizzy .f-dizzy { opacity: 1; }
+  .of-poop .f-norm, .of-poop .f-pain, .of-poop .f-dizzy { transition: opacity .12s linear; }
+  /* ① 眼神朝落点飘 ⑥ 起飞阶段先用笑脸 */
+  .of-poop .mood-fly .f-pupil { transition: transform .2s ease-out; }
+  .of-poop.look-l .mood-fly .f-pupil { transform: translateX(-4px); }
+  .of-poop.look-r .mood-fly .f-pupil { transform: translateX(4px); }
+  .of-poop.flying.calm .mood-fly, .of-poop.flying.calm .mood-bust, .of-poop.flying.calm .mood-dizzy { opacity: 0; }
+  .of-poop.flying.calm .eyes, .of-poop.flying.calm .mouth-smile { opacity: 1; }
+  /* ② 撞击碎屑 */
+  .of-chip {
+    position: fixed; z-index: 92; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle at 35% 32%, #B98A5C, #8A5A2E 70%, #6E4620);
+    box-shadow: 0 2px 3px rgba(70,42,16,.28);
+  }
+  /* ④ 飞行拖尾 */
+  .of-ghost { position: fixed; z-index: 88; pointer-events: none; filter: blur(2px); will-change: opacity, transform; }
+  /* 贴玻璃后的暗衬：给压扁的屎一层轮廓厚度，去纸片感 */
+  .of-poop .of-under {
+    position: absolute; left: -4%; top: 2%; width: 108%; height: 106%; z-index: 0;
+    opacity: .5; filter: blur(4px); pointer-events: none;
+  }
+  .of-poop .of-under svg { width: 100%; height: 100%; }
+  .of-poop .poop-inner { position: relative; z-index: 1; }
+  /* 分阶段表情：飞行惊恐 → 撞上被挤扁 → 下滑变晕 */
+  .mood { opacity: 0; transition: opacity .1s linear; }
+  .of-poop.flying .mood-fly,
+  .of-poop.splat .mood-bust,
+  .of-poop.dizzy .mood-dizzy { opacity: 1; }
+  .of-poop.flying .eyes, .of-poop.flying .mouth-smile, .of-poop.flying .mouth-open,
+  .of-poop.splat .eyes, .of-poop.splat .mouth-smile, .of-poop.splat .mouth-open,
+  .of-poop.dizzy .eyes, .of-poop.dizzy .mouth-smile, .of-poop.dizzy .mouth-open,
+  .of-poop.dizzy .mood-bust, .of-poop.dizzy .mood-fly,
+  .of-poop.splat .mood-fly { opacity: 0; }
+  /* 脸被挤在玻璃上：只压脸，身体保留一点厚度 */
+  .of-poop.splat, .of-poop.flying { transform-origin: 50% 62%; }
+  .of-poop.splat .face {
+    transform-box: fill-box; transform-origin: 50% 58%;
+    transform: scale(1.42,.8); transition: transform .2s ease-out;
+  }
+  /* 滑到后面脸松开一点，晕眩的螺旋眼要看得清 */
+  .of-poop.dizzy .face { transform: scale(1.16,.92); transition: transform .22s ease-out; }
+  .m-fly-sweat { animation: sweatDrop 1s ease-in-out infinite; transform-origin: 152px 102px; }
+  .of-spread {
+    position: fixed; width: 168px; height: 150px; border-radius: 50%;
+    pointer-events: none; z-index: 89;
+    background: radial-gradient(ellipse at 50% 50%, rgba(150,104,58,.55) 0%, rgba(158,116,66,.34) 46%, rgba(170,130,80,0) 74%);
+  }
+  .of-flash {
+    position: fixed; inset: 0; pointer-events: none; z-index: 97;
+    background: radial-gradient(circle at 50% 45%, rgba(255,253,246,.95) 0%, rgba(255,250,236,.35) 42%, rgba(255,248,232,0) 74%);
+    mix-blend-mode: screen;
+  }
+  .of-poop svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .of-splat {
+    position: fixed; width: 150px; height: 150px; border-radius: 50%;
+    pointer-events: none; z-index: 95; mix-blend-mode: screen;
+    background: radial-gradient(circle, rgba(255,255,255,.92) 0%, rgba(255,252,238,.55) 40%, rgba(255,250,235,0) 72%);
+  }
+  #stage.shake { animation: stageShake .5s cubic-bezier(.36,.07,.19,.97) both; }
+  #stage.shake-hard { animation: stageShakeHard .5s cubic-bezier(.36,.07,.19,.97) both; }
+  @keyframes stageShakeHard {
+    8%, 92% { transform: translate(-3px, 2px) scale(1.006); }
+    18%, 78% { transform: translate(5px, -3px) scale(.995); }
+    28%, 48%, 68% { transform: translate(-7px, 3px) scale(1.008); }
+    38%, 58% { transform: translate(7px, -3px) scale(.996); }
+  }
+  @keyframes stageShake {
+    10%, 90% { transform: translate(-1.5px, 1px); }
+    20%, 80% { transform: translate(2.5px, -1px); }
+    30%, 50%, 70% { transform: translate(-3.5px, 1.5px); }
+    40%, 60% { transform: translate(3.5px, -1.5px); }
+  }
   .poop.mood-shy .poop-svg { filter: drop-shadow(0 0 12px rgba(246,140,178,.75)) drop-shadow(0 0 4px rgba(255,190,215,.8)); }
   .poop.mood-angry .poop-svg { filter: drop-shadow(0 0 14px rgba(224,72,44,.8)) drop-shadow(0 0 5px rgba(255,140,100,.75)); }
   .poop.mood-fire .poop-svg { filter: drop-shadow(0 0 20px rgba(255,150,52,.95)) drop-shadow(0 0 8px rgba(255,214,120,.9)); }
@@ -915,7 +1193,7 @@
     box-shadow: 0 3px 0 rgba(150,105,60,.28), 0 6px 12px rgba(120,80,40,.16);
   }
   button.ghost:active { box-shadow: 0 0 0 rgba(150,105,60,.28); }
-  button.sm { padding: 6px 12px; font-size: 11.5px; border-radius: 10px; box-shadow: 0 2px 0 rgba(120,80,40,.2), 0 4px 8px rgba(120,80,40,.14); }
+  button.sm { padding: 5px 10px; font-size: 11px; border-radius: 10px; box-shadow: 0 2px 0 rgba(120,80,40,.2), 0 4px 8px rgba(120,80,40,.14); }
   button.sm:active { transform: translateY(2px); box-shadow: none; }
 
   /* ---------- 浮层 ---------- */
@@ -1018,7 +1296,7 @@
   .skin-item.locked .pv { filter: grayscale(.72) brightness(.96); }
   .pv { display: block; line-height: 0; margin-bottom: 2px; }
   .pv svg { width: 52px; height: 52px; }
-  .skin-name { font-size: 11.5px; font-weight: 700; color: #6B4222; }
+  .skin-name { font-size: 10.5px; font-weight: 700; color: #6B4222; }
   .skin-cond { font-size: 9.5px; color: #A2855F; margin-top: 2px; min-height: 12px; }
   .skin-item.on .skin-cond { color: #C2762A; font-weight: 700; }
   .lock-tag {
@@ -1235,6 +1513,15 @@
 </style>
 </head>
 <body>
+<script>
+/* 从入口跳进来后把地址栏改回入口地址：看着干净，刷新也永远走最新版本 */
+try {
+  if (sessionStorage.getItem('ls_portal') === '1') {
+    sessionStorage.removeItem('ls_portal');
+    if (location.pathname.indexOf('/main.') === 0) history.replaceState(null, '', '/');
+  }
+} catch (e) {}
+</script>
 <div id="boot" aria-hidden="true">
   <div class="boot-wrap">
     <svg class="boot-art" viewBox="0 0 260 175" role="img" aria-label="有人跪在门口敲门，后面还有人排队">
@@ -1315,23 +1602,20 @@
 
   <header class="hud">
     <div class="hud-top">
-      <div class="brand">
-        <h1>拉屎大作战</h1>
-        <div class="sub">按住不放 · 憋出来 · 松手退回</div>
-      </div>
+      <span id="userinfo" class="who"><i class="dot" id="stDot"></i><span id="whoTxt">未登录</span></span>
       <div class="hud-acts">
-        <button id="supportBtn" class="icon" aria-label="支持作者" title="支持作者">💖</button>
-        <button id="soundBtn" class="icon" aria-label="音效开关">🔊</button>
-        <button id="menuBtn" class="icon" aria-label="面板" title="背包 / 科技 / 皮肤">📋</button>
+        <button id="supportBtn" class="icon" aria-label="支持作者" title="支持作者"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19.6S4.6 15.2 4.6 10.4A3.8 3.8 0 0 1 12 9.2 3.8 3.8 0 0 1 7.4 1.2c0 4.8-7.4 9.2-7.4 9.2Z"/></svg></button>
+        <button id="soundBtn" class="icon" aria-label="音效开关"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 9.4h2.8l3.6-3.4v11.2l-3.6-3.4H4.6z"/><path d="M15.4 8.6a4.6 4.6 0 0 1 0 6.8"/></svg></button>
+        <button id="menuBtn" class="icon" aria-label="面板" title="背包 / 科技 / 皮肤"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       </div>
     </div>
-    <div class="userbar">
-      <span id="userinfo">未登录 <span class="badge" id="mode">本地</span></span>
-      <span id="useracts"><button id="login" class="sm ghost">登录 / 注册</button></span>
-    </div>
+    <span id="useracts" hidden><button id="login" class="sm ghost">登录 / 注册</button></span>
     <div class="score-row">
       <div class="score" id="score">0</div>
       <div class="score-label">累计便便</div>
+    </div>
+    <div class="score-meta">
+      <b id="barLv">Lv.1</b><i class="lvbar"><i id="bar"></i></i><em id="barPct">0 / 10</em>
     </div>
   </header>
 
@@ -1363,24 +1647,21 @@
         <div class="hint-tip">按住不放<small>往上挤</small></div>
       </div>
       <div class="char-shadow" id="charShadow"></div>
-      <div class="poop" id="poop" role="button" tabindex="0" aria-label="按住挤出便便"></div>
+      <div class="poop" id="poop" role="button" tabindex="0" aria-label="按住挤出便便"><div class="aura" aria-hidden="true"></div></div>
       <div class="gauge" id="gauge" aria-hidden="true">
         <div class="gauge-track"><i class="gauge-fill" id="gaugeFill"></i></div>
       </div>
     </div>
     <div class="combo" id="combo" aria-hidden="true"><span class="x">连击</span><span class="n" id="comboNum">1</span><small class="buff" id="comboBuff"></small></div>
     <canvas id="fx" class="fx" aria-hidden="true"></canvas>
+    <nav class="side-rail" id="tabbar" aria-label="功能导航"></nav>
   </div>
 
   <footer class="foot">
-    <div class="statline">
-      <span class="lv"><b id="barLv">Lv.1</b><i class="lvbar"><i id="bar"></i></i><em id="barPct">0 / 10</em></span>
-      <span class="right">
-        <span class="chat-entry" id="chatPeek" role="button" aria-label="世界频道">
-          <i class="ce-dot" id="ceDot"></i>世界频道
-        </span>
-        <span class="bag">🎒 <span id="best">0</span></span>
-      </span>
+    <span class="bag" hidden><span id="best">0</span></span>
+    <div class="chat-pill" id="chatPeek" role="button" aria-label="世界频道">
+      <i class="ce-dot" id="ceDot"></i><span class="cp-txt" id="chatPeekTxt">世界频道 · 点开聊两句</span>
+      <span class="cp-more">展开</span>
     </div>
     <div class="pod" id="toiletRow">
       <div class="pod-l">
@@ -1395,13 +1676,12 @@
 
   <div class="chat-page" id="chatPage">
     <div class="chat-inner">
-      <div class="chat-head"><b>💬 世界频道</b><span class="chat-who" id="chatWho">你：…</span><button id="chatClose" class="sm ghost">关闭</button></div>
+      <div class="chat-head"><b><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:6px"><path d="M4.6 5.4h14.8v8.6H9.8l-5.2 4V5.4Z"/></svg>世界频道</b><span class="chat-who" id="chatWho">你：…</span><button id="chatClose" class="sm ghost">关闭</button></div>
       <div class="chat-list" id="chatList"><div class="chat-note">正在连接…</div></div>
       <div class="chat-bar">
         <input id="chatInput" maxlength="40" placeholder="说点什么…" autocomplete="off">
         <button id="chatBtn">发送</button>
       </div>
-      <div class="chat-note">12 秒一条 · 40 字内 · 未登录显示「路人×××」</div>
     </div>
   </div>
 
@@ -1477,6 +1757,11 @@
         </section>
         <section class="panel-pane" id="panel-set">
           <p class="panel-note">本地设置与账号管理。</p>
+          <div class="set-row"><span>账号</span>
+            <button id="setLogin" class="primary sm">登录 / 注册</button>
+            <button id="setLogout" class="ghost sm" hidden>退出登录</button>
+          </div>
+          <p class="panel-note" id="setWho">未登录 · 进度只存在本机</p>
           <div class="set-row"><span>小屎崽自动产出</span><button id="autoToggle" class="ghost sm">🤖 自动：开</button></div>
           <div class="set-row"><span>遇到卡住 / 有想法</span><button id="fbOpen" class="ghost sm">🐞 反馈</button></div>
           <p class="panel-note">按钮不好按、卡顿、想加玩法，都可以写给我们。</p>
@@ -1485,8 +1770,10 @@
             <div id="fbList" class="fb-list"></div>
           </div>
           <div class="set-row"><span>版本 / 更新</span><button id="verBtn" class="ghost sm">检查更新</button></div>
-          <p class="panel-note" id="verNote">当前版本 2026.12.02.42</p>
+          <p class="panel-note" id="verNote">当前版本 2026.12.03.112</p>
           <p class="panel-note" id="diagNote">环境检测中…</p>
+          <div class="set-row"><span>云存档</span><button id="cloudRestore" class="ghost sm">☁️ 从云端恢复</button></div>
+          <p class="panel-note">本机档看起来不对时，点这个用云端那份覆盖本机。</p>
           <div class="set-row danger"><span>重置账号</span><button id="reset" class="ghost sm">重置</button></div>
           <p class="panel-note">重置会清空背包、容器、皮肤解锁和排行榜，无法撤销。</p>
         </section>
@@ -1569,12 +1856,22 @@
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
 <script src="config.v3.js"></script>
-<script src="cloud.2026.12.02.59.js"></script>
-<script src="game.2026.12.02.59.js"></script>
+<script src="cloud.2026.12.03.113.js"></script>
+<script src="game.2026.12.03.113.js"></script>
+<script>
+/* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
+setTimeout(function () {
+  if (window.__LS_BOOT_OK) return;
+  var b = document.getElementById('boot');
+  if (!b || b.getAttribute('data-gone')) return;
+  var t = b.querySelector('.boot-tip');
+  if (t) t.innerHTML = '加载有点慢，检查下网络<br><a href="javascript:location.reload()" style="color:#C06A22;text-decoration:underline">点这里重试</a>';
+}, 6000);
+</script>
 
-<!-- 挑战塔浮动战斗小窗：挂在右下角，切换面板时仍可见 -->
+<!-- 挑战塔浮动战斗小窗：右下角实时血条 + 攻击进度条 -->
 <div id="towerBattleFloat" class="tower-battle-float" style="display:none">
-  <div class="tbf-header"><span class="tbf-title" id="tbfTitle">⚔ 战斗中</span><button class="tbf-close" id="tbfClose">✕</button></div>
+  <div class="tbf-header"><span class="tbf-title" id="tbfTitle">⚔ 战斗中</span><button class="tbf-close" id="tbfClose" onclick="window.__hideTowerFloat&&window.__hideTowerFloat();event.stopPropagation()">✕</button></div>
   <div class="tbf-row">
     <span class="tbf-label" id="tbfEnemyName">敌人</span>
     <div class="tbf-hp-wrap"><div class="tbf-hp-bg"><div class="tbf-hp-fill tbf-enemy" id="tbfEnemyHp"></div></div><span class="tbf-hp-num" id="tbfEnemyHpNum"></span></div>
@@ -1590,7 +1887,7 @@
   <div class="tbf-meta"><span id="tbfFloorInfo"></span><span id="tbfTurnInfo"></span></div>
 </div>
 <style>
-.tower-battle-float{position:fixed;bottom:80px;right:12px;width:200px;background:rgba(30,18,5,.92);border-radius:10px;padding:10px 12px;color:#f5e6c8;font-size:12px;z-index:9999;box-shadow:0 4px 20px rgba(0,0,0,.45);backdrop-filter:blur(6px);user-select:none;border:1px solid rgba(220,190,130,.2);}
+.tower-battle-float{position:fixed;bottom:80px;left:calc(50% + min(100vw, 480px)/2 - 212px);width:200px;background:rgba(30,18,5,.92);border-radius:10px;padding:10px 12px;color:#f5e6c8;font-size:12px;z-index:150;box-shadow:0 4px 20px rgba(0,0,0,.45);backdrop-filter:blur(6px);user-select:none;border:1px solid rgba(220,190,130,.2);}
 .tower-battle-float.minimized{height:36px;overflow:hidden;}
 .tbf-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
 .tbf-title{font-weight:bold;font-size:13px;color:#ffd9a0;}
