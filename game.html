@@ -839,8 +839,32 @@
     background: radial-gradient(circle, rgba(120,78,38,.5) 0%, rgba(140,96,52,.28) 46%, rgba(150,110,60,0) 76%);
   }
   .of-poop .poop-inner { width: 100%; height: 100%; }
-  .of-poop .mood-bust { opacity: 1; }
-  .of-poop .eyes, .of-poop .mouth-smile, .of-poop .mouth-open { opacity: 0; }
+  /* 分阶段表情：飞行惊恐 → 撞上被挤扁 → 下滑变晕 */
+  .mood { opacity: 0; transition: opacity .1s linear; }
+  .of-poop.flying .mood-fly,
+  .of-poop.splat .mood-bust,
+  .of-poop.dizzy .mood-dizzy { opacity: 1; }
+  .of-poop.flying .eyes, .of-poop.flying .mouth-smile, .of-poop.flying .mouth-open,
+  .of-poop.splat .eyes, .of-poop.splat .mouth-smile, .of-poop.splat .mouth-open,
+  .of-poop.dizzy .eyes, .of-poop.dizzy .mouth-smile, .of-poop.dizzy .mouth-open,
+  .of-poop.dizzy .mood-bust, .of-poop.dizzy .mood-fly,
+  .of-poop.splat .mood-fly { opacity: 0; }
+  /* 脸被挤在玻璃上：只压脸，身体保留一点厚度 */
+  .of-poop.splat .face {
+    transform-box: fill-box; transform-origin: 50% 58%;
+    transform: scale(1.22,.8); transition: transform .12s ease-out;
+  }
+  .m-fly-sweat { animation: sweatDrop 1s ease-in-out infinite; transform-origin: 152px 102px; }
+  .of-spread {
+    position: fixed; width: 168px; height: 150px; border-radius: 50%;
+    pointer-events: none; z-index: 89;
+    background: radial-gradient(ellipse at 50% 50%, rgba(150,104,58,.55) 0%, rgba(158,116,66,.34) 46%, rgba(170,130,80,0) 74%);
+  }
+  .of-flash {
+    position: fixed; inset: 0; pointer-events: none; z-index: 97;
+    background: radial-gradient(circle at 50% 45%, rgba(255,253,246,.95) 0%, rgba(255,250,236,.35) 42%, rgba(255,248,232,0) 74%);
+    mix-blend-mode: screen;
+  }
   .of-poop svg { width: 100%; height: 100%; display: block; overflow: visible; }
   .of-splat {
     position: fixed; width: 150px; height: 150px; border-radius: 50%;
