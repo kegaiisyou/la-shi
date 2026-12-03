@@ -369,7 +369,8 @@
     if (!v) return Promise.resolve({ ok: false, msg: '先说点什么' });
     if (!cloud) return Promise.resolve({ ok: false, msg: '云端没连上，刷新一下' });
     return self().then(function (w) {
-      return send(db.from('ls_chat').insert([{ room: (room || 'world'), uid: w.uid, name: w.name, body: v }]))
+      return send(db.from('ls_chat').insert([{ room: (room || 'world'), uid: w.uid, name: w.name, body: v,
+          created_at: new Date().toISOString() }]))
         .then(function () { return { ok: true, name: w.name }; });
     }).catch(function (e) {
       var m2 = errMsg(e);

@@ -3546,7 +3546,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.03.117';
+  var LS_VER = '2026.12.03.118';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -4226,6 +4226,7 @@
     if (!room) { renderDmList(); return; }       /* 私聊还没选人：先列会话 */
     chatBootTry = 0;
     CloudAuth.chatList(30, room).then(function (list) {
+      list = (list || []).slice().sort(function (a, b) { return (a.id || 0) - (b.id || 0); });
       var box = $('chatList');
       if (box) {
         var atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
