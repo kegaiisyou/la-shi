@@ -22,6 +22,7 @@
     menu:  ico('<path d="M4 7h16M4 12h16M4 17h16"/>'),
     heart: ico('<path d="M12 20.2C12 20.2 4.2 15.4 4.2 10.2A3.9 3.9 0 0 1 12 8.6 3.9 3.9 0 0 1 19.8 10.2C19.8 15.4 12 20.2 12 20.2Z"/>'),
     sound: ico('<path d="M4.6 9.4h2.8l3.6-3.4v11.2l-3.6-3.4H4.6z"/><path d="M15.4 8.6a4.6 4.6 0 0 1 0 6.8"/>'),
+    heap:  ico('<circle cx="12" cy="16.2" r="4.3"/><circle cx="12" cy="11.4" r="3.2"/><circle cx="12" cy="7.6" r="2.2"/><path d="M12 3.4l1.6 2.4h-3.2l1.6-2.4Z"/>'),
     pot:   ico('<path d="M7.4 8.4h9.2l1.4 9.8a1.8 1.8 0 0 1-1.8 2.1H7.8a1.8 1.8 0 0 1-1.8-2.1L7.4 8.4Z"/><path d="M9.6 8.4c0-2 1.1-3.4 2.4-3.4s2.4 1.4 2.4 3.4"/><path d="M5.4 6.6c-1.7.3-2.6 1.4-2.6 2.9"/>'),
     mute:  ico('<path d="M4.6 9.4h2.8l3.6-3.4v11.2l-3.6-3.4H4.6z"/><path d="M15 9.4l4 5M19 9.4l-4 5"/>')
   };
@@ -3026,7 +3027,7 @@
       '<span>' + curV.icon + ' ' + curV.name + '（' + fmt(curV.cap) + ' 坨）→ ' +
       targetV.icon + ' ' + targetV.name + '（' + fmt(targetV.cap) + ' 坨）</span>' +
       '</div>' +
-      '<button type="button" class="tech-btn ' + (reason ? 'pay' : 'primary') + '" data-tech="' + next.id + '"' + (reason ? ' disabled' : '') + '>💩' + fmt(next.cost || 0) + '</button></div>';
+      '<button type="button" class="tech-btn ' + (reason ? 'pay' : 'primary') + '" data-tech="' + next.id + '"' + (reason ? ' disabled' : '') + '><span class="pay-ic">' + ICONS.heap + '</span>' + fmt(next.cost || 0) + '</button></div>';
   }
 
   /* 挂机升级也是单链垂直升级：只显示当前档位和下一级 */
@@ -3046,7 +3047,7 @@
       '<span class="tech-ico">' + next.icon + '</span>' +
       '<div class="tech-info"><b>' + next.name + '</b><span>' + next.desc + '</span></div>' +
       '<button type="button" class="tech-btn ' + (reason ? 'pay' : 'primary') + '" data-tech="' + next.id + '"' +
-      (reason ? ' disabled' : '') + '>💩' + fmt(next.cost || 0) + '</button></div>';
+      (reason ? ' disabled' : '') + '><span class="pay-ic">' + ICONS.heap + '</span>' + fmt(next.cost || 0) + '</button></div>';
   }
 
   function techCardHtml(t) {
@@ -3057,7 +3058,7 @@
       (done ? '<span class="tech-tag">✓</span>' :
         '<button type="button" class="tech-btn ' + (reason ? 'pay' : 'primary') +
         '" data-tech="' + t.id + '"' + (reason ? ' disabled' : '') +
-        '>💩' + fmt(t.cost || 0) + '</button>') +
+        '><span class="pay-ic">' + ICONS.heap + '</span>' + fmt(t.cost || 0) + '</button>') +
       '</div>';
   }
 
@@ -3263,16 +3264,16 @@
   });
 
   var PANELS = [
-    { id: 'bag',    icon: ICONS.bag, label: '背包', title: '🎒 背包',     render: renderBagPanel },
-    { id: 'equip',  icon: ICONS.equip, label: '装备', title: '🛡️ 装备栏',   render: renderEquipPanel },
-    { id: 'skin',   icon: ICONS.skin, label: '皮肤', title: '🎨 皮肤',     render: renderSkins },
-    { id: 'tech',   icon: ICONS.tech, label: '科技', title: '🧬 科技树',   render: renderTechPanel },
-    { id: 'task',   icon: ICONS.task, label: '任务', title: '📜 每日任务', render: renderTaskPanel },
-    { id: 'craft',  icon: ICONS.craft, label: '制作', title: '🧱 制作',     render: renderCraftPanel, need: 'compress1' },
+    { id: 'bag',    icon: ICONS.bag, label: '背包', title: '背包',     render: renderBagPanel },
+    { id: 'equip',  icon: ICONS.equip, label: '装备', title: '装备栏',   render: renderEquipPanel },
+    { id: 'skin',   icon: ICONS.skin, label: '皮肤', title: '皮肤',     render: renderSkins },
+    { id: 'tech',   icon: ICONS.tech, label: '科技', title: '科技树',   render: renderTechPanel },
+    { id: 'task',   icon: ICONS.task, label: '任务', title: '每日任务', render: renderTaskPanel },
+    { id: 'craft',  icon: ICONS.craft, label: '制作', title: '制作',     render: renderCraftPanel, need: 'compress1' },
     { id: 'tower',  icon: ICONS.tower,  label: '战斗', title: '挑战塔',    render: renderTowerPanel },
-    { id: 'rank',   icon: ICONS.rank, label: '排行', title: '🏆 排行榜',   render: renderRank },
-    { id: 'set',    icon: ICONS.set, label: '设置', title: '⚙️ 设置',     render: renderDiag },
-    { id: 'dev',    icon: ICONS.dev, label: '调试', title: '🛠 调试台', render: renderDev, need: function () { return isAdmin(); } }
+    { id: 'rank',   icon: ICONS.rank, label: '排行', title: '排行榜',   render: renderRank },
+    { id: 'set',    icon: ICONS.set, label: '设置', title: '设置',     render: renderDiag },
+    { id: 'dev',    icon: ICONS.dev, label: '调试', title: '调试台', render: renderDev, need: function () { return isAdmin(); } }
   ];
 
   /* ============ 调试台（仅管理猿） ============ */
@@ -3503,7 +3504,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.03.101';
+  var LS_VER = '2026.12.03.102';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
