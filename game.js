@@ -3691,7 +3691,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.03.135';
+  var LS_VER = '2026.12.03.136';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -4512,11 +4512,13 @@
   setInterval(function () { if (document.hidden || $('chatPage').classList.contains('show')) return; refreshChat(); }, 12000);
 
   /* 底栏聊天条：平时只显示最新一条，点开展开完整频道 */
+  var chatPillHasMsg = false;
   function updateChatPill(list) {
     var el = $('chatPeekTxt');
     var pill0 = $('chatPeek');
     if (!el || !pill0) return;
-    if (!list || !list.length) { pill0.classList.add('empty'); return; }
+    if (!list || !list.length) { if (!chatPillHasMsg) pill0.classList.add('empty'); return; }
+    chatPillHasMsg = true;
     pill0.classList.remove('empty');
     var m = list[list.length - 1];
     var txt = (m.name || '路人') + '：' + String(m.body || '');
