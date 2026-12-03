@@ -913,14 +913,17 @@
   }
 
   /* 背包物品：同类物品合并成一格（堆叠），便便显示的是可用存量 rawPoop */
+  function itemPic(id, cls) {
+    return '<img class="ii' + (cls ? ' ' + cls : '') + '" src="assets/art/' + id + '.webp" alt="" draggable="false" onerror="this.style.opacity=0">';
+  }
   var BAG_ITEMS = [
-    { id: 'poop', name: '便便', icon: '💩', tip: '冲水后自动入袋，可用于制作' },
-    { id: 'compressed', name: '压缩便便', icon: ICONS.craft, tip: '由便便压缩而成，制作材料' },
-    { id: 'dry', name: '干粪砖', icon: '🟤', tip: '烘干后的压缩便便，发酵材料' },
-    { id: 'fertilizer', name: '有机肥', icon: '🌱', tip: '发酵完成的肥料，可固化成黄金便便' },
-    { id: 'gold', name: '黄金便便', icon: '✨', tip: '稀有收藏品，可用作战斗终结技' },
-    { id: 'shards', name: '塔碎片', icon: '💎', tip: '挑战塔奖励材料，击败 Boss 的稀有产出' },
-    { id: 'essence', name: '精华', icon: '🔮', tip: '击败 Boss 的稀有产出，用于制作终极配方' }
+    { id: 'poop', name: '便便', icon: itemPic('poop'), tip: '冲水后自动入袋，可用于制作' },
+    { id: 'compressed', name: '压缩便便', icon: itemPic('compressed'), tip: '由便便压缩而成，制作材料' },
+    { id: 'dry', name: '干粪砖', icon: itemPic('dry'), tip: '烘干后的压缩便便，发酵材料' },
+    { id: 'fertilizer', name: '有机肥', icon: itemPic('fertilizer'), tip: '发酵完成的肥料，可固化成黄金便便' },
+    { id: 'gold', name: '黄金便便', icon: itemPic('goldpoop'), tip: '稀有收藏品，可用作战斗终结技' },
+    { id: 'shards', name: '塔碎片', icon: itemPic('shards'), tip: '挑战塔奖励材料，击败 Boss 的稀有产出' },
+    { id: 'essence', name: '精华', icon: itemPic('essence'), tip: '击败 Boss 的稀有产出，用于制作终极配方' }
   ];
   var bagItems = {};
   function bagCount(id) { return id === 'poop' ? rawPoop : (bagItems[id] || 0); }
@@ -951,7 +954,11 @@
   ];
   /* ===== 怪物立绘：同一套圆润可爱的手绘风，用形状区分种类 ===== */
   /* 怪物立绘：统一画风（同一套描边/高光/投影/眼睛），每只一个标志物 */
+  var MON_IMG = ['slime','guard','rat','ghost','knight','beast','plunger','gold','alien','alchemy','queen'];
   function monsterArt(kind) {
+    var f = MON_IMG.indexOf(kind) >= 0 ? kind : 'slime';
+    return '<img class="mon-art-img" src="assets/art/' + f + '.webp" alt="" draggable="false" onerror="this.style.opacity=0">';
+    /* 旧版内联 SVG 立绘，保留以备回退 */
     var INK = '#3A2418';
     function eye(cx, cy, r) {
       return '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + r + '" ry="' + (r * 1.15) + '" fill="#FFFAEE" stroke="' + INK + '" stroke-width="1.4"/>' +
@@ -3546,7 +3553,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.03.119';
+  var LS_VER = '2026.12.03.120';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
