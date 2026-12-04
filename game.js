@@ -311,8 +311,19 @@
     }
     return 104;
   }
+  /* 立绘按部位切成四块：底座/腿 → 身子 → 头 → 帽顶，一块一块从地面挤出来 */
+  var SEG_TOP = [0.00, 0.22, 0.46, 0.76];
+  var SEG_BOT = [0.22, 0.46, 0.76, 1.00];
+  var SEG_AT  = [0.16, 0.11, 0.05, 0.00];
+  var SEG_SPAN = [0.40, 0.42, 0.44, 0.46];
+  var SEG_RISE = [1.00, 1.00, 1.00, 1.00];
   function liveMarkup(s) {
-    return '<img id="skinLive" class="skin-live" alt="" draggable="false" src="assets/art/s_' + s.id + '.webp">';
+    var out = '<div id="skinLive" class="skin-live" aria-hidden="true">';
+    for (var k = 0; k < 4; k++) {
+      out += '<img class="ly-img" data-ly="' + k + '" alt="" draggable="false" style="z-index:' + (4 - k) +
+        '" src="assets/art/lay/' + s.id + '_' + k + '.webp">';
+    }
+    return out + '</div>';
   }
   function skinPreview(s) {
     return '<img class="skin-pv" src="assets/art/s_' + s.id + '.webp" alt="" draggable="false" loading="lazy">';
@@ -554,7 +565,10 @@
     holder.style.setProperty('--glow', s.glow || 'transparent');
     if (s.glow) holder.classList.add('glow-on'); else holder.classList.remove('glow-on');
     var live = $('skinLive');
-    if (live) live.src = 'assets/art/s_' + s.id + '.webp';
+    if (live) {
+      var lys = live.querySelectorAll('.ly-img');
+      for (var li = 0; li < lys.length; li++) lys[li].src = 'assets/art/lay/' + s.id + '_' + li + '.webp';
+    }
     var hot = s.glow && (s.id === 'lava' || s.id === 'dragon' || s.id === 'void' || s.id === 'neon' || s.id === 'galaxy' || s.id === 'mecha');
     holder.classList.toggle('heat-on', !!hot);
     var ggl = $('groundGlow');
@@ -2327,7 +2341,7 @@
   var shake = 0, tsec = 0, lastT = 0, pile = 0, drop = 0, lastPile = -1, lastM = -1;
   /* 长按挤压：pq = 当前这一节的挤出进度(0~1)，按住涨、松手退；pile = 已经挤出来并落定的部分 */
   var pressing = false, pq = 0, lastGrow = -1, gaugeEl = null, gaugeFill = null;
-  var liveEl = null, liveCl = 0, lastCl = '', segKick = 0, fxAcc = 0, dripAcc = 0, actAcc = 0, actBeat = 0, chargeEl = $('charge'), chargeFill = $('chargeFill');
+  var liveEl = null, liveCl = 0, gSm = 0, lastCl = '', segKick = 0, fxAcc = 0, dripAcc = 0, actAcc = 0, actBeat = 0, chargeEl = $('charge'), chargeFill = $('chargeFill');
   /* 每种便便的小动作：岩浆喷火星、冰霜呼冷气、龙身扭动 … */
   var SKIN_ACT = {
     lava:   { kind: 'fire', every: 2.6, n: 7 },
@@ -2508,13 +2522,25 @@
     /* 立绘：底部为锚点做纵向生长，叠一层很慢的呼吸，让静止时也在「活」 */
     if (liveEl) {
       var gg = Math.min(1, grow);
-      /* 四段高度平台：腿 30% → 身子 47% → 头 78% → 帽顶 104%，每上一段有一次落定回弹 */
-      var clPct = segCl(gg).toFixed(1) + '%';
-      if (clPct !== lastCl) {
-        var prevCl = parseFloat(lastCl) || 0, nowCl = parseFloat(clPct);
-        lastCl = clPct;
-        liveEl.style.setProperty('--cl', clPct);
-        if (nowCl > prevCl + 8) { segKick = 1; }
+      /* 慢速包络：就算一瞬间挤满，也让坨一层层往上顶，看得见过程 */
+      if (gg > gSm) gSm = Math.min(gg, gSm + Math.min(d, 0.05) / 0.85);
+      else gSm = Math.max(gg, gSm - Math.min(d, 0.05) / 0.45);
+      var gm = gSm;
+      var lays = liveEl.__ly || (liveEl.__ly = liveEl.querySelectorAll('.ly-img'));
+      if (!liveEl.__lp) liveEl.__lp = [0, 0, 0, 0];
+      for (var lk = 0; lk < lays.length; lk++) {
+        var rp = (gm - SEG_AT[lk]) / SEG_SPAN[lk];
+        var lp = rp < 0 ? 0 : (rp > 1 ? 1 : rp);
+        var le = 1 - Math.pow(1 - lp, 3);
+        var segH = (SEG_BOT[lk] - SEG_TOP[lk]) * 100;
+        var ty = segH * SEG_RISE[lk] * (1 - le);
+        var sy2 = 0.86 + 0.14 * le;
+        var ls = 'translateY(' + ty.toFixed(1) + '%) scaleY(' + sy2.toFixed(3) + ')';
+        if (lays[lk].__t !== ls) { lays[lk].__t = ls; lays[lk].style.transform = ls; }
+        liveEl.__lp[lk] = lp;
+        var lo = lp <= 0 ? '0' : (lp > 0.22 ? '1' : String((lp / 0.22).toFixed(2)));
+        if (lays[lk].__o !== lo) { lays[lk].__o = lo; lays[lk].style.opacity = lo; }
+        if (lp >= 1 && !liveEl.__done) liveEl.__done = 1;
       }
       if (segKick > 0) {
         segKick *= Math.pow(0.82, d * 60);
@@ -4658,7 +4684,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.149';
+  var LS_VER = '2026.12.04.150';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {

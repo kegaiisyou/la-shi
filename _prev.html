@@ -919,6 +919,25 @@
   .bag-slot .bag-count.long { font-size: 8px; padding: 1px 2px; }
   .bag-slot-name { text-align: center; font-size: 10px; color: var(--ink2); margin-top: 3px; }
   .bag-tip { text-align: center; font-size: 10px; color: var(--ink2); line-height: 1.6; margin-top: 10px; }
+  /* 背包物品详情 */
+  .bag-detail { padding: 12px; border-radius: 14px; background: #FFFBF2; border: 1px solid #E9D5B3; }
+  .bag-detail-head { display: flex; align-items: center; gap: 12px; margin: 10px 0; }
+  .bag-detail-ico { width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; background: #FFF4DD; border-radius: 14px; }
+  .bag-detail-ico .ii { width: 56px; height: 56px; object-fit: contain; }
+  .bag-detail-head b { display: block; font-size: 16px; color: #6B4222; }
+  .bag-detail-head small { display: block; margin-top: 4px; font-size: 11px; color: #A2855F; }
+  .bag-detail-desc { font-size: 12px; line-height: 1.7; color: var(--ink2); margin: 8px 0 14px; }
+  /* 结伴卡片 */
+  .gacha-card { padding: 11px 12px; margin-bottom: 12px; border-radius: 14px; border: 1px solid #E7CFA4;
+    background: linear-gradient(135deg,#FFF9E8,#FFF3D6); }
+  .gacha-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .gacha-head b { font-size: 12.5px; color: #7A4A22; }
+  .gacha-cur { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 700; color: #A9741F; }
+  .gacha-cur svg { width: 14px; height: 14px; }
+  .gacha-card .panel-note { margin: 6px 0 9px; font-size: 10.5px; }
+  .gacha-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 10.5px; color: var(--ink2); }
+  .gacha-foot button { min-width: 0; padding: 7px 10px; font-size: 11px; }
+  .task-tabs { margin-bottom: 10px; }
   /* ---------- 装备栏（银河奶牛式槽位网格） ---------- */
   .equip-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 240px; margin: 4px auto 16px; }
   .equip-slot {
@@ -1668,7 +1687,7 @@
     background: rgba(255,251,242,.75); border: 1px solid rgba(233,213,179,.7); }
   .ex-log-row.dim { color: #A2855F; }
 
-  /* ---------- 祈愿 ---------- */
+  /* ---------- 结伴 ---------- */
   .wish-world { padding: 10px 12px; border-radius: 13px; background: linear-gradient(180deg,#FFF6E4,#FBEBD0);
     border: 1px solid #E9D5B3; margin-bottom: 12px; font-size: 11px; color: #8A6A4A; line-height: 1.65; }
   .wish-world b { display: block; font-size: 12px; color: #6B4222; margin-bottom: 4px; }
@@ -2121,15 +2140,9 @@
 
   /* 舞台主体：皮肤立绘贴着地面生长，底下淡淡一层接触阴影 */
   .poop.art .poop-svg { opacity: 0; pointer-events: none; }
-  .skin-live {
-    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none;
-    transform-origin: 50% 92%; will-change: transform; --cl: 0%;
-    -webkit-mask-image: linear-gradient(to top, #000 0%, #000 var(--cl),
-      rgba(0,0,0,.86) calc(var(--cl) + 4%), rgba(0,0,0,.34) calc(var(--cl) + 9%), rgba(0,0,0,0) calc(var(--cl) + 15%), rgba(0,0,0,0) 100%);
-            mask-image: linear-gradient(to top, #000 0%, #000 var(--cl),
-      rgba(0,0,0,.86) calc(var(--cl) + 4%), rgba(0,0,0,.34) calc(var(--cl) + 9%), rgba(0,0,0,0) calc(var(--cl) + 15%), rgba(0,0,0,0) 100%);
-    -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
-  }
+  .skin-live { position: absolute; inset: 0; pointer-events: none; }
+  .ly-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block;
+    transform-origin: 50% 100%; will-change: transform, opacity; backface-visibility: hidden; }
   .ly { position: absolute; inset: 0; }
   .ly.emerging {
     -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,.55) 8%, #000 17%, #000 100%);
@@ -2435,7 +2448,8 @@ try {
         <section class="panel-pane on" id="panel-bag"><div id="bagBody"></div></section>
         <section class="panel-pane" id="panel-equip"><div id="equipBody"></div></section>
         <section class="panel-pane" id="panel-skin">
-          <p class="panel-note">攒够分数或达成连击成就即可解锁，点一下直接换上。</p>
+          <p class="panel-note">攒够分数、达成连击、完成新手任务或结伴即可解锁，点一下直接换上。</p>
+          <div id="gachaBox"></div>
           <div class="skin-grid" id="skinGrid"></div>
         </section>
         <section class="panel-pane" id="panel-tech">
@@ -2459,6 +2473,7 @@ try {
             <button type="button" data-stab="account" class="on"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:5px"><circle cx="12" cy="8.4" r="3.4"/><path d="M5.2 19.4c0-3.4 3-5.6 6.8-5.6s6.8 2.2 6.8 5.6"/></svg>账号</button>
             <button type="button" data-stab="sound"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:5px"><path d="M4.6 9.4h2.8l3.6-3.4v11.2l-3.6-3.4H4.6z"/><path d="M15.4 8.6a4.6 4.6 0 0 1 0 6.8"/></svg>音效</button>
             <button type="button" data-stab="game"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:5px"><rect x="3.4" y="7.2" width="17.2" height="9.6" rx="4.4"/><path d="M8.4 10.4v3.2M6.8 12h3.2M15 11.2h.1M17 13h.1"/></svg>游戏</button>
+            <button type="button" data-stab="stat"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:5px"><path d="M5 19V9M12 19V5M19 19v-7"/></svg>统计</button>
             <button type="button" data-stab="ver"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:5px"><circle cx="12" cy="12" r="8.4"/><path d="M12 11v6"/><path d="M12 7.8h.01"/></svg>版本</button>
           </div>
           <div class="set-pane" id="setPane-account">
@@ -2496,9 +2511,13 @@ try {
             <div class="set-row"><span>云存档</span><button id="cloudRestore" class="ghost sm">从云端恢复</button></div>
             <p class="panel-note">本机档看起来不对时，点这个用云端那份覆盖本机。</p>
           </div>
+          <div class="set-pane" id="setPane-stat" hidden>
+            <p class="panel-note">这里汇总累计便便、容器、便便解锁、科技、璀璨、装备与挑战塔进度。</p>
+            <div id="statBody"></div>
+          </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.04.147</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.04.149</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -2580,8 +2599,8 @@ try {
 </div>
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.04.147.js"></script>
-<script src="cloud.2026.12.04.147.js"></script>
+<script src="config.2026.12.04.149.js"></script>
+<script src="cloud.2026.12.04.149.js"></script>
 <script src="game.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
