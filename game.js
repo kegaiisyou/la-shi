@@ -5978,7 +5978,7 @@
     coopLoadSelf(function () {
       CloudAuth.roomCreate('tower', floor, coopSelfMember(true)).then(function (r) {
         coopBusy = false;
-        if (!r.ok) { coopErr = r.msg || '创建失败'; renderCoop(); return; }
+        if (!r.ok) { coopErr = '联机服务暂时不可用，稍后再试'; renderCoop(); return; }
         toast('房间已建好，房间码 ' + r.code);
         coopJoin(r.code);
       });
@@ -5992,7 +5992,7 @@
     coopBusy = true; coopErr = '';
     coopLoadSelf(function () {
       CloudAuth.roomGet(code).then(function (r) {
-        if (!r) { coopBusy = false; coopErr = '没有这个房间，可能已经解散'; renderCoop(); return; }
+        if (!r) { coopBusy = false; coopErr = '没找到房间，或联机服务暂时不可用'; renderCoop(); return; }
         if (r.status !== 'wait') { coopBusy = false; coopErr = '这间房已经开打了'; renderCoop(); return; }
         if ((r.members || []).length >= COOP_MAX && !coopMeIn(r)) { coopBusy = false; coopErr = '房间满了'; renderCoop(); return; }
         var mem = (r.members || []).filter(function (m) { return m.uid !== coopUid; });
@@ -6556,7 +6556,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.5.1';
+  var LS_VER = '2026.12.5.2';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
