@@ -1143,6 +1143,7 @@
     { id: 'compressed3', name: '高压压缩', icon: itemPic('compressed'), out: 3, cost: 20, outItem: 'compressed', mat: {}, tech: null, desc: '20 坨便便一次压成 3 块' },
     { id: 'dry', name: '干粪砖', icon: itemPic('dry'), out: 1, cost: 10, mat: { compressed: 3 }, tech: 'dry1', desc: '压缩便便 ×3 + 便便 ×10 烘干成 1 块' },
     { id: 'fertilizer', name: '有机肥', icon: itemPic('fertilizer'), out: 1, cost: 20, mat: { dry: 2 }, tech: 'ferment1', desc: '干粪砖 ×2 + 便便 ×20 发酵成 1 袋' },
+    { id: 'towerkey', name: '挑战塔门票', icon: itemPic('towerkey'), out: 1, cost: 60, mat: { shards: 3 }, tech: null, lvNeed: 5, desc: '塔碎片 ×3 + 便便 ×60 印成 1 张门票' },
     { id: 'recycle', name: '残渣回收', icon: itemPic('poop'), out: 50, cost: 0, outItem: 'poop', mat: { compressed: 10 }, tech: 'recycle1', desc: '压缩便便 ×10 回收成 50 坨便便' },
     { id: 'gold', name: '黄金便便', icon: itemPic('goldpoop'), out: 1, cost: 50, mat: { fertilizer: 1 }, tech: 'gold1', desc: '有机肥 ×1 + 便便 ×50 固化成 1 块' },
     /* ---- 基础装备：压缩系 ---- */
@@ -1192,6 +1193,7 @@
     { id: 'fertilizer', name: '有机肥', icon: itemPic('fertilizer'), tip: '发酵完成的肥料，可固化成黄金便便' },
     { id: 'gold', name: '黄金便便', icon: itemPic('goldpoop'), tip: '稀有收藏品，可用作战斗终结技' },
     { id: 'shards', name: '塔碎片', icon: itemPic('shards'), tip: '挑战塔奖励材料，击败 Boss 的稀有产出' },
+    { id: 'towerkey', name: '挑战塔门票', icon: itemPic('towerkey'), tip: '爬塔凭证 · 每 4 层贵 1 张，Boss 会掉、杂货铺能买' },
     { id: 'essence', name: '精华', icon: itemPic('essence'), tip: '击败 Boss 的稀有产出，用于制作终极配方' },
     { id: 'brilliant', name: '璀璨便便', icon: itemPic('brilliant'), tip: '极其稀有的特殊物品 · 可在结伴里当信物' },
     { id: 'moss', name: '便便苔', icon: itemPic('moss'), tip: '探索采集：草原上长出的便便植物' },
@@ -1732,8 +1734,8 @@
   var REGION_NPCS = {
     sewer: [
       { id:'se_shop', name:'老屎壳郎', job:'杂货铺', talk:'下水道里什么都不缺，就是缺客人。',
-        goods:[{id:'glove',n:1,price:700},{id:'pants',n:1,price:700},{id:'moss',n:3,price:520}] },
-      { id:'se_scrap', name:'拾荒小鬼', job:'收废品', talk:'压缩便便能当门票，多囤点。',
+        goods:[{id:'glove',n:1,price:700},{id:'pants',n:1,price:700},{id:'moss',n:3,price:520},{id:'towerkey',n:1,price:600}] },
+      { id:'se_scrap', name:'拾荒小鬼', job:'收废品', talk:'挑战塔门票得多囤，急着爬塔的都在我这买。',
         goods:[{id:'compressed',n:2,price:900},{id:'boots',n:1,price:650}] }
     ],
     marsh: [
@@ -1744,7 +1746,7 @@
     ],
     orbit: [
       { id:'or_qm', name:'军需官', job:'军需处', talk:'补给按便便结算，不接受赊账。',
-        goods:[{id:'goggles',n:1,price:4200},{id:'sword',n:1,price:9000},{id:'ore',n:3,price:3600}] },
+        goods:[{id:'goggles',n:1,price:4200},{id:'sword',n:1,price:9000},{id:'ore',n:3,price:3600},{id:'towerkey',n:1,price:2600}] },
       { id:'or_spirit', name:'便灵师·星', job:'便灵导师', talk:'便灵得喂，光靠时间涨不上去。', service:'spirit' }
     ],
     temple: [
@@ -2097,6 +2099,7 @@
     /* Boss 掉落：稀有材料 + 30% 概率掉璀璨便便 */
     var got = [];
     addItem('ore', 2); got.push('流光矿 ×2');
+    addItem('towerkey', 1); got.push('挑战塔门票 ×1');
     if (Math.random() < 0.35) { addItem('brilliant', 1); got.push('璀璨便便 ×1'); }
     else { addItem('essence', 1); got.push('精华 ×1'); }
     if (regionIndex(regionId) >= 4) { addItem('crystal', 1); got.push('虚空结晶 ×1'); }
@@ -2141,8 +2144,8 @@
     if (fIdx < 0 || fIdx >= TOWER_CLIMB.length) return false;
     if (!towerFloorOpen(fIdx)) return toast('先攻克第 ' + fIdx + ' 层');
     var cost = getTowerTicketCost(fIdx);
-    if (bagCount('compressed') < cost) return toast('需要 ' + cost + ' 块压缩便便作为门票');
-    takeItem('compressed', cost);
+    if (bagCount('towerkey') < cost) return toast('需要 ' + cost + ' 张挑战塔门票');
+    takeItem('towerkey', cost);
     var fl = TOWER_CLIMB[fIdx];
     towerBattle = {
       floor: fIdx, floorObj: fl, name: fl.name, elite: !!fl.elite,
@@ -2230,6 +2233,7 @@
     toast('打赢了！+' + b.rr + ' 便便');
     if (b.explore) {
       if (b.region) exploreData.kills[b.region] = regionKills(b.region) + 1;
+      if (Math.random() < 0.12) { addItem('towerkey', 1); exploreLogPush('捡到 挑战塔门票 ×1'); }
       banner('击退 ' + b.name);
       if (b.isBoss && b.region) {
         exploreBossWin(b.region);
@@ -2257,12 +2261,12 @@
     towerEndTimer = setTimeout(function () {
       towerEndTimer = null;
       var fi = (typeof contIdx === 'number') ? contIdx : -1;
-      if (fi >= 0 && towerAutoChain && fi < TOWER_CLIMB.length && bagCount('compressed') >= getTowerTicketCost(fi)) {
+      if (fi >= 0 && towerAutoChain && fi < TOWER_CLIMB.length && bagCount('towerkey') >= getTowerTicketCost(fi)) {
         towerBattle = null;
         towerEnter(fi, { silent: true });      /* 安静连战：不抢面板 */
         return;
       }
-      if (fi >= 0 && towerAutoChain) toast('门票不够 · 连战暂停');
+      if (fi >= 0 && towerAutoChain) toast('挑战塔门票不够 · 连战暂停');
       towerBattle = null;
       persist();
       updBattleMini();
@@ -2410,14 +2414,14 @@
   function renderTowerFloors() {
     var b = $('towerBody'); if (!b) return;
     var done = towerClearedCount(), total = TOWER_CLIMB.length, nextF = towerNextFloor();
-    var tickets = bagCount('compressed');
+    var tickets = bagCount('towerkey');
     var html = '<button type="button" class="equip-back" data-tback="1">‹ 返回地图</button>';
     html += '<div class="tw-head" style="background-image:url(assets/art/rg_tower.webp)">' +
       '<div class="tw-head-txt"><b>挑战塔</b><span>全 ' + total + ' 层精英 · 打赢一层才开下一层</span></div>' +
       '<div class="tw-head-stat"><b>' + done + '</b><i>/ ' + total + '</i></div>' +
       '</div>';
     html += '<div class="tw-bar"><i style="width:' + (total ? (done / total * 100).toFixed(1) : 0) + '%"></i></div>';
-    html += '<div class="tw-tip">门票 ' + tickets + ' 块压缩便便 · 每 4 层贵 1 块 · 下一层 ' + getTowerTicketCost(nextF < total ? nextF : total - 1) + ' 块</div>';
+    html += '<div class="tw-tip">挑战塔门票 ' + tickets + ' 张 · 每 4 层贵 1 张 · 下一层要 ' + getTowerTicketCost(nextF < total ? nextF : total - 1) + ' 张</div>';
     html += '<div class="tw-list">';
     TOWER_CLIMB.forEach(function (fl, i) {
       var cleared = !!towerCleared[i];
@@ -2435,7 +2439,7 @@
         '</div>' +
         '<div class="tw-act">' +
           (cleared ? '<span class="tw-state">已攻克</span>'
-            : open ? '<span class="tw-cost">' + cost + ' 块</span><span class="tw-go">挑战</span>'
+            : open ? '<span class="tw-cost">' + cost + ' 张</span><span class="tw-go">挑战</span>'
               : '<span class="tw-state lock">未开放</span>') +
         '</div></div>';
     });
@@ -6008,7 +6012,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.184';
+  var LS_VER = '2026.12.04.185';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
