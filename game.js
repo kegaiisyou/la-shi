@@ -2261,7 +2261,6 @@
       el.onclick = function () {
         regionViewId = el.getAttribute('data-rv');
         regionTab = 'over'; forgeOpen = false;
-        exploreTimerStop();          /* 进详情页暂停自动探索，避免边看边刷 */
         renderTowerPanel();
       };
     });
@@ -5462,7 +5461,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.171';
+  var LS_VER = '2026.12.04.172';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
