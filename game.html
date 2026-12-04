@@ -1649,7 +1649,8 @@
   .ex-boss-art { width: 62px; height: 62px; flex: 0 0 62px; border-radius: 50%; background: #FFFBF2;
     display: flex; align-items: center; justify-content: center; overflow: hidden; }
   .ex-boss-art .mon-art-img { width: 100%; height: 100%; object-fit: contain; }
-  .ex-boss-info { display: flex; flex-direction: column; gap: 2px; font-size: 10.5px; color: #8A6A4A; min-width: 0; }
+  .ex-boss-info { display: flex; flex-direction: column; gap: 2px; font-size: 10.5px; color: #8A6A4A; min-width: 0; flex: 1 1 auto; }
+  .ex-loots { font-size: 10px; color: #9A7550; margin: -8px 0 12px; }
   .ex-boss-info b { font-size: 12.5px; color: #6B4222; }
   .ex-boss-ok { color: #2E8B4F; font-weight: 700; }
   .ex-boss-btn { margin-left: auto; flex: 0 0 auto; }
@@ -1686,6 +1687,23 @@
   /* 空装备槽：变暗、降透明度，点开就是可装备列表 */
   .equip-slot:not(.has) { opacity: .52; }
   .equip-slot:not(.has) .equip-ico { filter: grayscale(.5); }
+  /* ---------- 屎壳郎 NPC ---------- */
+  .npc-card { margin-top: 14px; padding: 12px; border-radius: 15px;
+    background: linear-gradient(180deg,#FFF8EA,#F9E8CD); border: 1px solid #E2C49A; }
+  .npc-head { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
+  .npc-ava { width: 54px; height: 54px; flex: 0 0 54px; object-fit: contain; }
+  .npc-say b { display: block; font-size: 12.5px; color: #6B4222; }
+  .npc-say span { display: block; font-size: 10.5px; color: #8A6A4A; line-height: 1.5; margin-top: 3px; }
+  .npc-sec { margin-top: 8px; }
+  .npc-sec > b { display: block; font-size: 10.5px; color: #9A7550; font-weight: 700; margin-bottom: 6px; }
+  .npc-row { display: flex; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 10px;
+    background: rgba(255,251,242,.85); border: 1px solid rgba(226,196,154,.7); margin-bottom: 6px; font-size: 10.5px; }
+  .npc-task-name { flex: 1 1 auto; color: #6B4222; min-width: 0; }
+  .npc-task-prog, .npc-lim { flex: 0 0 auto; color: #A2855F; font-variant-numeric: tabular-nums; }
+  .npc-done { flex: 0 0 auto; color: #2E8B4F; font-weight: 700; }
+  .npc-item { flex: 1 1 auto; display: flex; align-items: center; gap: 6px; color: #6B4222; min-width: 0; }
+  .npc-item b { font-size: 11px; }
+  .npc-item i { font-style: normal; color: #A2855F; }
 </style>
 </head>
 <body>
@@ -1984,7 +2002,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span>版本 / 更新</span><button id="verBtn" class="ghost sm">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.03.137</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.03.138</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -2066,9 +2084,9 @@ try {
 </div>
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.03.137.js"></script>
-<script src="cloud.2026.12.03.137.js"></script>
-<script src="game.2026.12.03.137.js"></script>
+<script src="config.2026.12.03.138.js"></script>
+<script src="cloud.2026.12.03.138.js"></script>
+<script src="game.2026.12.03.138.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {

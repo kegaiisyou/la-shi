@@ -1124,6 +1124,98 @@
       gloss(48, 62, 10, 6) + eyes(48, 72, 72, 7) + blush(36, 84, 84, 6.5) + smile(60, 88, 15, 6));
   }
 
+  /* ============ 屎壳郎 NPC：每日任务 + 限购小卖部 ============ */
+  var NPC_SHOP = [
+    { id:'moss',       n:4, price:700,  limit:3 },
+    { id:'ore',        n:2, price:1500, limit:2 },
+    { id:'compressed', n:3, price:900,  limit:2 }
+  ];
+  var NPC_TASKS = [
+    { id:'events5', name:'替它在这片地界跑 5 趟', kind:'events', need:5, reward:'moss', rn:3 },
+    { id:'kills3',  name:'清掉 3 只捣乱的怪',      kind:'kills',  need:3, reward:'ore',  rn:2 }
+  ];
+  var npcData = { date:'', bought:{}, done:{} };
+  function npcToday() {
+    var d = new Date();
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+  function npcRollover() {
+    var t = npcToday();
+    if (npcData.date !== t) npcData = { date: t, bought: {}, done: {} };
+  }
+  function npcHoursLeft() {
+    var d = new Date();
+    var left = 24 - d.getHours() - (d.getMinutes() > 0 ? 0 : 0);
+    return Math.max(1, left);
+  }
+  function npcTaskValue(t, r) {
+    return t.kind === 'kills' ? regionKills(r.id) : ((exploreData.events && exploreData.events[r.id]) || 0);
+  }
+  function npcBuy(id) {
+    var it = null;
+    for (var i = 0; i < NPC_SHOP.length; i++) if (NPC_SHOP[i].id === id) it = NPC_SHOP[i];
+    if (!it) return;
+    var got = npcData.bought[id] || 0;
+    if (got >= it.limit) return toast('今天这份已经卖完了');
+    if (rawPoop < it.price) return toast('便便不够 · 需要 ' + fmt(it.price));
+    rawPoop -= it.price; addItem(it.id, it.n);
+    npcData.bought[id] = got + 1;
+    persist(); renderBagPanel(); renderTowerPanel();
+    var d = bagItemDef(it.id);
+    toast('买到 ' + (d ? d.name : it.id) + ' ×' + it.n);
+  }
+  function npcClaimTask(id) {
+    npcRollover();
+    for (var i = 0; i < NPC_TASKS.length; i++) {
+      var t = NPC_TASKS[i];
+      if (t.id !== id) continue;
+      if (npcData.done[id]) return toast('这个任务今天已经领过了');
+      var r = regionById(exploreView);
+      if (!r) return;
+      if (npcTaskValue(t, r) < t.need) return toast('还没做完');
+      npcData.done[id] = true;
+      addItem(t.reward, t.rn);
+      var d = bagItemDef(t.reward);
+      persist(); renderBagPanel(); renderTowerPanel();
+      toast('任务完成 · ' + (d ? d.name : t.reward) + ' ×' + t.rn);
+      return;
+    }
+  }
+  function renderNpcCard(r) {
+    npcRollover();
+    var tasks = NPC_TASKS.map(function (t) {
+      var v = Math.min(t.need, npcTaskValue(t, r));
+      var done = !!npcData.done[t.id], ok = v >= t.need;
+      var d = bagItemDef(t.reward);
+      return '<div class="npc-row">' +
+        '<span class="npc-task-name">' + t.name + '</span>' +
+        '<span class="npc-task-prog">' + v + '/' + t.need + '</span>' +
+        (done ? '<span class="npc-done">已领</span>'
+              : '<button type="button" class="sm' + (ok ? '' : ' ghost') + '" data-task="' + t.id + '"' + (ok ? '' : ' disabled') + '>' +
+                '领 ' + (d ? d.name : t.reward) + '×' + t.rn + '</button>') +
+        '</div>';
+    }).join('');
+    var shop = NPC_SHOP.map(function (it) {
+      var d = bagItemDef(it.id), got = npcData.bought[it.id] || 0;
+      var out = got >= it.limit;
+      return '<div class="npc-row">' +
+        '<span class="npc-item">' + (d ? d.icon : '') + '<b>' + (d ? d.name : it.id) + '</b><i>×' + it.n + '</i></span>' +
+        '<span class="npc-lim">' + got + '/' + it.limit + '</span>' +
+        '<button type="button" class="sm' + (out ? ' ghost' : '') + '" data-buy="' + it.id + '"' + (out ? ' disabled' : '') + '>' +
+          (out ? '售罄' : fmt(it.price) + ' 坨') + '</button>' +
+        '</div>';
+    }).join('');
+    return '<div class="npc-card">' +
+      '<div class="npc-head">' +
+        '<img class="npc-ava" src="assets/art/beetle.webp" alt="">' +
+        '<div class="npc-say"><b>屎壳郎 · 老壳</b>' +
+          '<span>“我这儿的货都是自己一车一车推来的，童叟无欺。”</span></div>' +
+      '</div>' +
+      '<div class="npc-sec"><b>今日委托</b>' + tasks + '</div>' +
+      '<div class="npc-sec"><b>小卖部 · 每日刷新（约 ' + npcHoursLeft() + ' 小时后）</b>' + shop + '</div>' +
+      '</div>';
+  }
+
   /* ============ 祈愿（抽奖）：消耗便便换稀有物 ============ */
   var wishPity = 0;        /* 距离「必出传说」还差几抽 */
   var wishTotal = 0;       /* 累计抽了多少次 */
@@ -1261,7 +1353,7 @@
   function regionBossDone(id) { return !!exploreData.boss[id]; }
   function exploreSpeed() {
     /* 探索速度：基础 3%，每 10 级 +1%，最高 8%（后期靠科技可以再加） */
-    return Math.min(8, 3 + Math.floor(lv / 10));
+    return Math.min(12, 5 + Math.floor(lv / 8));
   }
   function exploreLogPush(t) {
     exploreLog.push(t);
@@ -1309,6 +1401,8 @@
     updateExploreProgress();
   }
   function exploreResolveEvent(r) {
+    exploreData.events = exploreData.events || {};
+    exploreData.events[r.id] = (exploreData.events[r.id] || 0) + 1;
     var roll = Math.random() * 100;
     var kills = regionKills(r.id);
     var bossDone = regionBossDone(r.id);
@@ -1483,6 +1577,7 @@
     renderTowerPanel();
     toast('打赢了！+' + b.rr + ' 便便');
     if (b.explore) {
+      if (b.region) exploreData.kills[b.region] = regionKills(b.region) + 1;
       banner('击退 ' + b.name);
       if (b.isBoss && b.region) {
         exploreBossWin(b.region);
@@ -1671,19 +1766,29 @@
       '<div class="ex-sub">' + r.note + '</div>' +
       '<div class="ex-bar"><i id="exBar" style="width:' + Math.min(100, exploreProgress).toFixed(0) + '%"></i></div>' +
       '<div class="ex-pct"><span id="exPct">' + Math.round(exploreProgress) + '%</span> · 进度满会触发事件</div>' +
+      '<div class="ex-loots">这一带能捡到：' + r.gather.map(function (gid) {
+        var gi = bagItemDef(gid); return gi ? gi.name : gid;
+      }).join(' · ') + '</div>' +
       '<div class="ex-boss' + (bossDone ? ' done' : '') + '">' +
         '<div class="ex-boss-art">' + monsterArt(boss.art) + '</div>' +
-        '<div class="ex-boss-info"><b>区域 Boss · ' + boss.name + '</b>' +
+        '<div class="ex-boss-info"><b>Boss · ' + boss.name + '</b>' +
           '<span>HP ' + boss.hp + ' · ATK ' + boss.atk + '</span>' +
           (bossDone ? '<span class="ex-boss-ok">已击败 · 已解锁下一张地图线索</span>'
                     : '<span>' + (kills >= 1 ? '可以挑战了' : '先在这片区域打赢 1 只怪') + '</span>') +
         '</div>' +
         (bossDone ? '' : '<button type="button" class="sm ex-boss-btn" data-boss="1"' + (kills >= 1 ? '' : ' disabled') + '>挑战</button>') +
       '</div>' +
-      '<div class="ex-log">' + logs + '</div>';
+      '<div class="ex-log">' + logs + '</div>' +
+      renderNpcCard(r);
     var ex = box.querySelector('[data-exit]');
     if (ex) ex.onclick = function () { exploreLeave(); };
     var bb = box.querySelector('[data-boss]');
+    Array.prototype.forEach.call(box.querySelectorAll('[data-task]'), function (btn) {
+      btn.onclick = function () { npcClaimTask(btn.getAttribute('data-task')); };
+    });
+    Array.prototype.forEach.call(box.querySelectorAll('[data-buy]'), function (btn) {
+      btn.onclick = function () { npcBuy(btn.getAttribute('data-buy')); };
+    });
     if (bb) bb.onclick = function () {
       if (towerBattle) return;
       if (regionKills(r.id) < 1) return toast('先在这片区域打赢一只怪');
@@ -1857,8 +1962,10 @@
             exploreData.kills = o.explore.kills || {};
             exploreData.boss = o.explore.boss || {};
             exploreData.gather = o.explore.gather || {};
+            exploreData.events = o.explore.events || {};
             exploreData.region = o.explore.region || '';
           }
+          if (o.npc && typeof o.npc === 'object') { npcData = o.npc; npcRollover(); }
         } catch (e2) {}
       }
     } catch (e) {}
@@ -1888,7 +1995,9 @@
       autoOn: autoOn, lastAutoAt: lastAutoAt, autoOfflineMs: autoOfflineMs, holdSince: holdSince,
       items: bagItems, equipped: equipped, rawPoop: rawPoop, tech: tech, daily: daily,
       towerBest: towerBest, towerStars: towerStars, towerCleared: towerCleared, towerFight: towerFightSnap(),
-      explore: { pro: exploreData.progress, kills: exploreData.kills, boss: exploreData.boss, gather: exploreData.gather, region: exploreData.region },
+      explore: { pro: exploreData.progress, kills: exploreData.kills, boss: exploreData.boss, gather: exploreData.gather,
+        events: exploreData.events || {}, region: exploreData.region },
+      npc: npcData,
       wish: { pity: wishPity, total: wishTotal },
       res: { earned: resEarned, spent: resSpent, itemEarned: itemEarned, itemSpent: itemSpent } };
   }
@@ -4028,7 +4137,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.03.137';
+  var LS_VER = '2026.12.03.138';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
