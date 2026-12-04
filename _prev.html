@@ -798,8 +798,8 @@
 
   /* 战斗中浮窗（离开面板时） */
   .battle-mini {
-    position: absolute; left: 8px; top: 44px; z-index: 9;
-    width: 124px; padding: 6px 8px; border-radius: 12px;
+    position: absolute; right: 12px; left: auto; top: auto; bottom: 150px; z-index: 9;
+    width: 132px; padding: 7px 9px; border-radius: 13px;
     background: rgba(44,26,10,.82); color: #FFF6E6;
     box-shadow: 0 8px 22px rgba(40,20,4,.28);
     display: none; font-size: 10px; font-variant-numeric: tabular-nums;
@@ -816,8 +816,8 @@
 
   /* 探索浮窗（挂机时） */
   .explore-mini {
-    position: absolute; right: 8px; top: 44px; z-index: 9;
-    width: 160px; padding: 8px 10px; border-radius: 12px;
+    position: absolute; right: 12px; left: auto; top: auto; bottom: 234px; z-index: 9;
+    width: 152px; padding: 8px 10px; border-radius: 13px;
     background: rgba(44,26,10,.82); color: #FFF6E6;
     box-shadow: 0 8px 22px rgba(40,20,4,.28);
     display: none; font-size: 11px;
@@ -968,7 +968,18 @@
     border: 1px solid #E0C9A4; box-shadow: inset 0 1px 0 #fff;
   }
   .equip-slot.has { border-color: #E9A33C; background: linear-gradient(180deg,#FFF3D8,#F7DCA9); }
-  .equip-slot .equip-ico { font-size: 24px; line-height: 1; }
+  /* 空槽：虚线框 + 内凹 + 灰线稿，一眼看出是可放装备的空位 */
+  .equip-slot:not(.has) {
+    border: 1.5px dashed #DCC3A0;
+    background: linear-gradient(180deg,#FBF4E4,#F3E6CC);
+    box-shadow: inset 0 2px 5px rgba(150,110,64,.12);
+    color: #B79A76;
+  }
+  .equip-slot:not(.has) .equip-ico { opacity: .62; }
+  .equip-slot:not(.has) .equip-ico svg { width: 30px; height: 30px; }
+  .equip-slot .equip-ico { font-size: 24px; line-height: 1; display: flex; align-items: center; justify-content: center; }
+  .equip-slot .equip-ico svg { width: 34px; height: 34px; }
+  .equip-slot .equip-ico img { width: 34px; height: 34px; object-fit: contain; }
   .equip-slot .equip-label { font-size: 9px; color: var(--ink2); }
   .equip-plus { position: absolute; left: 4px; top: 3px; font-size: 9px; font-weight: 800; color: #B05A12; }
   .equip-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
@@ -1734,8 +1745,8 @@
   .wish-empty { grid-column: 1 / -1; text-align: center; font-size: 11px; color: #A2855F; padding: 14px; }
 
   /* 空装备槽：变暗、降透明度，点开就是可装备列表 */
-  .equip-slot:not(.has) { opacity: .52; }
-  .equip-slot:not(.has) .equip-ico { filter: grayscale(.5); }
+  .equip-slot:not(.has) { opacity: 1; }
+  .equip-slot:not(.has) .equip-ico { filter: none; }
   /* ---------- 屎壳郎 NPC ---------- */
   .npc-card { margin-top: 14px; padding: 12px; border-radius: 15px;
     background: linear-gradient(180deg,#FFF8EA,#F9E8CD); border: 1px solid #E2C49A; }
@@ -2229,7 +2240,47 @@
     70%      { opacity: .26; transform: scale(.99); }
   }
 
+/* v155 · 探索区域内部：怪物图鉴横排 */
+.ex-mons-head {
+  margin: 14px 0 8px; font-size: 12px; font-weight: 800; color: #7A5636;
+  letter-spacing: .3px; display: flex; align-items: center; gap: 8px;
+}
+.ex-mons-head::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, #E7D3B6, rgba(231,211,182,0)); }
+.ex-mons { display: flex; gap: 8px; overflow-x: auto; padding: 2px 1px 6px; -webkit-overflow-scrolling: touch; }
+.ex-mons::-webkit-scrollbar { display: none; }
+.ex-mon {
+  position: relative; flex: 0 0 92px; padding: 6px 6px 8px; border-radius: 14px;
+  background: linear-gradient(180deg, #FFFDF7, #FBF1E0);
+  border: 1px solid #EDDCC2; box-shadow: 0 2px 6px rgba(120,80,40,.07);
+  text-align: center;
+}
+.ex-mon.elite { border-color: #D8C69F; background: linear-gradient(180deg, #FFFCF2, #F8EFDB); }
+.ex-mon-art { height: 56px; display: flex; align-items: center; justify-content: center; }
+.ex-mon-art .mon-art-img { max-height: 56px; max-width: 72px; width: auto; filter: drop-shadow(0 2px 3px rgba(80,50,20,.18)); }
+.ex-mon-name { font-size: 10.5px; font-weight: 800; color: #4B3320; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ex-mon-meta { font-size: 9px; color: #9A7B57; margin-top: 1px; }
+.ex-mon-tag {
+  position: absolute; top: 5px; left: 5px; font-size: 8px; font-weight: 800;
+  padding: 1px 5px; border-radius: 8px; color: #8A6540;
+  background: rgba(255,252,244,.9); border: 1px solid #EEDFC6;
+}
+.ex-mon.elite .ex-mon-tag { color: #8C5A12; background: #FFF4D8; border-color: #EBD49C; }
+.ex-mon.boss { border-color: #E3C583; background: linear-gradient(180deg, #FFFCF0, #FCF1D8); box-shadow: 0 2px 8px rgba(180,130,50,.14); }
+.ex-mon.boss .ex-mon-tag { color: #FFF6E0; background: #B9862F; border-color: #B9862F; }
+.ex-boss-line {
+  display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
+  margin: 14px 0 8px; padding: 9px 12px; border-radius: 12px;
+  background: linear-gradient(180deg, rgba(255,252,240,.9), rgba(250,240,219,.9));
+  border: 1px dashed #E4CE9F;
+}
+.ex-boss-line b { font-size: 12px; color: #7A5220; }
+.ex-boss-line span { font-size: 10.5px; color: #9B7C53; }
+.ex-boss-line.done b { color: #5E7F4A; }
+
 </style>
+
+
+
 
 
 
@@ -2547,7 +2598,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.04.153</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.04.154</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -2629,9 +2680,9 @@ try {
 </div>
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.04.153.js"></script>
-<script src="cloud.2026.12.04.153.js"></script>
-<script src="game.2026.12.04.153.js"></script>
+<script src="config.2026.12.04.154.js"></script>
+<script src="cloud.2026.12.04.154.js"></script>
+<script src="game.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {

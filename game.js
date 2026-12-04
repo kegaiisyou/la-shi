@@ -37,7 +37,34 @@
     star:  ico('<path d="M12 3.6l2.5 5.2 5.5.8-4 3.9 1 5.5-5-2.7-5 2.7 1-5.5-4-3.9 5.5-.8L12 3.6Z"/>'),
     map:   ico('<path d="M4.4 6.6l5-2 5.2 2 5-2v12.8l-5 2-5.2-2-5 2V6.6Z"/><path d="M9.4 4.6v12.8M14.6 6.6v12.8"/>'),
     wish:  ico('<path d="M9 4.6h6l3.4 5-6.4 10-6.4-10 3.4-5Z"/><path d="M5.6 9.6h12.8M12 9.6v10"/>'),
-    upd:   ico('<path d="M12 19V5.4"/><path d="M6.6 10.8L12 5.4l5.4 5.4"/>')
+    upd:   ico('<path d="M12 19V5.4"/><path d="M6.6 10.8L12 5.4l5.4 5.4"/>'),
+    /* ---- 科技/道具统一图标：替换原 emoji，同一套笔画与圆角 ---- */
+    bolt:  ico('<path d="M13.4 3.4L6 13.6h4.6L10 20.6 18 10.2h-4.6l.6-6.8Z"/>'),
+    whirl: ico('<path d="M12 3.6c3.8 0 6.6 2.2 6.6 5.2s-3 4.6-6.6 4.6c-2.4 0-3.6.8-3.6 2 0 1.4 1.8 2.4 4 2.4"/>' +
+               '<path d="M12 20.4c-3.8 0-6.6-2.2-6.6-5.2"/>'),
+    plunger: ico('<path d="M8 11.6c0-2.4 1.8-4 4-4s4 1.6 4 4v1.2H8v-1.2Z"/><path d="M12 8.6V4.4"/>' +
+               '<rect x="11.2" y="2.6" width="1.6" height="2.2" rx=".8"/>'),
+    sun:   ico('<circle cx="12" cy="12" r="4.2"/><path d="M12 3.2v2.2M12 18.6v2.2M3.2 12h2.2M18.6 12h2.2M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"/>'),
+    flask: ico('<path d="M9.6 3.8h4.8v4.4l4.2 9.4a2 2 0 0 1-1.8 2.8H7.2a2 2 0 0 1-1.8-2.8l4.2-9.4V3.8Z"/><path d="M7.6 14.4h8.8"/>'),
+    faucet: ico('<path d="M4.4 12.6h6.2a3 3 0 0 0 3-3V7.4"/><path d="M13.6 7.4h5.2"/><path d="M8.4 12.6v6"/>'),
+    pill:  ico('<rect x="3.2" y="8.6" width="17.6" height="6.8" rx="3.4" transform="rotate(-45 12 12)"/><path d="M8.4 8.4l7.2 7.2"/>'),
+    bottle:ico('<path d="M10 3.6h4v2.8l1.8 2.4v10.2a1.8 1.8 0 0 1-1.8 1.8H10a1.8 1.8 0 0 1-1.8-1.8V8.8L10 6.4V3.6Z"/><path d="M8.2 13h7.6"/>'),
+    honey: ico('<path d="M7.6 9h8.8l1 9.2a1.8 1.8 0 0 1-1.8 2H8.4a1.8 1.8 0 0 1-1.8-2L7.6 9Z"/><path d="M9.2 9V6.4c0-1.6 1.2-2.8 2.8-2.8s2.8 1.2 2.8 2.8V9"/>'),
+    box:   ico('<path d="M3.8 8.2l8.2-4 8.2 4v8.4l-8.2 4-8.2-4V8.2Z"/><path d="M3.8 8.2l8.2 4 8.2-4M12 12.2v8.4"/>'),
+    boom:  ico('<path d="M12 3.2l1.8 4 4-1.4-1.4 4 4 1.8-4 1.8 1.4 4-4-1.4-1.8 4-1.8-4-4 1.4 1.4-4-4-1.8 4-1.8-1.4-4 4 1.4L12 3.2Z"/>'),
+    anger: ico('<path d="M6.4 6.4l3.2 3.2M6.4 6.4v2.6M6.4 6.4h2.6"/><path d="M17.6 6.4l-3.2 3.2M17.6 6.4v2.6M17.6 6.4h-2.6"/>' +
+               '<path d="M6.4 17.6l3.2-3.2M6.4 17.6h2.6M6.4 17.6v-2.6"/><path d="M17.6 17.6l-3.2-3.2M17.6 17.6h-2.6M17.6 17.6v-2.6"/>'),
+    gem:   ico('<path d="M8.4 4.2h7.2l3.4 5.2-7 10.4-7-10.4 3.4-5.2Z"/><path d="M5 9.4h14M12 9.4l3.2-5.2M12 9.4l-3.2-5.2"/>'),
+    chick: ico('<circle cx="12" cy="13.4" r="6"/><path d="M9.6 7.6l1.6-2.6 1.2 2.2 1.8-2.2-.4 3"/><circle cx="10.2" cy="12.6" r="1"/>'),
+    timer: ico('<circle cx="12" cy="13.4" r="6.6"/><path d="M12 10v3.6l2.4 1.6"/><path d="M9.4 3.4h5.2"/><path d="M12 3.4v1.8"/>'),
+    clock: ico('<circle cx="12" cy="12" r="7.8"/><path d="M12 7.4v5l3.2 1.9"/>'),
+    fire:  ico('<path d="M12 3.4c3.2 3 4.6 5.4 4.6 8.2a4.6 4.6 0 0 1-9.2 0c0-1.4.6-2.6 1.6-3.8.2 1.2.8 2 1.6 2.4.6-2.4.6-4.4 1.4-6.8Z"/>' +
+               '<path d="M12 20.4a3 3 0 0 0 3-3c0-1.4-.8-2.6-2-4-.4 1.2-1 1.8-1.6 2.2-.4-1.2-.6-2-.6-3-1.2 1.4-1.8 3-1.8 4.8a3 3 0 0 0 3 3Z" opacity=".55"/>'),
+    volcano: ico('<path d="M3.4 20.2l4.6-7.4h8l4.6 7.4H3.4Z"/><path d="M9.6 8.6l1.4-2.6 1 1.8 1.4-2.2"/>' +
+               '<path d="M12 6V3"/>'),
+    water: ico('<path d="M12 3.6c3.2 4.2 5 7 5 9.4a5 5 0 0 1-10 0c0-2.4 1.8-5.2 5-9.4Z"/>'),
+    link:  ico('<path d="M9.6 14.4l4.8-4.8"/><path d="M13 7.6l1.6-1.6a3.4 3.4 0 0 1 4.8 4.8L17.8 12.4"/>' +
+               '<path d="M11 16.4l-1.6 1.6a3.4 3.4 0 0 1-4.8-4.8L6.2 11.6"/>')
   };
 
 
@@ -104,12 +131,121 @@
     /* 披风跟在 t4 这一层里：待机缩小、生长放大、消失，都和角色同一个形变 */
     return '<g class="tier t4">' + capeMarkup() + '<ellipse class="p-t4" cx="105" cy="164" rx="68" ry="38"/>' + tierShade(68, 38, 164) + '</g>' +
       '<g class="tier t3"><ellipse class="p-t3" cx="105" cy="126" rx="46" ry="30"/>' + tierShade(46, 30, 126) +
-        face() + decoShades() + decoSuper() + decoDots() + decoStar() + decoBolt() + decoScale() + '</g>' +
+        face() + decoShades() + decoSuper() + decoDots() + decoStar() + decoBolt() + decoScale() +
+        skinBodyDetail() + '</g>' +
       '<g class="tier t2"><ellipse class="p-t2" cx="105" cy="98" rx="29" ry="20"/>' + tierShade(29, 20, 98) + '</g>' +
       '<g class="tier t1"><path class="p-t1" d="M98 88 C92 70 100 54 114 49 C126 45 135 54 129 63 C123 72 114 77 112 89 Z"/>' +
         '<ellipse class="p-light" cx="120" cy="56" rx="8" ry="5" opacity=".28" transform="rotate(14 120 56)" style="filter:blur(4px)"/>' +
-      '</g>';
+      '</g>' +
+      '<g class="top-deco">' + skinTopDetail() + '</g>';
   }
+
+  /* ---- 每个皮肤自己的细节层：同一套矢量造型，加身份特征 ---- */
+  /* 细节包在 <g class="sd" data-skin="id"> 里，applySkin 只显示当前皮肤那一组 */
+  function skinBodyDetail() {
+    function g(id, inner) { return '<g class="sd" data-skin="' + id + '" style="display:none" opacity=".9" transform="translate(0,-6)">' + inner + '</g>'; }
+    return '' +
+    /* 黄金：腰线金环 + 中央宝石 */
+    g('gold', '<path d="M62 158 Q105 172 148 158" stroke="#FFF0B8" stroke-width="3" fill="none" opacity=".85"/>' +
+      '<path d="M64 164 Q105 178 146 164" stroke="#B58516" stroke-width="1.6" fill="none" opacity=".4"/>' +
+      '<circle cx="105" cy="166" r="4.4" fill="#FFF6D8" stroke="#B58516" stroke-width="1.2"/>') +
+    /* 翡翠：底部玉苔 + 玉纹 */
+    g('jade', '<ellipse cx="80" cy="170" rx="13" ry="5" fill="#7FD0A8" opacity=".45"/>' +
+      '<ellipse cx="130" cy="172" rx="10" ry="4" fill="#7FD0A8" opacity=".38"/>' +
+      '<path d="M72 162q8 6 16 2t16 4" stroke="#2E7A56" stroke-width="1.5" fill="none" opacity=".45"/>') +
+    /* 冰爽：底部霜堆 + 冰棱 */
+    g('ice', '<ellipse cx="105" cy="174" rx="42" ry="7" fill="#EAF9FF" opacity=".55"/>' +
+      '<path d="M68 164l-4 9 6 2 2-8Z" fill="#DCF2FF" opacity=".8"/>' +
+      '<path d="M142 164l4 9-6 2-2-8Z" fill="#DCF2FF" opacity=".75"/>' +
+      '<path d="M96 168l4 6 4-6" stroke="#FFFFFF" stroke-width="1.6" fill="none" opacity=".8"/>') +
+    /* 紫晶：晶体棱面 */
+    g('grape', '<path d="M82 158l8 11-8 8-8-8 8-11Z" fill="#D8C7F2" opacity=".7"/>' +
+      '<path d="M124 160l7 9-7 8-7-8 7-9Z" fill="#D8C7F2" opacity=".6"/>' +
+      '<path d="M103 166l6 8-6 6-6-6 6-8Z" fill="#FFFFFF" opacity=".5"/>') +
+    /* 岩浆：腹部裂缝透出岩浆 + 熔岩池 */
+    g('lava', '<path d="M70 160l9 4 7-6 9 8 8-5 10 7" stroke="#FFB03A" stroke-width="2.4" fill="none" opacity=".9"/>' +
+      '<path d="M70 160l9 4 7-6 9 8 8-5 10 7" stroke="#FF5A1E" stroke-width="5" fill="none" opacity=".35"/>' +
+      '<ellipse cx="105" cy="180" rx="44" ry="7" fill="#FF6A18" opacity=".38"/>' +
+      '<ellipse cx="86" cy="179" rx="13" ry="3.2" fill="#FFD98A" opacity=".6"/>' +
+      '<ellipse cx="128" cy="181" rx="9" ry="2.6" fill="#FFD98A" opacity=".45"/>') +
+    /* 彩虹：底部色带 */
+    g('rainbow', '<path d="M66 158 Q105 170 144 158" stroke="#FF8FD2" stroke-width="5" fill="none" opacity=".55"/>' +
+      '<path d="M68 166 Q105 178 142 166" stroke="#8CCDEC" stroke-width="5" fill="none" opacity=".5"/>' +
+      '<path d="M72 174 Q105 185 138 174" stroke="#7BE0A8" stroke-width="5" fill="none" opacity=".45"/>') +
+    /* 糖果：糖针 + 糖霜 */
+    g('candy', '<circle cx="76" cy="160" r="2.4" fill="#FF6FA8"/><circle cx="92" cy="170" r="2" fill="#FFD84A"/>' +
+      '<circle cx="106" cy="158" r="2.2" fill="#7BD8FF"/><circle cx="122" cy="172" r="2" fill="#FF6FA8"/>' +
+      '<circle cx="138" cy="160" r="2.4" fill="#FFD84A"/>' +
+      '<path d="M64 156 Q105 168 146 156" stroke="#FFFFFF" stroke-width="3" fill="none" opacity=".6"/>') +
+    /* 霓虹：发光环路 */
+    g('neon', '<path d="M66 160 Q105 176 144 160" stroke="#6FF5B0" stroke-width="2.6" fill="none" opacity=".95"/>' +
+      '<path d="M66 160 Q105 176 144 160" stroke="#6FF5B0" stroke-width="7" fill="none" opacity=".25"/>' +
+      '<path d="M72 170 Q105 183 138 170" stroke="#9BFFD8" stroke-width="2" fill="none" opacity=".65"/>') +
+    /* 星系：星环 + 星点 */
+    g('galaxy', '<ellipse cx="105" cy="168" rx="50" ry="11" fill="none" stroke="#B9A8FF" stroke-width="2.4" opacity=".6" transform="rotate(-7 105 168)"/>' +
+      '<circle cx="72" cy="164" r="1.8" fill="#FFFFFF"/><circle cx="136" cy="172" r="1.6" fill="#FFFFFF"/>' +
+      '<circle cx="100" cy="178" r="1.4" fill="#B9A8FF"/>') +
+    /* 钻石：切割面 */
+    g('diamond', '<path d="M105 150l20 16-20 18-20-18 20-16Z" fill="none" stroke="#FFFFFF" stroke-width="1.8" opacity=".75"/>' +
+      '<path d="M85 166h40M105 150v34" stroke="#FFFFFF" stroke-width="1.3" opacity=".5"/>' +
+      '<path d="M97 158l6 8-6 6-6-6 6-8Z" fill="#FFFFFF" opacity=".6"/>') +
+    /* 机甲：装甲板 + 铆钉 + 指示灯 */
+    g('mecha', '<rect x="68" y="154" width="74" height="22" rx="6" fill="#5A6672" stroke="#C8D4DE" stroke-width="1.8" opacity=".95"/>' +
+      '<path d="M105 154v22" stroke="#C8D4DE" stroke-width="1.4" opacity=".7"/>' +
+      '<circle cx="78" cy="165" r="1.8" fill="#C8D4DE"/><circle cx="132" cy="165" r="1.8" fill="#C8D4DE"/>' +
+      '<rect x="99" y="172" width="12" height="7" rx="2" fill="#FF5A5A" opacity=".8"/>') +
+    /* 龙：腹甲横纹 */
+    g('dragon', '<path d="M70 158h70M72 166h66M76 174h58" stroke="#8C6A10" stroke-width="4" opacity=".4"/>' +
+      '<path d="M70 158h70M72 166h66M76 174h58" stroke="#FFE27A" stroke-width="1.6" opacity=".65"/>') +
+    /* 幽灵：尾摆飘带 */
+    g('ghost', '<path d="M64 168q10 12 22 6t18 6 20-9" stroke="#FFFFFF" stroke-width="2.6" fill="none" opacity=".6"/>' +
+      '<ellipse cx="80" cy="166" rx="13" ry="8" fill="#FFFFFF" opacity=".22"/>' +
+      '<ellipse cx="130" cy="170" rx="11" ry="7" fill="#FFFFFF" opacity=".2"/>') +
+    /* 虚空：吞噬环 */
+    g('void', '<ellipse cx="105" cy="166" rx="44" ry="12" fill="none" stroke="#B14BFF" stroke-width="2.6" opacity=".65" transform="rotate(6 105 166)"/>' +
+      '<ellipse cx="105" cy="166" rx="30" ry="8" fill="none" stroke="#6B5BC7" stroke-width="1.8" opacity=".55" transform="rotate(-6 105 166)"/>') +
+    g('shades', '<path d="M66 162 Q105 174 144 162" stroke="#FFFFFF" stroke-width="2" fill="none" opacity=".35"/>') +
+    g('super', '<path d="M80 168l-9 13 13-3 4 11 6-12" fill="#E54A3A" opacity=".7"/>') +
+    g('classic', '<ellipse cx="88" cy="170" rx="11" ry="4" fill="#FFFFFF" opacity=".14"/>');
+  }
+  /* 顶部装饰：角 / 冠 / 冰晶 / 火焰 …，跟着最上面那层一起动 */
+  function skinTopDetail() {
+    function g(id, inner) { return '<g class="sd" data-skin="' + id + '" style="display:none" transform="translate(0,31)">' + inner + '</g>'; }
+    return '' +
+    g('gold', '<path d="M86 46l7-13 6 10 6-12 6 12 6-10 4 13Z" fill="#FFE59A" stroke="#B58516" stroke-width="1.6"/>' +
+      '<circle cx="105" cy="34" r="2.6" fill="#FFF6D8"/>') +
+    g('jade', '<path d="M113 46q12-7 9-20-11 6-13 15" fill="#8FD8B4" stroke="#2E7A56" stroke-width="1.4"/>' +
+      '<path d="M118 27q5-3 8 0" stroke="#2E7A56" stroke-width="1.6" fill="none"/>') +
+    g('ice', '<path d="M92 46l5-17 6 13 5-19 6 19 5-13 5 17Z" fill="#E6F7FF" stroke="#7FBEDF" stroke-width="1.4" opacity=".97"/>' +
+      '<circle cx="108" cy="30" r="2" fill="#FFFFFF"/>') +
+    g('grape', '<path d="M98 46l7-17 7 17-7 5-7-5Z" fill="#D8C7F2" stroke="#5E4A93" stroke-width="1.4"/>' +
+      '<path d="M105 29v20" stroke="#8A6FC4" stroke-width="1.2" opacity=".7"/>') +
+    g('lava', '<path d="M96 46q2-12 7-17 1 10 6 11 3-8 7-10 2 9-1 16Z" fill="#FFB03A"/>' +
+      '<path d="M100 44q2-7 5-11 1 8 5 10" fill="#FFE9A6" opacity=".9"/>' +
+      '<circle cx="114" cy="26" r="2" fill="#FF5A1E"/>') +
+    g('rainbow', '<path d="M89 48q16-20 32 0" stroke="#FF8FD2" stroke-width="4" fill="none" opacity=".8"/>' +
+      '<path d="M94 50q11-15 22 0" stroke="#8CCDEC" stroke-width="3" fill="none" opacity=".7"/>') +
+    g('candy', '<path d="M102 44l4-15 4 15Z" fill="#FFD3E4" stroke="#E58FB0" stroke-width="1.2"/>' +
+      '<circle cx="106" cy="26" r="5.4" fill="#FF6FA8"/><circle cx="106" cy="26" r="2.4" fill="#FFF3B0"/>') +
+    g('neon', '<path d="M93 48q0-17 12-19t12 19" stroke="#6FF5B0" stroke-width="3" fill="none" opacity=".95"/>' +
+      '<path d="M93 48q0-17 12-19t12 19" stroke="#6FF5B0" stroke-width="9" fill="none" opacity=".22"/>') +
+    g('galaxy', '<ellipse cx="107" cy="40" rx="17" ry="6" fill="none" stroke="#B9A8FF" stroke-width="2.4" opacity=".8" transform="rotate(-18 107 40)"/>' +
+      '<circle cx="107" cy="38" r="3.2" fill="#FFFFFF" opacity=".95"/>') +
+    g('diamond', '<path d="M105 22l10 13-10 8-10-8 10-13Z" fill="#EAF8FF" stroke="#7FBEDF" stroke-width="1.4" opacity=".97"/>' +
+      '<path d="M105 22v21M95 35h20" stroke="#FFFFFF" stroke-width="1" opacity=".85"/>') +
+    g('mecha', '<path d="M105 44V24" stroke="#C8D4DE" stroke-width="3"/><circle cx="105" cy="21" r="3.6" fill="#FF5A5A"/>' +
+      '<path d="M90 50h30" stroke="#8C99A6" stroke-width="3" opacity=".85"/>') +
+    g('dragon', '<path d="M96 48q-5-14 2-21 5 7 4 14" fill="#FFE27A" stroke="#8C6A10" stroke-width="1.6"/>' +
+      '<path d="M114 48q5-14-2-21-5 7-4 14" fill="#FFE27A" stroke="#8C6A10" stroke-width="1.6"/>' +
+      '<path d="M105 50v-7" stroke="#8C6A10" stroke-width="1.8"/>') +
+    g('ghost', '<path d="M94 50q0-18 11-18t11 18" stroke="#FFFFFF" stroke-width="2.8" fill="none" opacity=".65"/>') +
+    g('void', '<ellipse cx="105" cy="42" rx="19" ry="7" fill="none" stroke="#B14BFF" stroke-width="2.4" opacity=".8" transform="rotate(-14 105 42)"/>' +
+      '<circle cx="105" cy="40" r="5.4" fill="#0E0C16"/><circle cx="105" cy="40" r="8" fill="none" stroke="#B14BFF" stroke-width="1.4" opacity=".85"/>') +
+    g('shades', '<path d="M90 44h30" stroke="#6B4A2F" stroke-width="2.4" opacity=".55"/>') +
+    g('super', '<path d="M94 46l11-14 11 14-11-5-11 5Z" fill="#E54A3A" opacity=".85"/>') +
+    g('classic', '<path d="M101 34l4-8 4 8-4 3-4-3Z" fill="#C78B51" opacity=".55"/>');
+  }
+
   function face() {
     return '<g class="face">' +
       '<ellipse class="p-blush" cx="72" cy="136" rx="9" ry="5.2" opacity=".4"/>' +
@@ -561,6 +697,9 @@
     var svg = $('poop').querySelector('.poop-svg');
     svg.setAttribute('style', varsStyle(s));
     svg.setAttribute('class', 'poop-svg skin-' + s.id + (s.rainbow ? ' rainbow' : ''));
+    Array.prototype.forEach.call(svg.querySelectorAll('.sd'), function (nd) {
+      nd.style.display = nd.getAttribute('data-skin') === s.id ? 'inline' : 'none';
+    });
     var holder = $('poop');
     /* 只补一个发光变量，别用 cssText 覆盖：会冲掉水线遮罩用的 --msk/--mend */
     holder.style.setProperty('--glow', s.glow || 'transparent');
@@ -760,15 +899,15 @@
 
   /* 科技树：只花可用便便解锁；容器/挂机仍用单卡渐进展示，普通科技全部显示 */
   var BASE_TECH_NODES = [
-    { id: 'multi2', name: '双份挤压技术', icon: '⚡', desc: '肠腔分道：按住一次蓄满，同时挤出 2 坨便便', cost: 20, group: 'squeeze' },
-    { id: 'multi3', name: '三份挤压技术', icon: '🌪️', desc: '肠腔三分：一次蓄满同时挤出 3 坨便便', cost: 80, group: 'squeeze' },
+    { id: 'multi2', name: '双份挤压技术', icon: ICONS.bolt, desc: '肠腔分道：按住一次蓄满，同时挤出 2 坨便便', cost: 20, group: 'squeeze' },
+    { id: 'multi3', name: '三份挤压技术', icon: ICONS.whirl, desc: '肠腔三分：一次蓄满同时挤出 3 坨便便', cost: 80, group: 'squeeze' },
     { id: 'compress1', name: '初级大便压缩技术', icon: ICONS.craft, desc: '开放制作面板：10 坨便便压成 1 块压缩便便', cost: 10, group: 'craft' },
-    { id: 'unclog1', name: '疏通技术', icon: '🪠', desc: '冲水更顺：堵点概率 手动 ' + Math.round(cfgNum(CLOG.FULL_CHANCE, 0.4, 0, 1) * 100) + '%→' + Math.round(cfgNum(CLOG.FULL_CHANCE_UNCLOG, 0.12, 0, 1) * 100) + '% / 自动 ' + Math.round(cfgNum(CLOG.AUTO_CHANCE, 0.08, 0, 1) * 100) + '%→' + Math.round(cfgNum(CLOG.AUTO_CHANCE_UNCLOG, 0.02, 0, 1) * 100) + '%', cost: 30, group: 'vessel' },
-    { id: 'autoflush1', name: '自动冲水', icon: '🚰', desc: '容器满了自动转入背包，小屎崽不再停工', cost: 600, group: 'flush', autoFlush: true },
+    { id: 'unclog1', name: '疏通技术', icon: ICONS.plunger, desc: '冲水更顺：堵点概率 手动 ' + Math.round(cfgNum(CLOG.FULL_CHANCE, 0.4, 0, 1) * 100) + '%→' + Math.round(cfgNum(CLOG.FULL_CHANCE_UNCLOG, 0.12, 0, 1) * 100) + '% / 自动 ' + Math.round(cfgNum(CLOG.AUTO_CHANCE, 0.08, 0, 1) * 100) + '%→' + Math.round(cfgNum(CLOG.AUTO_CHANCE_UNCLOG, 0.02, 0, 1) * 100) + '%', cost: 30, group: 'vessel' },
+    { id: 'autoflush1', name: '自动冲水', icon: ICONS.faucet, desc: '容器满了自动转入背包，小屎崽不再停工', cost: 600, group: 'flush', autoFlush: true },
     { id: 'compress2', name: '高压压缩技术', icon: itemPic('compressed'), desc: '更强压机：20 坨便便一次压成 3 块压缩便便', cost: 40, group: 'craft' },
-    { id: 'dry1', name: '余热烘干技术', icon: '☀️', desc: '把压缩便便烘干成耐储存的干粪砖', cost: 50, group: 'craft' },
+    { id: 'dry1', name: '余热烘干技术', icon: ICONS.sun, desc: '把压缩便便烘干成耐储存的干粪砖', cost: 50, group: 'craft' },
     { id: 'recycle1', name: '残渣回收技术', icon: itemPic('poop'), desc: '多余压缩便便可回收成可用便便（有损耗）', cost: 80, group: 'craft' },
-    { id: 'ferment1', name: '腐熟发酵技术', icon: '🧪', desc: '干粪砖发酵成有机肥，是高级制作材料', cost: 100, group: 'craft' },
+    { id: 'ferment1', name: '腐熟发酵技术', icon: ICONS.flask, desc: '干粪砖发酵成有机肥，是高级制作材料', cost: 100, group: 'craft' },
     { id: 'gold1', name: '黄金固化技术', icon: itemPic('goldpoop'), desc: '有机肥固化成稀有的黄金便便', cost: 150, group: 'craft' }
   ];
   /* 挂机升级：第 1 档初始就有，后面每级只露下一张卡；解锁后写回 autoOfflineMs */
@@ -778,7 +917,7 @@
   var IDLE_TECH_NODES = OFFLINE_TIERS.slice(1).map(function (ms, i) {
     var c = OFFLINE_TECH_CFG[i] || {};
     return {
-      id: 'idle_' + (i + 1), name: '挂机升级 · ' + fmtCap(ms), icon: '🤖',
+      id: 'idle_' + (i + 1), name: '挂机升级 · ' + fmtCap(ms), icon: ICONS.robot,
       desc: '小屎崽离线补算上限 ' + fmtCap(ms),
       cost: cfgNum(c.cost, Math.max(1, Math.round(ms / 120000)), 1, 1000000000000000),
       group: 'idle', offlineMs: ms
@@ -800,7 +939,7 @@
   var PACE_COSTS = [12, 30, 70, 160, 360, 800, 1800, 4000, 9000, 22000, 55000, 140000];
   var PACE_TECH_NODES = PACE_COSTS.map(function (c, i) {
     var lv = i + 1;
-    return { id: 'pace_' + lv, name: '挤压节奏 · Lv.' + lv, icon: '⚡',
+    return { id: 'pace_' + lv, name: '挤压节奏 · Lv.' + lv, icon: ICONS.bolt,
       desc: '憋满一坨 ' + sqTime(lv - 1) + 's → ' + sqTime(lv) + 's',
       cost: c, group: 'pace', paceLv: lv };
   });
@@ -825,7 +964,7 @@
   var AUTO_SPEED_COSTS = [25, 60, 150, 380, 900, 2200, 5000, 12000];
   var AUTO_SPEED_TECH_NODES = AUTO_SPEED_COSTS.map(function (c, i) {
     var lv = i + 1;
-    return { id: 'aspeed_' + lv, name: '产屎速度 · Lv.' + lv, icon: '⏱',
+    return { id: 'aspeed_' + lv, name: '产屎速度 · Lv.' + lv, icon: ICONS.clock,
       desc: '每坨 ' + fmtDur(Math.round(autoIntervalMs / (1 + 0.12 * (lv - 1)))) +
             ' → ' + fmtDur(Math.round(autoIntervalMs / (1 + 0.12 * lv))),
       cost: c, group: 'auto', speedLv: lv };
@@ -842,7 +981,7 @@
   var HELPER_CNT_COSTS = [150, 700, 2600, 9000, 30000, 100000, 300000];
   var HELPER_CNT_TECH_NODES = HELPER_CNT_COSTS.map(function (c, i) {
     var lv = i + 1;
-    return { id: 'team_' + lv, name: '小屎崽 · ' + (lv + 1) + ' 只', icon: '🐣',
+    return { id: 'team_' + lv, name: '小屎崽 · ' + (lv + 1) + ' 只', icon: ICONS.chick,
       desc: '同时挂机 ' + lv + ' 只 → ' + (lv + 1) + ' 只，产屎翻倍快',
       cost: c, group: 'idle', teamLv: lv };
   });
@@ -856,7 +995,7 @@
   var HELPER_YIELD_COSTS = [400, 1800, 7000];
   var HELPER_YIELD_TECH_NODES = HELPER_YIELD_COSTS.map(function (c, i) {
     var lv = i + 1;
-    return { id: 'yield_' + lv, name: '小屎崽产量 · +' + lv, icon: '📦',
+    return { id: 'yield_' + lv, name: '小屎崽产量 · +' + lv, icon: ICONS.box,
       desc: '每只崽每次产 1 → ' + (lv + 1) + ' 坨',
       cost: c, group: 'idle', yieldLv: lv };
   });
@@ -870,7 +1009,7 @@
   var SCOOP_COSTS = [600, 2500, 10000];
   var SCOOP_TECH_NODES = SCOOP_COSTS.map(function (c, i) {
     var lv = i + 1;
-    return { id: 'scoop_' + lv, name: '铲屎效率 · Lv.' + lv, icon: '🧹',
+    return { id: 'scoop_' + lv, name: '铲屎效率 · Lv.' + lv, icon: ICONS.broom,
       desc: '冲水入袋 +' + (lv * 8) + '%（每坨都不浪费）',
       cost: c, group: 'idle', scoopLv: lv };
   });
@@ -883,11 +1022,11 @@
   /* ===================== 药理冲刺：解锁后主动触发一段超快产出 =====================
      不是被动 +X%，而是「按一下，接下来十几秒疯狂出屎」，用一次少一次机会（有冷却） */
   var BURST_TECH_NODES = [
-    { id: 'burst_1', name: '顺畅配方',   icon: '🍯', desc: '冲刺 ×2 · 10 秒 · 冷却 90 秒', cost: 300,   group: 'burst', burstLv: 1 },
-    { id: 'burst_2', name: '泻药加强',   icon: '💊', desc: '冲刺 ×2.5 · 15 秒 · 冷却 90 秒', cost: 1200,  group: 'burst', burstLv: 2 },
-    { id: 'burst_3', name: '开塞露冲刺', icon: '🧴', desc: '冲刺 ×3 · 20 秒 · 冷却 90 秒', cost: 4500,  group: 'burst', burstLv: 3 },
-    { id: 'burst_4', name: '喷射战士',   icon: '🚀', desc: '冲刺 ×4 · 25 秒 · 冷却 90 秒', cost: 16000, group: 'burst', burstLv: 4 },
-    { id: 'burst_5', name: '火箭推进',   icon: '🔥', desc: '冲刺 ×6 · 30 秒 · 冷却 90 秒', cost: 60000, group: 'burst', burstLv: 5 }
+    { id: 'burst_1', name: '顺畅配方',   icon: ICONS.honey, desc: '冲刺 ×2 · 10 秒 · 冷却 90 秒', cost: 300,   group: 'burst', burstLv: 1 },
+    { id: 'burst_2', name: '泻药加强',   icon: ICONS.pill, desc: '冲刺 ×2.5 · 15 秒 · 冷却 90 秒', cost: 1200,  group: 'burst', burstLv: 2 },
+    { id: 'burst_3', name: '开塞露冲刺', icon: ICONS.bottle, desc: '冲刺 ×3 · 20 秒 · 冷却 90 秒', cost: 4500,  group: 'burst', burstLv: 3 },
+    { id: 'burst_4', name: '喷射战士',   icon: ICONS.rocket, desc: '冲刺 ×4 · 25 秒 · 冷却 90 秒', cost: 16000, group: 'burst', burstLv: 4 },
+    { id: 'burst_5', name: '火箭推进',   icon: ICONS.fire, desc: '冲刺 ×6 · 30 秒 · 冷却 90 秒', cost: 60000, group: 'burst', burstLv: 5 }
   ];
   var BURST_MULT = [0, 2, 2.5, 3, 4, 6];
   var BURST_MS = [0, 10000, 15000, 20000, 25000, 30000];
@@ -950,18 +1089,18 @@
   var CB_COSTS = [300, 1200, 4500, 16000, 55000];
   var CW_COSTS = [500, 2000, 7000, 20000];
   var COMBO_TECH_NODES = [
-    { id: 'combo_1', name: '解锁第 1 段连击', icon: '🔥', desc: '连 3 下 → 蓄力 +10% · 5 秒（连击从这里开始）', cost: 120,  group: 'combo' },
-    { id: 'combo_2', name: '解锁第 2 段连击', icon: '🔥', desc: '连 8 下 → 蓄力 +20% · 5 秒',                 cost: 600,  group: 'combo' },
-    { id: 'combo_3', name: '解锁第 3 段连击', icon: '🔥', desc: '连 18 下 → 蓄力 +30% · 5 秒',                cost: 2600, group: 'combo' },
-    { id: 'combo_4', name: '解锁第 4 段连击', icon: '🌋', desc: '连 28 下 → 蓄力 +42% · 5 秒',                cost: 9000, group: 'combo' }
+    { id: 'combo_1', name: '解锁第 1 段连击', icon: ICONS.fire, desc: '连 3 下 → 蓄力 +10% · 5 秒（连击从这里开始）', cost: 120,  group: 'combo' },
+    { id: 'combo_2', name: '解锁第 2 段连击', icon: ICONS.fire, desc: '连 8 下 → 蓄力 +20% · 5 秒',                 cost: 600,  group: 'combo' },
+    { id: 'combo_3', name: '解锁第 3 段连击', icon: ICONS.fire, desc: '连 18 下 → 蓄力 +30% · 5 秒',                cost: 2600, group: 'combo' },
+    { id: 'combo_4', name: '解锁第 4 段连击', icon: ICONS.volcano, desc: '连 28 下 → 蓄力 +42% · 5 秒',                cost: 9000, group: 'combo' }
   ].concat(CB_COSTS.map(function (c, i) {
     var lv = i + 1;
-    return { id: 'cb_' + lv, name: '连击加成 · Lv.' + lv, icon: '💢',
+    return { id: 'cb_' + lv, name: '连击加成 · Lv.' + lv, icon: ICONS.anger,
       desc: '连击加速额外 +' + (4 * lv) + '%（叠加在段位加成上）',
       cost: c, group: 'combo', comboBonus: lv };
   })).concat(CW_COSTS.map(function (c, i) {
     var lv = i + 1;
-    return { id: 'cw_' + lv, name: '连击判定 · Lv.' + lv, icon: '⏲',
+    return { id: 'cw_' + lv, name: '连击判定 · Lv.' + lv, icon: ICONS.timer,
       desc: '两次挤压的连击窗口 ' + ((1150 + 150 * (lv - 1)) / 1000).toFixed(2) + ' 秒 → ' + ((1150 + 150 * lv) / 1000).toFixed(2) + ' 秒',
       cost: c, group: 'combo', comboWin: lv };
   }));
@@ -986,7 +1125,7 @@
   var SQ_COSTS = [60, 300, 1200, 4500, 16000, 60000];
   var SQUEEZE_TECH_NODES = SQ_COSTS.map(function (c, i) {
     var lv = i + 1;
-    return { id: 'sq_' + lv, name: '挤压微调 · Lv.' + lv, icon: '💥',
+    return { id: 'sq_' + lv, name: '挤压微调 · Lv.' + lv, icon: ICONS.boom,
       desc: '蓄力产出 +5%（累计 +' + (5 * lv) + '%）', cost: c, group: 'squeeze', sqLv: lv };
   });
   function sqLv() {
@@ -999,15 +1138,15 @@
   var MULTI_MORE_COSTS = [9000, 22000, 55000, 130000, 320000, 800000];
   var MULTI_MORE_TECH_NODES = MULTI_MORE_COSTS.map(function (c, i) {
     var n = i + 5;
-    return { id: 'multi' + n, name: n + ' 份挤压技术', icon: '💠',
+    return { id: 'multi' + n, name: n + ' 份挤压技术', icon: ICONS.gem,
       desc: '一次蓄满同时挤出 ' + n + ' 坨便便', cost: c, group: 'squeeze', multiN: n };
   });
 
   /* 扩展科技：补足中后期可选项，其中 4 项是机制型（不是纯 +X%） */
   var EXTRA_TECH_NODES = [
-    { id: 'multi4',    name: '四份挤压技术', icon: '🔥', desc: '肠腔四分流：一次蓄满同时挤出 4 坨便便', cost: 2600, group: 'squeeze' },
-    { id: 'comboext',  name: '连击延时',     icon: '🔗', desc: '连击加速时长 5 秒 → 9 秒（需先解锁连击）', cost: 900,  group: 'combo' },
-    { id: 'unclog2',   name: '高压疏通',     icon: '🚿', desc: '满容器冲水的堵点概率再降到 5%', cost: 1200, group: 'vessel' },
+    { id: 'multi4',    name: '四份挤压技术', icon: ICONS.fire, desc: '肠腔四分流：一次蓄满同时挤出 4 坨便便', cost: 2600, group: 'squeeze' },
+    { id: 'comboext',  name: '连击延时',     icon: ICONS.link, desc: '连击加速时长 5 秒 → 9 秒（需先解锁连击）', cost: 900,  group: 'combo' },
+    { id: 'unclog2',   name: '高压疏通',     icon: ICONS.water, desc: '满容器冲水的堵点概率再降到 5%', cost: 1200, group: 'vessel' },
     { id: 'goldboost', name: '黄金回炉',     icon: ICONS.rank, desc: '把黄金工艺回炉进产线：永久 +12% 挤压速度', cost: 8000, group: 'craft' },
   ];
   var TECH_NODES = BASE_TECH_NODES.concat(SQUEEZE_TECH_NODES, MULTI_MORE_TECH_NODES, PACE_TECH_NODES, COMBO_TECH_NODES, BURST_TECH_NODES, AUTO_SPEED_TECH_NODES, HELPER_CNT_TECH_NODES, HELPER_YIELD_TECH_NODES, SCOOP_TECH_NODES, IDLE_TECH_NODES, VESSEL_TECH_NODES, EXTRA_TECH_NODES);
@@ -1106,19 +1245,19 @@
     { arena:3, art:'alchemy',  name:'便便炼金师',   hp:680, atk:50, def:12, reward:{items:[{id:'shards',n:8},{id:'essence',n:2}]}, rr:200, stars:3 },
     { arena:3, art:'queen',    name:'卫生纸女王',   hp:900, atk:60, def:15, reward:{items:[{id:'essence',n:4},{id:'shards',n:12}]}, rr:300, stars:3, boss:true },
     /* arena 4 · 火山口 */
-    { arena:4, art:'slime',    name:'岩浆史莱姆',    hp:1100, atk:72, def:18, reward:{items:[{id:'diamond',n:1},{id:'essence',n:1}]}, rr:350, stars:3 },
-    { arena:4, art:'guard',    name:'烈焰卫兵',       hp:1400, atk:80, def:22, reward:{items:[{id:'diamond',n:2},{id:'essence',n:1}]}, rr:450, stars:3 },
+    { arena:4, art:'lava_slime',    name:'岩浆史莱姆',    hp:1100, atk:72, def:18, reward:{items:[{id:'diamond',n:1},{id:'essence',n:1}]}, rr:350, stars:3 },
+    { arena:4, art:'lava_guard',    name:'烈焰卫兵',       hp:1400, atk:80, def:22, reward:{items:[{id:'diamond',n:2},{id:'essence',n:1}]}, rr:450, stars:3 },
     /* arena 5 · 深渊地带 */
-    { arena:5, art:'rat',      name:'深渊巨鼠',       hp:1700, atk:95, def:28, reward:{items:[{id:'scroll',n:1},{id:'shards',n:8}]}, rr:550, stars:3 },
-    { arena:5, art:'ghost',    name:'深渊幽灵',       hp:2000, atk:108, def:32, reward:{items:[{id:'scroll',n:2},{id:'shards',n:10}]}, rr:700, stars:3 },
+    { arena:5, art:'abyss_rat',      name:'深渊巨鼠',       hp:1700, atk:95, def:28, reward:{items:[{id:'scroll',n:1},{id:'shards',n:8}]}, rr:550, stars:3 },
+    { arena:5, art:'abyss_ghost',    name:'深渊幽灵',       hp:2000, atk:108, def:32, reward:{items:[{id:'scroll',n:2},{id:'shards',n:10}]}, rr:700, stars:3 },
     /* arena 6 · 遗忘神殿 */
-    { arena:6, art:'alchemy',  name:'神殿祭司',       hp:2600, atk:125, def:40, reward:{items:[{id:'essence',n:3},{id:'shards',n:15}]}, rr:900, stars:4, boss:true },
-    { arena:6, art:'alien',    name:'暗物质守卫',     hp:3200, atk:140, def:48, reward:{items:[{id:'essence',n:5},{id:'shards',n:20}]}, rr:1200, stars:4, elite:true },
-    { arena:6, art:'queen',    name:'遗忘女神',       hp:4000, atk:165, def:55, reward:{items:[{id:'diamond',n:3},{id:'essence',n:8}]}, rr:1600, stars:5, boss:true }
+    { arena:6, art:'ruin_priest',  name:'神殿祭司',       hp:2600, atk:125, def:40, reward:{items:[{id:'essence',n:3},{id:'shards',n:15}]}, rr:900, stars:4, boss:true },
+    { arena:6, art:'ruin_void',    name:'暗物质守卫',     hp:3200, atk:140, def:48, reward:{items:[{id:'essence',n:5},{id:'shards',n:20}]}, rr:1200, stars:4, elite:true },
+    { arena:6, art:'ruin_goddess',    name:'遗忘女神',       hp:4000, atk:165, def:55, reward:{items:[{id:'diamond',n:3},{id:'essence',n:8}]}, rr:1600, stars:5, boss:true }
   ];
   /* ===== 怪物立绘：同一套圆润可爱的手绘风，用形状区分种类 ===== */
   /* 怪物立绘：统一画风（同一套描边/高光/投影/眼睛），每只一个标志物 */
-  var MON_IMG = ['slime','guard','rat','ghost','knight','beast','plunger','gold','alien','alchemy','queen'];
+  var MON_IMG = ['slime','guard','rat','ghost','knight','beast','plunger','gold','alien','alchemy','queen','lava_slime','lava_guard','abyss_rat','abyss_ghost','ruin_priest','ruin_void','ruin_goddess'];
   function monsterArt(kind) {
     var f = MON_IMG.indexOf(kind) >= 0 ? kind : 'slime';
     return '<img class="mon-art-img" src="assets/art/' + f + '.webp" alt="" draggable="false" onerror="this.style.opacity=0">';
@@ -1914,7 +2053,7 @@
       var prog = exploreData.progress[r.id] || 0;
       var kills = regionKills(r.id), gathered = exploreData.gather[r.id] || 0;
       html += '<div class="region-card' + (open ? '' : ' locked') + '">' +
-        '<div class="rc-art" style="background-image:url(assets/art/rg_' + r.id + '.webp)">' +
+        '<div class="rc-art" style="background-image:url(assets/art/rg_' + r.id + '.webp);background-position:50% ' + ({abyss:'74%',lava:'52%',ruins:'44%',orbit:'40%'}[r.id] || '45%') + '">' +
           (open ? '' : '<span class="rc-lock">' + ICONS.lock + '累计 ' + fmt(r.needBag) + '</span>') +
           (regionBossDone(r.id) ? '<span class="rc-boss">' + ICONS.check + 'Boss 已清</span>' : '') +
         '</div>' +
@@ -1953,15 +2092,23 @@
       '<div class="ex-loots">这一带能捡到：' + r.gather.map(function (gid) {
         var gi = bagItemDef(gid); return gi ? gi.name : gid;
       }).join(' · ') + '</div>' +
-      '<div class="ex-boss' + (bossDone ? ' done' : '') + '">' +
-        '<div class="ex-boss-art">' + monsterArt(boss.art) + '</div>' +
-        '<div class="ex-boss-info"><b>Boss · ' + boss.name + '</b>' +
-          '<span>HP ' + boss.hp + ' · ATK ' + boss.atk + '</span>' +
-          (bossDone ? '<span class="ex-boss-ok">已击败 · 已解锁下一张地图线索</span>'
-                    : '<span>' + (kills >= 1 ? '可以挑战了' : '先在这片区域打赢 1 只怪') + '</span>') +
-        '</div>' +
+      '<div class="ex-mons-head">这片区域的怪物</div>' +
+      '<div class="ex-mons">' + r.monsters.map(function (mi) {
+        var m = TOWER_FLOORS[mi]; if (!m) return '';
+        var isBoss = (mi === r.boss);
+        var tag = isBoss ? 'BOSS' : (m.elite ? '精英' : '普通');
+        return '<div class="ex-mon' + (m.elite ? ' elite' : '') + (isBoss ? ' boss' : '') + '">' +
+          '<div class="ex-mon-art">' + monsterArt(m.art) + '</div>' +
+          '<div class="ex-mon-name">' + m.name + '</div>' +
+          '<div class="ex-mon-meta">HP ' + fmt(m.hp) + '</div>' +
+          '<span class="ex-mon-tag">' + tag + '</span>' +
+        '</div>';
+      }).join('') + '</div>' +
+      '<div class="ex-boss-line' + (bossDone ? ' done' : '') + '">' +
+        '<b>区域 Boss · ' + boss.name + '</b>' +
+        '<span>' + (bossDone ? '已击败 · 已解锁下一张地图线索' : (kills >= 1 ? 'HP ' + fmt(boss.hp) + ' · 可以挑战了' : '先在这片区域打赢 1 只怪')) + '</span>' +
       '</div>' +
-      (bossDone ? '' : '<button type="button" class="sm ex-boss-btn" data-boss="1"' + (kills >= 1 ? '' : ' disabled') + '>挑战区域 Boss</button>') +
+      (bossDone ? '' : '<button type="button" class="sm ex-boss-btn" data-boss="1"' + (kills >= 1 ? '' : ' disabled') + '>挑战 ' + boss.name + '</button>') +
       '<div class="ex-log">' + logs + '</div>' +
       renderNpcCard(r);
     var ex = box.querySelector('[data-exit]');
@@ -2043,6 +2190,18 @@
   }
 
   /* 装备栏：槽位固定，物品按累计便便解锁；强化数字取账号等级 */
+    /* 空槽专用的线稿：没有装备时也看得出这个位置是干什么的 */
+    var SLOT_ICONS = {
+      head:   ico('<path d="M5.4 15.4h13.2l-1.4-5.6a4 4 0 0 0-3.9-3.1h-2.6a4 4 0 0 0-3.9 3.1L5.4 15.4Z"/><path d="M4.4 15.4h15.2l.8 2.4H3.6l.8-2.4Z"/>'),
+      face:   ico('<circle cx="6.8" cy="12" r="2.6"/><circle cx="17.2" cy="12" r="2.6"/><path d="M9.4 11.6c1.6-.8 3.6-.8 5.2 0"/>'),
+      weapon: ico('<path d="M13.6 4.2l6.2 6.2-2 2-6.2-6.2 2-2Z"/><path d="M11.6 6.2L4.4 13.4l1.8 1.8 7.2-7.2"/><path d="M4.4 20.2l3-3"/>'),
+      body:   ico('<path d="M8.4 4.4l3.6 2 3.6-2 3.2 3-1.8 3v9.2H7v-9.2l-1.8-3 3.2-3Z"/>'),
+      shield: ico('<path d="M12 3.6l6.6 2.6v5.4c0 4.4-3 7.2-6.6 8.2-3.6-1-6.6-3.8-6.6-8.2V6.2L12 3.6Z"/>'),
+      hands:  ico('<path d="M7 13.4V7.2a1.4 1.4 0 0 1 2.8 0v5"/><path d="M9.8 12V5.6a1.4 1.4 0 0 1 2.8 0V12"/><path d="M12.6 12V6.6a1.4 1.4 0 0 1 2.8 0v6.2"/><path d="M15.4 12.8v-2a1.4 1.4 0 0 1 2.8 0v4.4c0 3-2 5-5 5h-1.6c-2 0-3.6-1.4-4.2-3.2l-1.2-3.4a1.5 1.5 0 0 1 2.4-1.6l1.4 1.4"/>'),
+      legs:   ico('<path d="M6.6 4.4h10.8l-.6 8.2-1.4 7h-3.4l-.6-7.4H9.4l-.6 7.4H5.4l1.2-7L6.6 4.4Z"/>'),
+      feet:   ico('<path d="M7 4.6v8.6c0 1.6-.8 2.4-1.4 3.4a1.6 1.6 0 0 0 1.4 2.4h4.6V4.6H7Z"/><path d="M13 4.6v8.6c0 1.6.8 2.4 1.4 3.4a1.6 1.6 0 0 1-1.4 2.4h-2"/>'),
+      trinket:ico('<path d="M12 4.2l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L4.8 9.5l5-.7L12 4.2Z"/>')
+    };
     var EQUIP_SLOTS = [
     { id: 'head', name: '头饰', icon: itemPic('e_crown') },
     { id: 'face', name: '面部', icon: itemPic('e_shades') },
@@ -4052,8 +4211,8 @@
       var ok = it && equipUnlocked(it);
       html += '<button type="button" class="equip-slot' + (ok ? ' has' : '') + '" data-slot="' + sl.id + '" aria-label="' + sl.name + '">' +
         (ok ? '<span class="equip-plus">+' + lv + '</span>' : '') +
-        '<span class="equip-ico">' + (ok ? it.icon : sl.icon) + '</span>' +
-        '<span class="equip-label">' + sl.name + '</span></button>';
+        '<span class="equip-ico">' + (ok ? it.icon : (SLOT_ICONS[sl.id] || sl.icon)) + '</span>' +
+        '<span class="equip-label">' + (ok ? sl.name : '空 · ' + sl.name) + '</span></button>';
     });
     html += '</div><div class="equip-stats">' +
       '<div class="equip-stat"><b>' + fmt(bag) + '</b><span>' + itemPic('poop') + ' 累计</span></div>' +
@@ -4767,7 +4926,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.154';
+  var LS_VER = '2026.12.04.155';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
