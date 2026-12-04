@@ -451,8 +451,10 @@
     el.style.cssText = varsStyle(skin) +
       ';width:' + sz + 'px;height:' + sz + 'px;z-index:' + (10 + i) +
       ';--rot:' + rot.toFixed(1) + 'deg;--flydur:' + T.toFixed(3) + 's;';
-    el.innerHTML = '<div class="poop-inner"><img class="landed-img" alt="" draggable="false" src="assets/art/s_' +
-      skin.id + '.webp"></div>';
+    /* 空中是「和挤压时同一个 SVG 形象」，落地才换成便便皮肤插画 */
+    el.innerHTML = '<div class="poop-inner">' + landedMarkup(skin) +
+      '<img class="landed-img" alt="" draggable="false" src="assets/art/s_' + skin.id + '.webp"></div>';
+    if (instant) el.classList.add('landed');
     /* 恢复存档时没有 flyer 驱动，直接落到目标点，否则全部叠在角色脚下 */
     el.style.transform = 'translate(' + ((instant ? x1 : x0) - sz / 2).toFixed(1) + 'px,' +
       ((instant ? y1 : y0) - sz / 2).toFixed(1) + 'px)';
@@ -2815,7 +2817,11 @@
     for (var f = flyers.length - 1; f >= 0; f--) {
       var fl = flyers[f];
       fl.t += dt;
-      if (fl.t >= fl.T) { fl.t = fl.T; flyers.splice(f, 1); }
+      if (fl.t >= fl.T) {
+        fl.t = fl.T;
+        if (fl.el) fl.el.classList.add('landed');   /* 落地瞬间换成皮肤形象 */
+        flyers.splice(f, 1);
+      }
       var fx = fl.x0 + fl.vx * fl.t;
       var fy = fl.y0 + fl.vy0 * fl.t + 0.5 * fl.g * fl.t * fl.t;
       fl.el.style.transform = 'translate(' + (fx - fl.sz / 2).toFixed(1) + 'px,' + (fy - fl.sz / 2).toFixed(1) + 'px)';
@@ -4903,7 +4909,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.162';
+  var LS_VER = '2026.12.04.163';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {

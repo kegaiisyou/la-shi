@@ -600,3 +600,8 @@
 /* 地面光跟着角色可见度：角色没挤出来时不亮 */
 .ground-glow.on { opacity: 0; }
 .ground-glow.on.live { opacity: .8; animation: gglow 3.4s ease-in-out infinite; }
+
+/* 掉落中的便便：空中用挤压时的 SVG 形象，落地后换成皮肤插画 */
+.landed-poop .landed-img { display: none; width: 100%; height: 100%; object-fit: contain; }
+.landed-poop.landed .poop-svg { display: none; }
+.landed-poop.landed .landed-img { display: block; }
