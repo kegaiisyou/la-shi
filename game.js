@@ -1533,14 +1533,6 @@
     toast('结伴 ' + times + ' 次 · 最高 ' + wishPoolOf(best).name);
     if (wishLast.some(function (x) { return x.rarity === 'L'; })) banner('璀璨便便！');
   }
-  function wishDrawBrilliant() {
-    if (bagCount('brilliant') < 1) return toast('没有璀璨，先做任务、打 BOSS 或参与结伴');
-    takeItem('brilliant', 1);
-    var res = [wishRollOne(true)];
-    wishLast = res;
-    persist(); renderBagPanel(); renderWishPanel();
-    toast('璀璨结伴 · ' + wishPoolOf(res[0].rarity).name);
-  }
   function renderWishPanel() {
     var el = $('wishBody'); if (!el) return;
     var pityLeft = Math.max(0, 40 - wishPity);
@@ -1560,7 +1552,7 @@
       '<div class="wish-world">' +
         '<b>世界设定</b>' +
         '<span>便便是这个世界最基础的资源：盖房子用它、烧火用它。' +
-        '璀璨是稀有信物，只用来结伴伙伴与兑换惊喜，不会扣掉可用便便。</span>' +
+        '璀璨便便是稀有信物，只用来结伴伙伴与兑换惊喜，不会扣掉可用便便。</span>' +
       '</div>' +
       '<div class="wish-head"><span>璀璨余额 <b>' + fmt(bagCount('brilliant')) + '</b></span>' +
         '<span>累计结伴 <b>' + fmt(wishTotal) + '</b></span></div>' +
@@ -1568,15 +1560,12 @@
         '<button type="button" class="wish-btn" data-wish="1"><b>结伴 ×1</b><span>' + fmt(WISH_P1) + ' 璀璨便便</span></button>' +
         '<button type="button" class="wish-btn hot" data-wish="10"><b>结伴 ×10</b><span>' + fmt(WISH_P10) + ' 璀璨便便</span><i>只花 8 次的价</i></button>' +
       '</div>' +
-      '<div class="wish-pity"><b>距离传说保底 ' + pityLeft + ' 抽</b>' +
+      '<div class="wish-pity"><b>距离传说保底 ' + pityLeft + ' 抽（40 抽必出）</b>' +
         '<div class="wish-pity-bar"><i style="width:' + Math.min(100, wishPity / 40 * 100).toFixed(0) + '%"></i></div></div>' +
-      '<div class="wish-btns"><button type="button" class="ghost" data-wishb="1">璀璨结伴 ×1（必出史诗以上）</button></div>' +
       '<div class="wish-chips">' + rarityChips + '</div>' +
-      '<p class="panel-note" style="font-size:10px;color:#A2855F;margin-top:6px;">普通 C 58% · 稀有 R 28% · 史诗 E 12% · 传说 L 2%（保底40抽）</p>' +
       '<div class="wish-grid">' + cards + '</div>';
     var b1 = el.querySelector('[data-wish="1"]'); if (b1) b1.onclick = function () { wishDraw(1); };
     var b10 = el.querySelector('[data-wish="10"]'); if (b10) b10.onclick = function () { wishDraw(10); };
-    var bb = el.querySelector('[data-wishb="1"]'); if (bb) bb.onclick = function () { wishDrawBrilliant(); };
   }
 
   /* ============ 探索地图（原挑战塔改造） ============ */
@@ -5461,7 +5450,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.172';
+  var LS_VER = '2026.12.04.173';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
