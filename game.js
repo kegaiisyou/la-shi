@@ -4507,7 +4507,7 @@
 
   /* 命座条：6 颗星，点亮几颗就是几命 */
   function renderConstelBlock(id) {
-    var c = constelOf(id), sk = spiritSkill(id);
+    var c = constelOf(id);
     var dots = '';
     for (var i = 1; i <= CONSTEL_MAX; i++) dots += '<i class="' + (i <= c ? 'on' : '') + '"></i>';
     var next = c >= CONSTEL_MAX
@@ -4515,7 +4515,7 @@
       : '<span class="cn-next">再抽到一只 → C' + (c + 1) + '（三围 +6% / 技能强度 +10%）</span>';
     return '<div class="cn-block"><div class="cn-head"><b>命座</b><span>C' + c + ' / C' + CONSTEL_MAX + '</span></div>' +
       '<div class="cn-dots">' + dots + '</div>' +
-      '<div class="cn-talent">' + constelTalent(id) + ' · 当前技能「' + sk.n + '」：' + sk.d + '</div>' +
+      '<div class="cn-talent">' + constelTalent(id) + '</div>' +
       next + '</div>';
   }
   function renderSpiritDetail(box, id) {
@@ -5535,7 +5535,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.174';
+  var LS_VER = '2026.12.04.175';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
