@@ -918,6 +918,28 @@
   .bag-slot .bag-count.long { font-size: 8px; padding: 1px 2px; }
   .bag-slot-name { text-align: center; font-size: 10px; color: var(--ink2); margin-top: 3px; }
   .bag-tip { text-align: center; font-size: 10px; color: var(--ink2); line-height: 1.6; margin-top: 10px; }
+  /* 背包物品详情 */
+  .bag-detail { padding: 12px; border-radius: 14px; background: #FFFBF2; border: 1px solid #E9D5B3; }
+  .bag-detail-head { display: flex; align-items: center; gap: 12px; margin: 10px 0; }
+  .bag-detail-ico { width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; background: #FFF4DD; border-radius: 14px; }
+  .bag-detail-ico .ii { width: 56px; height: 56px; object-fit: contain; }
+  .bag-detail-head b { display: block; font-size: 16px; color: #6B4222; }
+  .bag-detail-head small { display: block; margin-top: 4px; font-size: 11px; color: #A2855F; }
+  .bag-detail-desc { font-size: 12px; line-height: 1.7; color: var(--ink2); margin: 8px 0 14px; }
+  /* 结伴（抽卡）卡片 */
+  .gacha-card { padding: 11px 12px; margin-bottom: 12px; border-radius: 14px; border: 1px solid #E7CFA4;
+    background: linear-gradient(135deg,#FFF9E8,#FFF3D6); }
+  .gacha-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .gacha-head b { font-size: 12.5px; color: #7A4A22; }
+  .gacha-cur { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 700; color: #A9741F; }
+  .gacha-cur svg { width: 14px; height: 14px; }
+  .gacha-card .panel-note { margin: 6px 0 9px; font-size: 10.5px; }
+  .gacha-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 10.5px; color: var(--ink2); }
+  .gacha-foot button { min-width: 0; padding: 7px 10px; font-size: 11px; }
+  /* 未获得的便便伙伴 */
+  .skin-item.locked { opacity: .62; }
+  .skin-item.locked .pv { filter: grayscale(1); }
+  .task-tabs { margin-bottom: 10px; }
   /* ---------- 装备栏（银河奶牛式槽位网格） ---------- */
   .equip-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 240px; margin: 4px auto 16px; }
   .equip-slot {
@@ -1940,7 +1962,8 @@ try {
         <section class="panel-pane on" id="panel-bag"><div id="bagBody"></div></section>
         <section class="panel-pane" id="panel-equip"><div id="equipBody"></div></section>
         <section class="panel-pane" id="panel-skin">
-          <p class="panel-note">全部便便角色已开放体验；点卡片查看图鉴，按「选择出战」切换。后续祈愿/任务获取会接在这里。</p>
+          <p class="panel-note">点卡片查看图鉴，按「选择出战」切换。初始两只伙伴免费拥有，其余靠新手任务 / 结伴获得。</p>
+          <div id="gachaBox"></div>
           <div class="skin-grid" id="skinGrid"></div>
           <div class="char-detail" id="charDetail"></div>
         </section>
@@ -1962,6 +1985,7 @@ try {
             <button type="button" data-stab="account" class="on">👤 账号</button>
             <button type="button" data-stab="sound">🔊 音效</button>
             <button type="button" data-stab="game">🎮 游戏</button>
+            <button type="button" data-stab="stat">📊 统计</button>
             <button type="button" data-stab="ver">ℹ️ 版本</button>
           </div>
           <div class="set-pane" id="setPane-account">
@@ -1997,9 +2021,13 @@ try {
             <div class="set-row"><span>云存档</span><button id="cloudRestore" class="ghost sm">☁️ 从云端恢复</button></div>
             <p class="panel-note">本机档看起来不对时，点这个用云端那份覆盖本机。</p>
           </div>
+          <div class="set-pane" id="setPane-stat" hidden>
+            <p class="panel-note">这里汇总累计便便、容器、便便伙伴、科技、装备与挑战塔进度。</p>
+            <div id="statBody"></div>
+          </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span>版本 / 更新</span><button id="verBtn" class="ghost sm">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.04.135</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.04.146</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -2081,9 +2109,9 @@ try {
 </div>
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.04.135.js"></script>
-<script src="cloud.2026.12.04.135.js"></script>
-<script src="game.2026.12.04.135.js"></script>
+<script src="config.2026.12.04.146.js"></script>
+<script src="cloud.2026.12.04.146.js"></script>
+<script src="game.2026.12.04.146.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {

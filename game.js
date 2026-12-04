@@ -40,9 +40,9 @@
 
 
   /* ============================================================
-     1. 便便角色图鉴：稀有度 / 五维 / 产出 / 祈愿预留
+     1. 便便角色图鉴：稀有度 / 五维 / 产出 / 结伴预留
      - 旧 SKINS 数组和 ls_skin 存档键保留，老玩家已选角色不丢
-     - 暂时全员开放；后续祈愿系统只需把 isCharOwned 改成读取 acquired 存档
+     - 暂时全员开放；后续结伴系统只需把 isCharOwned 改成读取 acquired 存档
      ============================================================ */
   var RARITY_ORDER = ['white', 'orange', 'blue', 'purple', 'gold', 'red'];
   var RARITY_META = {
@@ -56,26 +56,29 @@
   var POOP_CHARACTERS = [
     { id:'classic', name:'便便宝宝', title:'软乎乎的起点', rarity:'white', element:'土', need:0, body:'#A9713C', dark:'#6E421F', light:'#C78B51', blush:'#E98B7A', worth:1, starter:true, source:'初始伙伴', gachaPool:'starter', voice:'别看我圆，我可是会陪你蹲很久的！', desc:'最朴实的便便宝宝，蹲在掌心里慢慢长大。' },
     { id:'helper', name:'小屎崽', title:'勤快的小帮手', rarity:'white', element:'萌', need:0, previewId:'classic', body:'#C08A56', dark:'#7C4B26', light:'#E5B57C', blush:'#F0A38F', worth:1.1, starter:true, source:'初始伙伴', gachaPool:'starter', voice:'你忙你的，挂机交给我就好啦！', desc:'从小就在旁边帮忙挤屎，越看越顺眼的小家伙。' },
-    { id:'gold', name:'黄金小财主', title:'闪闪发光的富态', rarity:'orange', element:'金', need:50, body:'#E5B945', dark:'#9E7414', light:'#FFE59A', blush:'#FFB987', worth:1.3, source:'常驻祈愿', gachaPool:'common', voice:'金光一闪，今天也是发财的一天！', desc:'圆滚滚的肚皮像小金库，冲水时叮当响。' },
-    { id:'jade', name:'翡翠团子', title:'清凉的软玉石', rarity:'orange', element:'木', need:200, body:'#5CB48A', dark:'#2E7A56', light:'#A5E3C1', blush:'#F2A3A3', worth:1.6, source:'常驻祈愿', gachaPool:'common', voice:'别急，先深呼吸，像我一样凉快。', desc:'像一块温润翡翠，摸起来软软又清凉。' },
-    { id:'ice', name:'冰爽公子', title:'透心凉的夏日限定', rarity:'orange', element:'冰', need:600, body:'#8CCDEC', dark:'#447796', light:'#DCF2FF', blush:'#A8D8F5', worth:2, source:'常驻祈愿', gachaPool:'common', voice:'热吗？靠近我，给你降降温。', desc:'自带冰蓝光泽，连蓄力都像在吹空调。' },
-    { id:'grape', name:'紫晶葡萄', title:'酸甜的小贵族', rarity:'blue', element:'幻', need:1500, body:'#A88BD8', dark:'#5E4A93', light:'#D8C7F2', blush:'#EAA0D2', worth:2.5, source:'常驻祈愿', gachaPool:'rare', voice:'我是紫晶葡萄，甜度刚刚好哦。', desc:'晶莹的紫水晶光，走路都带着果香。' },
-    { id:'lava', name:'熔岩小火山', title:'脾气很热的硬汉', rarity:'blue', element:'火', need:4000, body:'#C74E2B', dark:'#78220F', light:'#FF9B4A', blush:'#FF7A45', worth:3.2, source:'活动祈愿', gachaPool:'rare', voice:'让一让，火山要爆发啦！', desc:'肚子里藏着小火苗，越挤越有劲。' },
-    { id:'candy', name:'糖果软软', title:'甜到心里的小可爱', rarity:'blue', element:'甜', need:9000, body:'#F58BB0', dark:'#B0577F', light:'#FFD3E4', blush:'#FFB3C8', deco:'dots', worth:5, source:'活动祈愿', gachaPool:'rare', voice:'今天也想被你捧在手心里～', desc:'粉色糖霜撒满全身，连气氛都变甜了。' },
-    { id:'neon', name:'霓虹电波', title:'夜里最亮的崽', rarity:'purple', element:'电', need:18000, body:'#6FF5B0', dark:'#1E8C58', light:'#C9FFE2', blush:'#7CFFC4', glow:'#2BF59B', worth:7, source:'限定祈愿', gachaPool:'epic', voice:'电流已充满，跟我的节奏走！', desc:'身上绕着霓虹光带，待机时像在打拍子。' },
-    { id:'rainbow', name:'虹彩幻蝶', title:'把彩虹穿在身上', rarity:'purple', element:'光', need:10000, body:'#D06ABA', dark:'#7A3A78', light:'#FFC7EF', blush:'#FF8FD2', rainbow:true, worth:10, source:'限定祈愿', gachaPool:'epic', voice:'彩虹落下来的时候，记得许愿呀。', desc:'颜色会随着心情流动，越看越舍不得眨眼。' },
-    { id:'shades', name:'墨镜酷仔', title:'酷得很有分寸', rarity:'purple', element:'酷', need:25000, needC:25, body:'#A9713C', dark:'#6E421F', light:'#C78B51', blush:'#E98B7A', deco:'shades', worth:12, source:'常驻祈愿', gachaPool:'epic', voice:'别问几点，问就是帅。', desc:'一副墨镜遮住眼神，连堵点都变得有型。' },
-    { id:'super', name:'超人便便', title:'披风一甩就起飞', rarity:'gold', element:'风', need:60000, needC:40, body:'#A9713C', dark:'#6E421F', light:'#C78B51', blush:'#E98B7A', deco:'super', worth:15, source:'常驻祈愿', gachaPool:'legend', voice:'便便超人，出动！', desc:'小披风永远在飘，冲水瞬间自带起飞特效。' },
-    { id:'galaxy', name:'银河旅人', title:'来自星星的便便', rarity:'gold', element:'星', need:42000, body:'#3E3A78', dark:'#171436', light:'#8F86E0', blush:'#C6A8FF', deco:'star', glow:'#7C6BFF', worth:20, source:'限定祈愿', gachaPool:'legend', voice:'我的家啊，在很远很远的那片星海。', desc:'身体里藏着一整条银河，安静时有星尘落下。' },
-    { id:'diamond', name:'钻石星尘', title:'坚硬又闪亮', rarity:'gold', element:'晶', need:85000, body:'#BFE7F7', dark:'#5C93B0', light:'#FFFFFF', blush:'#FFC6DA', deco:'star', glow:'#9FE4FF', worth:26, source:'限定祈愿', gachaPool:'legend', voice:'闪一下，就够你记住我了吧？', desc:'每一面都在折射光，连影子都镶着边。' },
-    { id:'mecha', name:'机甲统帅', title:'钢铁意志的小个子', rarity:'red', element:'钢', need:150000, body:'#7E8B98', dark:'#3C4650', light:'#C8D4DE', blush:'#FF9B8A', deco:'bolt', glow:'#FF5A5A', worth:34, source:'限定祈愿', gachaPool:'myth', voice:'系统上线，产能全开！', desc:'全身机甲纹路，启动时光效像引擎点火。' },
-    { id:'dragon', name:'龙王便便', title:'鳞片下的老祖宗', rarity:'red', element:'龙', need:260000, body:'#C9A227', dark:'#6B4A05', light:'#FFE27A', blush:'#FF8B72', deco:'scale', glow:'#FFC23C', worth:44, source:'限定祈愿', gachaPool:'myth', voice:'吾乃龙王，这泡屎要有排面。', desc:'金鳞一片片亮起，登场时像龙王巡游。' },
-    { id:'ghost', name:'幽灵夜行', title:'飘过水面的白影', rarity:'red', element:'幽', need:420000, body:'#E8EEF5', dark:'#8C9AAE', light:'#FFFFFF', blush:'#A9D8FF', glow:'#9AD6FF', worth:56, source:'限定祈愿', gachaPool:'myth', voice:'嘘——我是悄悄路过的幽灵哦。', desc:'半透明的身体飘着蓝光，安静得没有声音。' },
-    { id:'void', name:'虚空之主', title:'便便界的尽头', rarity:'red', element:'虚', need:700000, body:'#14121F', dark:'#000000', light:'#6B5BC7', blush:'#B14BFF', deco:'star', glow:'#B14BFF', worth:78, source:'限定祈愿', gachaPool:'myth', voice:'虚空之中，万物皆屎。', desc:'身体像黑夜，星点在周围缓慢旋转，传说中的终点。' }
+    { id:'gold', name:'黄金小财主', title:'闪闪发光的富态', rarity:'orange', element:'金', need:50, body:'#E5B945', dark:'#9E7414', light:'#FFE59A', blush:'#FFB987', worth:1.3, source:'常驻结伴', gachaPool:'common', voice:'金光一闪，今天也是发财的一天！', desc:'圆滚滚的肚皮像小金库，冲水时叮当响。' },
+    { id:'jade', name:'翡翠团子', title:'清凉的软玉石', rarity:'orange', element:'木', need:200, body:'#5CB48A', dark:'#2E7A56', light:'#A5E3C1', blush:'#F2A3A3', worth:1.6, source:'常驻结伴', gachaPool:'common', voice:'别急，先深呼吸，像我一样凉快。', desc:'像一块温润翡翠，摸起来软软又清凉。' },
+    { id:'ice', name:'冰爽公子', title:'透心凉的夏日限定', rarity:'orange', element:'冰', need:600, body:'#8CCDEC', dark:'#447796', light:'#DCF2FF', blush:'#A8D8F5', worth:2, source:'常驻结伴', gachaPool:'common', voice:'热吗？靠近我，给你降降温。', desc:'自带冰蓝光泽，连蓄力都像在吹空调。' },
+    { id:'grape', name:'紫晶葡萄', title:'酸甜的小贵族', rarity:'blue', element:'幻', need:1500, body:'#A88BD8', dark:'#5E4A93', light:'#D8C7F2', blush:'#EAA0D2', worth:2.5, source:'常驻结伴', gachaPool:'rare', voice:'我是紫晶葡萄，甜度刚刚好哦。', desc:'晶莹的紫水晶光，走路都带着果香。' },
+    { id:'lava', name:'熔岩小火山', title:'脾气很热的硬汉', rarity:'blue', element:'火', need:4000, body:'#C74E2B', dark:'#78220F', light:'#FF9B4A', blush:'#FF7A45', worth:3.2, source:'活动结伴', gachaPool:'rare', voice:'让一让，火山要爆发啦！', desc:'肚子里藏着小火苗，越挤越有劲。' },
+    { id:'candy', name:'糖果软软', title:'甜到心里的小可爱', rarity:'blue', element:'甜', need:9000, body:'#F58BB0', dark:'#B0577F', light:'#FFD3E4', blush:'#FFB3C8', deco:'dots', worth:5, source:'活动结伴', gachaPool:'rare', voice:'今天也想被你捧在手心里～', desc:'粉色糖霜撒满全身，连气氛都变甜了。' },
+    { id:'neon', name:'霓虹电波', title:'夜里最亮的崽', rarity:'purple', element:'电', need:18000, body:'#6FF5B0', dark:'#1E8C58', light:'#C9FFE2', blush:'#7CFFC4', glow:'#2BF59B', worth:7, source:'限定结伴', gachaPool:'epic', voice:'电流已充满，跟我的节奏走！', desc:'身上绕着霓虹光带，待机时像在打拍子。' },
+    { id:'rainbow', name:'虹彩幻蝶', title:'把彩虹穿在身上', rarity:'purple', element:'光', need:10000, body:'#D06ABA', dark:'#7A3A78', light:'#FFC7EF', blush:'#FF8FD2', rainbow:true, worth:10, source:'限定结伴', gachaPool:'epic', voice:'彩虹落下来的时候，记得许愿呀。', desc:'颜色会随着心情流动，越看越舍不得眨眼。' },
+    { id:'shades', name:'墨镜酷仔', title:'酷得很有分寸', rarity:'purple', element:'酷', need:25000, needC:25, body:'#A9713C', dark:'#6E421F', light:'#C78B51', blush:'#E98B7A', deco:'shades', worth:12, source:'常驻结伴', gachaPool:'epic', voice:'别问几点，问就是帅。', desc:'一副墨镜遮住眼神，连堵点都变得有型。' },
+    { id:'super', name:'超人便便', title:'披风一甩就起飞', rarity:'gold', element:'风', need:60000, needC:40, body:'#A9713C', dark:'#6E421F', light:'#C78B51', blush:'#E98B7A', deco:'super', worth:15, source:'常驻结伴', gachaPool:'legend', voice:'便便超人，出动！', desc:'小披风永远在飘，冲水瞬间自带起飞特效。' },
+    { id:'galaxy', name:'银河旅人', title:'来自星星的便便', rarity:'gold', element:'星', need:42000, body:'#3E3A78', dark:'#171436', light:'#8F86E0', blush:'#C6A8FF', deco:'star', glow:'#7C6BFF', worth:20, source:'限定结伴', gachaPool:'legend', voice:'我的家啊，在很远很远的那片星海。', desc:'身体里藏着一整条银河，安静时有星尘落下。' },
+    { id:'diamond', name:'钻石星尘', title:'坚硬又闪亮', rarity:'gold', element:'晶', need:85000, body:'#BFE7F7', dark:'#5C93B0', light:'#FFFFFF', blush:'#FFC6DA', deco:'star', glow:'#9FE4FF', worth:26, source:'限定结伴', gachaPool:'legend', voice:'闪一下，就够你记住我了吧？', desc:'每一面都在折射光，连影子都镶着边。' },
+    { id:'mecha', name:'机甲统帅', title:'钢铁意志的小个子', rarity:'red', element:'钢', need:150000, body:'#7E8B98', dark:'#3C4650', light:'#C8D4DE', blush:'#FF9B8A', deco:'bolt', glow:'#FF5A5A', worth:34, source:'限定结伴', gachaPool:'myth', voice:'系统上线，产能全开！', desc:'全身机甲纹路，启动时光效像引擎点火。' },
+    { id:'dragon', name:'龙王便便', title:'鳞片下的老祖宗', rarity:'red', element:'龙', need:260000, body:'#C9A227', dark:'#6B4A05', light:'#FFE27A', blush:'#FF8B72', deco:'scale', glow:'#FFC23C', worth:44, source:'限定结伴', gachaPool:'myth', voice:'吾乃龙王，这泡屎要有排面。', desc:'金鳞一片片亮起，登场时像龙王巡游。' },
+    { id:'ghost', name:'幽灵夜行', title:'飘过水面的白影', rarity:'red', element:'幽', need:420000, body:'#E8EEF5', dark:'#8C9AAE', light:'#FFFFFF', blush:'#A9D8FF', glow:'#9AD6FF', worth:56, source:'限定结伴', gachaPool:'myth', voice:'嘘——我是悄悄路过的幽灵哦。', desc:'半透明的身体飘着蓝光，安静得没有声音。' },
+    { id:'void', name:'虚空之主', title:'便便界的尽头', rarity:'red', element:'虚', need:700000, body:'#14121F', dark:'#000000', light:'#6B5BC7', blush:'#B14BFF', deco:'star', glow:'#B14BFF', worth:78, source:'限定结伴', gachaPool:'myth', voice:'虚空之中，万物皆屎。', desc:'身体像黑夜，星点在周围缓慢旋转，传说中的终点。' }
   ];
   var SKINS = POOP_CHARACTERS;
   var curSkin = 'classic';
   try { curSkin = localStorage.getItem('ls_skin') || 'classic'; } catch (e) {}
+  /* 用户口径：墨镜屎 = 墨镜酷仔(shades)、岩浆屎 = 熔岩小火山(lava) */
+  var CHAR_ALIAS = { shades: '墨镜屎', lava: '岩浆屎' };
+  function charName(s) { return (s && CHAR_ALIAS[s.id]) || (s ? s.name : ''); }
   function skinById(id) { for (var i = 0; i < SKINS.length; i++) if (SKINS[i].id === id) return SKINS[i]; return SKINS[0]; }
   function skinWorth(id) {
     var s = skinById(id || curSkin);
@@ -86,8 +89,16 @@
     var t = RARITY_ORDER.indexOf(rarityOf(skinById(id)));
     return t < 0 ? 0 : t;
   }
-  /* 当前阶段所有角色都可直接体验；接入祈愿后改这里读 acquired 存档即可 */
-  function isCharOwned(s) { return true; }
+  /* 角色获得状态：初始两只 + 新手任务/结伴获得；老档默认全员已获得，不丢老玩家收藏 */
+  var acquired = null;
+  var brilliant = 0;                       /* 璀璨：唯一抽卡货币，不消耗便便 */
+  var GACHA_COST = 5;                      /* 结伴一次消耗 5 璀璨 */
+  function isCharOwned(s) {
+    if (!s) return false;
+    if (s.starter) return true;
+    if (!acquired) return true;            /* 老档兼容：没有该字段时视为全部拥有 */
+    return !!acquired[s.id];
+  }
   function charStats(id) {
     var s = skinById(id || curSkin), t = rarityTier(s.id);
     var k = (Math.max(1, numOf(s.worth) || 1) - 1) * 0.32;
@@ -670,6 +681,51 @@
     persist();
   }
 
+  /* 任务中心：新手（一次性）/ 主线（一次性）/ 每日（跨天刷新）
+     reward 支持 {char:'xxx'} 送角色、{brilliant:N} 送璀璨、{raw:N} 送可用便便 */
+  var QUEST_DEFS = [
+    /* 新手任务 */
+    { id: 'n_lv5', cat: 'novice', icon: itemPic('t_pace'), name: '新手 · 五级大便侠', desc: '累计便便达到 5 级', goal: 5, target: 'lv', reward: { char: 'shades' }, tip: '赠送 墨镜屎' },
+    { id: 'n_lv10', cat: 'novice', icon: itemPic('t_combo'), name: '新手 · 十级厕所达人', desc: '累计便便达到 10 级', goal: 10, target: 'lv', reward: { char: 'lava' }, tip: '赠送 岩浆屎' },
+    { id: 'n_sewer', cat: 'novice', icon: itemPic('rat'), name: '新手 · 探索下水道', desc: '通关挑战塔「下水道」任意一层', goal: 1, target: 'sewer', reward: { brilliant: 5 }, tip: '赠送 5 璀璨' },
+    /* 主线任务： milestones 靠累计进度自然推进 */
+    { id: 'm_bag1k', cat: 'main', icon: itemPic('poop'), name: '主线 · 千坨起步', desc: '累计便便达到 1,000', goal: 1000, target: 'bag', reward: { brilliant: 5 }, tip: '5 璀璨' },
+    { id: 'm_bag10k', cat: 'main', icon: itemPic('goldpoop'), name: '主线 · 万吨便便', desc: '累计便便达到 10,000', goal: 10000, target: 'bag', reward: { brilliant: 10 }, tip: '10 璀璨' },
+    { id: 'm_tech5', cat: 'main', icon: ICONS.tech, name: '主线 · 科技小成', desc: '解锁任意 5 个科技', goal: 5, target: 'tech', reward: { brilliant: 5 }, tip: '5 璀璨' },
+    { id: 'm_tower3', cat: 'main', icon: ICONS.tower, name: '主线 · 初闯挑战塔', desc: '通关挑战塔任意 3 层', goal: 3, target: 'tower', reward: { brilliant: 10 }, tip: '10 璀璨' }
+  ];
+  var questClaimed = {};   /* 新手/主线一次性领取标记，进存档 */
+  function questProgress(t) {
+    if (t.target === 'lv') return lv;
+    if (t.target === 'bag') return bag;
+    if (t.target === 'tech') return TECH_NODES.filter(function (n) { return tech[n.id]; }).length;
+    if (t.target === 'tower') return Object.keys(towerCleared).length;
+    if (t.target === 'sewer') return TOWER_FLOORS.some(function (f, i) { return f.arena === 0 && towerCleared[i]; }) ? 1 : 0;
+    return 0;
+  }
+  function grantQuest(t) {
+    if (questClaimed[t.id]) return false;
+    if (questProgress(t) < t.goal) return false;
+    questClaimed[t.id] = true;
+    var r = t.reward;
+    if (r.char) {
+      /* 老档 acquired 为 null 表示"全员已拥有"，先展开再发奖，避免把老玩家收藏锁回去 */
+      if (!acquired) { acquired = {}; POOP_CHARACTERS.forEach(function (s) { acquired[s.id] = true; }); }
+      acquired[r.char] = true;
+      var s = skinById(r.char);
+      toast('获得便便伙伴 · ' + charName(s));
+    }
+    if (r.brilliant) { brilliant += r.brilliant; toast('获得 ' + r.brilliant + ' 璀璨'); }
+    if (r.raw) { addRaw(r.raw); toast('获得 ' + fmt(r.raw) + ' 坨便便'); }
+    persist(); renderSkins(); renderBagPanel(); renderTaskPanel(); renderStatPanel();
+    return true;
+  }
+  function checkQuests() {
+    var changed = false;
+    QUEST_DEFS.forEach(function (t) { if (grantQuest(t)) changed = true; });
+    return changed;
+  }
+
   /* 科技树：只花可用便便解锁；容器/挂机仍用单卡渐进展示，普通科技全部显示 */
   var BASE_TECH_NODES = [
     { id: 'multi2', name: '双份挤压技术', icon: '⚡', desc: '肠腔分道：按住一次蓄满，同时挤出 2 坨便便', cost: 20, group: 'squeeze' },
@@ -1005,20 +1061,20 @@
   ];
   var TOWER_FLOORS = [
     /* arena 0 · 下水道 */
-    { arena:0, art:'slime',    name:'便便史莱姆', hp:30,  atk:5,  def:0,  reward:{items:[{id:'shards',n:1}]}, rr:10, stars:1 },
-    { arena:0, art:'guard',    name:'压缩卫兵',   hp:50,  atk:8,  def:1,  reward:{items:[{id:'shards',n:1}]}, rr:15, stars:1 },
-    { arena:0, art:'rat',      name:'下水道巨鼠', hp:80,  atk:12, def:2,  reward:{items:[{id:'shards',n:2}]}, rr:22, stars:1 },
+    { arena:0, art:'slime',    name:'便便史莱姆', hp:30,  atk:5,  def:0,  reward:{items:[{id:'spoon',n:1},{id:'shards',n:1}]}, rr:10, stars:1 },
+    { arena:0, art:'guard',    name:'压缩卫兵',   hp:50,  atk:8,  def:1,  reward:{items:[{id:'glove',n:1},{id:'shards',n:1}]}, rr:15, stars:1 },
+    { arena:0, art:'rat',      name:'下水道巨鼠', hp:80,  atk:12, def:2,  reward:{items:[{id:'pants',n:1},{id:'shards',n:2}]}, rr:22, stars:1 },
     /* arena 1 · 化粪池 */
-    { arena:1, art:'ghost',    name:'沼气幽灵',   hp:110, atk:15, def:3,  reward:{items:[{id:'shards',n:2}]}, rr:30, stars:1 },
-    { arena:1, art:'knight',   name:'干粪砖骑士', hp:150, atk:19, def:4,  reward:{items:[{id:'shards',n:3}]}, rr:40, stars:2 },
-    { arena:1, art:'beast',    name:'发酵巨兽',   hp:200, atk:22, def:5,  reward:{items:[{id:'essence',n:1},{id:'shards',n:3}]}, rr:60, stars:2, elite:true },
+    { arena:1, art:'ghost',    name:'沼气幽灵',   hp:110, atk:15, def:3,  reward:{items:[{id:'tee',n:1},{id:'shards',n:2}]}, rr:30, stars:1 },
+    { arena:1, art:'knight',   name:'干粪砖骑士', hp:150, atk:19, def:4,  reward:{items:[{id:'lid',n:1},{id:'shards',n:3}]}, rr:40, stars:2 },
+    { arena:1, art:'beast',    name:'发酵巨兽',   hp:200, atk:22, def:5,  reward:{items:[{id:'boots',n:1},{id:'essence',n:1},{id:'shards',n:3}]}, rr:60, stars:2, elite:true },
     /* arena 2 · 宇宙厕所 */
-    { arena:2, art:'plunger',  name:'马桶搋子守卫', hp:280, atk:28, def:6,  reward:{items:[{id:'shards',n:4}]}, rr:80, stars:2 },
-    { arena:2, art:'gold',     name:'黄金便便守卫', hp:380, atk:34, def:8,  reward:{items:[{id:'shards',n:5},{id:'essence',n:1}]}, rr:110, stars:2 },
-    { arena:2, art:'alien',    name:'外星触手屎',   hp:500, atk:42, def:10, reward:{items:[{id:'shards',n:6},{id:'essence',n:1}]}, rr:150, stars:2 },
+    { arena:2, art:'plunger',  name:'马桶搋子守卫', hp:280, atk:28, def:6,  reward:{items:[{id:'shades',n:1},{id:'shards',n:4}]}, rr:80, stars:2 },
+    { arena:2, art:'gold',     name:'黄金便便守卫', hp:380, atk:34, def:8,  reward:{items:[{id:'crown',n:1},{id:'shards',n:5},{id:'essence',n:1}]}, rr:110, stars:2 },
+    { arena:2, art:'alien',    name:'外星触手屎',   hp:500, atk:42, def:10, reward:{items:[{id:'sword',n:1},{id:'shards',n:6},{id:'essence',n:1}]}, rr:150, stars:2 },
     /* arena 3 · 卫生纸神殿 */
-    { arena:3, art:'alchemy',  name:'便便炼金师',   hp:680, atk:50, def:12, reward:{items:[{id:'shards',n:8},{id:'essence',n:2}]}, rr:200, stars:3 },
-    { arena:3, art:'queen',    name:'卫生纸女王',   hp:900, atk:60, def:15, reward:{items:[{id:'essence',n:4},{id:'shards',n:12}]}, rr:300, stars:3, boss:true }
+    { arena:3, art:'alchemy',  name:'便便炼金师',   hp:680, atk:50, def:12, reward:{items:[{id:'scarf',n:1},{id:'shards',n:8},{id:'essence',n:2}]}, rr:200, stars:3 },
+    { arena:3, art:'queen',    name:'卫生纸女王',   hp:900, atk:60, def:15, reward:{items:[{id:'chain',n:1},{id:'essence',n:4},{id:'shards',n:12}]}, rr:300, stars:3, boss:true }
   ];
   /* ===== 怪物立绘：同一套圆润可爱的手绘风，用形状区分种类 ===== */
   /* 怪物立绘：统一画风（同一套描边/高光/投影/眼睛），每只一个标志物 */
@@ -1484,7 +1540,14 @@
     for (var i = 0; i < EQUIP_ITEMS.length; i++) if (EQUIP_ITEMS[i].id === id) return EQUIP_ITEMS[i];
     return null;
   }
-  function equipUnlocked(it) { return bag >= it.need; }
+  /* 装备必须先在物品栏里获得；need 仅作为掉落/展示建议，不再直接解锁 */
+  function equipUnlocked(it) { return !!it && bagCount(it.id) > 0; }
+  function grantEquip(id, n, why) {
+    var it = equipItemDef(id); if (!it) return false;
+    addItem(id, n || 1); persist(); renderBagPanel(); renderEquipPanel();
+    toast('获得装备 · ' + it.name + (why ? '（' + why + '）' : ''));
+    return true;
+  }
 
   function need(n) { return 10 * n * n; }
   function levelFrom(n) { var l = 1; while (n >= need(l)) l++; return l; }
@@ -1522,6 +1585,18 @@
           });
         }
         loadResCounters(o);
+        brilliant = clampInt(numOf(o.brilliant), 0, RES_MAX);
+        acquired = null;
+        if (o.acquired && typeof o.acquired === 'object' && !o.acquired.__legacyAll) {
+          acquired = {};
+          Object.keys(o.acquired).forEach(function (k) { if (skinById(k).id === k && o.acquired[k]) acquired[k] = true; });
+          /* 初始伙伴永远拥有 */
+          POOP_CHARACTERS.forEach(function (s) { if (s.starter) acquired[s.id] = true; });
+        }
+        questClaimed = {};
+        if (o.quests && typeof o.quests === 'object') {
+          QUEST_DEFS.forEach(function (t) { if (o.quests[t.id]) questClaimed[t.id] = true; });
+        }
         equipped = {};
         if (o.equipped && typeof o.equipped === 'object') {
           Object.keys(o.equipped).forEach(function (s) {
@@ -1584,11 +1659,23 @@
         }
       }
     } catch (e) {}
+    /* 全新档：只拥有两只初始伙伴，其余靠任务/结伴获得；老档 acquired 为 null 时全员可见 */
+    if (acquired === null && !localStorage.getItem(SAVE_KEY)) {
+      acquired = {};
+      POOP_CHARACTERS.forEach(function (s) { if (s.starter) acquired[s.id] = true; });
+      brilliant = 0; questClaimed = {};
+    }
     var oldBest = localBest();                 /* 旧版单局最高分迁移为背包起始值，不丢老进度 */
     if (oldBest > bag) bag = oldBest;
     if (rawPoop < bag && !localStorage.getItem(SAVE_KEY)) rawPoop = bag;  /* 全新档兜底 */
     if (bag > 0) setLocalBest(bag);
     toilet = clampInt(toilet, 0, currentVessel().cap);   /* 脏数据兜底 */
+    /* 老档：已穿戴的装备折算成物品栏里的一件，避免升级后「穿着却没拥有」被清掉 */
+    Object.keys(equipped).forEach(function (s) {
+      var it = equipItemDef(equipped[s]);
+      if (!it || it.slot !== s) { delete equipped[s]; return; }
+      if (!bagCount(it.id) && bag >= it.need) addItem(it.id, 1);
+    });
     Object.keys(equipped).forEach(function (s) {
       if (!equipUnlocked(equipItemDef(equipped[s]))) delete equipped[s];
     });
@@ -1609,6 +1696,7 @@
     return { v: 4, rev: saveRev, updatedAt: saveAt, bag: bag, toilet: toilet, vesselLevel: vesselLevel,
       autoOn: autoOn, lastAutoAt: lastAutoAt, autoOfflineMs: autoOfflineMs, holdSince: holdSince,
       items: bagItems, equipped: equipped, rawPoop: rawPoop, tech: tech, daily: daily,
+      brilliant: brilliant, acquired: acquired, quests: questClaimed,
       towerBest: towerBest, towerStars: towerStars, towerCleared: towerCleared, towerFight: towerFightSnap(),
       res: { earned: resEarned, spent: resSpent, itemEarned: itemEarned, itemSpent: itemSpent } };
   }
@@ -2802,6 +2890,7 @@
     updateComboBuffHud();
     updateHelper();
     updateBurst();
+    checkQuests();   /* 达成新手/主线目标时自动发奖（不递归调 render） */
   }
 
   /* ============================================================
@@ -2893,8 +2982,26 @@
   var comboBest = 0;
   try { comboBest = parseInt(localStorage.getItem('ls_combo_best') || '0', 10) || 0; } catch (e) {}
   var selectedCharacter = curSkin;
-  /* 当前版本全员开放；解锁条件留给后续祈愿系统 */
+  /* 结伴（抽卡）：只消耗璀璨，角色获得写入 acquired */
   function unlocked() { return true; }
+  function gachaOnce() {
+    if (brilliant < GACHA_COST) { toast('璀璨不够 · 完成新手/主线任务可拿璀璨'); return; }
+    /* 明亮→红，稀有度越高概率越低；已拥有的重复返还璀璨 */
+    var pool = POOP_CHARACTERS.filter(function (s) { return !s.starter; });
+    var weights = { orange: 46, blue: 30, purple: 16, gold: 6, red: 2 }, total = 0;
+    pool.forEach(function (s) { total += weights[s.rarity] || 1; });
+    var roll = Math.random() * total, pick = pool[pool.length - 1];
+    for (var i = 0; i < pool.length; i++) {
+      roll -= weights[pool[i].rarity] || 1;
+      if (roll <= 0) { pick = pool[i]; break; }
+    }
+    brilliant -= GACHA_COST;
+    if (!acquired) { acquired = {}; POOP_CHARACTERS.forEach(function (s) { acquired[s.id] = true; }); }
+    var dup = !!acquired[pick.id];
+    if (dup) { var back = Math.max(1, Math.floor(GACHA_COST / 2)); brilliant += back; toast('重复伙伴 · 返还 ' + back + ' 璀璨'); }
+    else { acquired[pick.id] = true; toast('结伴成功 · ' + charName(pick)); selectedCharacter = pick.id; }
+    persist(); renderSkins(); renderBagPanel(); renderStatPanel(); renderTaskPanel();
+  }
   function unlockByCombo() { return; }
   function pct(n) { return (((n - 1) * 100).toFixed(1).replace(/\.0$/, '')) + '%'; }
   function statBar(label, value, max) {
@@ -2932,12 +3039,12 @@
     var box = $('charDetail');
     if (!box) return;
     var s = skinById(selectedCharacter), rarity = rarityOf(s), meta = RARITY_META[rarity];
-    var st = charStats(s.id), prod = charProduction(s.id), on = s.id === curSkin;
+    var st = charStats(s.id), prod = charProduction(s.id), on = s.id === curSkin, own = isCharOwned(s);
     box.innerHTML =
       '<div class="char-detail-head rarity-' + rarity + '">' +
         '<span class="char-detail-pv">' + skinPreview(s) + '</span>' +
         '<div class="char-detail-id">' +
-          '<div class="char-name">' + s.name + (s.starter ? '<small>初始</small>' : '') + '</div>' +
+          '<div class="char-name">' + charName(s) + (s.starter ? '<small>初始</small>' : '') + '</div>' +
           '<div class="char-title">' + s.title + ' · ' + s.element + '元素</div>' +
           '<div class="char-tags"><span class="rarity-badge" style="--rb:' + meta.border + ';--rc:' + meta.color + '">' + meta.label + '阶 · ' + meta.title + '</span>' +
             '<span class="char-tag">' + s.source + '</span><span class="char-tag">收获 ×' + prod.harvest + '</span></div>' +
@@ -2956,26 +3063,29 @@
         '<span><small>挂机效率</small><b>+' + pct(prod.idle) + '</b></span>' +
       '</div>' +
       '<div class="char-actions">' +
-        '<button class="char-equip' + (on ? ' on' : '') + '" data-equip="' + s.id + '">' + (on ? '出战中' : '选择出战') + '</button>' +
+        '<button class="char-equip' + (on ? ' on' : '') + '" data-equip="' + s.id + '"' + (own ? '' : ' disabled') + '>' + (on ? '出战中' : (own ? '选择出战' : '未获得')) + '</button>' +
         '<button class="char-voice" data-voice="' + s.id + '">🔊 角色语音</button>' +
+        (own ? '' : '<button class="char-voice" data-gacha="1">去结伴 →</button>') +
       '</div>';
     var equipBtn = box.querySelector('[data-equip]');
     if (equipBtn) equipBtn.onclick = function () { equipCharacter(this.getAttribute('data-equip')); };
     var voiceBtn = box.querySelector('[data-voice]');
     if (voiceBtn) voiceBtn.onclick = function () { playCharVoice(skinById(this.getAttribute('data-voice'))); };
+    var gBtn = box.querySelector('[data-gacha]');
+    if (gBtn) gBtn.onclick = function () { gachaOnce(); };
   }
   function renderSkins() {
     var grid = $('skinGrid');
     if (!grid) return;
     grid.innerHTML = POOP_CHARACTERS.map(function (s) {
       var rarity = rarityOf(s), meta = RARITY_META[rarity];
-      var on = s.id === curSkin, sel = s.id === selectedCharacter;
-      var cls = 'skin-item rarity-' + rarity + (on ? ' on' : '') + (sel ? ' sel' : '');
-      var cond = on ? '出战中' : (s.starter ? '初始伙伴' : meta.title + ' · ×' + s.worth);
-      return '<div class="' + cls + '" data-skin="' + s.id + '" title="' + s.name + ' · ' + meta.title + '">' +
+      var on = s.id === curSkin, sel = s.id === selectedCharacter, own = isCharOwned(s);
+      var cls = 'skin-item rarity-' + rarity + (on ? ' on' : '') + (sel ? ' sel' : '') + (own ? '' : ' locked');
+      var cond = !own ? '未获得 · 结伴可得' : (on ? '出战中' : (s.starter ? '初始伙伴' : meta.title + ' · ×' + s.worth));
+      return '<div class="' + cls + '" data-skin="' + s.id + '" title="' + charName(s) + ' · ' + meta.title + '">' +
         '<span class="rarity-badge" style="--rb:' + meta.border + ';--rc:' + meta.color + '">' + meta.label + '</span>' +
-        '<span class="pv">' + skinPreview(s) + '</span>' +
-        '<div class="skin-name">' + s.name + '</div>' +
+        '<span class="pv">' + (own ? skinPreview(s) : '❔') + '</span>' +
+        '<div class="skin-name">' + (own ? charName(s) : '？？？') + '</div>' +
         '<div class="skin-cond">' + cond + '</div></div>';
     }).join('');
     Array.prototype.forEach.call(grid.querySelectorAll('[data-skin]'), function (item) {
@@ -2985,6 +3095,17 @@
       };
     });
     renderCharDetail();
+    var gb = $('gachaBox');
+    if (gb) {
+      var owned = POOP_CHARACTERS.filter(isCharOwned).length;
+      gb.innerHTML = '<div class="gacha-card"><div class="gacha-head"><b>✨ 结伴 · 找便便伙伴</b>' +
+        '<span class="gacha-cur">' + ICONS.star + ' 璀璨 ' + fmt(brilliant) + '</span></div>' +
+        '<p class="panel-note">只花璀璨，不扣便便。每次 ' + GACHA_COST + ' 璀璨，重复伙伴返还一半。稀有度权重：橙 46% / 蓝 30% / 紫 16% / 金 6% / 红 2%。</p>' +
+        '<div class="gacha-foot"><span>已收集 ' + owned + ' / ' + POOP_CHARACTERS.length + '</span>' +
+        '<button type="button" class="primary" data-gacha-once="1"' + (brilliant < GACHA_COST ? ' disabled' : '') + '>结伴一次 · ' + GACHA_COST + ' 璀璨</button></div></div>';
+      var b = gb.querySelector('[data-gacha-once]');
+      if (b) b.onclick = function () { gachaOnce(); };
+    }
   }
   /* ============================================================
      11. 登录 UI
@@ -3087,31 +3208,57 @@
      12.2 统一面板：左侧导航 + 右侧内容
      新增分区只需往 PANELS 加一项：id / 图标 / 标题 / 渲染函数
      ============================================================ */
+  var bagDetailId = null;
+  function bagDefs() { return BAG_ITEMS.concat(EQUIP_ITEMS.map(function (it) {
+    return { id: it.id, name: it.name, icon: it.icon, tip: '装备 · ' + (slotDef(it.slot) ? slotDef(it.slot).name : it.slot) + '槽位', equip: true, slot: it.slot };
+  })); }
+  function bagDef(id) { var list = bagDefs(); for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
   function renderBagPanel() {
-    var v = currentVessel();
-    var stacks = BAG_ITEMS.filter(function (d) { return bagCount(d.id) > 0; });
-    var html = '<p class="panel-note">同类物品堆在同一格，右下角是数量。便便格显示可制作存量；累计便便只增不减，用于皮肤和排行榜。</p>' +
-      '<div class="panel-stat-grid">' +
-        '<div class="panel-stat"><label>累计便便</label><b>' + fmt(bag) + '</b></div>' +
-        '<div class="panel-stat"><label>待冲水</label><b>' + fmt(toilet) + ' / ' + fmt(v.cap) + '</b></div>' +
-        '<div class="panel-stat"><label>当前容器</label><b>' + v.icon + ' ' + v.name + '</b></div>' +
-        '<div class="panel-stat"><label>便便图鉴</label><b>' + POOP_CHARACTERS.length + ' / ' + POOP_CHARACTERS.length + '</b></div>' +
-        '<div class="panel-stat"><label>已解锁科技</label><b>' + TECH_NODES.filter(function (t) { return techUnlocked(t.id); }).length + ' / ' + TECH_NODES.length + '</b></div>' +
-      '</div>';
-    if (stacks.length) {
-      html += '<div class="bag-grid">';
-      stacks.forEach(function (d) {
-        var t = fmt(bagCount(d.id));
-        html += '<div class="bag-slot" data-item="' + d.id + '" role="button" tabindex="0" aria-label="' + d.name + ' ' + t + '">' +
-          '<span>' + d.icon + '</span>' +
-          '<span class="bag-count' + (t.length > 3 ? ' long' : '') + '">' + t + '</span></div>';
-      });
-      for (var i = stacks.length; i < 12; i++) html += '<div class="bag-slot empty" aria-hidden="true"></div>';
-      html += '</div><div class="bag-tip">点格子看详情 · 空格留给后续道具</div>';
-    } else {
-      html += '<div class="empty-state"><span class="em">' + itemPic('poop') + '</span>背包还是空的<br>按住主角开始憋便便吧</div>';
+    var html = '<p class="panel-note">同类物品堆在同一格，右下角是数量。点格子看详情；累计数据与收藏请到「设置 → 统计」查看。</p>';
+    if (bagDetailId) {
+      var d = bagDef(bagDetailId), n = bagCount(bagDetailId);
+      if (d && n > 0) {
+        html += '<div class="bag-detail"><button type="button" class="equip-back" data-bag-back="1">‹ 返回背包</button>' +
+          '<div class="bag-detail-head"><span class="bag-detail-ico">' + d.icon + '</span>' +
+          '<div><b>' + d.name + '</b><small>持有 ×' + fmt(n) + '</small></div></div>' +
+          '<p class="bag-detail-desc">' + d.tip + '</p>' +
+          (d.equip ? '<p class="panel-note">适配槽位：' + (slotDef(d.slot) ? slotDef(d.slot).name : d.slot) + '。获得后到装备栏选它穿上。</p>' +
+            '<button type="button" class="primary" data-bag-equip="' + d.slot + '">去装备栏</button>' : '') +
+          '</div>';
+      } else { bagDetailId = null; }
+    }
+    if (!bagDetailId) {
+      var stacks = bagDefs().filter(function (d) { return bagCount(d.id) > 0; });
+      if (stacks.length) {
+        html += '<div class="bag-grid">';
+        stacks.forEach(function (d) {
+          var t = fmt(bagCount(d.id));
+          html += '<div class="bag-slot" data-item="' + d.id + '" role="button" tabindex="0" aria-label="' + d.name + ' ' + t + '">' +
+            '<span>' + d.icon + '</span>' +
+            '<span class="bag-count' + (t.length > 3 ? ' long' : '') + '">' + t + '</span></div>';
+        });
+        for (var i = stacks.length; i < 12; i++) html += '<div class="bag-slot empty" aria-hidden="true"></div>';
+        html += '</div><div class="bag-tip">点格子看详情 · 装备也会出现在这里</div>';
+      } else {
+        html += '<div class="empty-state"><span class="em">' + itemPic('poop') + '</span>背包还是空的<br>按住主角开始憋便便吧</div>';
+      }
     }
     $('bagBody').innerHTML = html;
+  }
+  function renderStatPanel() {
+    var box = $('statBody'); if (!box) return;
+    var v = currentVessel();
+    var owned = POOP_CHARACTERS.filter(isCharOwned).length;
+    box.innerHTML = '<div class="panel-stat-grid">' +
+      '<div class="panel-stat"><label>累计便便</label><b>' + fmt(bag) + '</b></div>' +
+      '<div class="panel-stat"><label>待冲水</label><b>' + fmt(toilet) + ' / ' + fmt(v.cap) + '</b></div>' +
+      '<div class="panel-stat"><label>当前容器</label><b>' + v.icon + ' ' + v.name + '</b></div>' +
+      '<div class="panel-stat"><label>便便伙伴</label><b>' + owned + ' / ' + POOP_CHARACTERS.length + '</b></div>' +
+      '<div class="panel-stat"><label>已解锁科技</label><b>' + TECH_NODES.filter(function (t) { return techUnlocked(t.id); }).length + ' / ' + TECH_NODES.length + '</b></div>' +
+      '<div class="panel-stat"><label>璀璨</label><b>' + ICONS.star + ' ' + fmt(brilliant) + '</b></div>' +
+      '<div class="panel-stat"><label>已装备</label><b>' + Object.keys(equipped).length + ' / ' + EQUIP_SLOTS.length + '</b></div>' +
+      '<div class="panel-stat"><label>挑战塔</label><b>' + Object.keys(towerCleared).length + ' / ' + TOWER_FLOORS.length + ' 层</b></div>' +
+      '</div>';
   }
 
   var equipSlot = null;
@@ -3125,19 +3272,19 @@
       var s = slotDef(equipSlot);
       var list = EQUIP_ITEMS.filter(function (it) { return it.slot === equipSlot; });
       var d = '<button type="button" class="equip-back" data-back="1">‹ 返回装备栏</button>' +
-        '<p class="panel-note">' + s.icon + ' ' + s.name + ' · 累计便便达标后自动解锁</p><div class="equip-list">';
+        '<p class="panel-note">' + s.icon + ' ' + s.name + ' · 只能穿已在背包里获得的该槽位装备（挑战塔 / 制作 / 任务掉落）</p><div class="equip-list">';
       list.forEach(function (it) {
         var ok = equipUnlocked(it), on = equipped[equipSlot] === it.id;
         d += '<button type="button" class="equip-item' + (on ? ' on' : '') + (ok ? '' : ' locked') + '" data-equip="' + it.id + '">' +
           '<span class="ei-ico">' + it.icon + '</span><span class="ei-name">' + it.name + '</span>' +
-          '<span class="ei-cond">' + (on ? '已装备' : (ok ? '+' + lv + ' 可装备' : '需 ' + fmt(it.need) + ' 坨')) + '</span></button>';
+          '<span class="ei-cond">' + (on ? '已装备' : (ok ? '已获得 ×' + fmt(bagCount(it.id)) + ' · 可穿戴' : '未获得 · 去挑战塔/制作')) + '</span></button>';
       });
       d += '</div>';
       if (equipped[equipSlot]) d += '<button type="button" class="equip-unequip ghost" data-unequip="1">卸下当前装备</button>';
       el.innerHTML = d;
       return;
     }
-    var html = '<p class="panel-note">槽位固定，累计便便达标即可装备；左上角的 +N 是账号等级。</p><div class="equip-grid">';
+    var html = '<p class="panel-note">槽位固定，先获得对应道具再穿戴；左上角的 +N 是账号等级。装备在背包物品栏里也能看到。</p><div class="equip-grid">';
     EQUIP_SLOTS.forEach(function (sl) {
       var it = equipItemDef(equipped[sl.id]);
       var ok = it && equipUnlocked(it);
@@ -3168,7 +3315,7 @@
     if (item) {
       var it = equipItemDef(item.getAttribute('data-equip'));
       if (!it) return;
-      if (!equipUnlocked(it)) { toast('累计便便达到 ' + fmt(it.need) + ' 才能解锁'); return; }
+      if (!equipUnlocked(it)) { toast('还没获得这件装备，去挑战塔或制作拿一件'); return; }
       equipped[it.slot] = it.id; persist(); renderEquipPanel(); toast('已装备 ' + it.name);
     }
   });
@@ -3399,25 +3546,59 @@
     sfxFlush(2); toast('得到 ' + fmt(r.out * n) + ' ' + outDef.name);
   });
 
+  var taskCat = 'novice';
+  var TASK_CATS = [{ id: 'novice', name: '新手任务' }, { id: 'main', name: '主线任务' }, { id: 'daily', name: '每日任务' }];
+  function taskRewardLabel(t) {
+    var r = t.reward;
+    if (r.char) return '赠送 ' + charName(skinById(r.char));
+    if (r.brilliant) return ICONS.star + ' ' + r.brilliant + ' 璀璨';
+    if (r.raw) return itemPic('poop') + ' ' + fmt(r.raw);
+    return '奖励';
+  }
   function renderTaskPanel() {
     ensureDaily();
-    var html = '<p class="panel-note">每天 4 个核心循环目标，完成领可用便便；跨天自动刷新，不影响排行榜分数。</p>';
-    DAILY_DEFS.forEach(function (t) {
-      var p = Math.min(daily[t.id] || 0, t.goal);
-      var done = p >= t.goal, claimed = !!daily.claimed[t.id];
-      var pct = Math.min(100, p / t.goal * 100).toFixed(1);
-      html += '<div class="task-card' + (claimed ? ' done' : '') + '">' +
-        '<div class="task-head"><span class="task-ico">' + t.icon + '</span>' +
-        '<div><b>' + t.name + '</b><span>' + fmt(p) + ' / ' + fmt(t.goal) + '</span></div></div>' +
-        '<div class="task-bar"><i style="width:' + pct + '%"></i></div>' +
-        '<div class="task-foot"><span>奖励 ' + itemPic('poop') + ' ' + fmt(t.reward) + '</span>' +
-        (claimed ? '<span class="task-tag">已领取</span>' :
-          done ? '<button type="button" class="primary" data-task="' + t.id + '">领取</button>' :
-          '<span>进行中</span>') + '</div></div>';
-    });
+    var html = '<div class="set-tabs task-tabs">' + TASK_CATS.map(function (c) {
+      return '<button type="button" data-task-cat="' + c.id + '"' + (taskCat === c.id ? ' class="on"' : '') + '>' + c.name + '</button>';
+    }).join('') + '</div>';
+    if (taskCat === 'daily') {
+      html += '<p class="panel-note">每天 4 个核心循环目标，完成领可用便便；跨天自动刷新，不影响排行榜分数。</p>';
+      DAILY_DEFS.forEach(function (t) {
+        var p = Math.min(daily[t.id] || 0, t.goal);
+        var done = p >= t.goal, claimed = !!daily.claimed[t.id];
+        var pct = Math.min(100, p / t.goal * 100).toFixed(1);
+        html += '<div class="task-card' + (claimed ? ' done' : '') + '">' +
+          '<div class="task-head"><span class="task-ico">' + t.icon + '</span>' +
+          '<div><b>' + t.name + '</b><span>' + fmt(p) + ' / ' + fmt(t.goal) + '</span></div></div>' +
+          '<div class="task-bar"><i style="width:' + pct + '%"></i></div>' +
+          '<div class="task-foot"><span>奖励 ' + itemPic('poop') + ' ' + fmt(t.reward) + '</span>' +
+          (claimed ? '<span class="task-tag">已领取</span>' :
+            done ? '<button type="button" class="primary" data-task="' + t.id + '">领取</button>' :
+            '<span>进行中</span>') + '</div></div>';
+      });
+    } else {
+      html += '<p class="panel-note">' + (taskCat === 'novice' ? '新手任务达成后自动发奖，赠送便便伙伴与璀璨。' : '主线任务随累计进度自动发奖，璀璨用来结伴新伙伴。') + '</p>';
+      QUEST_DEFS.filter(function (t) { return t.cat === taskCat; }).forEach(function (t) {
+        var p = Math.min(questProgress(t), t.goal), done = p >= t.goal, claimed = !!questClaimed[t.id];
+        html += '<div class="task-card' + (claimed ? ' done' : '') + '">' +
+          '<div class="task-head"><span class="task-ico">' + t.icon + '</span>' +
+          '<div><b>' + t.name + '</b><span>' + t.desc + '</span></div></div>' +
+          '<div class="task-bar"><i style="width:' + Math.min(100, p / t.goal * 100).toFixed(1) + '%"></i></div>' +
+          '<div class="task-foot"><span>' + fmt(p) + ' / ' + fmt(t.goal) + ' · ' + taskRewardLabel(t) + '</span>' +
+          (claimed ? '<span class="task-tag">已完成</span>' : (done ? '<button type="button" class="primary" data-quest="' + t.id + '">领取</button>' : '<span>进行中</span>')) +
+          '</div></div>';
+      });
+    }
     $('taskBody').innerHTML = html;
   }
   $('taskBody').addEventListener('click', function (e) {
+    var cat = e.target.closest ? e.target.closest('[data-task-cat]') : null;
+    if (cat) { taskCat = cat.getAttribute('data-task-cat'); renderTaskPanel(); return; }
+    var qb = e.target.closest ? e.target.closest('[data-quest]') : null;
+    if (qb) {
+      var q = null; QUEST_DEFS.forEach(function (t) { if (t.id === qb.getAttribute('data-quest')) q = t; });
+      if (q && grantQuest(q)) { sfxUnlock(); toast('任务完成 · ' + q.tip); }
+      return;
+    }
     var btn = e.target.closest ? e.target.closest('[data-task]') : null;
     if (!btn) return;
     var id = btn.getAttribute('data-task'), def = null;
@@ -3435,7 +3616,7 @@
     { id: 'equip',  icon: ICONS.equip, label: '装备', title: '装备栏',   render: renderEquipPanel },
     { id: 'skin',   icon: ICONS.skin, label: '便便', title: '便便图鉴', render: renderSkins },
     { id: 'tech',   icon: ICONS.tech, label: '科技', title: '科技树',   render: renderTechPanel },
-    { id: 'task',   icon: ICONS.task, label: '任务', title: '每日任务', render: renderTaskPanel },
+    { id: 'task',   icon: ICONS.task, label: '任务', title: '任务中心', render: renderTaskPanel },
     { id: 'craft',  icon: ICONS.craft, label: '制作', title: '制作',     render: renderCraftPanel, need: 'compress1' },
     { id: 'tower',  icon: ICONS.tower,  label: '战斗', title: '挑战塔',    render: renderTowerPanel },
     { id: 'rank',   icon: ICONS.rank, label: '排行', title: '排行榜',   render: renderRank },
@@ -3628,11 +3809,12 @@
     if (tabs) Array.prototype.forEach.call(tabs.children, function (b) {
       b.classList.toggle('on', b.getAttribute('data-stab') === name);
     });
-    ['account', 'sound', 'game', 'ver'].forEach(function (id) {
+    ['account', 'sound', 'game', 'stat', 'ver'].forEach(function (id) {
       var el = $('setPane-' + id);
       if (el) el.hidden = id !== name;
     });
     if (name === 'sound') syncSoundUI();
+    if (name === 'stat') renderStatPanel();
     if (name === 'account') { buildAvatarGrids(); updateAvatarChip(); }
     try { localStorage.setItem('ls_settab', name); } catch (e) {}
   }
@@ -4007,6 +4189,9 @@
         if (o.claimed.flush) out.daily.claimed.fullFlush = true;
       }
     });
+    out.brilliant = Math.max(numOf(local.brilliant), numOf(remote.brilliant));
+    out.acquired = mergeMap(local.acquired, remote.acquired);
+    out.quests = mergeMap(local.quests, remote.quests);
     return out;
   }
   function applySaveToMemory(d) {
@@ -4017,6 +4202,17 @@
     autoOfflineMs = numOf(d.autoOfflineMs) || autoOfflineMs; holdSince = numOf(d.holdSince);
     bagItems = d.items || {}; equipped = d.equipped || {};
     rawPoop = numOf(d.rawPoop) || bag; loadResCounters(d); tech = d.tech || {};
+    brilliant = clampInt(numOf(d.brilliant), 0, RES_MAX);
+    acquired = null;
+    if (d.acquired && typeof d.acquired === 'object') {
+      acquired = {};
+      Object.keys(d.acquired).forEach(function (k) { if (skinById(k).id === k && d.acquired[k]) acquired[k] = true; });
+      POOP_CHARACTERS.forEach(function (s) { if (s.starter) acquired[s.id] = true; });
+    }
+    questClaimed = {};
+    if (d.quests && typeof d.quests === 'object') {
+      QUEST_DEFS.forEach(function (t) { if (d.quests[t.id]) questClaimed[t.id] = true; });
+    }
     if (d.daily && d.daily.date === todayKey()) {
       daily = freshDaily();
       ['craft', 'fullFlush', 'combo', 'autoFlush'].forEach(function (k) { daily[k] = clampInt(d.daily[k], 0, 1000000); });
@@ -4045,7 +4241,7 @@
   var saveExtras = {};   /* 云端档里有、当前逻辑还不认识的字段，原样留着重推回去 */
   var SAVE_KNOWN_KEYS = ['v','rev','updatedAt','bag','toilet','vesselLevel','autoOn','lastAutoAt',
     'autoOfflineMs','holdSince','items','equipped','rawPoop','tech','daily','towerBest','towerStars',
-    'towerCleared','towerFight','res','healed'];
+    'towerCleared','towerFight','res','healed','brilliant','acquired','quests'];
 
   /* 版本迁移：按 v 逐级补默认值，只补不删 */
   function migrateSave(d) {
@@ -4097,6 +4293,11 @@
     else Object.keys(d.towerCleared).forEach(function (k) {
       if (!(numOf(k) >= 0 && numOf(k) < TOWER_FLOORS.length)) { delete d.towerCleared[k]; fixes.push('towerCleared.' + k); }
     });
+    if (typeof d.brilliant !== 'number') { d.brilliant = 0; fixes.push('brilliant'); }
+    if (d.acquired && typeof d.acquired === 'object') {
+      Object.keys(d.acquired).forEach(function (k) { if (skinById(k).id !== k) { delete d.acquired[k]; fixes.push('acquired.' + k); } });
+    }
+    if (!d.quests || typeof d.quests !== 'object') d.quests = {};
     if (fixes.length) {
       d.healed = numOf(d.healed) + 1;
       try { console.warn('[save] 自愈修正:', fixes.join(', ')); } catch (e) {}
@@ -4211,6 +4412,7 @@
     var blank = { v: 4, rev: 0, bag: 0, toilet: 0, vesselLevel: 0,
       autoOn: true, lastAutoAt: Date.now(), autoOfflineMs: 600000, holdSince: 0,
       items: {}, equipped: {}, rawPoop: 0, tech: {}, daily: null,
+      brilliant: 0, acquired: {}, quests: {},
       res: { earned: 0, spent: 0, itemEarned: {}, itemSpent: {} } };
     saveExtras = {};
     cloudBaseRev = -1;
@@ -4644,11 +4846,15 @@
   };
   $('menuOverlay').addEventListener('click', function (e) { if (e.target === this) $('menuClose').click(); });
   function showBagItem(id) {
-    var d = bagItemDef(id);
-    if (!d) return;
-    toast(d.icon + ' ' + d.name + ' ×' + fmt(bagCount(id)) + ' · ' + d.tip);
+    var d = bagDef(id);
+    if (!d || bagCount(id) <= 0) return;
+    bagDetailId = id; renderBagPanel();
   }
   $('bagBody').addEventListener('click', function (e) {
+    var back = e.target.closest ? e.target.closest('[data-bag-back]') : null;
+    if (back) { bagDetailId = null; renderBagPanel(); return; }
+    var goEq = e.target.closest ? e.target.closest('[data-bag-equip]') : null;
+    if (goEq) { equipSlot = goEq.getAttribute('data-bag-equip'); openMenu('equip'); return; }
     var slot = e.target.closest ? e.target.closest('[data-item]') : null;
     if (slot) showBagItem(slot.getAttribute('data-item'));
   });
