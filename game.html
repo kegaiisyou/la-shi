@@ -944,9 +944,18 @@
   }
   .equip-item.on { background: linear-gradient(180deg,#FFE9BE,#FFD99A); border-color: #E9A33C; }
   .equip-item.locked { opacity: .62; }
-  .equip-item .ei-ico { font-size: 22px; }
-  .equip-item .ei-name { flex: 1; font-size: 12px; }
-  .equip-item .ei-cond { font-size: 10px; color: var(--ink2); }
+  .equip-item .ei-ico { font-size: 22px; flex: 0 0 auto; }
+  .equip-item .ei-ico .ii { width: 30px; height: 30px; }
+  .equip-item .ei-main { flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .equip-item .ei-name { font-size: 12px; }
+  .equip-item .ei-stat { font-size: 10px; color: #A2855F; }
+  .equip-item .ei-cond { font-size: 10px; color: var(--ink2); flex: 0 0 auto; }
+  .eb-bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; margin-bottom: 10px;
+    border-radius: 12px; background: linear-gradient(180deg,#FFF6E4,#FBE9CE); border: 1px solid #E9D5B3;
+    font-size: 11px; color: #8A6A4A; }
+  .eb-bar b { color: #C2762A; font-variant-numeric: tabular-nums; }
+  .eb-bar i { font-style: normal; font-size: 9px; color: #2E8B4F; margin-left: 2px; }
+  .eb-bar .eb-slots { margin-left: auto; color: #A2855F; font-variant-numeric: tabular-nums; }
   .equip-unequip { width: 100%; margin-top: 12px; padding: 9px; font-size: 11.5px; }
   /* ---------- 每日任务 ---------- */
   .task-card {
@@ -2002,7 +2011,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span>版本 / 更新</span><button id="verBtn" class="ghost sm">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.03.140</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.03.141</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -2084,9 +2093,9 @@ try {
 </div>
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.03.140.js"></script>
-<script src="cloud.2026.12.03.140.js"></script>
-<script src="game.2026.12.03.140.js"></script>
+<script src="config.2026.12.03.141.js"></script>
+<script src="cloud.2026.12.03.141.js"></script>
+<script src="game.2026.12.03.141.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {

@@ -1440,6 +1440,14 @@
     renderTowerPanel();
   }
   /* 进入一场探索战斗：复用塔的战斗引擎，去掉门票 */
+  /* 玩家战斗面板：基础值来自背包积累，装备再叠加加成 */
+  function playerStat(k) {
+    var b = equipBonus();
+    if (k === 'atk') return 10 + Math.floor(bag / 500) + b.atk;
+    if (k === 'hp') return 200 + Math.floor(bag / 1000) + b.hp;
+    if (k === 'def') return b.def;
+    return 0;
+  }
   function startEncounter(fIdx, opts) {
     opts = opts || {};
     var fl = TOWER_FLOORS[fIdx];
@@ -1455,8 +1463,8 @@
       boss: !!fl.boss || !!opts.boss,
       reward: fl.reward, rr: rr, stars: stars,
       log: ['遭遇 · ' + fl.name],
-      playerHp: 200 + Math.floor(bag / 1000), playerMaxHp: 200 + Math.floor(bag / 1000),
-      playerAtk: 10 + Math.floor(bag / 500), playerDef: 0, turn: 0
+      playerHp: playerStat('hp'), playerMaxHp: playerStat('hp'),
+      playerAtk: playerStat('atk'), playerDef: playerStat('def'), turn: 0
     };
     exploreTimerStop();
     var ov = $('menuOverlay');
@@ -1516,9 +1524,8 @@
       boss: !!fl.boss,
       reward: fl.reward, rr: fl.rr, stars: fl.stars,
       log: ['开战 · ' + fl.name],
-      playerHp: 200 + Math.floor(bag / 1000), playerMaxHp: 200 + Math.floor(bag / 1000),
-      playerAtk: 10 + Math.floor(bag / 500), playerDef: 0,
-      turn: 0
+      playerHp: playerStat('hp'), playerMaxHp: playerStat('hp'),
+      playerAtk: playerStat('atk'), playerDef: playerStat('def'), turn: 0
     };
     if (!silent) openMenu('tower');
     renderTowerPanel();
@@ -1691,7 +1698,7 @@
       '</div>' +
       '<div class="set-row" style="display:block;border-color:#E3CBA6">' +
         '<div style="display:flex;align-items:baseline;gap:6px"><b>你</b>' +
-          '<span class="set-sub" style="margin-left:auto">攻击 ' + t.playerAtk + '</span></div>' +
+          '<span class="set-sub" style="margin-left:auto">攻击 ' + t.playerAtk + ' · 防御 ' + (t.playerDef || 0) + '</span></div>' +
         bar(pPct, 'linear-gradient(90deg,#8FD08A,#2E9B55)') +
         '<span class="set-sub">HP ' + Math.max(0, Math.round(t.playerHp)) + ' / ' + t.playerMaxHp +
           (t.ended ? '' : ' · 还能挨 ' + Math.max(0, Math.ceil(t.playerHp / Math.max(1, t.atk))) + ' 下') + '</span>' +
@@ -1829,25 +1836,27 @@
     { id: 'feet', name: '鞋子', icon: itemPic('e_boots') },
     { id: 'trinket', name: '饰品', icon: itemPic('e_scarf') },
   ];
+  /* 每件装备都给战斗加成：atk 攻击 / hp 生命 / def 防御
+     门槛越高（need 越大）的档位给得越多，同槽位两档之间是明确升级关系 */
   var EQUIP_ITEMS = [
-    { id: 'crown',   slot: 'head',    name: '黄金便冠', icon: itemPic('e_crown'), need: 50 },
-    { id: 'hat',     slot: 'head',    name: '星际礼帽', icon: itemPic('e_hat'), need: 200 },
-    { id: 'shades',  slot: 'face',    name: '酷炫墨镜', icon: itemPic('e_shades'), need: 15 },
-    { id: 'goggles', slot: 'face',    name: '护目镜',   icon: itemPic('e_goggles'), need: 150 },
-    { id: 'spoon',   slot: 'weapon',  name: '黄金勺',   icon: itemPic('e_spoon'), need: 0 },
-    { id: 'sword',   slot: 'weapon',  name: '银河剑',   icon: itemPic('e_sword'), need: 300 },
-    { id: 'tee',     slot: 'body',    name: '休闲上衣', icon: itemPic('e_tee'), need: 0 },
-    { id: 'coat',    slot: 'body',    name: '实验大褂', icon: itemPic('e_coat'), need: 120 },
-    { id: 'lid',     slot: 'shield',  name: '锅盖盾',   icon: itemPic('e_lid'), need: 30 },
-    { id: 'mirror',  slot: 'shield',  name: '镜面盾',   icon: itemPic('e_mirror'), need: 250 },
-    { id: 'glove',   slot: 'hands',   name: '棉手套',   icon: itemPic('e_glove'), need: 10 },
-    { id: 'boxing',  slot: 'hands',   name: '拳击手套', icon: itemPic('e_boxing'), need: 180 },
-    { id: 'pants',   slot: 'legs',    name: '工装裤',   icon: itemPic('e_pants'), need: 0 },
-    { id: 'shorts',  slot: 'legs',    name: '沙滩裤',   icon: itemPic('e_shorts'), need: 80 },
-    { id: 'boots',   slot: 'feet',    name: '雨靴',     icon: itemPic('e_boots'), need: 20 },
-    { id: 'sneaker', slot: 'feet',    name: '跑鞋',     icon: itemPic('e_sneaker'), need: 100 },
-    { id: 'scarf',   slot: 'trinket', name: '围巾',     icon: itemPic('e_scarf'), need: 40 },
-    { id: 'chain',   slot: 'trinket', name: '星链',     icon: itemPic('e_chain'), need: 500 }
+    { id: 'crown',   slot: 'head',    name: '黄金便冠', icon: itemPic('e_crown'), need: 50,  atk: 2,  hp: 30, def: 0 },
+    { id: 'hat',     slot: 'head',    name: '星际礼帽', icon: itemPic('e_hat'), need: 200, atk: 6,  hp: 80, def: 0 },
+    { id: 'shades',  slot: 'face',    name: '酷炫墨镜', icon: itemPic('e_shades'), need: 15,  atk: 1,  hp: 0,  def: 0 },
+    { id: 'goggles', slot: 'face',    name: '护目镜',   icon: itemPic('e_goggles'), need: 150, atk: 4,  hp: 0,  def: 1 },
+    { id: 'spoon',   slot: 'weapon',  name: '黄金勺',   icon: itemPic('e_spoon'), need: 0,   atk: 1,  hp: 0,  def: 0 },
+    { id: 'sword',   slot: 'weapon',  name: '银河剑',   icon: itemPic('e_sword'), need: 300, atk: 12, hp: 0,  def: 0 },
+    { id: 'tee',     slot: 'body',    name: '休闲上衣', icon: itemPic('e_tee'), need: 0,   atk: 0,  hp: 20, def: 0 },
+    { id: 'coat',    slot: 'body',    name: '实验大褂', icon: itemPic('e_coat'), need: 120, atk: 0,  hp: 60, def: 2 },
+    { id: 'lid',     slot: 'shield',  name: '锅盖盾',   icon: itemPic('e_lid'), need: 30,  atk: 0,  hp: 0,  def: 2 },
+    { id: 'mirror',  slot: 'shield',  name: '镜面盾',   icon: itemPic('e_mirror'), need: 250, atk: 0,  hp: 40, def: 6 },
+    { id: 'glove',   slot: 'hands',   name: '棉手套',   icon: itemPic('e_glove'), need: 10,  atk: 1,  hp: 0,  def: 0 },
+    { id: 'boxing',  slot: 'hands',   name: '拳击手套', icon: itemPic('e_boxing'), need: 180, atk: 8,  hp: 0,  def: 0 },
+    { id: 'pants',   slot: 'legs',    name: '工装裤',   icon: itemPic('e_pants'), need: 0,   atk: 0,  hp: 0,  def: 1 },
+    { id: 'shorts',  slot: 'legs',    name: '沙滩裤',   icon: itemPic('e_shorts'), need: 80,  atk: 0,  hp: 30, def: 2 },
+    { id: 'boots',   slot: 'feet',    name: '雨靴',     icon: itemPic('e_boots'), need: 20,  atk: 0,  hp: 0,  def: 1 },
+    { id: 'sneaker', slot: 'feet',    name: '跑鞋',     icon: itemPic('e_sneaker'), need: 100, atk: 3,  hp: 0,  def: 1 },
+    { id: 'scarf',   slot: 'trinket', name: '围巾',     icon: itemPic('e_scarf'), need: 40,  atk: 0,  hp: 40, def: 0 },
+    { id: 'chain',   slot: 'trinket', name: '星链',     icon: itemPic('e_chain'), need: 500, atk: 6,  hp: 60, def: 3 }
   ];
   var equipped = {};
   function equipItemDef(id) {
@@ -1855,6 +1864,26 @@
     return null;
   }
   function equipUnlocked(it) { return bag >= it.need; }
+  function statText(it) {
+    var o = [];
+    if (it.atk) o.push('攻+' + it.atk);
+    if (it.hp) o.push('生+' + it.hp);
+    if (it.def) o.push('防+' + it.def);
+    return o.join(' · ') || '无加成';
+  }
+  /* 统计当前装备的战斗加成；9 个槽位全满额外 +10% 攻击（套装加成） */
+  function equipBonus() {
+    var res = { atk: 0, hp: 0, def: 0, slots: 0, full: false, atkBonus: 0 };
+    EQUIP_SLOTS.forEach(function (sl) {
+      var it = equipItemDef(equipped[sl.id]);
+      if (!it || !equipUnlocked(it)) return;
+      res.slots++;
+      res.atk += (it.atk || 0); res.hp += (it.hp || 0); res.def += (it.def || 0);
+    });
+    res.full = res.slots >= EQUIP_SLOTS.length;
+    if (res.full) { res.atkBonus = Math.round(res.atk * 0.1); res.atk += res.atkBonus; }
+    return res;
+  }
 
   function need(n) { return 10 * n * n; }
   function levelFrom(n) { var l = 1; while (n >= need(l)) l++; return l; }
@@ -3475,15 +3504,24 @@
       list.forEach(function (it) {
         var ok = equipUnlocked(it), on = equipped[equipSlot] === it.id;
         d += '<button type="button" class="equip-item' + (on ? ' on' : '') + (ok ? '' : ' locked') + '" data-equip="' + it.id + '">' +
-          '<span class="ei-ico">' + it.icon + '</span><span class="ei-name">' + it.name + '</span>' +
-          '<span class="ei-cond">' + (on ? '已装备' : (ok ? '+' + lv + ' 可装备' : '需 ' + fmt(it.need) + ' 坨')) + '</span></button>';
+          '<span class="ei-ico">' + it.icon + '</span>' +
+          '<span class="ei-main"><span class="ei-name">' + it.name + '</span>' +
+            '<span class="ei-stat">' + statText(it) + '</span></span>' +
+          '<span class="ei-cond">' + (on ? '已装备' : (ok ? '可装备' : '需 ' + fmt(it.need) + ' 坨')) + '</span></button>';
       });
       d += '</div>';
       if (equipped[equipSlot]) d += '<button type="button" class="equip-unequip ghost" data-unequip="1">卸下当前装备</button>';
       el.innerHTML = d;
       return;
     }
-    var html = '<p class="panel-note">槽位固定，累计便便达标即可装备；左上角的 +N 是账号等级。</p><div class="equip-grid">';
+    var eb = equipBonus();
+    var html = '<p class="panel-note">每件装备都会加成战斗属性；累计便便达标即可装备，槽位全满再多 10% 攻击。</p>' +
+      '<div class="eb-bar">' +
+        '<span>攻 <b>+' + eb.atk + '</b>' + (eb.atkBonus ? '<i>含套装 +' + eb.atkBonus + '</i>' : '') + '</span>' +
+        '<span>生 <b>+' + eb.hp + '</b></span>' +
+        '<span>防 <b>+' + eb.def + '</b></span>' +
+        '<span class="eb-slots">' + eb.slots + '/' + EQUIP_SLOTS.length + '</span>' +
+      '</div><div class="equip-grid">';
     EQUIP_SLOTS.forEach(function (sl) {
       var it = equipItemDef(equipped[sl.id]);
       var ok = it && equipUnlocked(it);
@@ -3497,7 +3535,8 @@
       '<div class="equip-stat"><b>' + lv + '</b><span>' + itemPic('t_pace') + ' 等级</span></div>' +
       '<div class="equip-stat"><b>' + fmt(comboBest) + '</b><span>' + itemPic('t_combo') + ' 连击</span></div>' +
       '<div class="equip-stat"><b>' + Object.keys(equipped).length + '/' + EQUIP_SLOTS.length + '</b><span>' + itemPic('e_lid') + ' 装备</span></div>' +
-      '</div>';
+      '</div>' +
+      '<p class="panel-note">进战斗时的实际面板：生命 ' + playerStat('hp') + ' · 攻击 ' + playerStat('atk') + ' · 防御 ' + playerStat('def') + '</p>';
     el.innerHTML = html;
   }
   $('equipBody').addEventListener('click', function (e) {
@@ -4137,7 +4176,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.03.140';
+  var LS_VER = '2026.12.03.141';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -4161,7 +4200,7 @@
       if (note) note.textContent = '当前版本 ' + LS_VER + ' · 云端 ' + v.v + (newer ? '（有新版本）' : '（已是最新）');
       if (newer) {
         var btn = $('verBtn');
-        if (btn) btn.textContent = ICONS.upd + ' 更新到 ' + v.v;
+        if (btn) btn.innerHTML = ICONS.upd + ' 更新到 ' + v.v;
         if (!silent) toast('有新版本 ' + v.v + '，去设置里点更新');
       }
     }
