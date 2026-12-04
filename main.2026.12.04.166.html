@@ -1437,46 +1437,6 @@
   }
   .lock-tag svg { width: 11px; height: 11px; stroke-width: 2.2; }
 
-  /* ---------- 便便图鉴详情（v166 增量，沿用 v165 稀有度） ---------- */
-  .char-detail {
-    margin-top: 12px; padding: 10px; border-radius: 14px;
-    background: linear-gradient(160deg, #FFFDF8, #F8EFDF);
-    border: 1px solid rgba(150,105,60,.24); box-shadow: 0 4px 14px rgba(120,80,40,.10);
-  }
-  .char-detail-head { display: flex; align-items: center; gap: 10px; }
-  .char-detail-pv {
-    width: 68px; height: 68px; flex: none; border-radius: 13px; display: flex; align-items: center; justify-content: center;
-    background: radial-gradient(circle at 50% 35%, #FFFFFF, #F3E5CD); border: 1px solid rgba(150,105,60,.18);
-  }
-  .char-detail-pv .skin-pv { width: 100%; height: 100%; object-fit: contain; }
-  .char-detail-id { min-width: 0; }
-  .char-name { font-size: 15px; font-weight: 800; color: #6B4222; line-height: 1.2; }
-  .char-name small {
-    margin-left: 5px; padding: 1px 5px; border-radius: 999px; font-size: 9px; font-weight: 700;
-    color: #9A6B32; background: #F3E2C4; vertical-align: 2px;
-  }
-  .char-title { margin-top: 3px; font-size: 10.5px; color: #9A7B55; }
-  .char-desc { margin: 9px 0; font-size: 10.5px; line-height: 1.65; color: #7A5B39; }
-  .char-stats-title, .char-prod-title { font-size: 10.5px; font-weight: 800; color: #7A522C; margin: 8px 0 5px; }
-  .char-stats-title small { font-weight: 500; color: #A2855F; margin-left: 4px; }
-  .char-stats { display: grid; gap: 4px; }
-  .stat-row { display: grid; grid-template-columns: 28px 1fr 30px; align-items: center; gap: 6px; font-size: 10px; color: #8A6A48; }
-  .stat-row i { display: block; height: 6px; border-radius: 999px; background: #EADFCB; overflow: hidden; }
-  .stat-row i b { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #F0B85B, #E8723B); }
-  .stat-row em { font-style: normal; text-align: right; font-weight: 700; color: #6B4222; }
-  .char-prod { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  .char-prod span {
-    display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 10px;
-    background: rgba(255,255,255,.82); border: 1px solid rgba(150,105,60,.16);
-  }
-  .char-prod small { font-size: 9px; color: #A2855F; }
-  .char-prod b { font-size: 11px; color: #A65A22; }
-  .char-voice {
-    width: 100%; min-height: 32px; margin-top: 10px; border-radius: 10px;
-    color: #7A522C; background: #FFFDF8; border: 1px solid rgba(150,105,60,.28);
-    font-size: 11px; font-weight: 700; cursor: pointer;
-  }
-
   /* ---------- 排行榜 ---------- */
   .rank-row {
     display: flex; align-items: center; gap: 9px;
@@ -2467,7 +2427,42 @@
 .eq-chip b { display: block; font-size: 12.5px; color: #7A4A22; font-variant-numeric: tabular-nums; }
 .eq-chip span { display: block; margin-top: 1px; font-size: 9px; color: #A2855F; }
 
+/* ===== 装备栏 v166：纯文字 + 虚线，按部位排 ===== */
+.eq-top { padding: 10px 12px 8px; }
+.eq-vital b { font-size: 17px; }
+.equip-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px;
+  grid-template-areas: "h f t" "w b s" "g l e" "sp sp sp";
+  grid-template-rows: 54px 54px 54px 46px; grid-auto-rows: 54px;
+  max-width: 252px; margin: 0 auto 2px;
+}
+.equip-slot {
+  position: static; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1px; min-height: 0; height: 100%; aspect-ratio: auto; padding: 4px 6px;
+  border: 1px dashed #D8C09A; border-radius: 12px;
+  background: transparent; box-shadow: none;
+  transition: background .12s;
+}
+.equip-slot:active { background: rgba(200,160,110,.10); }
+.equip-slot.empty { background: transparent; border: 1px dashed #D8C09A; }
+.equip-slot.has { background: transparent; border: 1px dashed #C98E39; box-shadow: none; }
+.equip-slot.has::after { display: none; }
+.equip-slot .equip-label { font-size: 10px; line-height: 1.25; color: #7A4A22; text-align: center; font-weight: 600; }
+.equip-slot.empty .equip-label { color: #A2855F; font-weight: 500; }
+.equip-slot .equip-tag { font-size: 9px; color: #2E8B4F; font-variant-numeric: tabular-nums; }
+.equip-slot.spirit {
+  grid-area: sp; flex-direction: row; justify-content: space-between;
+  aspect-ratio: auto; height: auto; min-height: 46px; padding: 8px 12px; margin-top: 3px;
+  border: 1px dashed #C98E39; border-radius: 13px; background: rgba(255,243,214,.5);
+}
+.equip-slot.spirit .equip-label { font-size: 11px; }
+
 </style>
+
+
+
+
+
 
 
 
@@ -2745,7 +2740,6 @@ try {
           <p class="panel-note">攒够分数、达成连击、完成新手任务或结伴即可解锁，点一下直接换上。</p>
           <div id="gachaBox"></div>
           <div class="skin-grid" id="skinGrid"></div>
-          <div class="char-detail" id="charDetail"></div>
         </section>
         <section class="panel-pane" id="panel-tech">
           <div id="techBody"></div>

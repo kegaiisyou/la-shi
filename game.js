@@ -4260,13 +4260,29 @@
       '</div>';
   }
 
-  var equipSlot = null;
+  var equipSlot = null, spiritPick = false;
   function slotDef(id) {
     for (var i = 0; i < EQUIP_SLOTS.length; i++) if (EQUIP_SLOTS[i].id === id) return EQUIP_SLOTS[i];
     return null;
   }
   function renderEquipPanel() {
     var el = $('equipBody');
+    if (spiritPick) {
+      var dSp = '<button type="button" class="equip-back" data-back="1">‹ 返回装备栏</button>' +
+        '<p class="panel-note">便灵决定出战形态：战斗基础三围、武器相性与技能都跟着它走。同时只能出战一坨。</p><div class="equip-list">';
+      SKINS.forEach(function (sk) {
+        if (!unlocked(sk)) return;
+        var on = sk.id === curSkin;
+        dSp += '<button type="button" class="equip-item' + (on ? ' on' : '') + '" data-spirit-pick="' + sk.id + '">' +
+          '<span class="ei-ico">' + itemPic('s_' + sk.id) + '</span>' +
+          '<span class="ei-main"><span class="ei-name">' + sk.name + '</span>' +
+            '<span class="ei-stat">' + (sk.rainbow ? '虹彩' : '') + ' 三围系数 ' + (1 + ((sk.worth || 1) >= 20 ? 0.25 : (sk.worth || 1) >= 5 ? 0.16 : (sk.worth || 1) >= 1.6 ? 0.08 : 0)) .toFixed(2) + '×</span></span>' +
+          '<span class="ei-cond">' + (on ? '出战中' : '切换出战') + '</span></button>';
+      });
+      dSp += '</div>';
+      el.innerHTML = dSp;
+      return;
+    }
     if (equipSlot) {
       var s0 = slotDef(equipSlot);
       var list = EQUIP_ITEMS.filter(function (it) { return it.slot === equipSlot; });
@@ -4296,19 +4312,28 @@
         '<div class="eq-slotnum"><b>' + eb.slots + '<i>/' + EQUIP_SLOTS.length + '</i></b>' +
           (need > 0 ? '<span>还差 ' + need + ' 件满槽</span>' : '<span class="full">满槽 · 攻击 +10%</span>') + '</div>' +
       '</div>' +
-      '<div class="eq-sec"><h3>装备槽</h3><small>点槽位换装 · 装备从背包里选</small></div>' +
+      '<div class="eq-sec"><h3>装备槽</h3><small>按部位摆放 · 点格子换装</small></div>' +
+      /* 纸娃娃式布局：头/面在上，武器护盾在两侧，身体居中，手脚在下，便灵钉在最下方作为核心 */
       '<div class="equip-grid">';
+    var LAYER = { head: 'h', face: 'f', weapon: 'w', body: 'b', shield: 's', hands: 'g', legs: 'l', feet: 'e', trinket: 't' };
     EQUIP_SLOTS.forEach(function (sl) {
       var it = equipItemDef(equipped[sl.id]);
       var ok = it && equipUnlocked(it);
-      html += '<button type="button" class="equip-slot' + (ok ? ' has' : ' empty') + '" data-slot="' + sl.id + '" aria-label="' + sl.name + '">' +
-        '<span class="equip-ico">' + (ok ? it.icon : (SLOT_ICONS[sl.id] || sl.icon)) + '</span>' +
+      html += '<button type="button" class="equip-slot ' + (ok ? 'has' : 'empty') + '" data-slot="' + sl.id + '" ' +
+        'style="grid-area:' + (LAYER[sl.id] || 't') + '" aria-label="' + sl.name + '">' +
         (ok
-          ? '<span class="equip-label">' + it.name + '</span><span class="equip-tag">' + statText(it).replace(/\s+/g, ' ') + '</span>'
-          : '<span class="equip-label empty">空・' + sl.name + '</span>') +
+          ? '<span class="equip-pic">' + it.icon + '</span>'
+          : '<span class="equip-label">' + sl.name + '</span>') +
         '</button>';
     });
-    html += '</div>' +
+    var out = skinById(curSkin);
+    html += '<button type="button" class="equip-slot spirit" data-spirit="1">' +
+        '<span class="spirit-pic">' + itemPic('s_' + out.id) + '</span>' +
+        '<span class="spirit-main"><span class="equip-label">便灵・' + out.name + '</span>' +
+          '<span class="equip-tag">出战 · Lv.' + lv + '</span></span>' +
+        '<span class="spirit-arrow">›</span>' +
+      '</button>' +
+    '</div>' +
       /* 底部只留进度类信息 */
       '<div class="eq-sec"><h3>进度</h3></div>' +
       '<div class="eq-chips">' +
@@ -4321,7 +4346,16 @@
   }
   $('equipBody').addEventListener('click', function (e) {
     var t = e.target, close = t.closest ? t.closest('[data-back]') : null;
-    if (close) { equipSlot = null; renderEquipPanel(); return; }
+    if (close) { equipSlot = null; spiritPick = false; renderEquipPanel(); return; }
+    var sp = t.closest ? t.closest('[data-spirit]') : null;
+    if (sp) { spiritPick = true; renderEquipPanel(); return; }
+    var spk = t.closest ? t.closest('[data-spirit-pick]') : null;
+    if (spk) {
+      var sid = spk.getAttribute('data-spirit-pick');
+      curSkin = sid; try { localStorage.setItem('ls_skin', sid); } catch (err) {}
+      applySkin(true); spiritPick = false; renderEquipPanel(); toast('便灵已换成 ' + skinById(sid).name);
+      return;
+    }
     var sl = t.closest ? t.closest('[data-slot]') : null;
     if (sl) { equipSlot = sl.getAttribute('data-slot'); renderEquipPanel(); return; }
     var off = t.closest ? t.closest('[data-unequip]') : null;
@@ -5027,7 +5061,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.165';
+  var LS_VER = '2026.12.04.168';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {

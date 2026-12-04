@@ -2467,7 +2467,57 @@
 .eq-chip b { display: block; font-size: 12.5px; color: #7A4A22; font-variant-numeric: tabular-nums; }
 .eq-chip span { display: block; margin-top: 1px; font-size: 9px; color: #A2855F; }
 
+/* ===== 装备栏 v166：纯文字 + 虚线，按部位排 ===== */
+.eq-top { padding: 10px 12px 8px; }
+.eq-vital b { font-size: 17px; }
+.equip-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px;
+  grid-template-areas: "h f t" "w b s" "g l e" "sp sp sp";
+  grid-template-rows: 54px 54px 54px 46px; grid-auto-rows: 54px;
+  max-width: 252px; margin: 0 auto 2px;
+}
+.equip-slot {
+  position: static; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1px; min-height: 0; height: 100%; aspect-ratio: auto; padding: 4px 6px;
+  border: 1px dashed #D8C09A; border-radius: 12px;
+  background: transparent; box-shadow: none;
+  transition: background .12s;
+}
+.equip-slot:active { background: rgba(200,160,110,.10); }
+.equip-slot.empty { background: transparent; border: 1px dashed #D8C09A; }
+.equip-slot.has { background: transparent; border: 1px dashed #C98E39; box-shadow: none; }
+.equip-slot.has::after { display: none; }
+.equip-slot .equip-label { font-size: 10px; line-height: 1.25; color: #7A4A22; text-align: center; font-weight: 600; }
+.equip-slot.empty .equip-label { color: #A2855F; font-weight: 500; }
+.equip-slot .equip-tag { font-size: 9px; color: #2E8B4F; font-variant-numeric: tabular-nums; }
+.equip-slot.spirit {
+  grid-area: sp; flex-direction: row; justify-content: space-between;
+  aspect-ratio: auto; height: auto; min-height: 46px; padding: 8px 12px; margin-top: 3px;
+  border: 1px dashed #C98E39; border-radius: 13px; background: rgba(255,243,214,.5);
+}
+.equip-slot.spirit .equip-label { font-size: 11px; }
+
+/* 有装备的格子：直接摆立绘图，不再写字 */
+.equip-slot.has { border-style: solid; border-color: #D9BC8A; background: rgba(255,246,224,.55); }
+.equip-slot .equip-pic { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
+.equip-slot .equip-pic img { width: 88%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(120,80,40,.18)); }
+
+.equip-slot .equip-pic img { width: auto; height: 96%; max-width: 96%; }
+.equip-slot.spirit { gap: 9px; justify-content: flex-start; }
+.spirit-pic { width: 34px; height: 34px; flex: 0 0 34px; display: flex; align-items: center; justify-content: center; }
+.spirit-pic img { width: 100%; height: 100%; object-fit: contain; }
+.spirit-main { display: flex; flex-direction: column; gap: 1px; }
+.spirit-main .equip-label { text-align: left; }
+.spirit-arrow { margin-left: auto; color: #B08A5E; font-size: 14px; }
+
 </style>
+
+
+
+
+
+
+
 
 
 
@@ -2812,7 +2862,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.04.166</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.04.168</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -2894,9 +2944,9 @@ try {
 </div>
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.04.166.js"></script>
-<script src="cloud.2026.12.04.166.js"></script>
-<script src="game.2026.12.04.166.js"></script>
+<script src="config.2026.12.04.168.js"></script>
+<script src="cloud.2026.12.04.168.js"></script>
+<script src="game.2026.12.04.168.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {
