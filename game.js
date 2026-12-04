@@ -2772,6 +2772,7 @@
             if (equipItemDef(k)) equipLv[k] = clampInt(o.equipLv[k], 1, 10);
           });
         }
+        if (o.craftTut === 0) craftTutOpen = false;
         constelMap = {};
         if (o.constel && typeof o.constel === 'object') {
           Object.keys(o.constel).forEach(function (k) {
@@ -2893,7 +2894,7 @@
     return { v: 4, rev: saveRev, updatedAt: saveAt, bag: bag, toilet: toilet, vesselLevel: vesselLevel,
       autoOn: autoOn, lastAutoAt: lastAutoAt, autoOfflineMs: autoOfflineMs, holdSince: holdSince,
       items: bagItems, equipped: equipped, equipLv: equipLv, spiritLv: spiritLvMap, constel: constelMap,
-      unlockV2: true, rawPoop: rawPoop, tech: tech, daily: daily,
+      unlockV2: true, craftTut: craftTutOpen ? 1 : 0, rawPoop: rawPoop, tech: tech, daily: daily,
       brilliant: brilliant, acquired: skinGranted, quests: questClaimed,
       towerBest: towerBest, towerStars: towerStars, towerCleared: towerCleared, towerFight: towerFightSnap(),
       explore: { pro: exploreData.progress, kills: exploreData.kills, boss: exploreData.boss, gather: exploreData.gather,
@@ -5032,6 +5033,40 @@
     return max;
   }
 
+  /* 制作新手引导：三步走，按背包与装备状态自动打勾，全部完成自动收起；可手动展开重看 */
+  var craftTutOpen = true;
+  function craftTutSteps() {
+    var crafted = EQUIP_ITEMS.filter(function (it) { return it.craftOnly && bagCount(it.id) > 0; });
+    var worn = Object.keys(equipped).map(function (k) { return equipped[k]; })
+      .filter(function (id) { var it = equipItemDef(id); return it && it.craftOnly; });
+    return [
+      { id: 'press', done: bagCount('compressed') > 0,
+        name: '先压一块压缩便便', tip: '「压缩便便」卡上点『压缩 1 次』：10 坨便便变 1 块', btn: null },
+      { id: 'make', done: !!crafted.length,
+        name: '用压缩便便做一件装备', tip: '往下找「压缩剑」或「压缩靴」，点『制作 1 次』', btn: null },
+      { id: 'wear', done: !!worn.length,
+        name: '穿上做出来的装备', tip: '去装备栏点对应槽位，选它穿上就生效', btn: 'equip' }
+    ];
+  }
+  function renderCraftTut() {
+    var steps = craftTutSteps(), allDone = steps.every(function (x) { return x.done; });
+    if (!craftTutOpen) {
+      return '<button type="button" class="craft-tut-mini" data-tut-toggle="1">' +
+        (allDone ? ICONS.check + ' 制作引导已完成 · 点开重看' : '制作新手引导') + '</button>';
+    }
+    var done = steps.filter(function (x) { return x.done; }).length;
+    return '<div class="craft-tut"><div class="craft-tut-head"><b>新手引导 · 从便便到装备</b>' +
+      '<span>' + done + ' / ' + steps.length + '</span>' +
+      '<button type="button" class="craft-tut-close" data-tut-toggle="1" aria-label="收起">×</button></div>' +
+      '<div class="craft-tut-bar"><i style="width:' + Math.round(done / steps.length * 100) + '%"></i></div>' +
+      steps.map(function (x, i) {
+        return '<div class="craft-tut-step' + (x.done ? ' on' : '') + '">' +
+          '<span class="ct-dot">' + (x.done ? ICONS.check : (i + 1)) + '</span>' +
+          '<div class="ct-txt"><b>' + x.name + '</b><span>' + x.tip + '</span></div>' +
+          (x.btn ? '<button type="button" class="sm" data-tut-go="' + x.btn + '">去看看</button>' : '') +
+        '</div>';
+      }).join('') + '</div>';
+  }
   function renderCraftPanel() {
     if (!techUnlocked('compress1')) {
       $('craftBody').innerHTML = '<div class="empty-state"><span class="em">' + ICONS.lock + '</span>需要先在科技树解锁「初级大便压缩技术」</div>';
@@ -5042,7 +5077,7 @@
       $('craftBody').innerHTML = '<div class="empty-state"><span class="em">' + ICONS.craft + '</span>暂无已解锁配方，去科技树看看</div>';
       return;
     }
-    $('craftBody').innerHTML =
+    $('craftBody').innerHTML = renderCraftTut() +
       list.map(function (r) {
         var mats = r.mat || {}, times = craftTimes(r), can = times >= 1;
         var outDef = bagItemDef(r.outItem || r.id);
@@ -5119,6 +5154,14 @@
   });
 
   $('craftBody').addEventListener('click', function (e) {
+    var tog = e.target.closest ? e.target.closest('[data-tut-toggle]') : null;
+    if (tog) {
+      craftTutOpen = !craftTutOpen;
+      renderCraftPanel();
+      return;
+    }
+    var go = e.target.closest ? e.target.closest('[data-tut-go]') : null;
+    if (go) { openMenu(go.getAttribute('data-tut-go')); return; }
     var btn = e.target.closest ? e.target.closest('[data-craft]') : null;
     if (!btn) return;
     var r = null;
@@ -5608,7 +5651,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.177';
+  var LS_VER = '2026.12.04.178';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
