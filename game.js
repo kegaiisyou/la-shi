@@ -1253,11 +1253,25 @@
     /* arena 9 · 虚空尽头 */
     { arena:9, art:'alien',   tint:'t-void',  name:'虚空触须',     hp:10500, atk:240, def:80, reward:{items:[{id:'diamond',n:4},{id:'essence',n:6}]}, rr:3800, stars:5 },
     { arena:9, art:'ruin_void', tint:'t-void', name:'湮灭之影',    hp:12000, atk:260, def:88, reward:{items:[{id:'diamond',n:6},{id:'essence',n:8}]}, rr:4400, stars:5 },
-    { arena:9, art:'ruin_goddess', tint:'t-void', name:'虚空吞食者', hp:14000, atk:285, def:96, reward:{items:[{id:'diamond',n:10},{id:'essence',n:12}]}, rr:5200, stars:5, boss:true }
+    { arena:9, art:'ruin_goddess', tint:'t-void', name:'虚空吞食者', hp:14000, atk:285, def:96, reward:{items:[{id:'diamond',n:10},{id:'essence',n:12}]}, rr:5200, stars:5, boss:true },
+    /* ---- 之后新增的怪一律追加在末尾，避免打乱旧索引与存档 ---- */
+    { arena:0, art:'diaper',   name:'湿纸尿裤怪', hp:45,   atk:6,   def:1,  reward:{items:[{id:'shards',n:1}]}, rr:12, stars:1 },
+    { arena:0, art:'soap',     name:'肥皂泡怪',   hp:60,   atk:10,  def:1,  reward:{items:[{id:'shards',n:1}]}, rr:18, stars:1 },
+    { arena:1, art:'spore',    name:'孢子便便菇', hp:150,  atk:18,  def:3,  reward:{items:[{id:'shards',n:2},{id:'moss',n:2}]}, rr:35, stars:1 },
+    { arena:1, art:'worm',     name:'便便蚯蚓',   hp:180,  atk:21,  def:4,  reward:{items:[{id:'shards',n:2},{id:'moss',n:3}]}, rr:45, stars:2 },
+    { arena:2, art:'orbitpoop',name:'轨道便便',   hp:420,  atk:38,  def:9,  reward:{items:[{id:'shards',n:5},{id:'ore',n:2}]}, rr:130, stars:2 },
+    { arena:3, art:'scroll',   name:'卷纸信徒',   hp:780,  atk:56,  def:14, reward:{items:[{id:'shards',n:9},{id:'tissue',n:2}]}, rr:240, stars:3 },
+    { arena:4, art:'lava_worm',name:'熔岩蛆',     hp:1250, atk:78,  def:20, reward:{items:[{id:'diamond',n:1},{id:'essence',n:1}]}, rr:420, stars:3 },
+    { arena:5, art:'hound',    name:'深渊猎犬',   hp:1850, atk:102, def:30, reward:{items:[{id:'diamond',n:1},{id:'shards',n:8}]}, rr:640, stars:3 },
+    { arena:6, art:'scribe',   name:'抄经傀儡',   hp:3000, atk:135, def:44, reward:{items:[{id:'essence',n:3},{id:'crystal',n:1}]}, rr:1100, stars:4 },
+    { arena:7, art:'spider',   name:'锈管蜘蛛',   hp:5500, atk:170, def:50, reward:{items:[{id:'diamond',n:2},{id:'ore',n:4}]}, rr:1900, stars:4 },
+    { arena:8, art:'cloudpuff',name:'云棉怪',     hp:8500, atk:212, def:66, reward:{items:[{id:'diamond',n:3},{id:'tissue',n:4}]}, rr:2900, stars:4 },
+    { arena:9, art:'eye',      name:'虚无之眼',   hp:13000,atk:275, def:90, reward:{items:[{id:'diamond',n:7},{id:'essence',n:9}]}, rr:4900, stars:5 }
   ];
   /* ===== 怪物立绘：同一套圆润可爱的手绘风，用形状区分种类 ===== */
   /* 怪物立绘：统一画风（同一套描边/高光/投影/眼睛），每只一个标志物 */
-  var MON_IMG = ['slime','guard','rat','ghost','knight','beast','plunger','gold','alien','alchemy','queen','lava_slime','lava_guard','abyss_rat','abyss_ghost','ruin_priest','ruin_void','ruin_goddess'];
+  var MON_IMG = ['slime','guard','rat','ghost','knight','beast','plunger','gold','alien','alchemy','queen','lava_slime','lava_guard','abyss_rat','abyss_ghost','ruin_priest','ruin_void','ruin_goddess',
+    'diaper','soap','spore','worm','orbitpoop','scroll','lava_worm','hound','scribe','spider','cloudpuff','eye'];
   function monsterArt(kind, tint) {
     var f = MON_IMG.indexOf(kind) >= 0 ? kind : 'slime';
     return '<img class="mon-art-img' + (tint ? ' ' + tint : '') + '" src="assets/art/' + f + '.webp" alt="" draggable="false" onerror="this.style.opacity=0">';
@@ -1630,55 +1644,55 @@
   var REGIONS = [
     { id:'sewer', name:'下水道', sub:'潮气最重的暗渠，粪水慢慢流过',
       needBag:0, need:[],
-      arena:0, monsters:[0,1,2], boss:2, gatherW:[[80,180,55],[1,2,25],[1,1,20]],
+      arena:0, monsters:[0,1,2,27,28], boss:2, gatherW:[[80,180,55],[1,2,25],[1,1,20]],
       gather:['poop','compressed','moss'],
       note:'便便苔贴在砖缝里，会发光' },
     { id:'marsh', name:'便便草原', sub:'一片褐绿色的草海，风一吹全是孢子',
       needBag:1500, need:[],
-      arena:1, monsters:[3,4,5], boss:5, gatherW:[[150,320,45],[1,2,30],[1,1,25]],
+      arena:1, monsters:[3,4,5,29,30], boss:5, gatherW:[[150,320,45],[1,2,30],[1,1,25]],
       gather:['poop','moss','ore'],
       note:'据说这里最早长出了便便植物' },
     { id:'orbit', name:'宇宙厕所', sub:'漂在轨道上的瓷白遗迹，重力坏了',
       needBag:12000, need:[{id:'shards',n:8}],
-      arena:2, monsters:[6,7,8], boss:8, gatherW:[[300,700,40],[1,3,30],[1,2,30]],
+      arena:2, monsters:[6,7,8,31], boss:8, gatherW:[[300,700,40],[1,3,30],[1,2,30]],
       gather:['poop','ore','shards'],
       note:'马桶圈里塞满了漂了几百年的旧便便' },
     { id:'temple', name:'卫生纸神殿', sub:'卷纸堆成的最后圣殿，女王住在最里面',
       needBag:60000, need:[{id:'ore',n:6}],
-      arena:3, monsters:[9,10], boss:10, gatherW:[[800,1600,32],[2,4,30],[1,2,24],[1,2,18]],
+      arena:3, monsters:[9,10,32], boss:10, gatherW:[[800,1600,32],[2,4,30],[1,2,24],[1,2,18]],
       gather:['poop','shards','essence','tissue'],
       note:'所有便便的来处，也所有便便的归处' },
     { id:'lava',   name:'火山口', sub:'熔岩翻涌的地下洞穴，炽热的便便蒸汽直冲头顶',
       needBag:200000, need:[{id:'shards',n:20}],
-      arena:4, monsters:[11,12], boss:12, gatherW:[[1500,3000,36],[2,4,26],[2,3,22],[1,1,16]],
+      arena:4, monsters:[11,12,33], boss:12, gatherW:[[1500,3000,36],[2,4,26],[2,3,22],[1,1,16]],
       gather:['poop','diamond','essence','crystal'],
       note:'岩浆里藏着闪亮的结晶' },
     { id:'abyss',  name:'深渊地带', sub:'无光的巨大空洞，传说最脏的便便沉在这里',
       needBag:500000, need:[{id:'essence',n:8}],
-      arena:5, monsters:[13,14], boss:14, gatherW:[[3000,6000,34],[3,5,28],[2,4,24],[1,1,14]],
+      arena:5, monsters:[13,14,34], boss:14, gatherW:[[3000,6000,34],[3,5,28],[2,4,24],[1,1,14]],
       gather:['poop','diamond','shards','crystal'],
       note:'黑暗深处偶尔传来水声' },
     { id:'ruins',  name:'遗忘神殿', sub:'被时间掩埋的古殿，供奉着最初的便便之神',
       needBag:1000000, need:[{id:'diamond',n:5}],
-      arena:6, monsters:[15], boss:15, gatherW:[[6000,12000,32],[4,6,30],[3,5,26],[1,2,12]],
+      arena:6, monsters:[15,35], boss:15, gatherW:[[6000,12000,32],[4,6,30],[3,5,26],[1,2,12]],
       gather:['poop','essence','shards','crystal'],
       note:'墙壁上刻满了古老的排泄符文' },
     { id:'drain',  name:'骷髅排水渠', sub:'锈穿的旧管线，爬满了会动的东西',
       needBag:2400000, need:[{id:'diamond',n:8}],
       art:'rg_sewer', filt:'hue-rotate(200deg) saturate(.5) brightness(.85)',
-      arena:7, monsters:[18,19], boss:19, gatherW:[[9000,18000,30],[6,9,26],[4,6,22],[1,2,10],[2,4,16]],
+      arena:7, monsters:[18,19,36], boss:19, gatherW:[[9000,18000,30],[6,9,26],[4,6,22],[1,2,10],[2,4,16]],
       gather:['poop','diamond','shards','crystal','tissue'],
       note:'管壁上全是抓痕，不知道是谁留下的' },
     { id:'cloud',  name:'云端马桶', sub:'浮在云层上的白瓷马桶，冲水声像打雷',
       needBag:5000000, need:[{id:'diamond',n:14},{id:'gold',n:10}],
       art:'rg_orbit', filt:'hue-rotate(-18deg) brightness(1.12) saturate(.7)',
-      arena:8, monsters:[20,21], boss:21, gatherW:[[20000,40000,28],[10,16,26],[6,10,22],[2,3,12],[3,6,18]],
+      arena:8, monsters:[20,21,37], boss:21, gatherW:[[20000,40000,28],[10,16,26],[6,10,22],[2,3,12],[3,6,18]],
       gather:['poop','diamond','essence','crystal','tissue'],
       note:'云上飘着一圈看不见的马桶圈' },
     { id:'voidend',name:'虚空尽头', sub:'什么都没有，连颜色都被吸走了',
       needBag:12000000, need:[{id:'diamond',n:30},{id:'essence',n:40}],
       art:'rg_abyss', filt:'hue-rotate(255deg) saturate(1.3) brightness(.75)',
-      arena:9, monsters:[22,23], boss:23, gatherW:[[40000,80000,30],[14,22,30],[8,14,26],[2,4,14]],
+      arena:9, monsters:[22,23,38], boss:23, gatherW:[[40000,80000,30],[14,22,30],[8,14,26],[2,4,14]],
       gather:['poop','diamond','essence','crystal'],
       note:'走到这里的人，回来都说没走到过' }
   ];
@@ -1875,8 +1889,14 @@
       if (!bossDone && roll < 5) { idx = r.boss; isBoss = true; }
       else if (roll < 20) { isElite = true; }
       if (isElite) {
-        /* 精英怪：从池子里挑血量最高的那只，属性 ×1.3 */
-        idx = pool[pool.length - 1];
+        /* 精英怪：池子里血最厚的那只（不含 Boss 本体），属性 ×1.3 */
+        var best = idx, bestHp = -1;
+        pool.forEach(function (mi) {
+          if (mi === r.boss) return;
+          var mm = TOWER_FLOORS[mi];
+          if (mm && mm.hp > bestHp) { bestHp = mm.hp; best = mi; }
+        });
+        idx = best;
       }
       exploreLogPush('前方有动静… 遇上 ' + (isBoss ? '区域 Boss ' : (isElite ? '精英 ' : '')) + TOWER_FLOORS[idx].name);
       startEncounter(idx, { region: r.id, elite: isElite, boss: isBoss });
@@ -5882,7 +5902,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.182';
+  var LS_VER = '2026.12.04.183';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
