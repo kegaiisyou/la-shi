@@ -1149,3 +1149,4 @@
     color: #4D6E9B; background: rgba(77,110,155,.12); border-radius: 6px; padding: 1px 5px;
   }
   .tp-card .tp-on { color: #B4651F; font-weight: 700; font-size: 8.5px; }
+  .spirit-card .sp-sub { top: 6px; bottom: auto; }
