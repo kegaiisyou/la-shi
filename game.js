@@ -40,33 +40,72 @@
 
 
   /* ============================================================
-     1. 皮肤：手工调色板（同一个矢量角色，换配色而不是滤镜）
+     1. 便便角色图鉴：稀有度 / 五维 / 产出 / 祈愿预留
+     - 旧 SKINS 数组和 ls_skin 存档键保留，老玩家已选角色不丢
+     - 暂时全员开放；后续祈愿系统只需把 isCharOwned 改成读取 acquired 存档
      ============================================================ */
-  var SKINS = [
-    { id:'classic', name:'经典屎',  need:0,   body:'#A9713C', dark:'#6E421F', light:'#C78B51', blush:'#E98B7A', worth:1 },
-    { id:'gold',    name:'黄金屎',  need:50,    body:'#E5B945', dark:'#9E7414', light:'#FFE59A', blush:'#FFB987', worth:1.3 },
-    { id:'jade',    name:'翡翠屎',  need:200,   body:'#5CB48A', dark:'#2E7A56', light:'#A5E3C1', blush:'#F2A3A3', worth:1.6 },
-    { id:'ice',     name:'冰爽屎',  need:600,   body:'#8CCDEC', dark:'#447796', light:'#DCF2FF', blush:'#A8D8F5', worth:2 },
-    { id:'grape',   name:'紫晶屎',  need:1500,  body:'#A88BD8', dark:'#5E4A93', light:'#D8C7F2', blush:'#EAA0D2', worth:2.5 },
-    { id:'lava',    name:'岩浆屎',  need:4000,  body:'#C74E2B', dark:'#78220F', light:'#FF9B4A', blush:'#FF7A45', worth:3.2 },
-    { id:'rainbow', name:'彩虹屎',  need:10000, body:'#D06ABA', dark:'#7A3A78', light:'#FFC7EF', blush:'#FF8FD2', rainbow:true, worth:10 },
-    { id:'shades',  name:'墨镜屎',  need:25000, needC:25, body:'#A9713C', dark:'#6E421F', light:'#C78B51', blush:'#E98B7A', deco:'shades', worth:12 },
-    { id:'super',   name:'超人屎',  need:60000, needC:40, body:'#A9713C', dark:'#6E421F', light:'#C78B51', blush:'#E98B7A', deco:'super', worth:15 },
-    { id:'candy',   name:'糖果屎',  need:9000,   body:'#F58BB0', dark:'#B0577F', light:'#FFD3E4', blush:'#FFB3C8', deco:'dots',  worth:5 },
-    { id:'neon',    name:'霓虹屎',  need:18000,  body:'#6FF5B0', dark:'#1E8C58', light:'#C9FFE2', blush:'#7CFFC4', glow:'#2BF59B', worth:7 },
-    { id:'galaxy',  name:'银河屎',  need:42000,  body:'#3E3A78', dark:'#171436', light:'#8F86E0', blush:'#C6A8FF', deco:'star', glow:'#7C6BFF', worth:20 },
-    { id:'diamond', name:'钻石屎',  need:85000,  body:'#BFE7F7', dark:'#5C93B0', light:'#FFFFFF', blush:'#FFC6DA', deco:'star', glow:'#9FE4FF', worth:26 },
-    { id:'mecha',   name:'机甲屎',  need:150000, body:'#7E8B98', dark:'#3C4650', light:'#C8D4DE', blush:'#FF9B8A', deco:'bolt', glow:'#FF5A5A', worth:34 },
-    { id:'dragon',  name:'龙王屎',  need:260000, body:'#C9A227', dark:'#6B4A05', light:'#FFE27A', blush:'#FF8B72', deco:'scale', glow:'#FFC23C', worth:44 },
-    { id:'ghost',   name:'幽灵屎',  need:420000, body:'#E8EEF5', dark:'#8C9AAE', light:'#FFFFFF', blush:'#A9D8FF', glow:'#9AD6FF', worth:56 },
-    { id:'void',    name:'虚空屎',  need:700000, body:'#14121F', dark:'#000000', light:'#6B5BC7', blush:'#B14BFF', deco:'star', glow:'#B14BFF', worth:78 }
+  var RARITY_ORDER = ['white', 'orange', 'blue', 'purple', 'gold', 'red'];
+  var RARITY_META = {
+    white:  { label: '白', title: '朴实', color: '#ECE7DD', border: '#CFC7B9', aura: 'rgba(255,255,255,.55)' },
+    orange: { label: '橙', title: '活泼', color: '#FFB45C', border: '#E98728', aura: 'rgba(255,160,60,.42)' },
+    blue:   { label: '蓝', title: '清爽', color: '#65B7F4', border: '#3B8DD1', aura: 'rgba(90,180,255,.45)' },
+    purple: { label: '紫', title: '梦幻', color: '#B189F0', border: '#8255C6', aura: 'rgba(175,120,255,.48)' },
+    gold:   { label: '金', title: '璀璨', color: '#FFD45C', border: '#DCA419', aura: 'rgba(255,210,80,.55)' },
+    red:    { label: '红', title: '传说', color: '#FF554A', border: '#C72925', aura: 'rgba(255,70,60,.58)' }
+  };
+  var POOP_CHARACTERS = [
+    { id:'classic', name:'便便宝宝', title:'软乎乎的起点', rarity:'white', element:'土', need:0, body:'#A9713C', dark:'#6E421F', light:'#C78B51', blush:'#E98B7A', worth:1, starter:true, source:'初始伙伴', gachaPool:'starter', voice:'别看我圆，我可是会陪你蹲很久的！', desc:'最朴实的便便宝宝，蹲在掌心里慢慢长大。' },
+    { id:'helper', name:'小屎崽', title:'勤快的小帮手', rarity:'white', element:'萌', need:0, previewId:'classic', body:'#C08A56', dark:'#7C4B26', light:'#E5B57C', blush:'#F0A38F', worth:1.1, starter:true, source:'初始伙伴', gachaPool:'starter', voice:'你忙你的，挂机交给我就好啦！', desc:'从小就在旁边帮忙挤屎，越看越顺眼的小家伙。' },
+    { id:'gold', name:'黄金小财主', title:'闪闪发光的富态', rarity:'orange', element:'金', need:50, body:'#E5B945', dark:'#9E7414', light:'#FFE59A', blush:'#FFB987', worth:1.3, source:'常驻祈愿', gachaPool:'common', voice:'金光一闪，今天也是发财的一天！', desc:'圆滚滚的肚皮像小金库，冲水时叮当响。' },
+    { id:'jade', name:'翡翠团子', title:'清凉的软玉石', rarity:'orange', element:'木', need:200, body:'#5CB48A', dark:'#2E7A56', light:'#A5E3C1', blush:'#F2A3A3', worth:1.6, source:'常驻祈愿', gachaPool:'common', voice:'别急，先深呼吸，像我一样凉快。', desc:'像一块温润翡翠，摸起来软软又清凉。' },
+    { id:'ice', name:'冰爽公子', title:'透心凉的夏日限定', rarity:'orange', element:'冰', need:600, body:'#8CCDEC', dark:'#447796', light:'#DCF2FF', blush:'#A8D8F5', worth:2, source:'常驻祈愿', gachaPool:'common', voice:'热吗？靠近我，给你降降温。', desc:'自带冰蓝光泽，连蓄力都像在吹空调。' },
+    { id:'grape', name:'紫晶葡萄', title:'酸甜的小贵族', rarity:'blue', element:'幻', need:1500, body:'#A88BD8', dark:'#5E4A93', light:'#D8C7F2', blush:'#EAA0D2', worth:2.5, source:'常驻祈愿', gachaPool:'rare', voice:'我是紫晶葡萄，甜度刚刚好哦。', desc:'晶莹的紫水晶光，走路都带着果香。' },
+    { id:'lava', name:'熔岩小火山', title:'脾气很热的硬汉', rarity:'blue', element:'火', need:4000, body:'#C74E2B', dark:'#78220F', light:'#FF9B4A', blush:'#FF7A45', worth:3.2, source:'活动祈愿', gachaPool:'rare', voice:'让一让，火山要爆发啦！', desc:'肚子里藏着小火苗，越挤越有劲。' },
+    { id:'candy', name:'糖果软软', title:'甜到心里的小可爱', rarity:'blue', element:'甜', need:9000, body:'#F58BB0', dark:'#B0577F', light:'#FFD3E4', blush:'#FFB3C8', deco:'dots', worth:5, source:'活动祈愿', gachaPool:'rare', voice:'今天也想被你捧在手心里～', desc:'粉色糖霜撒满全身，连气氛都变甜了。' },
+    { id:'neon', name:'霓虹电波', title:'夜里最亮的崽', rarity:'purple', element:'电', need:18000, body:'#6FF5B0', dark:'#1E8C58', light:'#C9FFE2', blush:'#7CFFC4', glow:'#2BF59B', worth:7, source:'限定祈愿', gachaPool:'epic', voice:'电流已充满，跟我的节奏走！', desc:'身上绕着霓虹光带，待机时像在打拍子。' },
+    { id:'rainbow', name:'虹彩幻蝶', title:'把彩虹穿在身上', rarity:'purple', element:'光', need:10000, body:'#D06ABA', dark:'#7A3A78', light:'#FFC7EF', blush:'#FF8FD2', rainbow:true, worth:10, source:'限定祈愿', gachaPool:'epic', voice:'彩虹落下来的时候，记得许愿呀。', desc:'颜色会随着心情流动，越看越舍不得眨眼。' },
+    { id:'shades', name:'墨镜酷仔', title:'酷得很有分寸', rarity:'purple', element:'酷', need:25000, needC:25, body:'#A9713C', dark:'#6E421F', light:'#C78B51', blush:'#E98B7A', deco:'shades', worth:12, source:'常驻祈愿', gachaPool:'epic', voice:'别问几点，问就是帅。', desc:'一副墨镜遮住眼神，连堵点都变得有型。' },
+    { id:'super', name:'超人便便', title:'披风一甩就起飞', rarity:'gold', element:'风', need:60000, needC:40, body:'#A9713C', dark:'#6E421F', light:'#C78B51', blush:'#E98B7A', deco:'super', worth:15, source:'常驻祈愿', gachaPool:'legend', voice:'便便超人，出动！', desc:'小披风永远在飘，冲水瞬间自带起飞特效。' },
+    { id:'galaxy', name:'银河旅人', title:'来自星星的便便', rarity:'gold', element:'星', need:42000, body:'#3E3A78', dark:'#171436', light:'#8F86E0', blush:'#C6A8FF', deco:'star', glow:'#7C6BFF', worth:20, source:'限定祈愿', gachaPool:'legend', voice:'我的家啊，在很远很远的那片星海。', desc:'身体里藏着一整条银河，安静时有星尘落下。' },
+    { id:'diamond', name:'钻石星尘', title:'坚硬又闪亮', rarity:'gold', element:'晶', need:85000, body:'#BFE7F7', dark:'#5C93B0', light:'#FFFFFF', blush:'#FFC6DA', deco:'star', glow:'#9FE4FF', worth:26, source:'限定祈愿', gachaPool:'legend', voice:'闪一下，就够你记住我了吧？', desc:'每一面都在折射光，连影子都镶着边。' },
+    { id:'mecha', name:'机甲统帅', title:'钢铁意志的小个子', rarity:'red', element:'钢', need:150000, body:'#7E8B98', dark:'#3C4650', light:'#C8D4DE', blush:'#FF9B8A', deco:'bolt', glow:'#FF5A5A', worth:34, source:'限定祈愿', gachaPool:'myth', voice:'系统上线，产能全开！', desc:'全身机甲纹路，启动时光效像引擎点火。' },
+    { id:'dragon', name:'龙王便便', title:'鳞片下的老祖宗', rarity:'red', element:'龙', need:260000, body:'#C9A227', dark:'#6B4A05', light:'#FFE27A', blush:'#FF8B72', deco:'scale', glow:'#FFC23C', worth:44, source:'限定祈愿', gachaPool:'myth', voice:'吾乃龙王，这泡屎要有排面。', desc:'金鳞一片片亮起，登场时像龙王巡游。' },
+    { id:'ghost', name:'幽灵夜行', title:'飘过水面的白影', rarity:'red', element:'幽', need:420000, body:'#E8EEF5', dark:'#8C9AAE', light:'#FFFFFF', blush:'#A9D8FF', glow:'#9AD6FF', worth:56, source:'限定祈愿', gachaPool:'myth', voice:'嘘——我是悄悄路过的幽灵哦。', desc:'半透明的身体飘着蓝光，安静得没有声音。' },
+    { id:'void', name:'虚空之主', title:'便便界的尽头', rarity:'red', element:'虚', need:700000, body:'#14121F', dark:'#000000', light:'#6B5BC7', blush:'#B14BFF', deco:'star', glow:'#B14BFF', worth:78, source:'限定祈愿', gachaPool:'myth', voice:'虚空之中，万物皆屎。', desc:'身体像黑夜，星点在周围缓慢旋转，传说中的终点。' }
   ];
+  var SKINS = POOP_CHARACTERS;
   var curSkin = 'classic';
   try { curSkin = localStorage.getItem('ls_skin') || 'classic'; } catch (e) {}
   function skinById(id) { for (var i = 0; i < SKINS.length; i++) if (SKINS[i].id === id) return SKINS[i]; return SKINS[0]; }
   function skinWorth(id) {
     var s = skinById(id || curSkin);
     return Math.max(1, numOf(s.worth) || 1);
+  }
+  function rarityOf(s) { return (s && RARITY_META[s.rarity]) ? s.rarity : 'white'; }
+  function rarityTier(id) {
+    var t = RARITY_ORDER.indexOf(rarityOf(skinById(id)));
+    return t < 0 ? 0 : t;
+  }
+  /* 当前阶段所有角色都可直接体验；接入祈愿后改这里读 acquired 存档即可 */
+  function isCharOwned(s) { return true; }
+  function charStats(id) {
+    var s = skinById(id || curSkin), t = rarityTier(s.id);
+    var k = (Math.max(1, numOf(s.worth) || 1) - 1) * 0.32;
+    return {
+      atk: Math.round(2 + t * 4 + k),
+      def: Math.round(1 + t * 2 + k * 0.55),
+      hp: Math.round(20 + t * 42 + k * 8),
+      spd: Math.round(1 + t * 2 + k * 0.35),
+      crit: +((0.5 + t * 0.9 + k * 0.12).toFixed(1))
+    };
+  }
+  function charProduction(id) {
+    var s = skinById(id || curSkin), t = rarityTier(s.id), w = Math.max(1, numOf(s.worth) || 1);
+    return {
+      squeeze: +(1 + t * 0.025 + w * 0.012).toFixed(3),
+      harvest: w,
+      idle: +(1 + t * 0.035 + w * 0.018).toFixed(3)
+    };
   }
 
   /* ---- 角色：四段软体（底层 / 中层带脸 / 上层 / 卷尖），各自独立形变 ---- */
@@ -270,7 +309,8 @@
       ';--core:' + mixHex(s.body, s.dark, .34) + ';--glow:' + (s.glow || 'rgba(0,0,0,0)');
   }
   function skinPreview(s) {
-    return '<img class="skin-pv" src="assets/art/s_' + s.id + '.webp" alt="" draggable="false" loading="lazy">';
+    var artId = (s && s.previewId) || s.id;
+    return '<img class="skin-pv" src="assets/art/s_' + artId + '.webp" alt="" draggable="false" loading="lazy">';
   }
 
   /* ---- 落地屎：和玩家捏的完全同一坨（四段软体 + 脸 + 皮肤），飞出后堆在地上 ---- */
@@ -500,13 +540,17 @@
 
   function applySkin(flash) {
     var s = skinById(curSkin);
+    var rarity = rarityOf(s);
     var svg = $('poop').querySelector('.poop-svg');
     svg.setAttribute('style', varsStyle(s));
-    svg.setAttribute('class', 'poop-svg skin-' + s.id + (s.rainbow ? ' rainbow' : ''));
+    svg.setAttribute('class', 'poop-svg skin-' + s.id + (s.rainbow ? ' rainbow' : '') + ' rarity-' + rarity);
     var holder = $('poop');
     /* 只补一个发光变量，别用 cssText 覆盖：会冲掉水线遮罩用的 --msk/--mend */
-    holder.style.setProperty('--glow', s.glow || 'transparent');
+    holder.style.setProperty('--glow', s.glow || RARITY_META[rarity].aura);
+    holder.style.setProperty('--rarity-glow', RARITY_META[rarity].aura);
     if (s.glow) holder.classList.add('glow-on'); else holder.classList.remove('glow-on');
+    for (var ri = 0; ri < RARITY_ORDER.length; ri++) holder.classList.remove('rarity-' + RARITY_ORDER[ri]);
+    holder.classList.add('rarity-' + rarity);
     var helperBody = $('helperBody');
     if (helperBody) {
       helperBody.innerHTML = landedMarkup(s);
@@ -687,7 +731,10 @@
     }
     return bonus + 0.04 * comboBonusLv();           /* 连击加成科技独立叠加 */
   }
-  function squeezeRate() { return 1.15 * (1 + 0.08 * paceLv()) * (1 + comboBuffBonus()) * (1 + 0.05 * sqLv()) * (techUnlocked('goldboost') ? 1.12 : 1) * (burstActive() ? burstMult() : 1); }
+  function squeezeRate() {
+    return 1.15 * (1 + 0.08 * paceLv()) * (1 + comboBuffBonus()) * (1 + 0.05 * sqLv()) *
+      (techUnlocked('goldboost') ? 1.12 : 1) * (burstActive() ? burstMult() : 1) * charProduction().squeeze;
+  }
 
   /* 挂机产屎速度：每档间隔 -12%，越往后越贵 */
   var AUTO_SPEED_COSTS = [25, 60, 150, 380, 900, 2200, 5000, 12000];
@@ -704,7 +751,9 @@
     return n;
   }
   /* 实际挂机间隔（受速度科技影响）；autoIntervalMs 保留为基准值 */
-  function autoStep() { return Math.max(800, autoIntervalMs / (1 + 0.12 * autoSpeedLv())); }
+  function autoStep() {
+    return Math.max(800, autoIntervalMs / ((1 + 0.12 * autoSpeedLv()) * charProduction().idle));
+  }
 
   /* 小屎崽数量：最多 5 只，每只都独立产，离线结算按只数乘 */
   var HELPER_CNT_COSTS = [150, 700, 2600, 9000, 30000, 100000, 300000];
@@ -1146,14 +1195,17 @@
     if (bagCount('compressed') < cost) return toast('需要 ' + cost + ' 块压缩便便作为门票');
     takeItem('compressed', cost);
     var fl = TOWER_FLOORS[fIdx];
+    var cs = charStats();
+    var baseHp = 200 + Math.floor(bag / 1000);
     towerBattle = {
       floor: fIdx, name: fl.name,
       maxHp: fl.hp, hp: fl.hp, atk: fl.atk, def: fl.def,
       boss: !!fl.boss,
       reward: fl.reward, rr: fl.rr, stars: fl.stars,
-      log: ['开战 · ' + fl.name],
-      playerHp: 200 + Math.floor(bag / 1000), playerMaxHp: 200 + Math.floor(bag / 1000),
-      playerAtk: 10 + Math.floor(bag / 500), playerDef: 0,
+      log: ['开战 · ' + fl.name + ' · ' + skinById(curSkin).name],
+      playerHp: baseHp + cs.hp, playerMaxHp: baseHp + cs.hp,
+      playerAtk: 10 + Math.floor(bag / 500) + cs.atk,
+      playerDef: cs.def, playerCrit: cs.crit, playerSpd: cs.spd,
       turn: 0
     };
     if (!silent) openMenu('tower');
@@ -1167,7 +1219,9 @@
 
   function towerTickStart() {
     towerTickStop();
-    towerTimer = setInterval(battleTick, TOWER_TICK_MS);
+    var spd = towerBattle ? numOf(towerBattle.playerSpd) : 0;
+    var ms = Math.max(650, TOWER_TICK_MS / (1 + spd / 100));
+    towerTimer = setInterval(battleTick, ms);
   }
   function towerTickStop() {
     if (towerTimer) { clearInterval(towerTimer); towerTimer = null; }
@@ -1178,9 +1232,11 @@
     var b = towerBattle;
     b.turn++;
     // Player attacks
+    var crit = Math.random() * 100 < numOf(b.playerCrit);
     var pDmg = Math.max(1, b.playerAtk - b.def + Math.floor(Math.random()*3));
+    if (crit) pDmg *= 2;
     b.hp -= pDmg;
-    b.log.push('你 → ' + b.name + ' ' + pDmg + '点伤害');
+    b.log.push((crit ? '暴击 · ' : '') + '你 → ' + b.name + ' ' + pDmg + '点伤害');
     if (b.hp <= 0) { battleWin(); return; }
     // Enemy attacks
     var eDmg = Math.max(1, b.atk - b.playerDef + Math.floor(Math.random()*2));
@@ -2447,7 +2503,7 @@
     bag = 0; toilet = 0; lv = 1; best = 0; vesselLevel = 0; bagItems = {}; equipped = {};
     rawPoop = 0; resEarned = 0; resSpent = 0; itemEarned = {}; itemSpent = {}; saveRev = 0; saveAt = 0; tech = {};
     daily = freshDaily();
-    combo = 0; comboBest = 0; curSkin = 'classic';
+    combo = 0; comboBest = 0; curSkin = 'classic'; selectedCharacter = 'classic';
     comboBuffUntil = 0; comboBuffLv = 0; updateComboBuffHud();
     autoOn = AUTO.ENABLED !== false;
     autoOfflineMs = cfgNum(AUTO.OFFLINE_CAP_MS, 600000, 0, 604800000);
@@ -2500,7 +2556,7 @@
     }
     var n = toilet, pileEl = $('poopPile'), c = anchor();
     var bonus = Math.floor(n * 0.08 * scoopLv());   /* 铲屎效率：额外铲出来的部分 */
-    var worth = skinWorth();                        /* 皮肤倍率：稀有皮肤一坨顶好几坨 */
+    var worth = skinWorth();                        /* 角色收获倍率：稀有便便一坨顶好几坨 */
     var paid = Math.floor(n * worth) + bonus;
     var oldVessel = currentVessel(), vi = vesselIndex(oldVessel);
     var wasFull = n >= oldVessel.cap;   /* 只有满容器冲水才可能堵 */
@@ -2509,7 +2565,6 @@
     setTimeout(function () { clearLanded(); if (pileEl) pileEl.classList.remove('flushing'); }, 460);
     toilet = 0;
     settleAuto();                 /* 满容器暂停过就顺延倒计时，不重新计时 */
-    var oldBag = bag;
     bag += paid; best = bag; addRaw(paid);   /* 累计分数和可制作存量都增加，铲屎加成同步进账 */
     ensureDaily();
     if (wasFull) daily.fullFlush += 1;
@@ -2533,15 +2588,6 @@
         ring(c.x, c.y + 20, 20, 'rgba(255,220,150,.95)', 9, 420, 1);
         pulse(14);
       }, 480);
-    }
-    for (var i = 0; i < SKINS.length; i++) {
-      if (oldBag < SKINS[i].need && bag >= SKINS[i].need) {
-        setTimeout(function (name) {
-          return function () { banner('解锁 · ' + name); sfxUnlock(); confetti(anchor().x, anchor().y, 26); };
-        }(SKINS[i].name), 900);
-        renderSkins();
-        break;
-      }
     }
     render();
     var allowClog = CLOG.FULL_ONLY === false || wasFull;
@@ -2842,50 +2888,103 @@
   }
 
   /* ============================================================
-     10. 皮肤面板
+     10. 便便图鉴面板
      ============================================================ */
   var comboBest = 0;
   try { comboBest = parseInt(localStorage.getItem('ls_combo_best') || '0', 10) || 0; } catch (e) {}
-  function unlocked(s) { return best >= s.need || (s.needC && comboBest >= s.needC); }
-  /* 连击成就解锁：不用攒到高分，连击达标即可提前拿到皮肤 */
-  function unlockByCombo(id) {
+  var selectedCharacter = curSkin;
+  /* 当前版本全员开放；解锁条件留给后续祈愿系统 */
+  function unlocked() { return true; }
+  function unlockByCombo() { return; }
+  function pct(n) { return (((n - 1) * 100).toFixed(1).replace(/\.0$/, '')) + '%'; }
+  function statBar(label, value, max) {
+    var w = Math.max(4, Math.min(100, Math.round(value / max * 100)));
+    return '<div class="stat-row"><span>' + label + '</span><i><b style="width:' + w + '%"></b></i><em>' + value + '</em></div>';
+  }
+  function playCharVoice(s) {
+    if (!s) return;
+    var line = s.voice || ('我是' + s.name + '，今天的便便也交给我吧！');
+    try {
+      if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
+        window.speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(line);
+        u.lang = 'zh-CN';
+        u.rate = 1.05;
+        u.pitch = rarityTier(s.id) >= 4 ? 0.9 : 1.15;
+        window.speechSynthesis.speak(u);
+      }
+      toast('「' + s.name + '」：' + line);
+    } catch (e) {
+      toast('「' + s.name + '」：' + line);
+    }
+  }
+  function equipCharacter(id) {
     var s = skinById(id);
-    if (!s || !s.needC) return;
-    if (comboBest >= s.needC) return;
-    comboBest = Math.max(comboBest, s.needC);
-    try { localStorage.setItem('ls_combo_best', comboBest); } catch (e) {}
-    banner('成就解锁 · ' + s.name);
-    sfxUnlock(); confetti(anchor().x, anchor().y, 30);
-    renderSkins();
+    if (!isCharOwned(s)) { toast('「' + s.name + '」还没获得'); return; }
+    if (id === curSkin) { toast('「' + s.name + '」已经在出战'); return; }
+    curSkin = id; selectedCharacter = id;
+    try { localStorage.setItem('ls_skin', curSkin); } catch (e) {}
+    applySkin(true); renderSkins(); sfxUnlock();
+    confetti(anchor().x, anchor().y, 16);
+    toast('已出战「' + s.name + '」');
+  }
+  function renderCharDetail() {
+    var box = $('charDetail');
+    if (!box) return;
+    var s = skinById(selectedCharacter), rarity = rarityOf(s), meta = RARITY_META[rarity];
+    var st = charStats(s.id), prod = charProduction(s.id), on = s.id === curSkin;
+    box.innerHTML =
+      '<div class="char-detail-head rarity-' + rarity + '">' +
+        '<span class="char-detail-pv">' + skinPreview(s) + '</span>' +
+        '<div class="char-detail-id">' +
+          '<div class="char-name">' + s.name + (s.starter ? '<small>初始</small>' : '') + '</div>' +
+          '<div class="char-title">' + s.title + ' · ' + s.element + '元素</div>' +
+          '<div class="char-tags"><span class="rarity-badge" style="--rb:' + meta.border + ';--rc:' + meta.color + '">' + meta.label + '阶 · ' + meta.title + '</span>' +
+            '<span class="char-tag">' + s.source + '</span><span class="char-tag">收获 ×' + prod.harvest + '</span></div>' +
+        '</div>' +
+      '</div>' +
+      '<p class="char-desc">' + s.desc + '</p>' +
+      '<div class="char-stats-title">战斗属性 <small>攻击 / 防御 / 生命 / 速度 / 暴击</small></div>' +
+      '<div class="char-stats">' +
+        statBar('攻击', st.atk, 60) + statBar('防御', st.def, 30) + statBar('生命', st.hp, 450) +
+        statBar('速度', st.spd, 22) + statBar('暴击', st.crit, 10) +
+      '</div>' +
+      '<div class="char-prod-title">便便产出</div>' +
+      '<div class="char-prod">' +
+        '<span><small>蓄力速度</small><b>+' + pct(prod.squeeze) + '</b></span>' +
+        '<span><small>收获倍率</small><b>×' + prod.harvest + '</b></span>' +
+        '<span><small>挂机效率</small><b>+' + pct(prod.idle) + '</b></span>' +
+      '</div>' +
+      '<div class="char-actions">' +
+        '<button class="char-equip' + (on ? ' on' : '') + '" data-equip="' + s.id + '">' + (on ? '出战中' : '选择出战') + '</button>' +
+        '<button class="char-voice" data-voice="' + s.id + '">🔊 角色语音</button>' +
+      '</div>';
+    var equipBtn = box.querySelector('[data-equip]');
+    if (equipBtn) equipBtn.onclick = function () { equipCharacter(this.getAttribute('data-equip')); };
+    var voiceBtn = box.querySelector('[data-voice]');
+    if (voiceBtn) voiceBtn.onclick = function () { playCharVoice(skinById(this.getAttribute('data-voice'))); };
   }
   function renderSkins() {
-    $('skinGrid').innerHTML = SKINS.map(function (s) {
-      var ok = unlocked(s);
-      var on = s.id === curSkin;
-      var cls = 'skin-item' + (on ? ' on' : '') + (ok ? '' : ' locked');
-      var cond = ok ? (on ? '使用中' : '已解锁') :
-        (s.needC ? ('最高分 ' + s.need + ' 或连击 ' + s.needC) : ('最高分 ' + s.need));
-      var lock = ok ? '' : '<span class="lock-tag">' + ICONS.lock + '</span>';
-      return '<div class="' + cls + '" data-skin="' + s.id + '">' + lock +
+    var grid = $('skinGrid');
+    if (!grid) return;
+    grid.innerHTML = POOP_CHARACTERS.map(function (s) {
+      var rarity = rarityOf(s), meta = RARITY_META[rarity];
+      var on = s.id === curSkin, sel = s.id === selectedCharacter;
+      var cls = 'skin-item rarity-' + rarity + (on ? ' on' : '') + (sel ? ' sel' : '');
+      var cond = on ? '出战中' : (s.starter ? '初始伙伴' : meta.title + ' · ×' + s.worth);
+      return '<div class="' + cls + '" data-skin="' + s.id + '" title="' + s.name + ' · ' + meta.title + '">' +
+        '<span class="rarity-badge" style="--rb:' + meta.border + ';--rc:' + meta.color + '">' + meta.label + '</span>' +
         '<span class="pv">' + skinPreview(s) + '</span>' +
         '<div class="skin-name">' + s.name + '</div>' +
-        '<div class="skin-cond">' + cond + (s.worth > 1 ? ' · ×' + s.worth : '') + '</div></div>';
+        '<div class="skin-cond">' + cond + '</div></div>';
     }).join('');
-    Array.prototype.forEach.call($('skinGrid').querySelectorAll('[data-skin]'), function (item) {
+    Array.prototype.forEach.call(grid.querySelectorAll('[data-skin]'), function (item) {
       item.onclick = function () {
-        var s = skinById(item.getAttribute('data-skin'));
-        if (!unlocked(s)) {
-          toast('最高分达到 ' + s.need + ' 才能解锁「' + s.name + '」');
-          return;
-        }
-        if (s.id === curSkin) { toast('正在使用「' + s.name + '」'); return; }
-        curSkin = s.id;
-        try { localStorage.setItem('ls_skin', curSkin); } catch (e) {}
-        applySkin(true); renderSkins();
-        sfxUnlock();
-        toast('已换上「' + s.name + '」');
+        selectedCharacter = item.getAttribute('data-skin');
+        renderSkins();
       };
     });
+    renderCharDetail();
   }
   /* ============================================================
      11. 登录 UI
@@ -2996,7 +3095,7 @@
         '<div class="panel-stat"><label>累计便便</label><b>' + fmt(bag) + '</b></div>' +
         '<div class="panel-stat"><label>待冲水</label><b>' + fmt(toilet) + ' / ' + fmt(v.cap) + '</b></div>' +
         '<div class="panel-stat"><label>当前容器</label><b>' + v.icon + ' ' + v.name + '</b></div>' +
-        '<div class="panel-stat"><label>已解锁皮肤</label><b>' + SKINS.filter(unlocked).length + ' / ' + SKINS.length + '</b></div>' +
+        '<div class="panel-stat"><label>便便图鉴</label><b>' + POOP_CHARACTERS.length + ' / ' + POOP_CHARACTERS.length + '</b></div>' +
         '<div class="panel-stat"><label>已解锁科技</label><b>' + TECH_NODES.filter(function (t) { return techUnlocked(t.id); }).length + ' / ' + TECH_NODES.length + '</b></div>' +
       '</div>';
     if (stacks.length) {
@@ -3334,7 +3433,7 @@
   var PANELS = [
     { id: 'bag',    icon: ICONS.bag, label: '背包', title: '背包',     render: renderBagPanel },
     { id: 'equip',  icon: ICONS.equip, label: '装备', title: '装备栏',   render: renderEquipPanel },
-    { id: 'skin',   icon: ICONS.skin, label: '皮肤', title: '皮肤',     render: renderSkins },
+    { id: 'skin',   icon: ICONS.skin, label: '便便', title: '便便图鉴', render: renderSkins },
     { id: 'tech',   icon: ICONS.tech, label: '科技', title: '科技树',   render: renderTechPanel },
     { id: 'task',   icon: ICONS.task, label: '任务', title: '每日任务', render: renderTaskPanel },
     { id: 'craft',  icon: ICONS.craft, label: '制作', title: '制作',     render: renderCraftPanel, need: 'compress1' },

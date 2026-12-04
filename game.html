@@ -1379,6 +1379,86 @@
   }
   .lock-tag svg { width: 11px; height: 11px; stroke-width: 2.2; }
 
+  /* ---------- 便便角色图鉴 ---------- */
+  .skin-item { --rank:#CFC7B9; --rank-bg:#FAF8F3; }
+  .skin-item.rarity-white  { --rank:#CFC7B9; --rank-bg:#FBF9F5; }
+  .skin-item.rarity-orange { --rank:#E98728; --rank-bg:#FFF7EA; }
+  .skin-item.rarity-blue   { --rank:#3B8DD1; --rank-bg:#EFF8FF; }
+  .skin-item.rarity-purple { --rank:#8255C6; --rank-bg:#F7F0FF; }
+  .skin-item.rarity-gold   { --rank:#DCA419; --rank-bg:#FFF8DF; }
+  .skin-item.rarity-red    { --rank:#C72925; --rank-bg:#FFF0EE; }
+  .skin-item.sel { outline: 2px solid var(--rank); outline-offset: 1px; }
+  .skin-item .rarity-badge { top: 4px; left: 4px; right: auto; width: auto; height: auto; padding: 1px 5px; border-radius: 999px; font-size: 9px; font-weight: 800; }
+
+  .rarity-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 2px 7px; border-radius: 999px; font-size: 9.5px; font-weight: 800;
+    color: #5A3A1B; background: linear-gradient(135deg, var(--rc, #ECE7DD), #FFF9EC);
+    border: 1px solid var(--rb, #CFC7B9); white-space: nowrap;
+  }
+  .char-detail {
+    margin-top: 12px; padding: 10px; border-radius: 14px;
+    background: linear-gradient(160deg, #FFFDF8, #F8EFDF);
+    border: 1px solid rgba(150,105,60,.24); box-shadow: 0 4px 14px rgba(120,80,40,.10);
+  }
+  .char-detail-head { display: flex; align-items: center; gap: 10px; }
+  .char-detail-pv {
+    width: 72px; height: 72px; flex: none; border-radius: 13px; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 35%, #FFFFFF, #F3E5CD); border: 1px solid rgba(150,105,60,.18);
+  }
+  .char-detail-pv .skin-pv { width: 100%; height: 100%; object-fit: contain; }
+  .char-detail-id { min-width: 0; }
+  .char-name { font-size: 15px; font-weight: 800; color: #6B4222; line-height: 1.2; }
+  .char-name small {
+    margin-left: 5px; padding: 1px 5px; border-radius: 999px; font-size: 9px; font-weight: 700;
+    color: #9A6B32; background: #F3E2C4; vertical-align: 2px;
+  }
+  .char-title { margin-top: 2px; font-size: 10.5px; color: #9A7B55; }
+  .char-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+  .char-tag {
+    display: inline-flex; align-items: center; padding: 2px 6px; border-radius: 999px;
+    font-size: 9.5px; color: #8C6A45; background: rgba(255,255,255,.8); border: 1px solid rgba(150,105,60,.18);
+  }
+  .char-desc { margin: 9px 0; font-size: 10.5px; line-height: 1.65; color: #7A5B39; }
+  .char-stats-title, .char-prod-title {
+    font-size: 10.5px; font-weight: 800; color: #7A522C; margin: 8px 0 5px;
+  }
+  .char-stats-title small { font-weight: 500; color: #A2855F; margin-left: 4px; }
+  .char-stats { display: grid; gap: 4px; }
+  .stat-row { display: grid; grid-template-columns: 28px 1fr 30px; align-items: center; gap: 6px; font-size: 10px; color: #8A6A48; }
+  .stat-row i { display: block; height: 6px; border-radius: 999px; background: #EADFCB; overflow: hidden; }
+  .stat-row i b { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #F0B85B, #E8723B); }
+  .stat-row em { font-style: normal; text-align: right; font-weight: 700; color: #6B4222; }
+  .char-prod { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .char-prod span {
+    display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 10px;
+    background: rgba(255,255,255,.82); border: 1px solid rgba(150,105,60,.16);
+  }
+  .char-prod small { font-size: 9px; color: #A2855F; }
+  .char-prod b { font-size: 11px; color: #A65A22; }
+  .char-actions { display: flex; gap: 8px; margin-top: 10px; }
+  .char-equip, .char-voice {
+    flex: 1; min-height: 32px; border-radius: 10px; border: 1px solid transparent;
+    font-size: 11px; font-weight: 700; cursor: pointer; touch-action: manipulation;
+  }
+  .char-equip { color: #FFF9EC; background: linear-gradient(135deg, #E7A43A, #D97B2A); box-shadow: 0 3px 9px rgba(200,120,40,.24); }
+  .char-equip.on { color: #9A6B32; background: #F3E2C4; box-shadow: none; }
+  .char-voice { color: #7A522C; background: #FFFDF8; border-color: rgba(150,105,60,.28); }
+
+  @keyframes charAura {
+    0%, 100% { filter: drop-shadow(0 0 5px var(--rarity-glow, transparent)) saturate(1); }
+    50% { filter: drop-shadow(0 0 14px var(--rarity-glow, transparent)) saturate(1.12); }
+  }
+  #poop.rarity-blue .poop-svg, #poop.rarity-purple .poop-svg,
+  #poop.rarity-gold .poop-svg, #poop.rarity-red .poop-svg { animation: charAura 3.2s ease-in-out infinite; }
+  #poop.rarity-purple .poop-svg { animation-duration: 2.8s; }
+  #poop.rarity-gold .poop-svg { animation-duration: 2.3s; }
+  #poop.rarity-red .poop-svg { animation-duration: 1.8s; }
+  @media (prefers-reduced-motion: reduce) {
+    #poop.rarity-blue .poop-svg, #poop.rarity-purple .poop-svg,
+    #poop.rarity-gold .poop-svg, #poop.rarity-red .poop-svg { animation: none; }
+  }
+
   /* ---------- 排行榜 ---------- */
   .rank-row {
     display: flex; align-items: center; gap: 9px;
@@ -1860,8 +1940,9 @@ try {
         <section class="panel-pane on" id="panel-bag"><div id="bagBody"></div></section>
         <section class="panel-pane" id="panel-equip"><div id="equipBody"></div></section>
         <section class="panel-pane" id="panel-skin">
-          <p class="panel-note">攒够分数或达成连击成就即可解锁，点一下直接换上。</p>
+          <p class="panel-note">全部便便角色已开放体验；点卡片查看图鉴，按「选择出战」切换。后续祈愿/任务获取会接在这里。</p>
           <div class="skin-grid" id="skinGrid"></div>
+          <div class="char-detail" id="charDetail"></div>
         </section>
         <section class="panel-pane" id="panel-tech">
           <div id="techBody"></div>
@@ -1918,7 +1999,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span>版本 / 更新</span><button id="verBtn" class="ghost sm">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.03.127</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.04.135</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -2000,9 +2081,9 @@ try {
 </div>
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.03.134.js"></script>
-<script src="cloud.2026.12.03.133.js"></script>
-<script src="game.2026.12.03.134.js"></script>
+<script src="config.2026.12.04.135.js"></script>
+<script src="cloud.2026.12.04.135.js"></script>
+<script src="game.2026.12.04.135.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {
