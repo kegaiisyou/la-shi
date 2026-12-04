@@ -70,12 +70,16 @@
   }
   var guard = setTimeout(function () { boot(CLOUD + '/'); }, 2600);
   try {
-    fetch(CLOUD + '/version.json?t=' + Date.now(), { cache: 'no-store' })
-      .then(function (r) { return r.json(); })
-      .then(function (v) {
-        if (v && v.main) { clearTimeout(guard); boot(CLOUD + v.main); }
-      })
-      .catch(function () {});
+    /* version.json 跨域 fetch 会被静态托管 CORS 拦截；script 标签不受 CORS 限制 */
+    var vs = document.createElement('script');
+    vs.src = CLOUD + '/version.js?t=' + Date.now();
+    vs.async = true;
+    vs.onload = function () {
+      var v = window.__LS_VER;
+      if (v && v.main) { clearTimeout(guard); boot(CLOUD + v.main); }
+    };
+    vs.onerror = function () {};
+    document.head.appendChild(vs);
   } catch (e) {}
   iframe.addEventListener('load', function () {
     var s = read();
