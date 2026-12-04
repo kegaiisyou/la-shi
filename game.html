@@ -195,7 +195,7 @@
     transform-origin: 50% 86%;
     will-change: transform;
     /* 只把最底沿淡化一点点，让接触地面不生硬 */
-    --msk: 93%; --mend: 99.5%;
+    --msk: 85%; --mend: 97%;
     -webkit-mask-image: linear-gradient(to bottom,
       #000 0%, #000 var(--msk), rgba(0,0,0,0) var(--mend), rgba(0,0,0,0) 100%);
     mask-image: linear-gradient(to bottom,
@@ -1857,8 +1857,9 @@ try {
         <div class="hint-dot"></div>
         <div class="hint-tip">按住不放<small>往上挤</small></div>
       </div>
+      <div class="ground-glow" id="groundGlow"></div>
       <div class="char-shadow" id="charShadow"></div>
-      <div class="poop" id="poop" role="button" tabindex="0" aria-label="按住挤出便便"><div class="aura" aria-hidden="true"></div></div>
+      <div class="poop" id="poop" role="button" tabindex="0" aria-label="按住挤出便便"><div class="aura" aria-hidden="true"></div><div class="heat" aria-hidden="true"></div></div>
       <div class="gauge" id="gauge" aria-hidden="true">
         <div class="gauge-track"><i class="gauge-fill" id="gaugeFill"></i></div>
       </div>

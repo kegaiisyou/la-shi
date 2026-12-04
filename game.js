@@ -1730,6 +1730,15 @@
   var fx2d = fx.getContext('2d'), bg2d = bgfx.getContext('2d');
   var CW = 0, CH = 0, DPR = 1;
   var parts = [], bubs = [];
+  /* 粒子贴图（AI 生成的发光火星与星芒），加载好之前自动退回程序绘制的圆点 */
+  var SPR = {};
+  (function () {
+    ['fx_ember', 'fx_star'].forEach(function (k) {
+      var im = new Image();
+      im.onload = function () { SPR[k] = im; };
+      im.src = 'assets/art/' + k + '.webp' + '?v=145';
+    });
+  })();
 
   function fitCanvas() {
     DPR = Math.min(window.devicePixelRatio || 1, 1.75);
