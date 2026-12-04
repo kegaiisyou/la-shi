@@ -2341,7 +2341,7 @@
   var shake = 0, tsec = 0, lastT = 0, pile = 0, drop = 0, lastPile = -1, lastM = -1;
   /* 长按挤压：pq = 当前这一节的挤出进度(0~1)，按住涨、松手退；pile = 已经挤出来并落定的部分 */
   var pressing = false, pq = 0, lastGrow = -1, gaugeEl = null, gaugeFill = null;
-  var liveEl = null, liveCl = 0, gSm = 0, lastCl = '', segKick = 0, fxAcc = 0, dripAcc = 0, actAcc = 0, actBeat = 0, chargeEl = $('charge'), chargeFill = $('chargeFill');
+  var liveEl = null, liveCl = 0, gSm = 0, lastCl = '', segKick = 0, lkY = [0, 0, 0, 0], lkV = [0, 0, 0, 0], fxAcc = 0, dripAcc = 0, actAcc = 0, actBeat = 0, chargeEl = $('charge'), chargeFill = $('chargeFill');
   /* 每种便便的小动作：岩浆喷火星、冰霜呼冷气、龙身扭动 … */
   var SKIN_ACT = {
     lava:   { kind: 'fire', every: 2.6, n: 7 },
@@ -2405,6 +2405,11 @@
     ch.vr += D * 0.35 * P;
     pile = Math.min(1.02, pile + 0.34 * P); drop = Math.min(12, drop + 6 * P);  /* 一坨落下来：整体先沉一下再被顶起 */
 
+    /* 四块立绘各自被顶一下，底层最早、帽顶最晚 —— 这是「一层层堆起来」的关键 */
+    later(0,   function () { lkV[3] += 1.1 * P; });
+    later(38,  function () { lkV[2] += 1.25 * P; });
+    later(84,  function () { lkV[1] += 1.4 * P; });
+    later(132, function () { lkV[0] += 1.6 * P; });
     later(0,   function () { tierPush(T[0], 1.2 * P, 0.90, D * 0.4 * P, 0.6 * P); });
     later(40,  function () { tierPush(T[1], 3.0 * P, 0.94, D * 0.9 * P, -1.2 * P); });
     later(85,  function () { tierPush(T[2], 3.6 * P, 0.96, D * 1.4 * P, 2.6 * P); });
@@ -2535,7 +2540,14 @@
         var segH = (SEG_BOT[lk] - SEG_TOP[lk]) * 100;
         var ty = segH * SEG_RISE[lk] * (1 - le);
         var sy2 = 0.86 + 0.14 * le;
-        var ls = 'translateY(' + ty.toFixed(1) + '%) scaleY(' + sy2.toFixed(3) + ')';
+        /* 软化弹簧：每块被顶起后自己回弹，越靠上甩得越开 */
+        var sdt = Math.min(d, 0.033) * (lp > 0.99 ? 1 : 0);
+        lkV[lk] += (-lkY[lk] * 300 - lkV[lk] * 17) * sdt;
+        lkY[lk] += lkV[lk] * sdt;
+        if (lkY[lk] > 8) { lkY[lk] = 8; if (lkV[lk] > 0) lkV[lk] = 0; }
+        if (lkY[lk] < -6) { lkY[lk] = -6; if (lkV[lk] < 0) lkV[lk] = 0; }
+        if (!isFinite(lkY[lk])) { lkY[lk] = 0; lkV[lk] = 0; }
+        var ls = 'translateY(' + (ty - lkY[lk] * 1.0).toFixed(1) + '%) scaleY(' + (sy2 * (1 + lkY[lk] * 0.005)).toFixed(3) + ')';
         if (lays[lk].__t !== ls) { lays[lk].__t = ls; lays[lk].style.transform = ls; }
         liveEl.__lp[lk] = lp;
         var lo = lp <= 0 ? '0' : (lp > 0.22 ? '1' : String((lp / 0.22).toFixed(2)));
@@ -4684,7 +4696,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.150';
+  var LS_VER = '2026.12.04.151';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
