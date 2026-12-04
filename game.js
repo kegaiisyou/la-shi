@@ -5624,7 +5624,7 @@
   var coopTimer = null, coopPollTimer = null, coopBusy = false;
   var coopTab = 'home', coopList = [], coopErr = '', coopJoinCode = '', coopLoading = false;
   var coopUid = '', coopName = '', coopGranted = {};
-  var coopChat = [], coopChatAt = 0, coopChatCool = 0, coopLastSig = '';
+  var coopLastSig = '';
 
   function coopCloudOn() { return !!(window.CloudAuth && CloudAuth.isCloud && CloudAuth.isCloud()); }
   function coopLogged() { return !!cloudUser(); }
@@ -5661,8 +5661,6 @@
   /* ---------- 面板渲染 ---------- */
   function renderCoop() {
     var box = $('coopBody'); if (!box) return;
-    var ae = document.activeElement;
-    if (ae && ae.id === 'coopChatIn') return;   /* 正在打字别把输入框重建掉 */
     if (!coopCloudOn()) {
       box.innerHTML = '<p class="panel-note">联机组队需要云端组件，等网络恢复后再试。</p>';
       return;
@@ -5686,59 +5684,8 @@
     renderCoopHome(box);
   }
 
-  /* ---------- 队伍聊天（复用 ls_chat 的 dm: 房间，绑定房间码） ---------- */
-  function coopChatRoom() { return coopRoom ? ('dm:coop:' + coopRoom.code) : ''; }
-  function coopChatRows() {
-    if (!coopChat.length) return '<p class="cc-empty">还没有人说话</p>';
-    return coopChat.slice().reverse().map(function (m) {
-      var mine = m.uid && m.uid === coopUid;
-      return '<div class="cc-line' + (mine ? ' mine' : '') + '"><b>' + esc(mine ? '我' : (m.name || '队友')) + '</b>' + esc(m.body) + '</div>';
-    }).join('');
-  }
-  function coopChatHtml() {
-    return '<div class="coop-chat"><div class="cc-head"><b>队伍聊天</b><span>每 12 秒一条</span></div>' +
-      '<div class="cc-list" id="coopChatList">' + coopChatRows() + '</div>' +
-      '<div class="cc-in"><input id="coopChatIn" maxlength="40" placeholder="和队友说句话…">' +
-      '<button class="sm" id="coopChatSend">发送</button></div></div>';
-  }
-  function coopChatRender() {
-    var el = $('coopChatList');
-    if (!el) return;
-    el.innerHTML = coopChatRows();
-    el.scrollTop = el.scrollHeight;
-  }
-  function coopChatLoad(force) {
-    if (!coopRoom || !coopCloudOn()) return;
-    var now = Date.now();
-    if (!force && now - coopChatAt < 3200) return;
-    coopChatAt = now;
-    CloudAuth.chatList(10, coopChatRoom()).then(function (list) {
-      coopChat = list || [];
-      coopChatRender();
-    }).catch(function () {});
-  }
-  function coopChatBind(box) {
-    var inp = box.querySelector('#coopChatIn'), btn = box.querySelector('#coopChatSend');
-    if (!inp || !btn) return;
-    var send = function () {
-      var v = inp.value.replace(/\s+/g, ' ').trim();
-      if (!v) return;
-      if (Date.now() < coopChatCool) return toast('刚发过，喘口气再发');
-      btn.disabled = true;
-      CloudAuth.chatSend(v, coopChatRoom()).then(function (r) {
-        btn.disabled = false;
-        if (!r || !r.ok) return toast((r && r.msg) || '发送失败');
-        inp.value = '';
-        coopChatCool = Date.now() + 12000;
-        coopChatLoad(true);
-      });
-    };
-    btn.onclick = send;
-    inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); send(); } };
-  }
-
   function renderCoopHome(box) {
-    var html = '<p class="panel-note">和好友一起打挑战塔。房主开房，队友输入房间码加入。</p>' +
+    var html = '<p class="panel-note">和好友一起打挑战塔。房主开房，队友输入房间码加入；聊天用聊天页的「组队大厅」。</p>' +
       '<div class="coop-acts"><button class="sm primary" id="coopNew">创建房间</button></div>' +
       '<div class="coop-join"><input id="coopCodeIn" maxlength="5" placeholder="输入 5 位房间码" value="' + esc(coopJoinCode) + '">' +
       '<button class="sm" id="coopCodeGo">加入</button></div>';
@@ -5799,7 +5746,6 @@
     }
     html += '</div>';
     if (coopErr) html += '<p class="coop-err">' + esc(coopErr) + '</p>';
-    html += coopChatHtml();
     var allReady = mem.length >= 2 && mem.every(function (m) { return m.uid === coopUid && host ? true : m.ready; });
     html += '<div class="coop-acts">';
     if (host) {
@@ -5827,7 +5773,6 @@
     if (rd) rd.onclick = coopToggleReady;
     var lv = box.querySelector('#coopLeave');
     if (lv) lv.onclick = coopLeave;
-    coopChatBind(box);
   }
 
   function coopBar(pct, color) {
@@ -5858,7 +5803,6 @@
     html += '</div><div class="cap-note coop-log">' + (s.log || []).slice(-6).map(function (x) {
       return '<div class="set-sub">' + esc(x) + '</div>';
     }).join('') + '</div>';
-    html += coopChatHtml();
     if (s.ended) {
       html += '<div class="coop-result ' + s.ended + '">' + (s.ended === 'win' ? '通关！' : '全队倒下…') +
         (s.reward ? ' 每人 +' + s.reward.rr + ' 便便' : '') + '</div>';
@@ -5868,7 +5812,6 @@
         '<div class="coop-acts"><button class="sm ghost" id="coopLeaveFight">退出战斗</button></div>';
     }
     box.innerHTML = html;
-    coopChatBind(box);
     var bk = box.querySelector('#coopBack');
     if (bk) bk.onclick = function () {
       coopBattle = null;
@@ -5911,7 +5854,7 @@
           coopBusy = false;
           r.members = mem;
           coopRoom = r; coopBattle = r.state || null;
-          coopChat = []; coopChatAt = 0; coopTab = 'room'; renderCoop(); coopPollStart(); coopChatLoad(true);
+          coopTab = 'room'; renderCoop(); coopPollStart();
         });
       });
     });
@@ -5928,7 +5871,7 @@
     if (!coopRoom) return;
     var r = coopRoom, host = coopIsHost();
     var mem = (r.members || []).filter(function (m) { return m.uid !== coopUid; });
-    coopPollStop(); coopTimerStop(); coopBattle = null; coopRoom = null; coopChat = []; coopChatCool = 0; coopTab = 'home';
+    coopPollStop(); coopTimerStop(); coopBattle = null; coopRoom = null; coopTab = 'home';
     if (host) CloudAuth.roomUpdate(r.id, { status: 'done', members: [], state: null });
     else CloudAuth.roomUpdate(r.id, { members: mem });
     if (inFight) toast('已退出组队');
@@ -5964,8 +5907,7 @@
       }
       if (r.status === 'wait' && prev !== 'wait') coopBattle = null;
       if (coopMeIn(r) === null && !coopIsHost()) { coopPollStop(); coopRoom = null; renderCoop(); return; }
-      coopChatLoad();
-      var sig = r.status + '|' + (r.state && r.state.turn || '') + '|' + (r.members || []).map(function (m) { return m.uid + m.ready; }).join(',') + '|' + r.floor;
+        var sig = r.status + '|' + (r.state && r.state.turn || '') + '|' + (r.members || []).map(function (m) { return m.uid + m.ready; }).join(',') + '|' + r.floor;
       if (sig !== coopLastSig) { coopLastSig = sig; renderCoop(); }
     });
   }
@@ -6468,7 +6410,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.5.3';
+  var LS_VER = '2026.12.5.4';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
