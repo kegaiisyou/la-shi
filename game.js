@@ -1521,6 +1521,7 @@
         '<div class="wish-pity-bar"><i style="width:' + Math.min(100, wishPity / 40 * 100).toFixed(0) + '%"></i></div></div>' +
       '<div class="wish-btns"><button type="button" class="ghost" data-wishb="1">璀璨结伴 ×1（必出史诗以上）</button></div>' +
       '<div class="wish-chips">' + rarityChips + '</div>' +
+      '<p class="panel-note" style="font-size:10px;color:#A2855F;margin-top:6px;">普通 C 58% · 稀有 R 28% · 史诗 E 12% · 传说 L 2%（保底40抽）</p>' +
       '<div class="wish-grid">' + cards + '</div>';
     var b1 = el.querySelector('[data-wish="1"]'); if (b1) b1.onclick = function () { wishDraw(1); };
     var b10 = el.querySelector('[data-wish="10"]'); if (b10) b10.onclick = function () { wishDraw(10); };
@@ -1977,7 +1978,7 @@
       if (exploreView && !$('battleMini')) { _mkExploreMini(); renderExploreMini(); return; }
     }
     if (exploreView) return renderExploreView();
-    var html = '<p class="panel-note">进地图会自动往前探索，进度满了会遇上怪物或捡到东西。</p>';
+    var html = '';
     html += '<div class="region-list">';
     REGIONS.forEach(function (r) {
       var open = regionUnlocked(r), next = regionNext(r);
@@ -3929,11 +3930,10 @@
     var owned = SKINS.filter(unlocked).length;
     gb.innerHTML = '<div class="gacha-card"><div class="gacha-head"><b>✨ 结伴 · 找便便伙伴</b>' +
       '<span class="gacha-cur">' + ICONS.star + ' 璀璨 ' + fmt(brilliant) + '</span></div>' +
-      '<p class="panel-note">只花璀璨便便，不扣便便。每次 ' + GACHA_COST + ' 璀璨便便；重复伙伴返还 2 璀璨便便。任务与累计分数也能解锁。</p>' +
       '<div class="gacha-foot"><span>已收集 ' + owned + ' / ' + SKINS.length + '</span>' +
-      '<button type="button" class="primary" data-gacha-once="1"' + (brilliant < GACHA_COST ? ' disabled' : '') + '>结伴一次 · ' + GACHA_COST + ' 璀璨</button></div></div>';
-    var b = gb.querySelector('[data-gacha-once]');
-    if (b) b.onclick = function () { gachaOnce(); };
+      '<button type="button" class="primary" data-gacha-go="1">前往结伴面板</button></div></div>';
+    var b = gb.querySelector('[data-gacha-go]');
+    if (b) b.onclick = function () { openMenu('wish'); };
   }
   /* 连击成就解锁：不用攒到高分，连击达标即可提前拿到皮肤 */
   function unlockByCombo(id) {
@@ -4091,7 +4091,7 @@
     return null;
   }
   function renderBagPanel() {
-    var html = '<p class="panel-note">同类物品堆在同一格，右下角是数量。点格子看详情；累计数据与收藏请到「设置 → 统计」查看。</p>';
+    var html = '';
     if (bagDetailId) {
       var d = bagDef(bagDetailId), n = bagCount(bagDetailId);
       if (d && n > 0) {
@@ -4163,8 +4163,7 @@
       return;
     }
     var eb = equipBonus();
-    var html = '<p class="panel-note">每件装备都会加成战斗属性；挑战塔掉落并进入背包后才能装备，槽位全满再多 10% 攻击。</p>' +
-      '<div class="eb-bar">' +
+    var html = '<div class="eb-bar">' +
         '<span>攻 <b>+' + eb.atk + '</b>' + (eb.atkBonus ? '<i>含套装 +' + eb.atkBonus + '</i>' : '') + '</span>' +
         '<span>生 <b>+' + eb.hp + '</b></span>' +
         '<span>防 <b>+' + eb.def + '</b></span>' +
@@ -4183,8 +4182,7 @@
       '<div class="equip-stat"><b>' + lv + '</b><span>' + itemPic('t_pace') + ' 等级</span></div>' +
       '<div class="equip-stat"><b>' + fmt(comboBest) + '</b><span>' + itemPic('t_combo') + ' 连击</span></div>' +
       '<div class="equip-stat"><b>' + Object.keys(equipped).length + '/' + EQUIP_SLOTS.length + '</b><span>' + itemPic('e_lid') + ' 装备</span></div>' +
-      '</div>' +
-      '<p class="panel-note">进战斗时的实际面板：生命 ' + playerStat('hp') + ' · 攻击 ' + playerStat('atk') + ' · 防御 ' + playerStat('def') + '</p>';
+      '</div>';
     el.innerHTML = html;
   }
   $('equipBody').addEventListener('click', function (e) {
@@ -4332,7 +4330,7 @@
       $('craftBody').innerHTML = '<div class="empty-state"><span class="em">' + ICONS.craft + '</span>暂无已解锁配方，去科技树看看</div>';
       return;
     }
-    $('craftBody').innerHTML = '<p class="panel-note">制作只消耗背包里的可用便便和材料，不影响累计分数、便便解锁和排行榜。</p>' +
+    $('craftBody').innerHTML =
       list.map(function (r) {
         var mats = r.mat || {}, times = craftTimes(r), can = times >= 1;
         var outDef = bagItemDef(r.outItem || r.id);
@@ -4447,7 +4445,6 @@
       return '<button type="button" data-task-cat="' + c.id + '"' + (taskCat === c.id ? ' class="on"' : '') + '>' + c.name + '</button>';
     }).join('') + '</div>';
     if (taskCat === 'daily') {
-      html += '<p class="panel-note">每天 4 个核心循环目标，完成领可用便便；跨天自动刷新，不影响排行榜分数。</p>';
       DAILY_DEFS.forEach(function (t) {
         var p = Math.min(daily[t.id] || 0, t.goal);
         var done = p >= t.goal, claimed = !!daily.claimed[t.id];
@@ -4547,7 +4544,10 @@
       ['fbTest', '📮 测试反馈'],
       ['export', '📋 复制存档'],
       ['checkVer', '⬆ 查新版本'],
-      ['reload', '♻ 重载页面']
+      ['reload', '♻ 重载页面'],
+      ['addBrilliant', '✨ +50 璀璨便便'],
+      ['exploreClear', '🗺 清除所有区域进度'],
+      ['bossClear', '👹 重置所有Boss']
     ];
     b.innerHTML =
       '<p class="panel-note">管理猿专用 · 版本 ' + LS_VER + ' · 存档 ' + (saveLen / 1024).toFixed(1) + ' KB</p>' +
@@ -4630,6 +4630,9 @@
         var ms = Number($('devInt').value);
         if (!ms || ms < 1000) { toast('至少 1000 毫秒'); break; }
         autoIntervalMs = ms; persist(); render(); renderDev(); toast('自动间隔已设为 ' + ms + 'ms'); break;
+      case 'addBrilliant': addItem('brilliant', 50); persist(); renderDev(); renderGachaBox(); renderStatPanel(); toast('获得 50 璀璨便便'); break;
+      case 'exploreClear': exploreData.progress = {}; exploreData.kills = {}; exploreData.boss = {}; exploreData.gather = {}; exploreData.region = ''; persist(); renderTowerPanel(); toast('探索进度已清除'); break;
+      case 'bossClear': for (var k in exploreData.boss) delete exploreData.boss[k]; persist(); renderTowerPanel(); toast('Boss状态已重置'); break;
       case 'reload': location.reload(); break;
     }
   }
@@ -4890,7 +4893,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.160';
+  var LS_VER = '2026.12.04.161';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
