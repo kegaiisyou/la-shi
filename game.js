@@ -4219,7 +4219,7 @@
         'style="grid-area:' + (LAYER[sl.id] || 't') + '" aria-label="' + sl.name + '">' +
         (ok
           ? '<span class="equip-pic">' + it.icon + '</span>'
-          : '<span class="equip-label">空・' + sl.name + '</span>') +
+          : '<span class="equip-label">' + sl.name + '</span>') +
         '</button>';
     });
     var out = skinById(curSkin);
@@ -4957,7 +4957,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.167';
+  var LS_VER = '2026.12.04.168';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
