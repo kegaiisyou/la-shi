@@ -672,3 +672,16 @@ craft/fullFlush/combo/autoFlush）与 `880f4b8`（同样发 2026.12.02.25）。
 **入口**：左栏新增「组队」面板（`panel-coop` / `renderCoop`）；未登录先提示去登录。大厅有创建房间、5 位房间码加入、公开房间列表；房内显示房间码/关卡/四格成员（空位虚线），房主选层、开局，队员点准备。
 
 **已知边界**：无 websocket，1.2 秒粒度；成员栏位 4；加入只允许 `wait` 状态；房主退出即解散（`status='done'`）；不做掉线托管与防作弊（房主结算，队友信任结果）。
+
+## 去掉本地便灵编队 + 队伍聊天（2026.12.5.3）
+
+**编队下线**：`TEAM_MAX / team / teamPick / teamList / teamSetSlot / teamClearSlot / memberStat / teamHpPool / teamDef / teamBlockHtml / teamPickerHtml` 全部删除；战斗回到“当前出战便灵单人流”，`playerHp/Atk/Def/Crit/Spd` 直接用 `playerStat()`。存档不再写 `team`（旧档里的 `team` 读取时忽略，不影响启动）。便灵面板只剩“出战”标记，不再有副将格与选人弹层。
+
+**队伍聊天**：复用了现有 `ls_chat`，房间键 `dm:coop:<房间码>`（命中触发器白名单 `dm:...`，不需要改表/策略）。
+- `coopChatLoad()` 每 3.2 秒拉最近 10 条，`coopChatSend()` 发送，客户端 12 秒冷却；服务端原本就有 12 秒限频与 40 字上限。
+- 聊天区出现在房间页与战斗页底部，轮询/回合重绘不会清空正在输入的 `#coopChatIn`（`renderCoop` 开头检测焦点）。
+- 重绘改按签名去抖：`status|turn|members|floor` 变了才整页重建，避免每秒闪。
+
+**本轮发现并修掉的坑**：`release.sh` 会把 `game.html` 里的脚本名改成带版本号，本地重建 `_prev.html` 的正则只匹配 `game.2026.12.04.*.js`，发版后会指到旧文件，改成 `game.2026.12.*.js` 才每次都命中。
+
+**验证**：23 项单测通过；Playwright 双客户端（localStorage 假云端）跑通建房→加入→准备→开打→同步→双向聊天；单人挑战塔战斗回归正常。

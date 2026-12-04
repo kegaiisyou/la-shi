@@ -2015,62 +2015,6 @@
     return '还没共鸣 · 先去结伴找它';
   }
   function spiritSkillRaw(id) { return SPIRIT_SKILLS[id || curSkin] || SPIRIT_SKILLS.classic; }
-  /* ---- 组队：主战（当前出战便灵）+ 最多两只副将 ---- */
-  var TEAM_MAX = 3;
-  var team = [];                       /* 副将 id，最多两只；主战永远是 curSkin */
-  var teamPick = null;                 /* 正在给第几号位选人：0 主战 / 1、2 副将 */
-  function teamList() {
-    var a = [curSkin];
-    for (var i = 0; i < team.length && a.length < TEAM_MAX; i++) {
-      var id = team[i];
-      if (!id || id === curSkin || a.indexOf(id) >= 0) continue;
-      var sk = skinById(id);
-      if (!sk || !unlocked(sk)) continue;
-      a.push(id);
-    }
-    return a;
-  }
-  function inTeam(id) { return teamList().indexOf(id) >= 0; }
-  function teamSetSlot(slot, id) {
-    if (!slot) {                        /* 0 号位＝主战，直接换当前出战 */
-      curSkin = id;
-      team = team.filter(function (x) { return x !== id; });
-      try { localStorage.setItem('ls_skin', id); } catch (e) {}
-      return;
-    }
-    var idx = slot - 1;
-    team = team.filter(function (x) { return x !== id && x !== curSkin; });
-    team[idx] = id;
-  }
-  function teamClearSlot(slot) {
-    if (!slot) return;
-    team[slot - 1] = null;
-  }
-  /* 单个成员的战斗数值：和 playerStat 同一套算法，只是换成指定便灵 */
-  function memberStat(id, k) {
-    var b = equipBonus(), cs = charStats(id);
-    var stock = Math.min(120, Math.floor(Math.sqrt(Math.max(0, bag)) / 80));
-    var sk = spiritSkill(id);
-    var hpMul = sk.t === 'hp' ? (1 + sk.v) : 1;
-    var defAdd = sk.t === 'def' ? sk.v : 0;
-    if (k === 'atk') return spiritStat('atk', id) + b.atk + stock * 2 + cs.atk;
-    if (k === 'hp') return Math.round((spiritStat('hp', id) + b.hp + stock * 10 + cs.hp) * hpMul);
-    if (k === 'def') return spiritStat('def', id) + b.def + defAdd + cs.def;
-    if (k === 'crit') return cs.crit;
-    if (k === 'spd') return cs.spd;
-    return 0;
-  }
-  /* 组队后血量池：主战全额，副将只按 40% 计入（撑得住但不会翻三倍） */
-  function teamHpPool(tm) {
-    var h = 0;
-    tm.forEach(function (id, i) { h += i === 0 ? memberStat(id, 'hp') : Math.round(memberStat(id, 'hp') * 0.4); });
-    return h;
-  }
-  function teamDef(tm) {
-    var d = 0;
-    tm.forEach(function (id) { d = Math.max(d, memberStat(id, 'def')); });
-    return d;
-  }
   /* 技能数值随共鸣放大：技能强度 = 1 + 0.1 × 共鸣层数 */
   function spiritSkill(id) {
     var sk = spiritSkillRaw(id), c = constelOf(id);
@@ -2137,12 +2081,9 @@
       boss: !!fl.boss || !!opts.boss,
       reward: fl.reward, rr: rr, stars: stars, skill: spiritSkill(curSkin),
       log: ['遭遇 · ' + fl.name],
-      playerHp: teamHpPool(teamList()), playerMaxHp: teamHpPool(teamList()),
-      playerAtk: memberStat(teamList()[0], 'atk'), playerDef: teamDef(teamList()),
-      playerCrit: memberStat(teamList()[0], 'crit'), playerSpd: memberStat(teamList()[0], 'spd'), turn: 0,
-      team: teamList().map(function (id) {
-        return { id: id, name: skinById(id).name, atk: memberStat(id, 'atk'), crit: memberStat(id, 'crit'), skill: spiritSkill(id) };
-      })
+      playerHp: playerStat('hp'), playerMaxHp: playerStat('hp'),
+      playerAtk: playerStat('atk'), playerDef: playerStat('def'),
+      playerCrit: playerStat('crit'), playerSpd: playerStat('spd'), turn: 0
     };
     exploreTimerStop();
     var ov = $('menuOverlay');
@@ -2213,12 +2154,9 @@
       boss: !!fl.boss,
       reward: fl.reward, rr: fl.rr, stars: fl.stars, skill: spiritSkill(curSkin),
       log: ['开战 · ' + fl.name],
-      playerHp: teamHpPool(teamList()), playerMaxHp: teamHpPool(teamList()),
-      playerAtk: memberStat(teamList()[0], 'atk'), playerDef: teamDef(teamList()),
-      playerCrit: memberStat(teamList()[0], 'crit'), playerSpd: memberStat(teamList()[0], 'spd'), turn: 0,
-      team: teamList().map(function (id) {
-        return { id: id, name: skinById(id).name, atk: memberStat(id, 'atk'), crit: memberStat(id, 'crit'), skill: spiritSkill(id) };
-      })
+      playerHp: playerStat('hp'), playerMaxHp: playerStat('hp'),
+      playerAtk: playerStat('atk'), playerDef: playerStat('def'),
+      playerCrit: playerStat('crit'), playerSpd: playerStat('spd'), turn: 0
     };
     if (!silent) openMenu('tower');
     renderTowerPanel();
@@ -2242,23 +2180,17 @@
     if (!towerBattle || towerBattle.ended) return;
     var b = towerBattle;
     b.turn++;
-    /* 组队：每回合换一个人出手，技能跟着出手的人走 */
-    var tm = b.team || null;
-    var act = (tm && tm.length) ? tm[(b.turn - 1) % tm.length] : null;
-    var sk = act ? act.skill : (b.skill || null);
-    var pAtk = act ? act.atk : b.playerAtk;
-    var pCrit = act ? act.crit : b.playerCrit;
-    var who = act ? act.name : '你';
+    var sk = b.skill || null;
     // Player attacks
-    var crit = Math.random() * 100 < numOf(pCrit);
-    var pDmg = Math.max(1, pAtk - b.def + Math.floor(Math.random()*3));
-    if (sk && sk.t === 'burst' && ((b.turn - 1) % ((tm && tm.length) || 1)) === 0) {
+    var crit = Math.random() * 100 < numOf(b.playerCrit);
+    var pDmg = Math.max(1, b.playerAtk - b.def + Math.floor(Math.random()*3));
+    if (sk && sk.t === 'burst') {
       pDmg = Math.round(pDmg * sk.v); b.log.push('【' + sk.n + '】爆发！');
     }
     if (sk && sk.t === 'crit' && Math.random() < sk.v) crit = true;
     if (crit) pDmg *= 2;
     b.hp -= pDmg;
-    b.log.push((crit ? '暴击 · ' : '') + who + ' → ' + b.name + ' ' + pDmg + '点伤害');
+    b.log.push((crit ? '暴击 · ' : '') + '你 → ' + b.name + ' ' + pDmg + '点伤害');
     if (sk && sk.t === 'leech') {
       var heal = Math.round(pDmg * sk.v);
       if (heal > 0) {
@@ -2272,7 +2204,7 @@
     if (sk && sk.t === 'atkdn') eAtk = Math.max(1, Math.round(b.atk * (1 - sk.v)));
     var eDmg = Math.max(1, eAtk - b.playerDef + Math.floor(Math.random()*2));
     b.playerHp -= eDmg;
-    b.log.push(b.name + ' → 队伍 ' + eDmg + '点伤害');
+    b.log.push(b.name + ' → 你 ' + eDmg + '点伤害');
     if (b.playerHp <= 0) { battleLose(); return; }
     if (!battlePeek) renderTowerPanel();
     updBattleMini();
@@ -2418,15 +2350,14 @@
           (t.ended ? '' : ' · 再 ' + Math.max(1, Math.ceil(t.hp / Math.max(1, t.playerAtk - t.def))) + ' 回合可击破') + '</span>' +
       '</div>' +
       '<div class="set-row" style="display:block;border-color:#E3CBA6">' +
-        '<div style="display:flex;align-items:baseline;gap:6px"><b>你的队伍</b>' +
-          '<span class="set-sub" style="margin-left:auto">' + ((t.team || []).map(function (x) { return x.name; }).join(' · ') || '单人') + '</span></div>' +
+        '<div style="display:flex;align-items:baseline;gap:6px"><b>你的便灵</b>' +
+          '<span class="set-sub" style="margin-left:auto">' + skinById(curSkin).name + ' · Lv.' + spiritLv(curSkin) + '</span></div>' +
         bar(pPct, 'linear-gradient(90deg,#8FD08A,#2E9B55)') +
         '<span class="set-sub">HP ' + Math.max(0, Math.round(t.playerHp)) + ' / ' + t.playerMaxHp +
           (t.ended ? '' : ' · 还能挨 ' + Math.max(0, Math.ceil(t.playerHp / Math.max(1, t.atk))) + ' 下') + '</span>' +
       '</div>' +
       '<div class="cap-note" style="max-height:132px;overflow:auto">' + logs + '</div>' +
-      '<div class="mb-skill">队伍技能 · ' + ((t.team && t.team.length ? t.team : [{ n: (t.skill || spiritSkill(curSkin)).n, skill: (t.skill || spiritSkill(curSkin)) }])
-        .map(function (x) { var k = x.skill || spiritSkill(x.id); return x.name ? x.name + '「' + k.n + '」' : '「' + k.n + '」'; }).join(' / ')) + '</div>' +
+      '<div class="mb-skill">技能 · 「' + (t.skill || spiritSkill(curSkin)).n + '」</div>' +
       '<div style="display:flex;gap:8px;margin-top:10px">' +
         (t.ended
           ? '<button class="sm" id="tpBack" style="flex:1">' + (t.explore ? '返回战场' : '返回塔楼') + '</button>'
@@ -3063,10 +2994,6 @@
             if (skinById(k).id === k) spiritLvMap[k] = clampInt(o.spiritLv[k], 1, 30);
           });
         }
-        team = [];
-        if (o.team && Array.isArray(o.team)) {
-          o.team.forEach(function (id) { if (typeof id === 'string' && skinById(id).id === id && team.length < TEAM_MAX - 1) team.push(id); });
-        }
         equipped = {};
         if (o.equipped && typeof o.equipped === 'object') {
           Object.keys(o.equipped).forEach(function (s) {
@@ -3185,7 +3112,7 @@
     return { v: 4, rev: saveRev, updatedAt: saveAt, bag: bag, toilet: toilet, vesselLevel: vesselLevel,
       autoOn: autoOn, lastAutoAt: lastAutoAt, autoOfflineMs: autoOfflineMs, holdSince: holdSince,
       jobs: craftJobs.map(function (j) { return { r: j.rid, n: j.n, d: j.dur, t: j.t0 }; }),
-      items: bagItems, equipped: equipped, equipLv: equipLv, spiritLv: spiritLvMap, constel: constelMap, team: team.slice(),
+      items: bagItems, equipped: equipped, equipLv: equipLv, spiritLv: spiritLvMap, constel: constelMap,
       unlockV2: true, tutDone: tutDone ? 1 : 0, tutStep: tutStep, rawPoop: rawPoop, tech: tech, daily: daily,
       brilliant: brilliant, acquired: skinGranted, quests: questClaimed,
       towerClimb: true, towerBest: towerBest, towerStars: towerStars, towerCleared: towerCleared, towerFight: towerFightSnap(),
@@ -4330,7 +4257,7 @@
     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
     syncing = false;
     var epoch = resetEpoch;
-    bag = 0; toilet = 0; lv = 1; best = 0; vesselLevel = 0; bagItems = {}; equipped = {}; team = [];
+    bag = 0; toilet = 0; lv = 1; best = 0; vesselLevel = 0; bagItems = {}; equipped = {};
     rawPoop = 0; resEarned = 0; resSpent = 0; itemEarned = {}; itemSpent = {}; saveRev = 0; saveAt = 0; tech = {};
     daily = freshDaily();
     combo = 0; comboBest = 0; curSkin = 'classic';
@@ -4807,58 +4734,12 @@
   }
 
   var spiritDetail = null;
-  /* ---- 出战队伍：主战 + 两只副将 ---- */
-  function teamBlockHtml() {
-    var list = teamList();
-    var slots = ['', ''];
-    slots[0] = list[0] || curSkin;
-    slots[1] = list[1] || '';
-    slots[2] = list[2] || '';
-    var cell = function (i) {
-      var id = slots[i];
-      var role = i === 0 ? '主战' : '副将' + i;
-      if (!id) {
-        return '<button type="button" class="team-cell empty" data-tslot="' + i + '">' +
-          '<span class="team-plus">+</span><span class="team-role">' + role + '</span></button>';
-      }
-      var sk = skinById(id), r = skinRarity(id);
-      return '<div class="team-cell r' + r + '" data-tslot="' + i + '">' +
-        '<span class="team-art">' + skinPreview(sk) + '</span>' +
-        '<span class="team-role">' + role + '</span>' +
-        '<span class="team-name">' + sk.name + '</span>' +
-        (i ? '<button type="button" class="team-del" data-tdel="' + i + '" aria-label="移出队伍">×</button>' : '') +
-        '</div>';
-    };
-    return '<div class="team-bar">' +
-      '<div class="team-head"><b>出战队伍</b><span>' + list.length + ' / ' + TEAM_MAX +
-        ' · 血池 ' + fmt(teamHpPool(list)) + ' · 攻 ' + fmt(memberStat(list[0], 'atk')) + '</span></div>' +
-      '<div class="team-slots">' + cell(0) + cell(1) + cell(2) + '</div>' +
-      '<div class="team-note">战斗中三只轮流出手，技能各按自己的算 · 副将血量按 40% 计入血池</div>' +
-      '</div>';
-  }
-  function teamPickerHtml() {
-    var list = teamList();
-    var html = '<div class="team-pick"><div class="tp-head"><b>' +
-      (teamPick ? '选副将 ' + teamPick : '选主战') + '</b>' +
-      '<button type="button" class="tp-x" data-tpcancel="1" aria-label="取消">×</button></div>' +
-      '<div class="tp-grid">';
-    SKINS.forEach(function (sk) {
-      if (!unlocked(sk)) return;
-      var on = inTeam(sk.id), r = skinRarity(sk.id);
-      html += '<button type="button" class="tp-card r' + r + (on ? ' on' : '') + '" data-tpick="' + sk.id + '">' +
-        '<span class="tp-art">' + skinPreview(sk) + '</span>' +
-        '<b>' + sk.name + '</b><span' + (on ? ' class="tp-on"' : '') + '>' + (on ? '已上阵' : 'Lv.' + spiritLv(sk.id)) + '</span></button>';
-    });
-    return html + '</div></div>';
-  }
   function renderSkins() {
     var box = $('spiritBody');
     if (!box) return;
     if (spiritDetail) return renderSpiritDetail(box, spiritDetail);
     var html = (gearLocked() ? '<div class="eq-lock">' + ICONS.lock + ' <span>' + gearLockWhy() + ' · 便灵已锁定，停下探索后可以喂养和换出战</span></div>' : '') +
       '<p class="panel-note">点一只便灵进去看属性、技能，喂材料升它的级。</p>';
-    html += teamBlockHtml();
-    if (teamPick !== null) html += teamPickerHtml();
     html += '<div id="gachaBox"></div>';
     html += '<div class="spirit-grid">';
     SKINS.forEach(function (sk) {
@@ -4869,40 +4750,12 @@
         '<span class="sp-art">' + skinPreview(sk) + '</span>' +
         '<b>' + sk.name + '</b>' +
         '<span class="sp-rar r' + r + '">' + rarName(r) + ' · Lv.' + (ok ? lv : '—') + (ok && c ? ' · 共鸣' + c : '') + '</span>' +
-        (on ? '<span class="sp-on">出战</span>' : (inTeam(sk.id) ? '<span class="sp-sub">副将</span>' : '')) +
+        (on ? '<span class="sp-on">出战</span>' : '') +
       '</div>';
     });
     html += '</div>';
     box.innerHTML = html;
     renderGachaBox();
-    Array.prototype.forEach.call(box.querySelectorAll('[data-tslot]'), function (el) {
-      el.onclick = function () {
-        if (gearLocked()) return gearBlock();
-        teamPick = +el.getAttribute('data-tslot');
-        renderSkins();
-      };
-    });
-    Array.prototype.forEach.call(box.querySelectorAll('[data-tdel]'), function (el) {
-      el.onclick = function (e) {
-        e.stopPropagation();
-        if (gearLocked()) return gearBlock();
-        teamClearSlot(+el.getAttribute('data-tdel'));
-        persist(); renderSkins();
-      };
-    });
-    var tpc = box.querySelector('[data-tpcancel]');
-    if (tpc) tpc.onclick = function () { teamPick = null; renderSkins(); };
-    Array.prototype.forEach.call(box.querySelectorAll('[data-tpick]'), function (el) {
-      el.onclick = function () {
-        if (gearLocked()) return gearBlock();
-        var id = el.getAttribute('data-tpick');
-        teamSetSlot(teamPick, id);
-        if (teamPick === 0) applySkin(true);
-        teamPick = null;
-        persist(); renderSkins(); renderEquipPanel();
-        toast(id === curSkin ? '主战换成 ' + skinById(id).name : '已进队伍 · ' + skinById(id).name);
-      };
-    });
     Array.prototype.forEach.call(box.querySelectorAll('[data-spd]'), function (el) {
       el.onclick = function () {
         var id = el.getAttribute('data-spd');
@@ -4987,7 +4840,6 @@
     if (st) st.onclick = function () {
       if (gearLocked()) return gearBlock();
       curSkin = id;
-      team = team.filter(function (x) { return x !== id; });
       try { localStorage.setItem('ls_skin', curSkin); } catch (e) {}
       applySkin(true); persist(); renderSkins(); renderEquipPanel();
       sfxUnlock();
@@ -5190,7 +5042,7 @@
     var el = $('equipBody');
     if (spiritPick) {
       var dSp = '<button type="button" class="equip-back" data-back="1">‹ 返回装备栏</button>' +
-        '<p class="panel-note">便灵决定出战形态：主战换人后队伍里也不会重复，其余副将在便灵面板组队。</p><div class="equip-list">';
+        '<p class="panel-note">便灵决定出战形态，点「便灵」面板可以更换出战。</p><div class="equip-list">';
       SKINS.forEach(function (sk) {
         if (!unlocked(sk)) return;
         var on = sk.id === curSkin;
@@ -5270,7 +5122,7 @@
     var spk = t.closest ? t.closest('[data-spirit-pick]') : null;
     if (spk) {
       var sid = spk.getAttribute('data-spirit-pick');
-      curSkin = sid; team = team.filter(function (x) { return x !== sid; });
+      curSkin = sid;
       try { localStorage.setItem('ls_skin', sid); } catch (err) {}
       applySkin(true); spiritPick = false; persist(); renderEquipPanel(); toast('便灵已换成 ' + skinById(sid).name);
       return;
@@ -5772,6 +5624,7 @@
   var coopTimer = null, coopPollTimer = null, coopBusy = false;
   var coopTab = 'home', coopList = [], coopErr = '', coopJoinCode = '', coopLoading = false;
   var coopUid = '', coopName = '', coopGranted = {};
+  var coopChat = [], coopChatAt = 0, coopChatCool = 0, coopLastSig = '';
 
   function coopCloudOn() { return !!(window.CloudAuth && CloudAuth.isCloud && CloudAuth.isCloud()); }
   function coopLogged() { return !!cloudUser(); }
@@ -5808,6 +5661,8 @@
   /* ---------- 面板渲染 ---------- */
   function renderCoop() {
     var box = $('coopBody'); if (!box) return;
+    var ae = document.activeElement;
+    if (ae && ae.id === 'coopChatIn') return;   /* 正在打字别把输入框重建掉 */
     if (!coopCloudOn()) {
       box.innerHTML = '<p class="panel-note">联机组队需要云端组件，等网络恢复后再试。</p>';
       return;
@@ -5829,6 +5684,57 @@
     if (coopRoom && (coopRoom.status === 'fight' || coopBattle)) return renderCoopBattle(box);
     if (coopRoom) return renderCoopRoom(box);
     renderCoopHome(box);
+  }
+
+  /* ---------- 队伍聊天（复用 ls_chat 的 dm: 房间，绑定房间码） ---------- */
+  function coopChatRoom() { return coopRoom ? ('dm:coop:' + coopRoom.code) : ''; }
+  function coopChatRows() {
+    if (!coopChat.length) return '<p class="cc-empty">还没有人说话</p>';
+    return coopChat.slice().reverse().map(function (m) {
+      var mine = m.uid && m.uid === coopUid;
+      return '<div class="cc-line' + (mine ? ' mine' : '') + '"><b>' + esc(mine ? '我' : (m.name || '队友')) + '</b>' + esc(m.body) + '</div>';
+    }).join('');
+  }
+  function coopChatHtml() {
+    return '<div class="coop-chat"><div class="cc-head"><b>队伍聊天</b><span>每 12 秒一条</span></div>' +
+      '<div class="cc-list" id="coopChatList">' + coopChatRows() + '</div>' +
+      '<div class="cc-in"><input id="coopChatIn" maxlength="40" placeholder="和队友说句话…">' +
+      '<button class="sm" id="coopChatSend">发送</button></div></div>';
+  }
+  function coopChatRender() {
+    var el = $('coopChatList');
+    if (!el) return;
+    el.innerHTML = coopChatRows();
+    el.scrollTop = el.scrollHeight;
+  }
+  function coopChatLoad(force) {
+    if (!coopRoom || !coopCloudOn()) return;
+    var now = Date.now();
+    if (!force && now - coopChatAt < 3200) return;
+    coopChatAt = now;
+    CloudAuth.chatList(10, coopChatRoom()).then(function (list) {
+      coopChat = list || [];
+      coopChatRender();
+    }).catch(function () {});
+  }
+  function coopChatBind(box) {
+    var inp = box.querySelector('#coopChatIn'), btn = box.querySelector('#coopChatSend');
+    if (!inp || !btn) return;
+    var send = function () {
+      var v = inp.value.replace(/\s+/g, ' ').trim();
+      if (!v) return;
+      if (Date.now() < coopChatCool) return toast('刚发过，喘口气再发');
+      btn.disabled = true;
+      CloudAuth.chatSend(v, coopChatRoom()).then(function (r) {
+        btn.disabled = false;
+        if (!r || !r.ok) return toast((r && r.msg) || '发送失败');
+        inp.value = '';
+        coopChatCool = Date.now() + 12000;
+        coopChatLoad(true);
+      });
+    };
+    btn.onclick = send;
+    inp.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); send(); } };
   }
 
   function renderCoopHome(box) {
@@ -5884,7 +5790,7 @@
       html += '<div class="coop-mem-card' + (on ? ' on' : '') + '">' +
         '<span class="cm-art">' + skinPreview(skinById(m.skin)) + '</span>' +
         '<div class="cm-info"><b>' + esc(m.name) + (isHost ? ' <i class="cm-tag">房主</i>' : '') + '</b>' +
-        '<span class="set-sub">Lv.' + (m.lv || 1) + ' · 攻 ' + m.atk + ' · 血 ' + m.hp + '</span></div>' +
+        '<span class="set-sub">Lv.' + (m.lv || 1) + ' · 攻' + m.atk + ' · 血' + m.hp + '</span></div>' +
         '<span class="cm-ready' + (m.ready || isHost ? ' ok' : '') + '">' + (m.ready || isHost ? '已准备' : '等待中') + '</span></div>';
     });
     for (var i = mem.length; i < COOP_MAX; i++) {
@@ -5893,6 +5799,7 @@
     }
     html += '</div>';
     if (coopErr) html += '<p class="coop-err">' + esc(coopErr) + '</p>';
+    html += coopChatHtml();
     var allReady = mem.length >= 2 && mem.every(function (m) { return m.uid === coopUid && host ? true : m.ready; });
     html += '<div class="coop-acts">';
     if (host) {
@@ -5920,6 +5827,7 @@
     if (rd) rd.onclick = coopToggleReady;
     var lv = box.querySelector('#coopLeave');
     if (lv) lv.onclick = coopLeave;
+    coopChatBind(box);
   }
 
   function coopBar(pct, color) {
@@ -5950,6 +5858,7 @@
     html += '</div><div class="cap-note coop-log">' + (s.log || []).slice(-6).map(function (x) {
       return '<div class="set-sub">' + esc(x) + '</div>';
     }).join('') + '</div>';
+    html += coopChatHtml();
     if (s.ended) {
       html += '<div class="coop-result ' + s.ended + '">' + (s.ended === 'win' ? '通关！' : '全队倒下…') +
         (s.reward ? ' 每人 +' + s.reward.rr + ' 便便' : '') + '</div>';
@@ -5959,6 +5868,7 @@
         '<div class="coop-acts"><button class="sm ghost" id="coopLeaveFight">退出战斗</button></div>';
     }
     box.innerHTML = html;
+    coopChatBind(box);
     var bk = box.querySelector('#coopBack');
     if (bk) bk.onclick = function () {
       coopBattle = null;
@@ -6001,7 +5911,7 @@
           coopBusy = false;
           r.members = mem;
           coopRoom = r; coopBattle = r.state || null;
-          coopTab = 'room'; renderCoop(); coopPollStart();
+          coopChat = []; coopChatAt = 0; coopTab = 'room'; renderCoop(); coopPollStart(); coopChatLoad(true);
         });
       });
     });
@@ -6018,7 +5928,7 @@
     if (!coopRoom) return;
     var r = coopRoom, host = coopIsHost();
     var mem = (r.members || []).filter(function (m) { return m.uid !== coopUid; });
-    coopPollStop(); coopTimerStop(); coopBattle = null; coopRoom = null; coopTab = 'home';
+    coopPollStop(); coopTimerStop(); coopBattle = null; coopRoom = null; coopChat = []; coopChatCool = 0; coopTab = 'home';
     if (host) CloudAuth.roomUpdate(r.id, { status: 'done', members: [], state: null });
     else CloudAuth.roomUpdate(r.id, { members: mem });
     if (inFight) toast('已退出组队');
@@ -6054,7 +5964,9 @@
       }
       if (r.status === 'wait' && prev !== 'wait') coopBattle = null;
       if (coopMeIn(r) === null && !coopIsHost()) { coopPollStop(); coopRoom = null; renderCoop(); return; }
-      renderCoop();
+      coopChatLoad();
+      var sig = r.status + '|' + (r.state && r.state.turn || '') + '|' + (r.members || []).map(function (m) { return m.uid + m.ready; }).join(',') + '|' + r.floor;
+      if (sig !== coopLastSig) { coopLastSig = sig; renderCoop(); }
     });
   }
 
@@ -6556,7 +6468,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.5.2';
+  var LS_VER = '2026.12.5.3';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -6753,7 +6665,6 @@
       var bal = clampInt(e - s, 0, RES_MAX);
       if (bal) out.items[k] = bal;
     });
-    out.team = Array.isArray(w.team) ? w.team : (Array.isArray(other.team) ? other.team : []);
     out.equipped = {};
     [w, other].forEach(function (o) {
       if (!o || !o.equipped || typeof o.equipped !== 'object') return;
