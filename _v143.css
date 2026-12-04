@@ -605,3 +605,58 @@
 .landed-poop .landed-img { display: none; width: 100%; height: 100%; object-fit: contain; }
 .landed-poop.landed .poop-svg { display: none; }
 .landed-poop.landed .landed-img { display: block; }
+
+/* ===== 装备栏 v165 重排版：顶部战力 / 槽位卡片 / 进度 ===== */
+.eq-top {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  padding: 12px 12px 10px; margin: 10px 0 6px;
+  border-radius: 16px; background: linear-gradient(180deg,#FFFBF0,#FCEFD6);
+  border: 1px solid #EBD6B4; box-shadow: inset 0 1px 0 #fff;
+}
+.eq-vital { text-align: center; }
+.eq-vital label { display: block; font-size: 10px; color: #A2855F; letter-spacing: .5px; }
+.eq-vital b { display: block; margin-top: 2px; font-size: 19px; color: #7A4A22; font-variant-numeric: tabular-nums; }
+.eq-slotnum {
+  grid-column: 1 / -1; display: flex; align-items: baseline; gap: 8px;
+  margin-top: 6px; padding-top: 8px; border-top: 1px dashed rgba(192,150,100,.45);
+}
+.eq-slotnum b { font-size: 15px; color: #B4691C; font-variant-numeric: tabular-nums; }
+.eq-slotnum b i { font-style: normal; font-size: 11px; color: #A2855F; }
+.eq-slotnum span { font-size: 10.5px; color: #9A7A52; }
+.eq-slotnum span.full { color: #2E8B4F; font-weight: 700; }
+.eq-sec { display: flex; align-items: baseline; gap: 8px; margin: 14px 2px 6px; }
+.eq-sec h3 { margin: 0; font-size: 12.5px; color: #8A5A2A; letter-spacing: .5px; }
+.eq-sec small { font-size: 10px; color: #A98A63; }
+
+.equip-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; max-width: none; margin: 0 0 4px; }
+.equip-slot {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3px; padding: 10px 4px 8px; min-height: 82px;
+  border-radius: 16px; border: 1px solid #E4CFAE; background: #FFFCF5;
+  box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(180,140,90,.10);
+  transition: transform .12s ease, box-shadow .12s;
+}
+.equip-slot:active { transform: translateY(1px) scale(.985); }
+.equip-slot.empty {
+  background: repeating-linear-gradient(135deg,#FFFDF7,#FFFDF7 6px,#FBF3E4 6px,#FBF3E4 12px);
+  border: 1px dashed #DCC49E;
+}
+.equip-slot.empty .equip-ico { opacity: .42; }
+.equip-slot.empty .equip-label { color: #A2855F; }
+.equip-slot.has::after { content: ''; position: absolute; right: 6px; top: 6px; width: 7px; height: 7px;
+  border-radius: 50%; background: #3FA96A; box-shadow: 0 0 0 2px rgba(255,255,255,.7); }
+.equip-slot.has {
+  border-color: #E2A246; background: linear-gradient(180deg,#FFF6E0,#F8DFB0);
+  box-shadow: inset 0 1px 0 #fff, 0 3px 0 rgba(192,103,28,.20);
+}
+.equip-slot .equip-ico { font-size: 24px; line-height: 1; display: flex; align-items: center; justify-content: center; }
+.equip-slot .equip-ico svg { width: 32px; height: 32px; }
+.equip-slot .equip-ico img { width: 32px; height: 32px; object-fit: contain; }
+.equip-slot .equip-label { font-size: 10px; font-weight: 700; color: #7A4A22; }
+.equip-slot.empty .equip-label { font-weight: 500; }
+.equip-slot .equip-tag { font-size: 9px; color: #2E8B4F; font-variant-numeric: tabular-nums; }
+
+.eq-chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+.eq-chip { padding: 9px 4px; border-radius: 12px; text-align: center; background: #FFFBF2; border: 1px solid #E9D5B3; }
+.eq-chip b { display: block; font-size: 12.5px; color: #7A4A22; font-variant-numeric: tabular-nums; }
+.eq-chip span { display: block; margin-top: 1px; font-size: 9px; color: #A2855F; }

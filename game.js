@@ -4164,10 +4164,10 @@
   function renderEquipPanel() {
     var el = $('equipBody');
     if (equipSlot) {
-      var s = slotDef(equipSlot);
+      var s0 = slotDef(equipSlot);
       var list = EQUIP_ITEMS.filter(function (it) { return it.slot === equipSlot; });
       var d = '<button type="button" class="equip-back" data-back="1">‹ 返回装备栏</button>' +
-        '<p class="panel-note">' + s.icon + ' ' + s.name + ' · 先在背包里获得这件装备，才能在这里穿戴</p><div class="equip-list">';
+        '<p class="panel-note">' + s0.icon + ' ' + s0.name + ' · 先在背包里获得这件装备，才能在这里穿戴</p><div class="equip-list">';
       list.forEach(function (it) {
         var ok = equipUnlocked(it), on = equipped[equipSlot] === it.id;
         d += '<button type="button" class="equip-item' + (on ? ' on' : '') + (ok ? '' : ' locked') + '" data-equip="' + it.id + '">' +
@@ -4182,25 +4182,36 @@
       return;
     }
     var eb = equipBonus();
-    var html = '<div class="eb-bar">' +
-        '<span>攻 <b>+' + eb.atk + '</b>' + (eb.atkBonus ? '<i>含套装 +' + eb.atkBonus + '</i>' : '') + '</span>' +
-        '<span>生 <b>+' + eb.hp + '</b></span>' +
-        '<span>防 <b>+' + eb.def + '</b></span>' +
-        '<span class="eb-slots">' + eb.slots + '/' + EQUIP_SLOTS.length + '</span>' +
-      '</div><div class="equip-grid">';
+    var need = EQUIP_SLOTS.length - eb.slots;
+    var html =
+      /* 顶部战力条：直接给进战斗的真实面板，不再和底部重复 */
+      '<div class="eq-top">' +
+        '<div class="eq-vital"><label>生命</label><b>' + fmt(playerStat('hp')) + '</b></div>' +
+        '<div class="eq-vital"><label>攻击</label><b>' + fmt(playerStat('atk')) + '</b></div>' +
+        '<div class="eq-vital"><label>防御</label><b>' + fmt(playerStat('def')) + '</b></div>' +
+        '<div class="eq-slotnum"><b>' + eb.slots + '<i>/' + EQUIP_SLOTS.length + '</i></b>' +
+          (need > 0 ? '<span>还差 ' + need + ' 件满槽</span>' : '<span class="full">满槽 · 攻击 +10%</span>') + '</div>' +
+      '</div>' +
+      '<div class="eq-sec"><h3>装备槽</h3><small>点槽位换装 · 装备从背包里选</small></div>' +
+      '<div class="equip-grid">';
     EQUIP_SLOTS.forEach(function (sl) {
       var it = equipItemDef(equipped[sl.id]);
       var ok = it && equipUnlocked(it);
-      html += '<button type="button" class="equip-slot' + (ok ? ' has' : '') + '" data-slot="' + sl.id + '" aria-label="' + sl.name + '">' +
-        (ok ? '<span class="equip-plus">+' + lv + '</span>' : '') +
+      html += '<button type="button" class="equip-slot' + (ok ? ' has' : ' empty') + '" data-slot="' + sl.id + '" aria-label="' + sl.name + '">' +
         '<span class="equip-ico">' + (ok ? it.icon : (SLOT_ICONS[sl.id] || sl.icon)) + '</span>' +
-        (ok ? '<span class="equip-label">' + sl.name + '</span>' : '') + '</button>';
+        (ok
+          ? '<span class="equip-label">' + it.name + '</span><span class="equip-tag">' + statText(it).replace(/\s+/g, ' ') + '</span>'
+          : '<span class="equip-label empty">空・' + sl.name + '</span>') +
+        '</button>';
     });
-    html += '</div><div class="equip-stats">' +
-      '<div class="equip-stat"><b>' + fmt(bag) + '</b><span>' + itemPic('poop') + ' 累计</span></div>' +
-      '<div class="equip-stat"><b>' + lv + '</b><span>' + itemPic('t_pace') + ' 等级</span></div>' +
-      '<div class="equip-stat"><b>' + fmt(comboBest) + '</b><span>' + itemPic('t_combo') + ' 连击</span></div>' +
-      '<div class="equip-stat"><b>' + Object.keys(equipped).length + '/' + EQUIP_SLOTS.length + '</b><span>' + itemPic('e_lid') + ' 装备</span></div>' +
+    html += '</div>' +
+      /* 底部只留进度类信息 */
+      '<div class="eq-sec"><h3>进度</h3></div>' +
+      '<div class="eq-chips">' +
+        '<div class="eq-chip"><b>' + fmt(bag) + '</b><span>累计便便</span></div>' +
+        '<div class="eq-chip"><b>Lv.' + lv + '</b><span>等级</span></div>' +
+        '<div class="eq-chip"><b>' + fmt(comboBest) + '</b><span>最高连击</span></div>' +
+        '<div class="eq-chip"><b>' + fmt(brilliant) + '</b><span>璀璨</span></div>' +
       '</div>';
     el.innerHTML = html;
   }
@@ -4912,7 +4923,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.164';
+  var LS_VER = '2026.12.04.165';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
