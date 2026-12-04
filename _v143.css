@@ -405,15 +405,21 @@
   /* 舞台主体：皮肤立绘贴着地面生长，底下淡淡一层接触阴影 */
   .poop.art .poop-svg { opacity: 0; pointer-events: none; }
   .skin-live {
-    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
-    transform-origin: 50% 92%; pointer-events: none; will-change: transform;
-    --cl: 0%;
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none;
+    transform-origin: 50% 92%; will-change: transform; --cl: 0%;
     -webkit-mask-image: linear-gradient(to top, #000 0%, #000 var(--cl),
-      rgba(0,0,0,.82) calc(var(--cl) + 5%), rgba(0,0,0,.3) calc(var(--cl) + 11%), rgba(0,0,0,0) calc(var(--cl) + 17%), rgba(0,0,0,0) 100%);
+      rgba(0,0,0,.86) calc(var(--cl) + 4%), rgba(0,0,0,.34) calc(var(--cl) + 9%), rgba(0,0,0,0) calc(var(--cl) + 15%), rgba(0,0,0,0) 100%);
             mask-image: linear-gradient(to top, #000 0%, #000 var(--cl),
-      rgba(0,0,0,.82) calc(var(--cl) + 5%), rgba(0,0,0,.3) calc(var(--cl) + 11%), rgba(0,0,0,0) calc(var(--cl) + 17%), rgba(0,0,0,0) 100%);
+      rgba(0,0,0,.86) calc(var(--cl) + 4%), rgba(0,0,0,.34) calc(var(--cl) + 9%), rgba(0,0,0,0) calc(var(--cl) + 15%), rgba(0,0,0,0) 100%);
     -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
   }
+  .ly { position: absolute; inset: 0; }
+  .ly.emerging {
+    -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,.55) 8%, #000 17%, #000 100%);
+            mask-image: linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,.55) 8%, #000 17%, #000 100%);
+  }
+  .ly-img { position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+    transform-origin: 50% 100%; will-change: transform; backface-visibility: hidden; }
   .helper-img { width: 100%; height: 100%; object-fit: contain; display: block; }
   .of-img { width: 100%; height: 100%; object-fit: contain; display: block; }
 
