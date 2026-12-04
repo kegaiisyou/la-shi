@@ -297,19 +297,22 @@
       ';--core:' + mixHex(s.body, s.dark, .34) + ';--glow:' + (s.glow || 'rgba(0,0,0,0)');
   }
   /* 舞台主体直接用皮肤立绘（和便便图鉴里同一张图），做到「挤的就是你选的那坨」 */
-  /* 立绘切成四段，按「腿/底座 → 身子 → 头 → 帽顶」的顺序一段段挤出来 */
-  var LAYERS = [[70, 100, 30], [42, 70, 28], [22, 42, 20], [0, 22, 22]];
-  function liveMarkup(s) {
-    var src = 'assets/art/s_' + s.id + '.webp';
-    var out = '<div id="skinLive" class="skin-live" aria-hidden="true">';
-    for (var i = 0; i < LAYERS.length; i++) {
-      var t = LAYERS[i][0], b = LAYERS[i][1], h = LAYERS[i][2];
-      out += '<div class="ly" data-ly="' + i + '" style="clip-path:inset(' + t + '% 0 ' +
-        (100 - b) + '% 0);-webkit-clip-path:inset(' + t + '% 0 ' + (100 - b) + '% 0);">' +
-        '<img class="ly-img" alt="" draggable="false" src="' + src + '">' +
-        '</div>';
+  /* 立绘从地面一点点堆上来：腿 → 身子 → 头 → 帽顶，四段各有停顿与落定感 */
+  var SEG_CURVE = [[0, 0], [0.16, 30], [0.30, 30], [0.44, 47], [0.57, 47], [0.71, 78], [0.83, 78], [0.95, 104]];
+  function segCl(g) {
+    if (g <= 0) return 0;
+    for (var i = 1; i < SEG_CURVE.length; i++) {
+      if (g <= SEG_CURVE[i][0]) {
+        var a = SEG_CURVE[i - 1], b2 = SEG_CURVE[i];
+        var k = (g - a[0]) / (b2[0] - a[0]);
+        k = 1 - Math.pow(1 - k, 2);
+        return a[1] + (b2[1] - a[1]) * k;
+      }
     }
-    return out + '</div>';
+    return 104;
+  }
+  function liveMarkup(s) {
+    return '<img id="skinLive" class="skin-live" alt="" draggable="false" src="assets/art/s_' + s.id + '.webp">';
   }
   function skinPreview(s) {
     return '<img class="skin-pv" src="assets/art/s_' + s.id + '.webp" alt="" draggable="false" loading="lazy">';
@@ -551,10 +554,7 @@
     holder.style.setProperty('--glow', s.glow || 'transparent');
     if (s.glow) holder.classList.add('glow-on'); else holder.classList.remove('glow-on');
     var live = $('skinLive');
-    if (live) {
-      var lys = live.querySelectorAll('.ly-img');
-      for (var li = 0; li < lys.length; li++) lys[li].src = 'assets/art/s_' + s.id + '.webp';
-    }
+    if (live) live.src = 'assets/art/s_' + s.id + '.webp';
     var hot = s.glow && (s.id === 'lava' || s.id === 'dragon' || s.id === 'void' || s.id === 'neon' || s.id === 'galaxy' || s.id === 'mecha');
     holder.classList.toggle('heat-on', !!hot);
     var ggl = $('groundGlow');
@@ -2234,7 +2234,7 @@
   var shake = 0, tsec = 0, lastT = 0, pile = 0, drop = 0, lastPile = -1, lastM = -1;
   /* 长按挤压：pq = 当前这一节的挤出进度(0~1)，按住涨、松手退；pile = 已经挤出来并落定的部分 */
   var pressing = false, pq = 0, lastGrow = -1, gaugeEl = null, gaugeFill = null;
-  var liveEl = null, liveCl = 0, lastCl = '', fxAcc = 0, dripAcc = 0, actAcc = 0, actBeat = 0, chargeEl = $('charge'), chargeFill = $('chargeFill');
+  var liveEl = null, liveCl = 0, lastCl = '', segKick = 0, fxAcc = 0, dripAcc = 0, actAcc = 0, actBeat = 0, chargeEl = $('charge'), chargeFill = $('chargeFill');
   /* 每种便便的小动作：岩浆喷火星、冰霜呼冷气、龙身扭动 … */
   var SKIN_ACT = {
     lava:   { kind: 'fire', every: 2.6, n: 7 },
@@ -2415,24 +2415,21 @@
     /* 立绘：底部为锚点做纵向生长，叠一层很慢的呼吸，让静止时也在「活」 */
     if (liveEl) {
       var gg = Math.min(1, grow);
-      var lay = liveEl.__ly || (liveEl.__ly = liveEl.querySelectorAll('.ly-img'));
-      /* 四段依次从下面顶出来：腿 → 身子 → 头 → 帽顶，每段自带一点回弹 */
-      var startAt = [0, 0.13, 0.27, 0.43];
-      var span = 0.30;
-      for (var k = 0; k < lay.length; k++) {
-        var raw = (gg - startAt[k]) / span;
-        var p = raw < 0 ? 0 : (raw > 1 ? 1 : raw);
-        if (p > 0) { var e = 1 - Math.pow(1 - p, 3); }
-        else e = 0;
-        if (p >= 1) e = 1 + Math.sin(tsec * 6.2 + k) * 0.0;
-        var hp = [30, 28, 20, 22][k];
-        var ty = (1 - e) * hp;
-        lay[k].style.transform = 'translateY(' + ty.toFixed(1) + '%)';
-        lay[k].style.opacity = (p <= 0 ? 0 : 1);
+      /* 四段高度平台：腿 30% → 身子 47% → 头 78% → 帽顶 104%，每上一段有一次落定回弹 */
+      var clPct = segCl(gg).toFixed(1) + '%';
+      if (clPct !== lastCl) {
+        var prevCl = parseFloat(lastCl) || 0, nowCl = parseFloat(clPct);
+        lastCl = clPct;
+        liveEl.style.setProperty('--cl', clPct);
+        if (nowCl > prevCl + 8) { segKick = 1; }
+      }
+      if (segKick > 0) {
+        segKick *= Math.pow(0.82, d * 60);
+        if (segKick < 0.01) segKick = 0;
       }
       var brA = Math.sin(tsec * 1.55) * 0.016 + Math.sin(tsec * 0.87 + 1.2) * 0.009;
-      var scX = (0.90 + 0.10 * gg) * (1 + brA * 1.6) * (1 + Math.min(0.05, pq * 0.05));
-      var scY = 1 + brA * 0.9;
+      var scX = (0.92 + 0.08 * gg) * (1 + brA * 1.6) * (1 + Math.min(0.05, pq * 0.05)) * (1 + segKick * 0.035);
+      var scY = (1 + brA * 0.9) * (1 - segKick * 0.055);
       var curSkinId = (typeof curSkin === 'string' ? curSkin : (curSkin && curSkin.id) || '');
       var act = SKIN_ACT[curSkinId];
       var sway = act && act.sway ? Math.sin(tsec * 2.3) * act.sway + Math.sin(tsec * 5.1) * act.sway * .35 : 0;
@@ -2445,7 +2442,7 @@
           actAcc = 0; actBeat++;
           var br = poop.getBoundingClientRect(), srt = stage.getBoundingClientRect();
           var ax = br.left - srt.left + br.width * 0.58;
-          var ay = br.top - srt.top + br.height * 0.60;
+          var ay = br.top - srt.top + br.height * (act.kind === 'frost' ? 0.50 : 0.62);
           var cnt = act.n;
           var actFx = SKIN_FX[curSkinId] || {};
           for (var ai = 0; ai < cnt; ai++) {
@@ -4462,7 +4459,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.147';
+  var LS_VER = '2026.12.04.148';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
