@@ -311,19 +311,9 @@
     }
     return 104;
   }
-  /* 立绘按部位切成四块：底座/腿 → 身子 → 头 → 帽顶，一块一块从地面挤出来 */
-  var SEG_TOP = [0.00, 0.22, 0.46, 0.76];
-  var SEG_BOT = [0.22, 0.46, 0.76, 1.00];
-  var SEG_AT  = [0.16, 0.11, 0.05, 0.00];
-  var SEG_SPAN = [0.40, 0.42, 0.44, 0.46];
-  var SEG_RISE = [1.00, 1.00, 1.00, 1.00];
+  /* 立绘整只从地面长起来：不是切片、也不是遮罩，而是以屁股为锚点整体拔高 */
   function liveMarkup(s) {
-    var out = '<div id="skinLive" class="skin-live" aria-hidden="true">';
-    for (var k = 0; k < 4; k++) {
-      out += '<img class="ly-img" data-ly="' + k + '" alt="" draggable="false" style="z-index:' + (4 - k) +
-        '" src="assets/art/lay/' + s.id + '_' + k + '.webp">';
-    }
-    return out + '</div>';
+    return '<img id="skinLive" class="skin-live" alt="" draggable="false" src="assets/art/s_' + s.id + '.webp">';
   }
   function skinPreview(s) {
     return '<img class="skin-pv" src="assets/art/s_' + s.id + '.webp" alt="" draggable="false" loading="lazy">';
@@ -565,10 +555,7 @@
     holder.style.setProperty('--glow', s.glow || 'transparent');
     if (s.glow) holder.classList.add('glow-on'); else holder.classList.remove('glow-on');
     var live = $('skinLive');
-    if (live) {
-      var lys = live.querySelectorAll('.ly-img');
-      for (var li = 0; li < lys.length; li++) lys[li].src = 'assets/art/lay/' + s.id + '_' + li + '.webp';
-    }
+    if (live) live.src = 'assets/art/s_' + s.id + '.webp';
     var hot = s.glow && (s.id === 'lava' || s.id === 'dragon' || s.id === 'void' || s.id === 'neon' || s.id === 'galaxy' || s.id === 'mecha');
     holder.classList.toggle('heat-on', !!hot);
     var ggl = $('groundGlow');
@@ -2341,7 +2328,7 @@
   var shake = 0, tsec = 0, lastT = 0, pile = 0, drop = 0, lastPile = -1, lastM = -1;
   /* 长按挤压：pq = 当前这一节的挤出进度(0~1)，按住涨、松手退；pile = 已经挤出来并落定的部分 */
   var pressing = false, pq = 0, lastGrow = -1, gaugeEl = null, gaugeFill = null;
-  var liveEl = null, liveCl = 0, gSm = 0, lastCl = '', segKick = 0, lkY = [0, 0, 0, 0], lkV = [0, 0, 0, 0], fxAcc = 0, dripAcc = 0, actAcc = 0, actBeat = 0, chargeEl = $('charge'), chargeFill = $('chargeFill');
+  var liveBurst = 0, liveEl = null, liveCl = 0, gSm = 0, lastCl = '', segKick = 0, lkY = [0, 0, 0, 0], lkV = [0, 0, 0, 0], fxAcc = 0, dripAcc = 0, actAcc = 0, actBeat = 0, chargeEl = $('charge'), chargeFill = $('chargeFill');
   /* 每种便便的小动作：岩浆喷火星、冰霜呼冷气、龙身扭动 … */
   var SKIN_ACT = {
     lava:   { kind: 'fire', every: 2.6, n: 7 },
@@ -2406,10 +2393,9 @@
     pile = Math.min(1.02, pile + 0.34 * P); drop = Math.min(12, drop + 6 * P);  /* 一坨落下来：整体先沉一下再被顶起 */
 
     /* 四块立绘各自被顶一下，底层最早、帽顶最晚 —— 这是「一层层堆起来」的关键 */
-    later(0,   function () { lkV[3] += 1.1 * P; });
-    later(38,  function () { lkV[2] += 1.25 * P; });
-    later(84,  function () { lkV[1] += 1.4 * P; });
-    later(132, function () { lkV[0] += 1.6 * P; });
+    later(0,   function () { lkV[0] += 2.2 * P; });
+    later(88,  function () { lkV[0] += 1.5 * P; });
+    later(200, function () { lkV[0] -= 0.8 * P; });
     later(0,   function () { tierPush(T[0], 1.2 * P, 0.90, D * 0.4 * P, 0.6 * P); });
     later(40,  function () { tierPush(T[1], 3.0 * P, 0.94, D * 0.9 * P, -1.2 * P); });
     later(85,  function () { tierPush(T[2], 3.6 * P, 0.96, D * 1.4 * P, 2.6 * P); });
@@ -2527,45 +2513,31 @@
     /* 立绘：底部为锚点做纵向生长，叠一层很慢的呼吸，让静止时也在「活」 */
     if (liveEl) {
       var gg = Math.min(1, grow);
-      /* 慢速包络：就算一瞬间挤满，也让坨一层层往上顶，看得见过程 */
-      if (gg > gSm) gSm = Math.min(gg, gSm + Math.min(d, 0.05) / 0.85);
-      else gSm = Math.max(gg, gSm - Math.min(d, 0.05) / 0.45);
+      /* 慢速包络：就算一瞬间挤满，也让坨慢慢顶起来，看得见生长的过程 */
+      if (gg > gSm) gSm = Math.min(gg, gSm + Math.min(d, 0.05) / 1.15);
+      else gSm = Math.max(gg, gSm - Math.min(d, 0.05) / 0.42);
       var gm = gSm;
-      var lays = liveEl.__ly || (liveEl.__ly = liveEl.querySelectorAll('.ly-img'));
-      if (!liveEl.__lp) liveEl.__lp = [0, 0, 0, 0];
-      for (var lk = 0; lk < lays.length; lk++) {
-        var rp = (gm - SEG_AT[lk]) / SEG_SPAN[lk];
-        var lp = rp < 0 ? 0 : (rp > 1 ? 1 : rp);
-        var le = 1 - Math.pow(1 - lp, 3);
-        var segH = (SEG_BOT[lk] - SEG_TOP[lk]) * 100;
-        var ty = segH * SEG_RISE[lk] * (1 - le);
-        var sy2 = 0.86 + 0.14 * le;
-        /* 软化弹簧：每块被顶起后自己回弹，越靠上甩得越开 */
-        var sdt = Math.min(d, 0.033) * (lp > 0.99 ? 1 : 0);
-        lkV[lk] += (-lkY[lk] * 300 - lkV[lk] * 17) * sdt;
-        lkY[lk] += lkV[lk] * sdt;
-        if (lkY[lk] > 8) { lkY[lk] = 8; if (lkV[lk] > 0) lkV[lk] = 0; }
-        if (lkY[lk] < -6) { lkY[lk] = -6; if (lkV[lk] < 0) lkV[lk] = 0; }
-        if (!isFinite(lkY[lk])) { lkY[lk] = 0; lkV[lk] = 0; }
-        var ls = 'translateY(' + (ty - lkY[lk] * 1.0).toFixed(1) + '%) scaleY(' + (sy2 * (1 + lkY[lk] * 0.005)).toFixed(3) + ')';
-        if (lays[lk].__t !== ls) { lays[lk].__t = ls; lays[lk].style.transform = ls; }
-        liveEl.__lp[lk] = lp;
-        var lo = lp <= 0 ? '0' : (lp > 0.22 ? '1' : String((lp / 0.22).toFixed(2)));
-        if (lays[lk].__o !== lo) { lays[lk].__o = lo; lays[lk].style.opacity = lo; }
-        if (lp >= 1 && !liveEl.__done) liveEl.__done = 1;
-      }
-      if (segKick > 0) {
-        segKick *= Math.pow(0.82, d * 60);
-        if (segKick < 0.01) segKick = 0;
-      }
+      /* 生长 = 以屁股为锚点整体拔高；松手时回落。加一点 overshoot，像一坨被顶过头再软下来 */
+      lkV[0] += (-lkY[0] * 260 - lkV[0] * 15) * Math.min(d, 0.033);
+      lkY[0] += lkV[0] * Math.min(d, 0.033);
+      if (lkY[0] > 14) { lkY[0] = 14; if (lkV[0] > 0) lkV[0] = 0; }
+      if (lkY[0] < -10) { lkY[0] = -10; if (lkV[0] < 0) lkV[0] = 0; }
+      if (!isFinite(lkY[0])) { lkY[0] = 0; lkV[0] = 0; }
+      var gEase = 1 - Math.pow(1 - gm, 1.55);
       var brA = Math.sin(tsec * 1.55) * 0.016 + Math.sin(tsec * 0.87 + 1.2) * 0.009;
       var scX = (0.92 + 0.08 * gg) * (1 + brA * 1.6) * (1 + Math.min(0.05, pq * 0.05)) * (1 + segKick * 0.035);
       var scY = (1 + brA * 0.9) * (1 - segKick * 0.055);
       var curSkinId = (typeof curSkin === 'string' ? curSkin : (curSkin && curSkin.id) || '');
       var act = SKIN_ACT[curSkinId];
       var sway = act && act.sway ? Math.sin(tsec * 2.3) * act.sway + Math.sin(tsec * 5.1) * act.sway * .35 : 0;
-      liveEl.style.transform = 'translateY(' + (brA * 7).toFixed(2) + 'px) rotate(' + sway.toFixed(2) + 'deg) scale(' +
-        scX.toFixed(3) + ',' + scY.toFixed(3) + ')';
+      liveBurst *= Math.pow(0.90, Math.min(d, 0.033) * 60);
+      if (liveBurst < 0.02) liveBurst = 0;
+      /* 只缩到 0.52 为止：再扁脸就会被压成一张饼；余下的高度差用「往地下埋」补 */
+      var gy = 0.52 + 0.48 * gEase + liveBurst * 0.10;
+      var gx = 0.86 + 0.14 * gEase - liveBurst * 0.06;
+      var sinkY = (1 - gEase) * 54;
+      liveEl.style.transform = 'translateY(' + (brA * 7 + sinkY).toFixed(2) + 'px) rotate(' + sway.toFixed(2) +
+        'deg) scale(' + (scX * gx).toFixed(3) + ',' + (scY * gy * (1 + lkY[0] * 0.008)).toFixed(3) + ')';
       /* 便便自己的小动作：到点从嘴部呼出一口（火星 / 冷气），带一点随机的强弱 */
       if (act && gg > 0.96) {
         actAcc += d;
@@ -3060,6 +3032,7 @@
     var pr = poop.getBoundingClientRect();
     var vw = window.innerWidth, vh = window.innerHeight;
     var cx = pr.left + pr.width / 2, cy = pr.top + pr.height * 0.74;
+    liveBurst = 1.15;
     skinBurstFx(pr.left - stage.getBoundingClientRect().left + pr.width / 2,
                 pr.top - stage.getBoundingClientRect().top + pr.height * 0.5, 1.6);
     var dir = (ev && typeof ev.clientX === 'number' && ev.clientX)
@@ -4696,7 +4669,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.151';
+  var LS_VER = '2026.12.04.152';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {

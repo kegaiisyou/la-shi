@@ -404,7 +404,8 @@
 
   /* 舞台主体：皮肤立绘贴着地面生长，底下淡淡一层接触阴影 */
   .poop.art .poop-svg { opacity: 0; pointer-events: none; }
-  .skin-live { position: absolute; inset: 0; pointer-events: none; }
+  .skin-live { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block;
+    transform-origin: 50% 100%; pointer-events: none; will-change: transform; backface-visibility: hidden; }
   .ly-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block;
     transform-origin: 50% 100%; will-change: transform, opacity; backface-visibility: hidden; }
   .ly { position: absolute; inset: 0; }
