@@ -128,6 +128,27 @@
   function rarName(r) { return ['', '普通', '稀有', '史诗', '传说'][r] || '普通'; }
   function burstScale() { return 1 + (skinRarity(curSkin) - 1) * 0.35; }
 
+  /* 图鉴增量：沿用 v165 的四档 skinRarity 与 worth，不另建稀有度体系 */
+  function charStats(id) {
+    var s = skinById(id || curSkin), r = skinRarity(s.id), w = Math.max(1, numOf(s.worth) || 1);
+    var k = (w - 1) * 0.32;
+    return {
+      atk: Math.round(2 + r * 4 + k),
+      def: Math.round(1 + r * 2 + k * 0.55),
+      hp: Math.round(20 + r * 42 + k * 8),
+      spd: Math.round(1 + r * 2 + k * 0.35),
+      crit: +((0.5 + r * 0.9 + k * 0.12).toFixed(1))
+    };
+  }
+  function charProduction(id) {
+    var s = skinById(id || curSkin), r = skinRarity(s.id), w = Math.max(1, numOf(s.worth) || 1);
+    return {
+      squeeze: +(1 + r * 0.03 + w * 0.012).toFixed(3),
+      harvest: w,
+      idle: +(1 + r * 0.04 + w * 0.018).toFixed(3)
+    };
+  }
+
   /* ---- 角色：四段软体（底层 / 中层带脸 / 上层 / 卷尖），各自独立形变 ---- */
   function tierShade(rx, ry, cy, noDark) {
     var dark = noDark ? '' :
@@ -898,7 +919,10 @@
     }
     return bonus + 0.04 * comboBonusLv();           /* 连击加成科技独立叠加 */
   }
-  function squeezeRate() { return 1.15 * (1 + 0.08 * paceLv()) * (1 + comboBuffBonus()) * (1 + 0.05 * sqLv()) * (techUnlocked('goldboost') ? 1.12 : 1) * (burstActive() ? burstMult() : 1); }
+  function squeezeRate() {
+    return 1.15 * (1 + 0.08 * paceLv()) * (1 + comboBuffBonus()) * (1 + 0.05 * sqLv()) *
+      (techUnlocked('goldboost') ? 1.12 : 1) * (burstActive() ? burstMult() : 1) * charProduction().squeeze;
+  }
 
   /* 挂机产屎速度：每档间隔 -12%，越往后越贵 */
   var AUTO_SPEED_COSTS = [25, 60, 150, 380, 900, 2200, 5000, 12000];
@@ -915,7 +939,9 @@
     return n;
   }
   /* 实际挂机间隔（受速度科技影响）；autoIntervalMs 保留为基准值 */
-  function autoStep() { return Math.max(800, autoIntervalMs / (1 + 0.12 * autoSpeedLv())); }
+  function autoStep() {
+    return Math.max(800, autoIntervalMs / ((1 + 0.12 * autoSpeedLv()) * charProduction().idle));
+  }
 
   /* 小屎崽数量：最多 5 只，每只都独立产，离线结算按只数乘 */
   var HELPER_CNT_COSTS = [150, 700, 2600, 9000, 30000, 100000, 300000];
@@ -1834,19 +1860,19 @@
     gold:    { n: '黄金壁垒', t: 'def',   v: 34,  d: '战斗防御 +34' },
     jade:    { n: '翡翠回春', t: 'leech', v: 0.16, d: '每次攻击回复 16% 伤害' },
     ice:     { n: '霜冻迟缓', t: 'atkdn', v: 0.15, d: '敌方攻击 -15%' },
-    grape:   { n: '紫晶暴击', t: 'crit',  v: 0.22, d: '22% 概率暴击 ×1.8' },
+    grape:   { n: '紫晶暴击', t: 'crit',  v: 0.22, d: '22% 概率暴击 ×2' },
     lava:    { n: '熔岩爆发', t: 'burst', v: 2.2, d: '第 1 回合伤害 ×2.2' },
-    rainbow: { n: '虹光连击', t: 'crit',  v: 0.3,  d: '30% 概率暴击 ×1.7' },
-    shades:  { n: '酷炫瞄准', t: 'crit',  v: 0.26, d: '26% 概率暴击 ×1.9' },
+    rainbow: { n: '虹光连击', t: 'crit',  v: 0.3,  d: '30% 概率暴击 ×2' },
+    shades:  { n: '酷炫瞄准', t: 'crit',  v: 0.26, d: '26% 概率暴击 ×2' },
     super:   { n: '超能护体', t: 'hp',    v: 0.16, d: '生命 +16%' },
     candy:   { n: '糖果甜蜜', t: 'leech', v: 0.12, d: '每次攻击回复 12% 伤害' },
-    neon:    { n: '霓虹闪光', t: 'crit',  v: 0.34, d: '34% 概率暴击 ×1.7' },
+    neon:    { n: '霓虹闪光', t: 'crit',  v: 0.34, d: '34% 概率暴击 ×2' },
     galaxy:  { n: '星轨吸附', t: 'hp',    v: 0.2,  d: '生命 +20%' },
     diamond: { n: '钻石坚硬', t: 'def',   v: 52,  d: '战斗防御 +52' },
     mecha:   { n: '机甲过载', t: 'burst', v: 2.5,  d: '第 1 回合伤害 ×2.5' },
     dragon:  { n: '龙息灼烧', t: 'atkdn', v: 0.24, d: '敌方攻击 -24%' },
     ghost:   { n: '幽灵汲取', t: 'leech', v: 0.2,  d: '每次攻击回复 20% 伤害' },
-    void:    { n: '虚空吞噬', t: 'crit',  v: 0.4,  d: '40% 概率暴击 ×2.0' }
+    void:    { n: '虚空吞噬', t: 'crit',  v: 0.4,  d: '40% 概率暴击 ×2' }
   };
   function spiritSkill(id) { return SPIRIT_SKILLS[id || curSkin] || SPIRIT_SKILLS.classic; }
   function spiritUpgrade(id) {
@@ -1867,14 +1893,16 @@
   }
   /* 战斗面板 = 便灵三围 + 装备加成 + 一点存量加成（封顶，不随累计无限膨胀） */
   function playerStat(k) {
-    var b = equipBonus();
+    var b = equipBonus(), cs = charStats();
     var stock = Math.min(120, Math.floor(Math.sqrt(Math.max(0, bag)) / 80));
     var sk = spiritSkill(curSkin);
     var hpMul = sk.t === 'hp' ? (1 + sk.v) : 1;
     var defAdd = sk.t === 'def' ? sk.v : 0;
-    if (k === 'atk') return spiritStat('atk') + b.atk + stock * 2;
-    if (k === 'hp') return Math.round((spiritStat('hp') + b.hp + stock * 10) * hpMul);
-    if (k === 'def') return spiritStat('def') + b.def + defAdd;
+    if (k === 'atk') return spiritStat('atk') + b.atk + stock * 2 + cs.atk;
+    if (k === 'hp') return Math.round((spiritStat('hp') + b.hp + stock * 10 + cs.hp) * hpMul);
+    if (k === 'def') return spiritStat('def') + b.def + defAdd + cs.def;
+    if (k === 'crit') return cs.crit;
+    if (k === 'spd') return cs.spd;
     return 0;
   }
   function startEncounter(fIdx, opts) {
@@ -1893,7 +1921,8 @@
       reward: fl.reward, rr: rr, stars: stars, skill: spiritSkill(curSkin),
       log: ['遭遇 · ' + fl.name],
       playerHp: playerStat('hp'), playerMaxHp: playerStat('hp'),
-      playerAtk: playerStat('atk'), playerDef: playerStat('def'), turn: 0
+      playerAtk: playerStat('atk'), playerDef: playerStat('def'),
+      playerCrit: playerStat('crit'), playerSpd: playerStat('spd'), turn: 0
     };
     exploreTimerStop();
     var ov = $('menuOverlay');
@@ -1955,7 +1984,8 @@
       reward: fl.reward, rr: fl.rr, stars: fl.stars, skill: spiritSkill(curSkin),
       log: ['开战 · ' + fl.name],
       playerHp: playerStat('hp'), playerMaxHp: playerStat('hp'),
-      playerAtk: playerStat('atk'), playerDef: playerStat('def'), turn: 0
+      playerAtk: playerStat('atk'), playerDef: playerStat('def'),
+      playerCrit: playerStat('crit'), playerSpd: playerStat('spd'), turn: 0
     };
     if (!silent) openMenu('tower');
     renderTowerPanel();
@@ -1968,7 +1998,8 @@
 
   function towerTickStart() {
     towerTickStop();
-    towerTimer = setInterval(battleTick, TOWER_TICK_MS);
+    var spd = towerBattle ? numOf(towerBattle.playerSpd) : 0;
+    towerTimer = setInterval(battleTick, Math.max(650, TOWER_TICK_MS / (1 + spd / 100)));
   }
   function towerTickStop() {
     if (towerTimer) { clearInterval(towerTimer); towerTimer = null; }
@@ -1980,12 +2011,13 @@
     b.turn++;
     var sk = b.skill || null;
     // Player attacks
+    var crit = Math.random() * 100 < numOf(b.playerCrit);
     var pDmg = Math.max(1, b.playerAtk - b.def + Math.floor(Math.random()*3));
-    var crit = false;
     if (sk && sk.t === 'burst' && b.turn === 1) { pDmg = Math.round(pDmg * sk.v); b.log.push('【' + sk.n + '】爆发！'); }
-    if (sk && sk.t === 'crit' && Math.random() < sk.v) { pDmg = Math.round(pDmg * 1.8); crit = true; }
+    if (sk && sk.t === 'crit' && Math.random() < sk.v) crit = true;
+    if (crit) pDmg *= 2;
     b.hp -= pDmg;
-    b.log.push('你 → ' + b.name + ' ' + pDmg + '点伤害' + (crit ? '（暴击）' : ''));
+    b.log.push((crit ? '暴击 · ' : '') + '你 → ' + b.name + ' ' + pDmg + '点伤害');
     if (sk && sk.t === 'leech') {
       var heal = Math.round(pDmg * sk.v);
       if (heal > 0) {
@@ -4331,6 +4363,54 @@
     sfxUnlock(); confetti(anchor().x, anchor().y, 30);
     renderSkins();
   }
+  /* 图鉴增量：只加介绍/语音数据，不改 SKINS 与解锁表 */
+  var SKIN_LORE = {
+    classic: { desc:'最朴实的起点，软乎乎地蹲在掌心里慢慢长大。', voice:'别看我圆，我可是会陪你蹲很久的！' },
+    gold:    { desc:'圆滚滚的肚皮像小金库，冲水时叮当响。', voice:'金光一闪，今天也是发财的一天！' },
+    jade:    { desc:'像一块温润翡翠，摸起来软软又清凉。', voice:'别急，先深呼吸，像我一样凉快。' },
+    ice:     { desc:'自带冰蓝光泽，连蓄力都像在吹空调。', voice:'热吗？靠近我，给你降降温。' },
+    grape:   { desc:'晶莹的紫水晶光，走路都带着果香。', voice:'我是紫晶葡萄，甜度刚刚好哦。' },
+    lava:    { desc:'肚子里藏着小火苗，越挤越有劲。', voice:'让一让，火山要爆发啦！' },
+    rainbow: { desc:'颜色会随着心情流动，越看越舍不得眨眼。', voice:'彩虹落下来的时候，记得许愿呀。' },
+    shades:  { desc:'一副墨镜遮住眼神，连堵点都变得有型。', voice:'别问几点，问就是帅。' },
+    super:   { desc:'小披风永远在飘，冲水瞬间自带起飞特效。', voice:'便便超人，出动！' },
+    candy:   { desc:'粉色糖霜撒满全身，连气氛都变甜了。', voice:'今天也想被你捧在手心里～' },
+    neon:    { desc:'身上绕着霓虹光带，待机时像在打拍子。', voice:'电流已充满，跟我的节奏走！' },
+    galaxy:  { desc:'身体里藏着一整条银河，安静时有星尘落下。', voice:'我的家啊，在很远很远的那片星海。' },
+    diamond: { desc:'每一面都在折射光，连影子都镶着边。', voice:'闪一下，就够你记住我了吧？' },
+    mecha:   { desc:'全身机甲纹路，启动时光效像引擎点火。', voice:'系统上线，产能全开！' },
+    dragon:  { desc:'金鳞一片片亮起，登场时像龙王巡游。', voice:'吾乃龙王，这泡屎要有排面。' },
+    ghost:   { desc:'半透明的身体飘着蓝光，安静得没有声音。', voice:'嘘——我是悄悄路过的幽灵哦。' },
+    void:    { desc:'身体像黑夜，星点在周围缓慢旋转，传说中的终点。', voice:'虚空之中，万物皆屎。' }
+  };
+
+  function skinPct(n) { return (((n - 1) * 100).toFixed(1).replace(/\.0$/, '')) + '%'; }
+  function skinStatBar(label, value, max) {
+    var w = Math.max(4, Math.min(100, Math.round(value / max * 100)));
+    return '<div class="stat-row"><span>' + label + '</span><i><b style="width:' + w + '%"></b></i><em>' + value + '</em></div>';
+  }
+
+  function skinStatBar(label, value, max) {
+    var w = Math.max(4, Math.min(100, Math.round(value / max * 100)));
+    return '<div class="stat-row"><span>' + label + '</span><i><b style="width:' + w + '%"></b></i><em>' + value + '</em></div>';
+  }
+
+  function playSkinVoice(s) {
+    if (!s) return;
+    var line = (SKIN_LORE[s.id] && SKIN_LORE[s.id].voice) || ('我是' + charName(s.id) + '，今天的便便也交给我吧！');
+    try {
+      if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
+        window.speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(line);
+        u.lang = 'zh-CN'; u.rate = 1.05; u.pitch = skinRarity(s.id) >= 3 ? 0.9 : 1.15;
+        window.speechSynthesis.speak(u);
+      }
+      toast('「' + charName(s.id) + '」：' + line);
+    } catch (e) {
+      toast('「' + charName(s.id) + '」：' + line);
+    }
+  }
+
   var spiritDetail = null;
   function renderSkins() {
     var box = $('spiritBody');
@@ -4392,7 +4472,9 @@
       '</div>' +
       '<div class="spd-mod"><span>稀有度系数 <b>×' + spiritCoef(id).toFixed(2) + '</b></span>' +
         '<span>等级系数 <b>×' + spiritGrowth(id).toFixed(2) + '</b></span></div>' +
-      '<div class="spd-skill"><span class="spd-skill-tag">技能</span><b>' + skl.n + '</b><p>' + skl.d + '</p></div>';
+      '<div class="spd-skill"><span class="spd-skill-tag">技能</span><b>' + skl.n + '</b><p>' + skl.d + '</p></div>' +
+      '<div class="spd-lore"><p>' + ((SKIN_LORE[id] && SKIN_LORE[id].desc) || '便灵图鉴中的一位伙伴。') + '</p>' +
+        '<button type="button" class="sm ghost" data-voice="' + id + '">听它说一句</button></div>';
 
     html += '<div class="spd-up">';
     if (maxed) {
@@ -4411,6 +4493,8 @@
     box.innerHTML = html;
     var bk = box.querySelector('[data-spback]');
     if (bk) bk.onclick = function () { spiritDetail = null; renderSkins(); };
+    var vc = box.querySelector('[data-voice]');
+    if (vc) vc.onclick = function () { playSkinVoice(sk); };
     var up = box.querySelector('[data-sup]');
     if (up) up.onclick = function () { spiritUpgrade(id); };
     var st = box.querySelector('[data-sset]');

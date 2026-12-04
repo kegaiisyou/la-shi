@@ -852,3 +852,7 @@
   /* 统计面板：璀璨便便那一格容易撑爆，单独收一下 */
   .panel-stat.stat-br b { font-size: 12.5px; display: flex; align-items: center; gap: 3px; }
   .panel-stat.stat-br b svg { width: 13px; height: 13px; flex: 0 0 13px; }
+
+  .spd-lore { padding: 10px 12px; border-radius: 13px; background: #FFFBF2; border: 1px dashed #E0C69C; margin-bottom: 10px; }
+  .spd-lore p { margin: 0 0 8px; font-size: 10.5px; color: var(--ink2); line-height: 1.6; }
+  .spd-lore button { width: auto; min-width: 0; padding: 4px 10px; font-size: 10px; }
