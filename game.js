@@ -4217,14 +4217,17 @@
       var ok = it && equipUnlocked(it);
       html += '<button type="button" class="equip-slot ' + (ok ? 'has' : 'empty') + '" data-slot="' + sl.id + '" ' +
         'style="grid-area:' + (LAYER[sl.id] || 't') + '" aria-label="' + sl.name + '">' +
-        '<span class="equip-label">' + (ok ? it.name : '空・' + sl.name) + '</span>' +
-        (ok ? '<span class="equip-tag">' + statText(it).replace(/\s+/g, '') + '</span>' : '') +
+        (ok
+          ? '<span class="equip-pic">' + it.icon + '</span>'
+          : '<span class="equip-label">空・' + sl.name + '</span>') +
         '</button>';
     });
     var out = skinById(curSkin);
     html += '<button type="button" class="equip-slot spirit" data-spirit="1">' +
-        '<span class="equip-label">便灵・' + out.name + '</span>' +
-        '<span class="equip-tag">出战 · Lv.' + lv + '</span>' +
+        '<span class="spirit-pic">' + itemPic('s_' + out.id) + '</span>' +
+        '<span class="spirit-main"><span class="equip-label">便灵・' + out.name + '</span>' +
+          '<span class="equip-tag">出战 · Lv.' + lv + '</span></span>' +
+        '<span class="spirit-arrow">›</span>' +
       '</button>' +
     '</div>' +
       /* 底部只留进度类信息 */
@@ -4954,7 +4957,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.166';
+  var LS_VER = '2026.12.04.167';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
