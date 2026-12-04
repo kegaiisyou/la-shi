@@ -297,8 +297,19 @@
       ';--core:' + mixHex(s.body, s.dark, .34) + ';--glow:' + (s.glow || 'rgba(0,0,0,0)');
   }
   /* 舞台主体直接用皮肤立绘（和便便图鉴里同一张图），做到「挤的就是你选的那坨」 */
+  /* 立绘切成四段，按「腿/底座 → 身子 → 头 → 帽顶」的顺序一段段挤出来 */
+  var LAYERS = [[70, 100, 30], [42, 70, 28], [22, 42, 20], [0, 22, 22]];
   function liveMarkup(s) {
-    return '<img id="skinLive" class="skin-live" alt="" draggable="false" src="assets/art/s_' + s.id + '.webp">';
+    var src = 'assets/art/s_' + s.id + '.webp';
+    var out = '<div id="skinLive" class="skin-live" aria-hidden="true">';
+    for (var i = 0; i < LAYERS.length; i++) {
+      var t = LAYERS[i][0], b = LAYERS[i][1], h = LAYERS[i][2];
+      out += '<div class="ly" data-ly="' + i + '" style="clip-path:inset(' + t + '% 0 ' +
+        (100 - b) + '% 0);-webkit-clip-path:inset(' + t + '% 0 ' + (100 - b) + '% 0);">' +
+        '<img class="ly-img" alt="" draggable="false" src="' + src + '">' +
+        '</div>';
+    }
+    return out + '</div>';
   }
   function skinPreview(s) {
     return '<img class="skin-pv" src="assets/art/s_' + s.id + '.webp" alt="" draggable="false" loading="lazy">';
@@ -540,7 +551,10 @@
     holder.style.setProperty('--glow', s.glow || 'transparent');
     if (s.glow) holder.classList.add('glow-on'); else holder.classList.remove('glow-on');
     var live = $('skinLive');
-    if (live) live.src = 'assets/art/s_' + s.id + '.webp';
+    if (live) {
+      var lys = live.querySelectorAll('.ly-img');
+      for (var li = 0; li < lys.length; li++) lys[li].src = 'assets/art/s_' + s.id + '.webp';
+    }
     var hot = s.glow && (s.id === 'lava' || s.id === 'dragon' || s.id === 'void' || s.id === 'neon' || s.id === 'galaxy' || s.id === 'mecha');
     holder.classList.toggle('heat-on', !!hot);
     var ggl = $('groundGlow');
@@ -2107,10 +2121,10 @@
   /* 粒子贴图（AI 生成的发光火星与星芒），加载好之前自动退回程序绘制的圆点 */
   var SPR = {};
   (function () {
-    ['fx_ember', 'fx_star'].forEach(function (k) {
+    ['fx_ember', 'fx_star', 'fx_mist'].forEach(function (k) {
       var im = new Image();
       im.onload = function () { SPR[k] = im; };
-      im.src = 'assets/art/' + k + '.webp' + '?v=145';
+      im.src = 'assets/art/' + k + '.webp' + '?v=146';
     });
   })();
 
@@ -2220,7 +2234,19 @@
   var shake = 0, tsec = 0, lastT = 0, pile = 0, drop = 0, lastPile = -1, lastM = -1;
   /* 长按挤压：pq = 当前这一节的挤出进度(0~1)，按住涨、松手退；pile = 已经挤出来并落定的部分 */
   var pressing = false, pq = 0, lastGrow = -1, gaugeEl = null, gaugeFill = null;
-  var liveEl = null, liveCl = 0, lastCl = '', fxAcc = 0, dripAcc = 0, chargeEl = $('charge'), chargeFill = $('chargeFill');
+  var liveEl = null, liveCl = 0, lastCl = '', fxAcc = 0, dripAcc = 0, actAcc = 0, actBeat = 0, chargeEl = $('charge'), chargeFill = $('chargeFill');
+  /* 每种便便的小动作：岩浆喷火星、冰霜呼冷气、龙身扭动 … */
+  var SKIN_ACT = {
+    lava:   { kind: 'fire', every: 2.6, n: 7 },
+    dragon: { kind: 'fire', every: 3.0, n: 5, sway: 1.6 },
+    ice:    { kind: 'frost', every: 2.4, n: 6 },
+    snow:   { kind: 'frost', every: 3.0, n: 5 },
+    ocean:  { kind: 'frost', every: 3.2, n: 5 },
+    void:   { kind: 'fire', every: 2.4, n: 6 },
+    neon:   { kind: 'fire', every: 2.2, n: 6 },
+    galaxy: { kind: 'frost', every: 2.8, n: 5 },
+    mecha:  { kind: 'fire', every: 3.4, n: 4 }
+  };
   var T = [], waveQ = [];
   var pageHidden = false, frameSkip = 0, tierSkip = 0;
   document.addEventListener('visibilitychange', function () {
@@ -2374,8 +2400,7 @@
     var pressSquash = 1 - Math.min(pq, 0.8) * 0.10;
     var sink = 0 + drop;   /* 屁股坐在原地，长高全靠往上堆 */
     /* 水线随成长下移：越堆越满，淹得越少 */
-    /* 生长中把底部吞进地面（像从土里一堆堆拱起来），长满才露出完整底座 */
-    var m0 = 82 + 12 * Math.min(1, grow), m1 = m0 + 3.5;
+    var m0 = 96, m1 = 100;
     if (m0 !== lastM) {
       lastM = m0;
       poop.style.setProperty('--msk', m0.toFixed(1) + '%');
@@ -2390,16 +2415,57 @@
     /* 立绘：底部为锚点做纵向生长，叠一层很慢的呼吸，让静止时也在「活」 */
     if (liveEl) {
       var gg = Math.min(1, grow);
-      /* 从地面一点点「堆」上来：立绘尺寸不变，靠竖向遮罩一点点揭开 + 底盘慢慢张开 */
-      liveCl += (gg - liveCl) * Math.min(1, d * 11);
-      if (liveCl < 0) liveCl = 0;
-      var clPct = (liveCl * 108).toFixed(1) + '%';
-      if (clPct !== lastCl) { lastCl = clPct; liveEl.style.setProperty('--cl', clPct); }
+      var lay = liveEl.__ly || (liveEl.__ly = liveEl.querySelectorAll('.ly-img'));
+      /* 四段依次从下面顶出来：腿 → 身子 → 头 → 帽顶，每段自带一点回弹 */
+      var startAt = [0, 0.13, 0.27, 0.43];
+      var span = 0.30;
+      for (var k = 0; k < lay.length; k++) {
+        var raw = (gg - startAt[k]) / span;
+        var p = raw < 0 ? 0 : (raw > 1 ? 1 : raw);
+        if (p > 0) { var e = 1 - Math.pow(1 - p, 3); }
+        else e = 0;
+        if (p >= 1) e = 1 + Math.sin(tsec * 6.2 + k) * 0.0;
+        var hp = [30, 28, 20, 22][k];
+        var ty = (1 - e) * hp;
+        lay[k].style.transform = 'translateY(' + ty.toFixed(1) + '%)';
+        lay[k].style.opacity = (p <= 0 ? 0 : 1);
+      }
       var brA = Math.sin(tsec * 1.55) * 0.016 + Math.sin(tsec * 0.87 + 1.2) * 0.009;
       var scX = (0.90 + 0.10 * gg) * (1 + brA * 1.6) * (1 + Math.min(0.05, pq * 0.05));
       var scY = 1 + brA * 0.9;
-      liveEl.style.transform = 'translateY(' + (brA * 7).toFixed(2) + 'px) scale(' +
+      var curSkinId = (typeof curSkin === 'string' ? curSkin : (curSkin && curSkin.id) || '');
+      var act = SKIN_ACT[curSkinId];
+      var sway = act && act.sway ? Math.sin(tsec * 2.3) * act.sway + Math.sin(tsec * 5.1) * act.sway * .35 : 0;
+      liveEl.style.transform = 'translateY(' + (brA * 7).toFixed(2) + 'px) rotate(' + sway.toFixed(2) + 'deg) scale(' +
         scX.toFixed(3) + ',' + scY.toFixed(3) + ')';
+      /* 便便自己的小动作：到点从嘴部呼出一口（火星 / 冷气），带一点随机的强弱 */
+      if (act && gg > 0.96) {
+        actAcc += d;
+        if (actAcc > act.every * (0.78 + Math.random() * 0.44)) {
+          actAcc = 0; actBeat++;
+          var br = poop.getBoundingClientRect(), srt = stage.getBoundingClientRect();
+          var ax = br.left - srt.left + br.width * 0.58;
+          var ay = br.top - srt.top + br.height * 0.60;
+          var cnt = act.n;
+          var actFx = SKIN_FX[curSkinId] || {};
+          for (var ai = 0; ai < cnt; ai++) {
+            if (act.kind === 'fire') {
+              parts.push({ t: 'ember', x: ax + (Math.random() - 0.5) * 26 + 8, y: ay + (Math.random() - 0.5) * 10,
+                vx: 18 + Math.random() * 46, vy: -26 - Math.random() * 44,
+                g: 34, gs: -0.55, r: 0, rv: (Math.random() - .5) * .6,
+                s: 2.4 + Math.random() * 2.2, a: 1, f: 0.9 + Math.random() * 0.5,
+                c: actFx.cols ? actFx.cols[ai % actFx.cols.length] : '#FF9A45' });
+            } else {
+              parts.push({ t: 'frost', x: ax + (Math.random() - 0.5) * 22 + 10, y: ay + (Math.random() - 0.5) * 12,
+                vx: 12 + Math.random() * 26, vy: -4 - Math.random() * 14,
+                g: -6, gs: 1.5 + Math.random(),
+                r: 0, rv: (Math.random() - .5) * .5,
+                s: 4 + Math.random() * 3, a: 0.38 + Math.random() * 0.2, f: 0.26 + Math.random() * 0.12,
+                c: '#EAF6FF' });
+            }
+          }
+        }
+      } else if (actAcc > 0.02) { actAcc = 0; }
       if (grow <= 0.004) { if (liveEl.style.opacity !== '0') liveEl.style.opacity = '0'; }
       else if (liveEl.style.opacity !== '1') liveEl.style.opacity = '1';
     }
@@ -2531,6 +2597,19 @@
           fx2d.beginPath(); fx2d.arc(0, 0, R, 0, 6.283); fx2d.fill();
         }
         fx2d.globalCompositeOperation = 'source-over';
+      } else if (p.t === 'frost') {
+        var sm = SPR.fx_mist;
+        if (sm) {
+          var mw = p.s * 2.2, mh = p.s * 2.0;
+          fx2d.drawImage(sm, -mw / 2, -mh / 2, mw, mh);
+        } else {
+          var R2 = p.s;
+          var g2 = fx2d.createRadialGradient(0, 0, 0, 0, 0, R2);
+          g2.addColorStop(0, 'rgba(255,255,255,.7)');
+          g2.addColorStop(1, 'rgba(210,235,255,0)');
+          fx2d.fillStyle = g2;
+          fx2d.beginPath(); fx2d.arc(0, 0, R2, 0, 6.283); fx2d.fill();
+        }
       } else if (p.t === 'glow') {
         var sp2 = SPR.fx_star;
         fx2d.globalCompositeOperation = 'lighter';
@@ -4383,7 +4462,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.146';
+  var LS_VER = '2026.12.04.147';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
