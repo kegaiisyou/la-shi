@@ -1183,8 +1183,12 @@
     { id: 'brilliant', name: '璀璨便便', icon: itemPic('brilliant'), tip: '极其稀有的特殊物品 · 可在结伴里当信物' },
     { id: 'moss', name: '便便苔', icon: itemPic('moss'), tip: '探索采集：草原上长出的便便植物' },
     { id: 'ore', name: '流光矿', icon: itemPic('ore'), tip: '探索采集：矿场里挖出的发光矿石' },
-    { id: 'diamond', name: '钻石', icon: itemPic('s_diamond'), tip: '探索深处的结晶 · 便灵升阶的硬通货' }
+    { id: 'diamond', name: '钻石', icon: itemPic('s_diamond'), tip: '探索深处的结晶 · 便灵升阶的硬通货' },
+    { id: 'crystal', name: '虚空结晶', icon: itemPic('crystal'), tip: '深层遗迹里结晶化的便便 · 装备 +7 以上强化必需' },
+    { id: 'flush', name: '通便冲剂', icon: itemPic('flush'), tip: '一包下去立刻畅通 · 用掉后药理冲刺冷却归零', use: 'flush' },
+    { id: 'wishcoin', name: '结伴符', icon: itemPic('wishcoin'), tip: '刻着便便纹的金符 · 用掉后免费结伴一次，必出史诗以上', use: 'wishcoin' }
   ];
+  var ITEM_USE_BTN = { flush: '立即冲开', wishcoin: '凭符结伴' };
   var bagItems = {};
   function bagCount(id) { return id === 'poop' ? rawPoop : (id === 'brilliant' ? brilliant : (bagItems[id] || 0)); }
 
@@ -1575,7 +1579,7 @@
         return '<div class="wish-card spirit" style="--rc:' + p.color + '">' +
           '<span class="wc-ico">' + skinPreview(sk) + '</span>' +
           '<span class="wc-name">' + sk.name + '</span>' +
-          '<span class="wc-n">' + (x.neu ? 'NEW' : (x.full ? '满命 +3' : 'C' + x.c)) + '</span>' +
+          '<span class="wc-n">' + (x.neu ? 'NEW' : (x.full ? '满共鸣 +3' : '共鸣' + x.c)) + '</span>' +
           '<span class="wc-r">' + p.name + '</span></div>';
       }
       var it = bagItemDef(x.id);
@@ -1589,7 +1593,7 @@
       '<div class="wish-world">' +
         '<b>世界设定</b>' +
         '<span>便便是这个世界最基础的资源：盖房子用它、烧火用它。' +
-        '璀璨便便是稀有信物，用来结伴便灵伙伴——抽到重复的会点亮该便灵的命座。</span>' +
+        '璀璨便便是稀有信物，用来结伴便灵伙伴——抽到重复的会提升该便灵的共鸣层数。</span>' +
       '</div>' +
       '<div class="wish-head"><span>璀璨余额 <b>' + fmt(bagCount('brilliant')) + '</b></span>' +
         '<span>累计结伴 <b>' + fmt(wishTotal) + '</b></span></div>' +
@@ -1632,36 +1636,36 @@
       note:'所有便便的来处，也所有便便的归处' },
     { id:'lava',   name:'火山口', sub:'熔岩翻涌的地下洞穴，炽热的便便蒸汽直冲头顶',
       needBag:200000, need:[{id:'shards',n:20}],
-      arena:4, monsters:[11,12], boss:12, gatherW:[[1500,3000,40],[2,4,28],[2,3,25]],
-      gather:['poop','diamond','essence'],
+      arena:4, monsters:[11,12], boss:12, gatherW:[[1500,3000,36],[2,4,26],[2,3,22],[1,1,16]],
+      gather:['poop','diamond','essence','crystal'],
       note:'岩浆里藏着闪亮的结晶' },
     { id:'abyss',  name:'深渊地带', sub:'无光的巨大空洞，传说最脏的便便沉在这里',
       needBag:500000, need:[{id:'essence',n:8}],
-      arena:5, monsters:[13,14], boss:14, gatherW:[[3000,6000,38],[3,5,30],[2,4,28]],
-      gather:['poop','diamond','shards'],
+      arena:5, monsters:[13,14], boss:14, gatherW:[[3000,6000,34],[3,5,28],[2,4,24],[1,1,14]],
+      gather:['poop','diamond','shards','crystal'],
       note:'黑暗深处偶尔传来水声' },
     { id:'ruins',  name:'遗忘神殿', sub:'被时间掩埋的古殿，供奉着最初的便便之神',
       needBag:1000000, need:[{id:'diamond',n:5}],
-      arena:6, monsters:[15], boss:15, gatherW:[[6000,12000,35],[4,6,32],[3,5,30]],
-      gather:['poop','essence','shards'],
+      arena:6, monsters:[15], boss:15, gatherW:[[6000,12000,32],[4,6,30],[3,5,26],[1,2,12]],
+      gather:['poop','essence','shards','crystal'],
       note:'墙壁上刻满了古老的排泄符文' },
     { id:'drain',  name:'骷髅排水渠', sub:'锈穿的旧管线，爬满了会动的东西',
       needBag:2400000, need:[{id:'diamond',n:8}],
       art:'rg_sewer', filt:'hue-rotate(200deg) saturate(.5) brightness(.85)',
-      arena:7, monsters:[18,19], boss:19, gatherW:[[9000,18000,38],[6,9,32],[4,6,30]],
-      gather:['poop','diamond','shards'],
+      arena:7, monsters:[18,19], boss:19, gatherW:[[9000,18000,34],[6,9,30],[4,6,26],[1,2,10]],
+      gather:['poop','diamond','shards','crystal'],
       note:'管壁上全是抓痕，不知道是谁留下的' },
     { id:'cloud',  name:'云端马桶', sub:'浮在云层上的白瓷马桶，冲水声像打雷',
       needBag:5000000, need:[{id:'diamond',n:14},{id:'gold',n:10}],
       art:'rg_orbit', filt:'hue-rotate(-18deg) brightness(1.12) saturate(.7)',
-      arena:8, monsters:[20,21], boss:21, gatherW:[[20000,40000,36],[10,16,34],[6,10,30]],
-      gather:['poop','diamond','essence'],
+      arena:8, monsters:[20,21], boss:21, gatherW:[[20000,40000,32],[10,16,30],[6,10,26],[2,3,12]],
+      gather:['poop','diamond','essence','crystal'],
       note:'云上飘着一圈看不见的马桶圈' },
     { id:'voidend',name:'虚空尽头', sub:'什么都没有，连颜色都被吸走了',
       needBag:12000000, need:[{id:'diamond',n:30},{id:'essence',n:40}],
       art:'rg_abyss', filt:'hue-rotate(255deg) saturate(1.3) brightness(.75)',
-      arena:9, monsters:[22,23], boss:23, gatherW:[[40000,80000,34],[14,22,34],[8,14,32]],
-      gather:['poop','diamond','essence'],
+      arena:9, monsters:[22,23], boss:23, gatherW:[[40000,80000,30],[14,22,30],[8,14,26],[2,4,14]],
+      gather:['poop','diamond','essence','crystal'],
       note:'走到这里的人，回来都说没走到过' }
   ];
 
@@ -1696,27 +1700,27 @@
     ],
     abyss: [
       { id:'ab_black', name:'黑市商人', job:'黑市', talk:'别说你见过我。',
-        goods:[{id:'mirror',n:1,price:32000},{id:'chain',n:1,price:40000}] },
+        goods:[{id:'mirror',n:1,price:32000},{id:'chain',n:1,price:40000},{id:'claw',n:1,price:76000}] },
       { id:'ab_forge', name:'蚀骨匠', job:'装备强化', talk:'深渊里的铁，得用深渊的火。', service:'forge' }
     ],
     ruins: [
       { id:'ru_pray', name:'古神低语', job:'神谕', talk:'……（它只是一直在念）',
-        goods:[{id:'essence',n:6,price:30000},{id:'coat',n:1,price:16000}] }
+        goods:[{id:'essence',n:6,price:30000},{id:'coat',n:1,price:16000},{id:'visor',n:1,price:120000}] }
     ],
     drain: [
       { id:'dr_iron', name:'锈铁商', job:'铁器摊', talk:'锈是保护层，别嫌弃。',
-        goods:[{id:'boxing',n:1,price:52000},{id:'coat',n:1,price:48000}] },
+        goods:[{id:'boxing',n:1,price:52000},{id:'coat',n:1,price:48000},{id:'greaves',n:1,price:88000}] },
       { id:'dr_body', name:'收尸人', job:'清道夫', talk:'打不过我的人都变成材料了。',
-        goods:[{id:'shards',n:20,price:38000},{id:'diamond',n:3,price:60000}] }
+        goods:[{id:'shards',n:20,price:38000},{id:'diamond',n:3,price:60000},{id:'armor',n:1,price:140000},{id:'aegis',n:1,price:135000}] }
     ],
     cloud: [
       { id:'cl_maid', name:'云端侍女', job:'瓷宫仆役', talk:'请把鞋擦干净再进来。',
-        goods:[{id:'diamond',n:5,price:120000},{id:'gold',n:3,price:80000}] },
+        goods:[{id:'diamond',n:5,price:120000},{id:'gold',n:3,price:80000},{id:'halo',n:1,price:150000},{id:'wings',n:1,price:140000}] },
       { id:'cl_spirit', name:'便灵师·云', job:'便灵导师', talk:'喂养便灵，要先懂它。', service:'spirit' }
     ],
     voidend: [
       { id:'vo_walk', name:'虚无行者', job:'无', talk:'……', 
-        goods:[{id:'essence',n:20,price:160000},{id:'diamond',n:10,price:220000}] }
+        goods:[{id:'essence',n:20,price:160000},{id:'diamond',n:10,price:220000},{id:'hammer',n:1,price:260000},{id:'amulet',n:1,price:280000}] }
     ]
   };
   var exploreData = { region:'', progress:{}, kills:{}, boss:{}, gather:{}, enteredAt:0 };
@@ -1900,8 +1904,8 @@
     ghost:   { n: '幽灵汲取', t: 'leech', v: 0.2,  d: '每次攻击回复 20% 伤害' },
     void:    { n: '虚空吞噬', t: 'crit',  v: 0.4,  d: '40% 概率暴击 ×2' }
   };
-  /* ---- 命座：结伴抽到重复便灵就 +1 颗，最多 6 颗 ----
-     每颗命座：三围 +6%、技能强度 +10%；C2/C4/C6 各点亮一段天赋描述 */
+  /* ---- 共鸣：结伴抽到重复便灵就 +1 层，最多 6 层 ----
+     每层共鸣：三围 +6%、技能强度 +10% */
   var CONSTEL_MAX = 6;
   var constelMap = {};                  /* { 便灵id: 0~6 } */
   function constelOf(id) { return clampInt(constelMap[id || curSkin] || 0, 0, CONSTEL_MAX); }
@@ -1909,12 +1913,11 @@
   function constelTalent(id) {
     var c = constelOf(id);
     if (c >= 6) return '满命 · 技能强度拉满';
-    if (c >= 4) return 'C' + c + ' · 技能强度 +' + (c * 10) + '% / 三围 +' + (c * 6) + '%';
-    if (c >= 1) return 'C' + c + ' · 技能强度 +' + (c * 10) + '% / 三围 +' + (c * 6) + '%';
-    return 'C0 · 还没点亮命座';
+    if (c >= 1) return '共鸣 ' + c + ' 层 · 技能强度 +' + (c * 10) + '% · 三围 +' + (c * 6) + '%';
+    return '还没共鸣 · 先去结伴找它';
   }
   function spiritSkillRaw(id) { return SPIRIT_SKILLS[id || curSkin] || SPIRIT_SKILLS.classic; }
-  /* 技能数值随命座放大：技能强度 = 1 + 0.1 × 命座 */
+  /* 技能数值随共鸣放大：技能强度 = 1 + 0.1 × 共鸣层数 */
   function spiritSkill(id) {
     var sk = spiritSkillRaw(id), c = constelOf(id);
     if (!c) return sk;
@@ -2001,6 +2004,9 @@
     addItem('ore', 2); got.push('流光矿 ×2');
     if (Math.random() < 0.35) { addItem('brilliant', 1); got.push('璀璨便便 ×1'); }
     else { addItem('essence', 1); got.push('精华 ×1'); }
+    if (regionIndex(regionId) >= 4) { addItem('crystal', 1); got.push('虚空结晶 ×1'); }
+    if (Math.random() < 0.3) { addItem('flush', 1); got.push('通便冲剂 ×1'); }
+    if (Math.random() < 0.12) { addItem('wishcoin', 1); got.push('结伴符 ×1'); }
     exploreLogPush('击败区域 Boss，掉落 ' + got.join('、'));
     toast('BOSS 掉落：' + got.join('、'));
     if (next) {
@@ -2461,7 +2467,7 @@
       var maxed = lv >= 10;
       return '<div class="forge-row"><span class="forge-ico">' + it.icon + '</span>' +
         '<div class="forge-info"><b>' + it.name + ' <i>+' + lv + '</i></b>' +
-        '<span>' + (maxed ? '已满强化' : fmt(c.poop) + ' 便便 · 碎片 ' + c.shards + (c.diamond ? ' · 钻石 ' + c.diamond : '')) + '</span></div>' +
+        '<span>' + (maxed ? '已满强化' : fmt(c.poop) + ' 便便 · 碎片 ' + c.shards + (c.diamond ? ' · 钻石 ' + c.diamond : '') + (c.crystal ? ' · 结晶 ' + c.crystal : '')) + '</span></div>' +
         (maxed ? '' : '<button type="button" class="sm" data-eup="' + it.id + '">强化</button>') + '</div>';
     }).filter(Boolean).join('');
     return '<div class="forge-block">' + (rows || '<span class="rv-npc-talk">先穿上装备再来找我。</span>') + '</div>';
@@ -2602,7 +2608,17 @@
     { id: 'boots',   slot: 'feet',    name: '雨靴',     icon: itemPic('e_boots'), need: 20,  atk: 0,  hp: 0,  def: 1 },
     { id: 'sneaker', slot: 'feet',    name: '跑鞋',     icon: itemPic('e_sneaker'), need: 100, atk: 3,  hp: 0,  def: 1 },
     { id: 'scarf',   slot: 'trinket', name: '围巾',     icon: itemPic('e_scarf'), need: 40,  atk: 0,  hp: 40, def: 0 },
-    { id: 'chain',   slot: 'trinket', name: '星链',     icon: itemPic('e_chain'), need: 500, atk: 6,  hp: 60, def: 3 }
+    { id: 'chain',   slot: 'trinket', name: '星链',     icon: itemPic('e_chain'), need: 500, atk: 6,  hp: 60, def: 3 },
+    /* 第三阶：深层地图与神殿 Boss 的产出，数值明显高于第二阶 */
+    { id: 'halo',    slot: 'head',    name: '神光环',   icon: itemPic('e_halo'), need: 900,  atk: 6,  hp: 120, def: 4 },
+    { id: 'visor',   slot: 'face',    name: '战术目镜', icon: itemPic('e_visor'), need: 850,  atk: 12, hp: 20,  def: 2 },
+    { id: 'hammer',  slot: 'weapon',  name: '星陨大锤', icon: itemPic('e_hammer'), need: 1100, atk: 20, hp: 30,  def: 2 },
+    { id: 'armor',   slot: 'body',    name: '星尘护甲', icon: itemPic('e_armor'), need: 1000, atk: 2,  hp: 160, def: 7 },
+    { id: 'aegis',   slot: 'shield',  name: '王者锅盖', icon: itemPic('e_aegis'), need: 950,  atk: 0,  hp: 100, def: 14 },
+    { id: 'claw',    slot: 'hands',   name: '虚空之爪', icon: itemPic('e_claw'), need: 1050, atk: 15, hp: 20,  def: 3 },
+    { id: 'greaves', slot: 'legs',    name: '星轨护腿', icon: itemPic('e_greaves'), need: 800,  atk: 2,  hp: 90,  def: 9 },
+    { id: 'wings',   slot: 'feet',    name: '疾风之翼', icon: itemPic('e_wings'), need: 780,  atk: 9,  hp: 30,  def: 5 },
+    { id: 'amulet',  slot: 'trinket', name: '便灵吊坠', icon: itemPic('e_amulet'), need: 1200, atk: 6,  hp: 130, def: 5 }
   ];
   var equipped = {};
   function equipItemDef(id) {
@@ -2611,7 +2627,8 @@
   }
   /* 装备必须先作为物品在背包里获得；need 只保留为掉落/展示建议，不再直接解锁 */
   function equipUnlocked(it) { return !!it && bagCount(it.id) > 0; }
-  var EQUIP_DROPS = ['spoon','glove','tee','pants','lid','shades','shorts','boots','crown','hat','sneaker','coat','goggles','boxing','mirror','sword','scarf','chain'];
+  var EQUIP_DROPS = ['spoon','glove','tee','pants','lid','shades','shorts','boots','crown','hat','sneaker','coat','goggles','boxing','mirror','sword','scarf','chain',
+    'halo','visor','hammer','armor','aegis','claw','greaves','wings','amulet'];
   function grantEquip(id, n, why) {
     var it = equipItemDef(id); if (!it) return false;
     addItem(id, n || 1);
@@ -2633,7 +2650,8 @@
   function equipMul(id) { return 1 + (equipLvOf(id) - 1) * 0.18; }
   function equipUpCost(id) {
     var lv = equipLvOf(id);
-    return { poop: Math.round(3000 * Math.pow(1.85, lv - 1) / 100) * 100, shards: Math.ceil(lv / 2), diamond: lv >= 8 ? 1 : 0 };
+    return { poop: Math.round(3000 * Math.pow(1.85, lv - 1) / 100) * 100, shards: Math.ceil(lv / 2),
+      diamond: lv >= 8 ? 1 : 0, crystal: lv >= 7 ? 1 : 0 };
   }
   function equipUpgrade(id) {
     var it = equipItemDef(id); if (!it) return;
@@ -2642,8 +2660,10 @@
     if (rawPoop < c.poop) return toast('便便不够 · 需要 ' + fmt(c.poop));
     if (bagCount('shards') < c.shards) return toast('塔碎片不够 · 需要 ' + c.shards);
     if (c.diamond && bagCount('diamond') < c.diamond) return toast('钻石不够 · 需要 ' + c.diamond);
+    if (c.crystal && bagCount('crystal') < c.crystal) return toast('虚空结晶不够 · 需要 ' + c.crystal);
     takeRaw(c.poop); takeItem('shards', c.shards);
     if (c.diamond) takeItem('diamond', c.diamond);
+    if (c.crystal) takeItem('crystal', c.crystal);
     equipLv[id] = equipLvOf(id) + 1;
     persist(); renderEquipPanel(); renderTowerPanel(); renderStatPanel();
     sfxUnlock(); toast(it.name + ' 强化到 +' + equipLv[id]);
@@ -4402,8 +4422,8 @@
     takeItem('brilliant', GACHA_COST);
     if (unlocked(pick)) {
       var add = constelAdd(pick.id);
-      if (add.full) { addItem('brilliant', 3); toast('满命 · 返还 3 璀璨便便'); }
-      else toast(charName(pick.id) + ' 命座点亮 · C' + add.c);
+      if (add.full) { addItem('brilliant', 3); toast('共鸣已满 · 返还 3 璀璨便便'); }
+      else toast(charName(pick.id) + ' · 共鸣 ' + add.c + ' 层');
     } else {
       if (!skinGranted) skinGranted = {};
       skinGranted[pick.id] = true;
@@ -4484,7 +4504,7 @@
         (ok ? '' : '<span class="lock-tag">' + ICONS.lock + '</span>') +
         '<span class="sp-art">' + skinPreview(sk) + '</span>' +
         '<b>' + sk.name + '</b>' +
-        '<span class="sp-rar r' + r + '">' + rarName(r) + ' · Lv.' + (ok ? lv : '—') + (ok ? ' · C' + c : '') + '</span>' +
+        '<span class="sp-rar r' + r + '">' + rarName(r) + ' · Lv.' + (ok ? lv : '—') + (ok && c ? ' · 共鸣' + c : '') + '</span>' +
         (on ? '<span class="sp-on">出战</span>' : '') +
       '</div>';
     });
@@ -4505,15 +4525,15 @@
     });
   }
 
-  /* 命座条：6 颗星，点亮几颗就是几命 */
+  /* 共鸣条：6 格，点亮几格就是几层共鸣 */
   function renderConstelBlock(id) {
     var c = constelOf(id);
     var dots = '';
     for (var i = 1; i <= CONSTEL_MAX; i++) dots += '<i class="' + (i <= c ? 'on' : '') + '"></i>';
     var next = c >= CONSTEL_MAX
-      ? '<span class="cn-next full">已满命 · 再抽到会返还 3 璀璨便便</span>'
-      : '<span class="cn-next">再抽到一只 → C' + (c + 1) + '（三围 +6% / 技能强度 +10%）</span>';
-    return '<div class="cn-block"><div class="cn-head"><b>命座</b><span>C' + c + ' / C' + CONSTEL_MAX + '</span></div>' +
+      ? '<span class="cn-next full">已满共鸣 · 再抽到会返还 3 璀璨便便</span>'
+      : '<span class="cn-next">再抽到一只 → 共鸣 ' + (c + 1) + ' 层（三围 +6% · 技能强度 +10%）</span>';
+    return '<div class="cn-block"><div class="cn-head"><b>共鸣</b><span>' + c + ' / ' + CONSTEL_MAX + ' 层</span></div>' +
       '<div class="cn-dots">' + dots + '</div>' +
       '<div class="cn-talent">' + constelTalent(id) + '</div>' +
       next + '</div>';
@@ -4543,7 +4563,7 @@
       '</div>' +
       '<div class="spd-mod"><span>稀有度系数 <b>×' + spiritCoef(id).toFixed(2) + '</b></span>' +
         '<span>等级系数 <b>×' + spiritGrowth(id).toFixed(2) + '</b></span>' +
-        '<span>命座系数 <b>×' + constelMul(id).toFixed(2) + '</b></span></div>' +
+        '<span>共鸣系数 <b>×' + constelMul(id).toFixed(2) + '</b></span></div>' +
       renderConstelBlock(id) +
       '<div class="spd-skill"><span class="spd-skill-tag">技能</span><b>' + skl.n + '</b><p>' + skl.d + '</p></div>' +
       '<div class="spd-lore"><p>' + ((SKIN_LORE[id] && SKIN_LORE[id].desc) || '便灵图鉴中的一位伙伴。') + '</p>' +
@@ -4694,6 +4714,30 @@
     for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
     return null;
   }
+  function useBagItem(id) {
+    if (bagCount(id) <= 0) return;
+    if (id === 'flush') {
+      if (!burstLv()) return toast('还没有解锁药理冲刺，这个先留着');
+      takeItem('flush', 1);
+      burstReadyAt = 0;
+      updateBurst();
+      persist(); renderBagPanel();
+      toast('通便冲剂下肚 · 药理冲刺冷却清空'); sfxUnlock();
+      return;
+    }
+    if (id === 'wishcoin') {
+      takeItem('wishcoin', 1);
+      var r = wishRollOne(true);
+      wishLast = [r];
+      persist(); renderBagPanel(); renderWishPanel(); renderSkins(); renderEquipPanel();
+      var txt = r.spirit ? (r.neu ? '新伙伴 · ' + skinById(r.spirit).name
+        : (r.full ? '共鸣已满 · 返还 3 璀璨' : skinById(r.spirit).name + ' · 共鸣 ' + r.c + ' 层'))
+        : '材料 · ' + (bagItemDef(r.id) ? bagItemDef(r.id).name : r.id) + ' ×' + r.n;
+      toast('凭符结伴 · ' + txt);
+      if (r.rarity === 'L') banner('传说降世！');
+      return;
+    }
+  }
   function renderBagPanel() {
     var html = '';
     if (bagDetailId) {
@@ -4704,7 +4748,8 @@
           '<div><b>' + d.name + '</b><small>持有 ×' + fmt(n) + '</small></div></div>' +
           '<p class="bag-detail-desc">' + d.tip + '</p>' +
           (d.equip ? '<p class="panel-note">适配槽位：' + (slotDef(d.slot) ? slotDef(d.slot).name : d.slot) + '。获得后到装备栏选它穿上。</p>' +
-            '<button type="button" class="primary" data-bag-equip="' + d.slot + '">去装备栏</button>' : '') +
+            '<button type="button" class="primary" data-bag-equip="' + d.slot + '">去装备栏</button>' :
+            (d.use ? '<button type="button" class="primary" data-bag-use="' + d.id + '">' + (ITEM_USE_BTN[d.id] || '使用') + '</button>' : '')) +
           '</div>';
       } else { bagDetailId = null; }
     }
@@ -5535,7 +5580,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.175';
+  var LS_VER = '2026.12.04.176';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -6429,6 +6474,8 @@
     var t = e.target;
     var back = t.closest ? t.closest('[data-bag-back]') : null;
     if (back) { bagDetailId = null; renderBagPanel(); return; }
+    var useBtn = t.closest ? t.closest('[data-bag-use]') : null;
+    if (useBtn) { useBagItem(useBtn.getAttribute('data-bag-use')); return; }
     var goEquip = t.closest ? t.closest('[data-bag-equip]') : null;
     if (goEquip) {
       equipSlot = goEquip.getAttribute('data-bag-equip');
