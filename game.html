@@ -813,6 +813,27 @@
   .bm-row { display: flex; align-items: center; gap: 4px; margin-top: 3px; }
   .bm-row i { font-style: normal; color: rgba(255,246,230,.7); width: 12px; font-size: 9.5px; }
   .bm-bar { flex: 1; height: 5px; border-radius: 3px; background: rgba(255,255,255,.2); overflow: hidden; display: block; }
+
+  /* 探索浮窗（挂机时） */
+  .explore-mini {
+    position: absolute; right: 8px; top: 44px; z-index: 9;
+    width: 160px; padding: 8px 10px; border-radius: 12px;
+    background: rgba(44,26,10,.82); color: #FFF6E6;
+    box-shadow: 0 8px 22px rgba(40,20,4,.28);
+    display: none; font-size: 11px;
+    -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+  }
+  .explore-mini.show { display: block; animation: bmIn .2s ease-out; }
+  .em-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+  .em-head span { font-weight: 700; font-size: 11px; color: #F0B266; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .em-head button { background: none; border: none; color: rgba(255,246,230,.6); font-size: 16px; cursor: pointer; padding: 0 2px; line-height: 1; }
+  .em-head button:hover { color: #fff; }
+  .em-body { display: flex; flex-direction: column; gap: 6px; }
+  .em-prog-bar { height: 8px; border-radius: 4px; background: rgba(255,255,255,.15); overflow: hidden; }
+  .em-prog-bar i { display: block; height: 100%; background: linear-gradient(90deg,#F0B45E,#C86B2E); transition: width .6s linear; }
+  .em-meta { font-size: 10px; color: rgba(255,246,230,.7); min-height: 14px; }
+  .em-open { width: 100%; padding: 4px 0; border-radius: 8px; background: rgba(240,178,94,.2); color: #F0B266; border: 1px solid rgba(240,178,94,.4); font-size: 10.5px; cursor: pointer; }
+  .em-open:hover { background: rgba(240,178,94,.35); }
   .bm-bar b { display: block; height: 100%; border-radius: 3px; transition: width .3s; }
   .bm-bar .e { background: linear-gradient(90deg,#F0A64B,#D9542A); }
   .bm-bar .p { background: linear-gradient(90deg,#8FD08A,#2E9B55); }

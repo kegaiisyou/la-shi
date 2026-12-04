@@ -729,7 +729,7 @@
       skinGranted[r.skin] = true;
       toast('获得便便 · ' + charName(r.skin));
     }
-    if (r.brilliant) { addItem('brilliant', r.brilliant); toast('获得 ' + r.brilliant + ' 璀璨'); }
+    if (r.brilliant) { addItem('brilliant', r.brilliant); toast('获得 ' + r.brilliant + ' 璀璨便便'); }
     if (r.raw) { addRaw(r.raw); toast('获得 ' + fmt(r.raw) + ' 坨便便'); }
     persist(); renderSkins(); renderBagPanel(); renderTaskPanel(); renderStatPanel();
     return true;
@@ -1089,7 +1089,17 @@
     { arena:2, art:'alien',    name:'外星触手屎',   hp:500, atk:42, def:10, reward:{items:[{id:'shards',n:6},{id:'essence',n:1}]}, rr:150, stars:2 },
     /* arena 3 · 卫生纸神殿 */
     { arena:3, art:'alchemy',  name:'便便炼金师',   hp:680, atk:50, def:12, reward:{items:[{id:'shards',n:8},{id:'essence',n:2}]}, rr:200, stars:3 },
-    { arena:3, art:'queen',    name:'卫生纸女王',   hp:900, atk:60, def:15, reward:{items:[{id:'essence',n:4},{id:'shards',n:12}]}, rr:300, stars:3, boss:true }
+    { arena:3, art:'queen',    name:'卫生纸女王',   hp:900, atk:60, def:15, reward:{items:[{id:'essence',n:4},{id:'shards',n:12}]}, rr:300, stars:3, boss:true },
+    /* arena 4 · 火山口 */
+    { arena:4, art:'slime',    name:'岩浆史莱姆',    hp:1100, atk:72, def:18, reward:{items:[{id:'diamond',n:1},{id:'essence',n:1}]}, rr:350, stars:3 },
+    { arena:4, art:'guard',    name:'烈焰卫兵',       hp:1400, atk:80, def:22, reward:{items:[{id:'diamond',n:2},{id:'essence',n:1}]}, rr:450, stars:3 },
+    /* arena 5 · 深渊地带 */
+    { arena:5, art:'rat',      name:'深渊巨鼠',       hp:1700, atk:95, def:28, reward:{items:[{id:'scroll',n:1},{id:'shards',n:8}]}, rr:550, stars:3 },
+    { arena:5, art:'ghost',    name:'深渊幽灵',       hp:2000, atk:108, def:32, reward:{items:[{id:'scroll',n:2},{id:'shards',n:10}]}, rr:700, stars:3 },
+    /* arena 6 · 遗忘神殿 */
+    { arena:6, art:'alchemy',  name:'神殿祭司',       hp:2600, atk:125, def:40, reward:{items:[{id:'essence',n:3},{id:'shards',n:15}]}, rr:900, stars:4, boss:true },
+    { arena:6, art:'alien',    name:'暗物质守卫',     hp:3200, atk:140, def:48, reward:{items:[{id:'essence',n:5},{id:'shards',n:20}]}, rr:1200, stars:4, elite:true },
+    { arena:6, art:'queen',    name:'遗忘女神',       hp:4000, atk:165, def:55, reward:{items:[{id:'diamond',n:3},{id:'essence',n:8}]}, rr:1600, stars:5, boss:true }
   ];
   /* ===== 怪物立绘：同一套圆润可爱的手绘风，用形状区分种类 ===== */
   /* 怪物立绘：统一画风（同一套描边/高光/投影/眼睛），每只一个标志物 */
@@ -1375,7 +1385,7 @@
   function wishDraw(times) {
     var cost = times >= 10 ? WISH_P10 : WISH_P1 * times;
     if (times >= 10) times = 10;
-    if (bagCount('brilliant') < cost) return toast('璀璨不足 · 需要 ' + fmt(cost) + ' 璀璨');
+    if (bagCount('brilliant') < cost) return toast('璀璨便便不足 · 需要 ' + fmt(cost) + ' 璀璨便便');
     takeItem('brilliant', cost);
     var res = [];
     for (var i = 0; i < times; i++) res.push(wishRollOne(false));
@@ -1419,8 +1429,8 @@
       '<div class="wish-head"><span>璀璨余额 <b>' + fmt(bagCount('brilliant')) + '</b></span>' +
         '<span>累计结伴 <b>' + fmt(wishTotal) + '</b></span></div>' +
       '<div class="wish-btns">' +
-        '<button type="button" class="wish-btn" data-wish="1"><b>结伴 ×1</b><span>' + fmt(WISH_P1) + ' 璀璨</span></button>' +
-        '<button type="button" class="wish-btn hot" data-wish="10"><b>结伴 ×10</b><span>' + fmt(WISH_P10) + ' 璀璨</span><i>只花 8 次的价</i></button>' +
+        '<button type="button" class="wish-btn" data-wish="1"><b>结伴 ×1</b><span>' + fmt(WISH_P1) + ' 璀璨便便</span></button>' +
+        '<button type="button" class="wish-btn hot" data-wish="10"><b>结伴 ×10</b><span>' + fmt(WISH_P10) + ' 璀璨便便</span><i>只花 8 次的价</i></button>' +
       '</div>' +
       '<div class="wish-pity"><b>距离传说保底 ' + pityLeft + ' 抽</b>' +
         '<div class="wish-pity-bar"><i style="width:' + Math.min(100, wishPity / 40 * 100).toFixed(0) + '%"></i></div></div>' +
@@ -1451,7 +1461,19 @@
     { id:'temple', name:'卫生纸神殿', sub:'卷纸堆成的最后圣殿，女王住在最里面',
       needBag:60000, arena:3, monsters:[9,10], boss:10, gatherW:[[800,1600,35],[2,4,35],[1,2,30]],
       gather:['poop','shards','essence'],
-      note:'所有便便的来处，也所有便便的归处' }
+      note:'所有便便的来处，也所有便便的归处' },
+    { id:'lava',   name:'火山口', sub:'熔岩翻涌的地下洞穴，炽热的便便蒸汽直冲头顶',
+      needBag:200000, arena:4, monsters:[11,12], boss:12, gatherW:[[1500,3000,40],[2,4,28],[2,3,25]],
+      gather:['poop','diamond','scroll'],
+      note:'岩浆里藏着闪亮的结晶' },
+    { id:'abyss',  name:'深渊地带', sub:'无光的巨大空洞，传说最脏的便便沉在这里',
+      needBag:500000, arena:5, monsters:[13,14], boss:14, gatherW:[[3000,6000,38],[3,5,30],[2,4,28]],
+      gather:['poop','scroll','shards'],
+      note:'黑暗深处偶尔传来水声' },
+    { id:'ruins',  name:'遗忘神殿', sub:'被时间掩埋的古殿，供奉着最初的便便之神',
+      needBag:1000000, arena:6, monsters:[15], boss:15, gatherW:[[6000,12000,35],[4,6,32],[3,5,30]],
+      gather:['poop','essence','shards'],
+      note:'墙壁上刻满了古老的排泄符文' }
   ];
   var exploreData = { region:'', progress:{}, kills:{}, boss:{}, gather:{}, enteredAt:0 };
   var exploreView = '';      /* 当前打开的区域 id */
@@ -1503,7 +1525,22 @@
     if (!exploreView || towerBattle) return;
     if (typeof document !== 'undefined' && document.hidden) return;
     var overlay = $('menuOverlay');
-    if (!(overlay && overlay.classList.contains('show')) || curPanel !== 'tower') return;
+    if (exploreView && (!overlay || !overlay.classList.contains('show') || curPanel !== 'tower')) {
+      /* 不在探索面板时：渲染浮窗并静默tick */
+      if (!$('exploreMini') && document.body) _mkExploreMini();
+      if ($('exploreMini')) renderExploreMini();
+      var r = regionById(exploreView);
+      if (r) {
+        exploreProgress += EXPLORE_TICK_MS / 1000 * exploreSpeed();
+        exploreData.progress[exploreView] = exploreProgress;
+        if (exploreProgress >= 100) {
+          exploreProgress = 0;
+          exploreData.progress[exploreView] = 0;
+          exploreResolveEvent(r);
+        }
+      }
+      return;
+    }
     var r = regionById(exploreView);
     if (!r) return;
     exploreProgress += exploreSpeed();
@@ -1849,6 +1886,11 @@
     var b = $('towerBody');
     if (!b) return;
     if (towerBattle) return renderTowerBattle();
+    /* 如果探索面板不可见（非当前active面板），渲染迷你浮窗 */
+    var panelEl = $('panel-tower');
+    if (!panelEl || panelEl.classList.contains('hidden') || !panelEl.offsetParent) {
+      if (exploreView && !$('battleMini')) { _mkExploreMini(); renderExploreMini(); return; }
+    }
     if (exploreView) return renderExploreView();
     var html = '<p class="panel-note">进地图会自动往前探索，进度满了会遇上怪物或捡到东西。</p>';
     html += '<div class="region-list">';
@@ -1930,6 +1972,47 @@
     var v = Math.min(100, exploreProgress);
     bar.style.width = v.toFixed(0) + '%';
     pct.textContent = Math.round(exploreProgress) + '%';
+  }
+
+  /* ---- 探索浮窗（主页/其他面板时显示） ---- */
+  var EXPLORE_TICK_MS = 1000;
+  function _mkExploreMini() {
+    var el = document.createElement('div');
+    el.id = 'exploreMini';
+    el.className = 'explore-mini';
+    el.innerHTML = '<div class="em-head"><span id="emName">探索中…</span><button type="button" id="emClose" aria-label="关闭探索浮窗">×</button></div>' +
+      '<div class="em-body">' +
+        '<div class="em-prog-bar"><i id="emBar" style="width:0%"></i></div>' +
+        '<div class="em-meta"><span id="emInfo">—</span></div>' +
+        '<button type="button" class="em-open" data-panel="tower">打开探索</button>' +
+      '</div>';
+    var closeBtn = el.querySelector('#emClose');
+    if (closeBtn) closeBtn.onclick = function () { exploreLeave(); el.classList.remove('show'); };
+    var openBtn = el.querySelector('.em-open');
+    if (openBtn) openBtn.onclick = function () { openMenu('tower'); el.classList.remove('show'); };
+    document.body.appendChild(el);
+  }
+  function renderExploreMini() {
+    var el = $('exploreMini'); if (!el) return;
+    var r = regionById(exploreView);
+    if (!r) { el.classList.remove('show'); return; }
+    el.classList.add('show');
+    var nameEl = $('emName');
+    if (nameEl) nameEl.textContent = r.name + ' · 探索中';
+    var barEl = $('emBar');
+    if (barEl) barEl.style.width = Math.min(100, exploreProgress).toFixed(0) + '%';
+    var infoEl = $('emInfo');
+    if (infoEl) infoEl.textContent = Math.round(exploreProgress) + '% · 击杀 ' + regionKills(r.id);
+    // 如果有 Boss，也显示状态
+    if (regionBossDone(r.id)) {
+      if (infoEl) infoEl.textContent += ' · Boss已清';
+    } else if (regionKills(r.id) >= 1) {
+      if (infoEl) infoEl.textContent += ' · Boss可战';
+    }
+  }
+  function hideExploreMini() {
+    var el = $('exploreMini');
+    if (el) el.classList.remove('show');
   }
 
   function bagItemDef(id) {
@@ -3684,7 +3767,7 @@
     if (unlocked(pick)) {
       var back = 2;
       addItem('brilliant', back);
-      toast('重复伙伴 · 返还 ' + back + ' 璀璨');
+      toast('重复伙伴 · 返还 ' + back + ' 璀璨便便');
     } else {
       if (!skinGranted) skinGranted = {};
       skinGranted[pick.id] = true;
@@ -3697,7 +3780,7 @@
     var owned = SKINS.filter(unlocked).length;
     gb.innerHTML = '<div class="gacha-card"><div class="gacha-head"><b>✨ 结伴 · 找便便伙伴</b>' +
       '<span class="gacha-cur">' + ICONS.star + ' 璀璨 ' + fmt(brilliant) + '</span></div>' +
-      '<p class="panel-note">只花璀璨，不扣便便。每次 ' + GACHA_COST + ' 璀璨；重复伙伴返还 2 璀璨。任务与累计分数也能解锁。</p>' +
+      '<p class="panel-note">只花璀璨便便，不扣便便。每次 ' + GACHA_COST + ' 璀璨便便；重复伙伴返还 2 璀璨便便。任务与累计分数也能解锁。</p>' +
       '<div class="gacha-foot"><span>已收集 ' + owned + ' / ' + SKINS.length + '</span>' +
       '<button type="button" class="primary" data-gacha-once="1"' + (brilliant < GACHA_COST ? ' disabled' : '') + '>结伴一次 · ' + GACHA_COST + ' 璀璨</button></div></div>';
     var b = gb.querySelector('[data-gacha-once]');
@@ -4231,8 +4314,8 @@
       });
     } else {
       html += '<p class="panel-note">' + (taskCat === 'novice'
-        ? '新手任务达成后自动发奖，赠送便便伙伴与璀璨。'
-        : '主线任务随累计进度自动发奖，璀璨用来结伴新伙伴。') + '</p>';
+        ? '新手任务达成后自动发奖，赠送便便伙伴与璀璨便便。'
+        : '主线任务随累计进度自动发奖，璀璨便便用来结伴新伙伴。') + '</p>';
       QUEST_DEFS.filter(function (t) { return t.cat === taskCat; }).forEach(function (t) {
         var p = Math.min(questProgress(t), t.goal), done = p >= t.goal, claimed = !!questClaimed[t.id];
         html += '<div class="task-card' + (claimed ? ' done' : '') + '">' +
