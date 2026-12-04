@@ -35,6 +35,8 @@
     broom: ico('<path d="M17 4.6l-6.4 6.4"/><path d="M10.6 11l2.4 2.4-6 6-3.4 1 1-3.4 6-6Z"/>'),
     idea:  ico('<path d="M12 3.6a5.4 5.4 0 0 1 3 9.9v2.1H9v-2.1a5.4 5.4 0 0 1 3-9.9Z"/><path d="M9.6 18h4.8M10.4 20.4h3.2"/>'),
     star:  ico('<path d="M12 3.6l2.5 5.2 5.5.8-4 3.9 1 5.5-5-2.7-5 2.7 1-5.5-4-3.9 5.5-.8L12 3.6Z"/>'),
+    map:   ico('<path d="M4.4 6.6l5-2 5.2 2 5-2v12.8l-5 2-5.2-2-5 2V6.6Z"/><path d="M9.4 4.6v12.8M14.6 6.6v12.8"/>'),
+    wish:  ico('<path d="M9 4.6h6l3.4 5-6.4 10-6.4-10 3.4-5Z"/><path d="M5.6 9.6h12.8M12 9.6v10"/>'),
     upd:   ico('<path d="M12 19V5.4"/><path d="M6.6 10.8L12 5.4l5.4 5.4"/>')
   };
 
@@ -942,7 +944,10 @@
     { id: 'fertilizer', name: '有机肥', icon: itemPic('fertilizer'), tip: '发酵完成的肥料，可固化成黄金便便' },
     { id: 'gold', name: '黄金便便', icon: itemPic('goldpoop'), tip: '稀有收藏品，可用作战斗终结技' },
     { id: 'shards', name: '塔碎片', icon: itemPic('shards'), tip: '挑战塔奖励材料，击败 Boss 的稀有产出' },
-    { id: 'essence', name: '精华', icon: itemPic('essence'), tip: '击败 Boss 的稀有产出，用于制作终极配方' }
+    { id: 'essence', name: '精华', icon: itemPic('essence'), tip: '击败 Boss 的稀有产出，用于制作终极配方' },
+    { id: 'brilliant', name: '璀璨便便', icon: itemPic('brilliant'), tip: '极其稀有的特殊物品 · 可在祈愿里当许愿币' },
+    { id: 'moss', name: '便便苔', icon: itemPic('moss'), tip: '探索采集：草原上长出的便便植物' },
+    { id: 'ore', name: '流光矿', icon: itemPic('ore'), tip: '探索采集：矿场里挖出的发光矿石' }
   ];
   var bagItems = {};
   function bagCount(id) { return id === 'poop' ? rawPoop : (bagItems[id] || 0); }
@@ -1119,6 +1124,271 @@
       gloss(48, 62, 10, 6) + eyes(48, 72, 72, 7) + blush(36, 84, 84, 6.5) + smile(60, 88, 15, 6));
   }
 
+  /* ============ 祈愿（抽奖）：消耗便便换稀有物 ============ */
+  var wishPity = 0;        /* 距离「必出传说」还差几抽 */
+  var wishTotal = 0;       /* 累计抽了多少次 */
+  var wishLast = [];       /* 最近一次的结果，用于面板展示 */
+  var WISH_P1 = 400, WISH_P10 = 3600;
+  var WISH_POOL = [
+    { rarity:'C', name:'普通', w:58, color:'#B79A76',
+      items:[['poop',1500,3200],['compressed',2,4],['moss',1,3]] },
+    { rarity:'R', name:'稀有', w:28, color:'#5B8FD6',
+      items:[['dry',1,2],['fertilizer',1,1],['ore',1,2],['shards',2,3]] },
+    { rarity:'E', name:'史诗', w:12, color:'#A06BD0',
+      items:[['gold',1,1],['essence',1,1],['ore',3,4],['shards',4,6]] },
+    { rarity:'L', name:'传说', w:2, color:'#E0A83C',
+      items:[['brilliant',1,1]] }
+  ];
+  function wishPoolOf(rarity) {
+    for (var i = 0; i < WISH_POOL.length; i++) if (WISH_POOL[i].rarity === rarity) return WISH_POOL[i];
+    return WISH_POOL[0];
+  }
+  function wishGrant(rarity) {
+    var p = wishPoolOf(rarity);
+    var it = p.items[Math.floor(Math.random() * p.items.length)];
+    var n = it[1] + Math.floor(Math.random() * (it[2] - it[1] + 1));
+    if (it[0] === 'poop') addRaw(n); else addItem(it[0], n);
+    return { id: it[0], n: n, rarity: rarity };
+  }
+  function wishRollOne(forceHigh) {
+    var rarity = 'C';
+    if (forceHigh) {
+      rarity = Math.random() < 0.8 ? 'E' : 'L';
+    } else {
+      var total = 0, i;
+      for (i = 0; i < WISH_POOL.length; i++) total += WISH_POOL[i].w;
+      var pick = Math.random() * total, acc = 0;
+      for (i = 0; i < WISH_POOL.length; i++) { acc += WISH_POOL[i].w; if (pick < acc) { rarity = WISH_POOL[i].rarity; break; } }
+      if (wishPity >= 39) rarity = 'L';         /* 40 抽保底 */
+    }
+    wishPity = (rarity === 'L') ? 0 : wishPity + 1;
+    wishTotal++;
+    return wishGrant(rarity);
+  }
+  function wishDraw(times) {
+    var cost = times >= 10 ? WISH_P10 : WISH_P1 * times;
+    if (times >= 10) times = 10;
+    if (rawPoop < cost) return toast('可用便便不足 · 需要 ' + fmt(cost));
+    rawPoop -= cost;
+    var res = [];
+    for (var i = 0; i < times; i++) res.push(wishRollOne(false));
+    wishLast = res;
+    persist(); renderBagPanel(); renderWishPanel();
+    var best = res.reduce(function (acc, x) {
+      var order = 'CREL'; return order.indexOf(x.rarity) > order.indexOf(acc) ? x.rarity : acc;
+    }, 'C');
+    toast('祈愿 ' + times + ' 次 · 最高 ' + wishPoolOf(best).name);
+    if (wishLast.some(function (x) { return x.rarity === 'L'; })) banner('璀璨便便！');
+  }
+  function wishDrawBrilliant() {
+    if (bagCount('brilliant') < 1) return toast('没有璀璨便便，先去祈愿或打 BOSS');
+    takeItem('brilliant', 1);
+    var res = [wishRollOne(true)];
+    wishLast = res;
+    persist(); renderBagPanel(); renderWishPanel();
+    toast('璀璨祈愿 · ' + wishPoolOf(res[0].rarity).name);
+  }
+  function renderWishPanel() {
+    var el = $('wishBody'); if (!el) return;
+    var pityLeft = Math.max(0, 40 - wishPity);
+    var rarityChips = WISH_POOL.map(function (p) {
+      return '<span class="wish-chip" style="--rc:' + p.color + '">' + p.name + ' ' + p.w + '%</span>';
+    }).join('');
+    var cards = wishLast.map(function (x) {
+      var it = bagItemDef(x.id);
+      var p = wishPoolOf(x.rarity);
+      return '<div class="wish-card" style="--rc:' + p.color + '">' +
+        '<span class="wc-ico">' + (it ? it.icon : '') + '</span>' +
+        '<span class="wc-name">' + (it ? it.name : x.id) + '</span>' +
+        '<span class="wc-n">×' + fmt(x.n) + '</span>' +
+        '<span class="wc-r">' + p.name + '</span></div>';
+    }).join('') || '<div class="wish-empty">还没有祈愿记录</div>';
+    el.innerHTML =
+      '<div class="wish-world">' +
+        '<b>世界设定</b>' +
+        '<span>便便是这个世界最基础的资源：盖房子用它、烧火用它、连货币都是它。' +
+        '可偏偏有些体面人嫌它脏，转头又偷偷在地里种它。</span>' +
+      '</div>' +
+      '<div class="wish-head"><span>可用便便 <b>' + fmt(rawPoop) + '</b></span>' +
+        '<span>璀璨便便 <b>' + fmt(bagCount('brilliant')) + '</b></span></div>' +
+      '<div class="wish-btns">' +
+        '<button type="button" class="primary" data-wish="1">祈愿 ×1<small>' + fmt(WISH_P1) + ' 坨</small></button>' +
+        '<button type="button" class="primary" data-wish="10">祈愿 ×10<small>' + fmt(WISH_P10) + ' 坨</small></button>' +
+      '</div>' +
+      '<div class="wish-pity"><b>距离传说保底 ' + pityLeft + ' 抽</b>' +
+        '<div class="wish-pity-bar"><i style="width:' + Math.min(100, wishPity / 40 * 100).toFixed(0) + '%"></i></div></div>' +
+      '<div class="wish-btns"><button type="button" class="ghost" data-wishb="1">璀璨祈愿 ×1（必出史诗以上）</button></div>' +
+      '<div class="wish-chips">' + rarityChips + '</div>' +
+      '<div class="wish-grid">' + cards + '</div>';
+    var b1 = el.querySelector('[data-wish="1"]'); if (b1) b1.onclick = function () { wishDraw(1); };
+    var b10 = el.querySelector('[data-wish="10"]'); if (b10) b10.onclick = function () { wishDraw(10); };
+    var bb = el.querySelector('[data-wishb="1"]'); if (bb) bb.onclick = function () { wishDrawBrilliant(); };
+  }
+
+  /* ============ 探索地图（原挑战塔改造） ============ */
+  /* 区域 = 一张地图卡：解锁条件（累计便便）、怪物池、采集物、区域 Boss。
+     去掉门票：进区域后自动探索，进度条满就抽一次事件（遇敌 / 采集 / 空手）。 */
+  var REGIONS = [
+    { id:'sewer', name:'下水道', sub:'潮气最重的暗渠，粪水慢慢流过',
+      needBag:0, arena:0, monsters:[0,1,2], boss:2, gatherW:[[80,180,55],[1,2,25],[1,1,20]],
+      gather:['poop','compressed','moss'],
+      note:'便便苔贴在砖缝里，会发光' },
+    { id:'marsh', name:'便便草原', sub:'一片褐绿色的草海，风一吹全是孢子',
+      needBag:1500, arena:1, monsters:[3,4,5], boss:5, gatherW:[[150,320,45],[1,2,30],[1,1,25]],
+      gather:['poop','moss','ore'],
+      note:'据说这里最早长出了便便植物' },
+    { id:'orbit', name:'宇宙厕所', sub:'漂在轨道上的瓷白遗迹，重力坏了',
+      needBag:12000, arena:2, monsters:[6,7,8], boss:8, gatherW:[[300,700,40],[1,3,30],[1,2,30]],
+      gather:['poop','ore','shards'],
+      note:'马桶圈里塞满了漂了几百年的旧便便' },
+    { id:'temple', name:'卫生纸神殿', sub:'卷纸堆成的最后圣殿，女王住在最里面',
+      needBag:60000, arena:3, monsters:[9,10], boss:10, gatherW:[[800,1600,35],[2,4,35],[1,2,30]],
+      gather:['poop','shards','essence'],
+      note:'所有便便的来处，也所有便便的归处' }
+  ];
+  var exploreData = { region:'', progress:{}, kills:{}, boss:{}, gather:{}, enteredAt:0 };
+  var exploreView = '';      /* 当前打开的区域 id */
+  var exploreProgress = 0;
+  var exploreLog = [];
+  var exploreTimer = null;
+  var exploreFightFrom = ''; /* 战斗结束后回到哪个区域 */
+
+  function regionById(id) { for (var i = 0; i < REGIONS.length; i++) if (REGIONS[i].id === id) return REGIONS[i]; return null; }
+  function regionUnlocked(r) { return bag >= (r.needBag || 0); }
+  function regionIndex(id) { for (var i = 0; i < REGIONS.length; i++) if (REGIONS[i].id === id) return i; return 0; }
+  function regionNext(r) { var i = regionIndex(r.id); return REGIONS[i + 1] || null; }
+  function regionKills(id) { return exploreData.kills[id] || 0; }
+  function regionBossDone(id) { return !!exploreData.boss[id]; }
+  function exploreSpeed() {
+    /* 探索速度：基础 3%，每 10 级 +1%，最高 8%（后期靠科技可以再加） */
+    return Math.min(8, 3 + Math.floor(lv / 10));
+  }
+  function exploreLogPush(t) {
+    exploreLog.push(t);
+    if (exploreLog.length > 12) exploreLog.shift();
+  }
+  function exploreEnter(id) {
+    var r = regionById(id);
+    if (!r) return;
+    if (!regionUnlocked(r)) return toast('还差 ' + fmt(Math.max(0, r.needBag - bag)) + ' 坨便便才解锁这片区域');
+    exploreView = id;
+    exploreData.region = id;
+    exploreProgress = exploreData.progress[id] || 0;
+    exploreLog = [];
+    exploreLogPush('进入 ' + r.name + '，开始自动探索…');
+    exploreTimerStart();
+    renderTowerPanel();
+    persist();
+  }
+  function exploreLeave() {
+    exploreTimerStop();
+    exploreView = '';
+    renderTowerPanel();
+  }
+  function exploreTimerStart() {
+    exploreTimerStop();
+    exploreTimer = setInterval(exploreTick, 1100);
+  }
+  function exploreTimerStop() {
+    if (exploreTimer) { clearInterval(exploreTimer); exploreTimer = null; }
+  }
+  function exploreTick() {
+    if (!exploreView || towerBattle) return;
+    if (typeof document !== 'undefined' && document.hidden) return;
+    var overlay = $('menuOverlay');
+    if (!(overlay && overlay.classList.contains('show')) || curPanel !== 'tower') return;
+    var r = regionById(exploreView);
+    if (!r) return;
+    exploreProgress += exploreSpeed();
+    exploreData.progress[exploreView] = exploreProgress;
+    if (exploreProgress >= 100) {
+      exploreProgress = 0;
+      exploreData.progress[exploreView] = 0;
+      exploreResolveEvent(r);
+    }
+    updateExploreProgress();
+  }
+  function exploreResolveEvent(r) {
+    var roll = Math.random() * 100;
+    var kills = regionKills(r.id);
+    var bossDone = regionBossDone(r.id);
+    /* 遇敌 52%（其中精英 15%、Boss 5% 但全区域只出一次）/ 采集 43% / 空手 5% */
+    if (roll < 52) {
+      var pool = r.monsters;
+      var idx = pool[Math.floor(Math.random() * pool.length)];
+      var isBoss = false, isElite = false;
+      if (!bossDone && roll < 5) { idx = r.boss; isBoss = true; }
+      else if (roll < 20) { isElite = true; }
+      if (isElite) {
+        /* 精英怪：从池子里挑血量最高的那只，属性 ×1.3 */
+        idx = pool[pool.length - 1];
+      }
+      exploreLogPush('前方有动静… 遇上 ' + (isBoss ? '区域 Boss ' : (isElite ? '精英 ' : '')) + TOWER_FLOORS[idx].name);
+      startEncounter(idx, { region: r.id, elite: isElite, boss: isBoss });
+      return;
+    }
+    if (roll < 95) {
+      var wsum = 0, i;
+      for (i = 0; i < r.gatherW.length; i++) wsum += r.gatherW[i][2];
+      var pick = Math.random() * wsum, acc = 0, gi = 0;
+      for (i = 0; i < r.gatherW.length; i++) { acc += r.gatherW[i][2]; if (pick < acc) { gi = i; break; } }
+      var g = r.gatherW[gi], itemId = r.gather[gi];
+      var n = g[0] + Math.floor(Math.random() * (g[1] - g[0] + 1));
+      if (itemId === 'poop') { addRaw(n); } else { addItem(itemId, n); }
+      exploreData.gather[r.id] = (exploreData.gather[r.id] || 0) + n;
+      var nm = bagItemDef(itemId) ? bagItemDef(itemId).name : itemId;
+      exploreLogPush('采集到 ' + nm + ' ×' + n);
+      toast('采集到 ' + nm + ' ×' + n);
+      renderBagPanel(); persist(); renderTowerPanel();
+      return;
+    }
+    exploreLogPush('这一趟什么也没找到，只有风声');
+    renderTowerPanel();
+  }
+  /* 进入一场探索战斗：复用塔的战斗引擎，去掉门票 */
+  function startEncounter(fIdx, opts) {
+    opts = opts || {};
+    var fl = TOWER_FLOORS[fIdx];
+    if (!fl) return;
+    exploreFightFrom = opts.region || exploreView;
+    var hp = fl.hp, atk = fl.atk, def = fl.def, rr = fl.rr, stars = fl.stars;
+    if (opts.elite) { hp = Math.round(hp * 1.3); atk = Math.round(atk * 1.15); rr = Math.round(rr * 1.4); }
+    towerBattle = {
+      floor: fIdx, floorObj: fl, explore: true, region: opts.region || exploreView,
+      isBoss: !!opts.boss, elite: !!opts.elite,
+      name: (opts.boss ? 'Boss · ' : (opts.elite ? '精英 · ' : '')) + fl.name,
+      maxHp: hp, hp: hp, atk: atk, def: def,
+      boss: !!fl.boss || !!opts.boss,
+      reward: fl.reward, rr: rr, stars: stars,
+      log: ['遭遇 · ' + fl.name],
+      playerHp: 200 + Math.floor(bag / 1000), playerMaxHp: 200 + Math.floor(bag / 1000),
+      playerAtk: 10 + Math.floor(bag / 500), playerDef: 0, turn: 0
+    };
+    exploreTimerStop();
+    var ov = $('menuOverlay');
+    if (!(ov && ov.classList.contains('show')) || curPanel !== 'tower') { openMenu('tower'); }
+    renderTowerPanel();
+    towerTickStart();
+    persist();
+    updBattleMini();
+  }
+  function exploreBossWin(regionId) {
+    var r = regionById(regionId); if (!r) return;
+    exploreData.boss[regionId] = true;
+    var next = regionNext(r);
+    /* Boss 掉落：稀有材料 + 30% 概率掉璀璨便便 */
+    var got = [];
+    addItem('ore', 2); got.push('流光矿 ×2');
+    if (Math.random() < 0.35) { addItem('brilliant', 1); got.push('璀璨便便 ×1'); }
+    else { addItem('essence', 1); got.push('精华 ×1'); }
+    exploreLogPush('击败区域 Boss，掉落 ' + got.join('、'));
+    toast('BOSS 掉落：' + got.join('、'));
+    if (next) {
+      banner((next.needBag <= bag ? '新地图已开放：' : '新地图线索：') + next.name);
+      exploreLogPush('解锁线索 · ' + next.name + (next.needBag > bag ? '（还需 ' + fmt(next.needBag - bag) + ' 坨便便）' : ''));
+    }
+    persist(); renderBagPanel();
+  }
   var TOWER_TICK_MS = 1200;           /* 每回合自动攻击间隔（毫秒） */
 
   /* ---- 挑战塔状态 ---- */
@@ -1147,7 +1417,7 @@
     takeItem('compressed', cost);
     var fl = TOWER_FLOORS[fIdx];
     towerBattle = {
-      floor: fIdx, name: fl.name,
+      floor: fIdx, floorObj: fl, name: fl.name,
       maxHp: fl.hp, hp: fl.hp, atk: fl.atk, def: fl.def,
       boss: !!fl.boss,
       reward: fl.reward, rr: fl.rr, stars: fl.stars,
@@ -1196,9 +1466,11 @@
     towerTickStop();
     var b = towerBattle;
     var fi = b.floor;
-    towerCleared[fi] = true;
-    if (fi + 1 > towerBest) towerBest = fi + 1;
-    towerStars += b.stars;
+    if (typeof fi === 'number' && fi >= 0) {
+      towerCleared[fi] = true;
+      if (fi + 1 > towerBest) towerBest = fi + 1;
+    }
+    towerStars += (b.stars || 0);
     Object.keys(b.reward.items).forEach(function (ki) {
       var r = b.reward.items[ki];
       addItem(r.id, r.n);
@@ -1209,7 +1481,20 @@
     b.log.push('胜利！获得 ' + b.rr + ' 可用便便 与 ' +
                b.reward.items.map(function(x){var it=bagItemDef(x.id); return x.n+'x'+(it?it.name:x.id)}).join(', ') );
     renderTowerPanel();
-    toast('挑战成功！+' + b.rr + ' 便便');
+    toast('打赢了！+' + b.rr + ' 便便');
+    if (b.explore) {
+      banner('击退 ' + b.name);
+      if (b.isBoss && b.region) {
+        exploreBossWin(b.region);
+      }
+      setTimeout(function () {
+        if (towerBattle !== b) return;
+        towerBattle = null; persist(); updBattleMini();
+        renderTowerPanel();
+        if (exploreView) exploreTimerStart();
+      }, 1700);
+      return;
+    }
     banner('攻克第 ' + (fi+1) + ' 层！');
     sfxFlush(Math.min(4, Math.floor(fi / 2)));
     updBattleMini();
@@ -1261,6 +1546,16 @@
     persist();
     toast('挑战失败，再接再厉');
     updBattleMini();
+    if (b.explore) {
+      towerEndTimerClear();
+      setTimeout(function () {
+        if (towerBattle !== b) return;
+        towerBattle = null; persist(); updBattleMini();
+        renderTowerPanel();
+        if (exploreView) exploreTimerStart();
+      }, 1700);
+      return;
+    }
     towerEndTimerSet(-1);
   }
 
@@ -1275,7 +1570,7 @@
   /* 战斗中面板渲染：敌人血条 / 我方血条 / 最近几条战斗日志 */
   function renderTowerBattle() {
     var box = $('towerBody'); if (!box) return;
-    var t = towerBattle, fl = TOWER_FLOORS[t.floor];
+    var t = towerBattle, fl = t.floorObj || TOWER_FLOORS[t.floor] || TOWER_FLOORS[0];
     var ePct = Math.max(0, Math.min(100, t.hp / t.maxHp * 100));
     var pPct = Math.max(0, Math.min(100, t.playerHp / t.playerMaxHp * 100));
     var bar = function (pct, color) {
@@ -1310,10 +1605,10 @@
       '<div style="display:flex;gap:8px;margin-top:10px">' +
         (t.ended
           ? '<button class="sm" id="tpBack" style="flex:1">' + '返回战场' + '</button>'
-          : '<button class="ghost sm" id="tpRetreat" style="flex:1">撤退（门票不退）</button>') +
+          : '<button class="ghost sm" id="tpRetreat" style="flex:1">撤退</button>') +
       '</div>';
     var rb = document.getElementById('tpRetreat');
-    if (rb) rb.onclick = function () { towerEndTimerClear(); towerTickStop(); towerBattle = null; persist(); toast('已撤退'); renderTowerPanel(); };
+    if (rb) rb.onclick = function () { towerEndTimerClear(); towerTickStop(); towerBattle = null; persist(); toast('已撤退'); renderTowerPanel(); if (exploreView) exploreTimerStart(); };
     var bk = document.getElementById('tpBack');
     if (bk) bk.onclick = function () { towerEndTimerClear(); towerTickStop(); towerBattle = null; persist(); renderTowerPanel(); };
   }
@@ -1334,51 +1629,77 @@
     var b = $('towerBody');
     if (!b) return;
     if (towerBattle) return renderTowerBattle();
-    var doneN = 0;
-    for (var k = 0; k < TOWER_FLOORS.length; k++) if (towerCleared[k]) doneN++;
-    var html = '<p class="panel-note">每只怪可以反复挑战，打赢会自动接着打（门票不够自动停）；打败前一场地任意一只，就会开放下一个场地。</p>';
-    html += '<div class="cap-note">累计进度：已击败 ' + doneN + '/' + TOWER_FLOORS.length + ' 只 · ' + towerStars + ' 星</div>';
-
-    for (var ai = 0; ai < ARENAS.length; ai++) {
-      var A = ARENAS[ai], open = arenaUnlocked(ai), prog = arenaCleared(ai);
-      html += '<div class="arena-card' + (open ? '' : ' off') + '" style="--tone:' + A.tone + ';--abg:' + A.bg + '">';
-      html += '<div class="arena-head"><b>' + A.name + '</b>' +
-        '<span class="arena-prog">' + prog.c + '/' + prog.n + '</span>' +
-        (open ? '' : '<span class="arena-lock">' + ICONS.lock + ' 先打赢上一场地</span>') + '</div>';
-      html += '<div class="arena-desc">' + A.desc + '</div>';
-      html += '<div class="monster-grid">';
-      for (var i = 0; i < TOWER_FLOORS.length; i++) {
-        var fl = TOWER_FLOORS[i];
-        if (fl.arena !== ai) continue;
-        var cleared = !!towerCleared[i];
-        var cost = getTowerTicketCost(i);
-        var have = bagCount('compressed') >= cost;
-        var cls = 'mon-card' + (cleared ? ' got' : '') + (open ? '' : ' locked');
-        html += '<div class="' + cls + '">' +
-          (cleared ? '<span class="got-tag">' + ICONS.check + '</span>' : '') +
-          '<div class="mon-art-box">' + monsterArt(fl.art) + '</div>' +
-          '<div class="mon-name">' + fl.name + '</div>' +
-          '<div class="mon-tag">' + (fl.boss ? '<span class="b-tag">Boss</span>' : (fl.elite ? '<span class="b-tag elite">精英</span>' : '')) + '</div>' +
-          '<div class="mon-stat">HP ' + fl.hp + '</div>' +
-          '<div class="mon-stat">ATK ' + fl.atk + '</div>' +
-          '<div class="mon-stat dim">门票 ×' + cost + '</div>';
-        if (!open) {
-          html += '<button class="ghost sm off" disabled>未开放</button>';
-        } else if (cleared) {
-          html += '<button class="sm got-btn" data-tower="' + i + '"' + (have ? '' : ' disabled') + '>再战</button>';
-        } else {
-          html += '<button class="' + (have ? 'sm' : 'ghost sm') + '" data-tower="' + i + '"' + (have ? '' : ' disabled') + '>挑战</button>';
-        }
-        html += '</div>';
-      }
-      html += '</div></div>';
-    }
-    html += '<p style="margin-top:10px;font-size:12px;color:#888">道具说明：压缩便便=重击 · 干粪砖=护盾 · 有机肥=治疗 · 黄金便便=终结技</p>';
+    if (exploreView) return renderExploreView();
+    var html = '<p class="panel-note">便便是这个世界最基础的资源，很多便便从地里长出来、从矿里挖出来，' +
+      '只是没人肯承认。进一张地图就会自动往前探索，进度满了会遇上怪物或捡到东西。</p>';
+    html += '<div class="region-list">';
+    REGIONS.forEach(function (r) {
+      var open = regionUnlocked(r), next = regionNext(r);
+      var prog = exploreData.progress[r.id] || 0;
+      var kills = regionKills(r.id), gathered = exploreData.gather[r.id] || 0;
+      html += '<div class="region-card' + (open ? '' : ' locked') + '">' +
+        '<div class="rc-top"><b>' + r.name + '</b>' +
+          (regionBossDone(r.id) ? '<span class="rc-boss">Boss ' + ICONS.check + '</span>' : '') +
+          (open ? '' : '<span class="rc-lock">' + ICONS.lock + '</span>') +
+        '</div>' +
+        '<div class="rc-sub">' + r.sub + '</div>' +
+        (open
+          ? '<div class="rc-meta">采集 ' + fmt(gathered) + ' · 击败 ' + kills + ' · 进度 ' + Math.round(prog) + '%</div>' +
+            '<button type="button" class="sm rc-go" data-region="' + r.id + '">' + (prog > 0 ? '继续探索' : '进入探索') + '</button>'
+          : '<div class="rc-need">需累计便便 ' + fmt(r.needBag) + '（还差 ' + fmt(Math.max(0, r.needBag - bag)) + '）</div>' +
+            '<button type="button" class="ghost sm" disabled>未解锁</button>') +
+        '</div>';
+    });
+    html += '</div>';
     b.innerHTML = html;
-    Array.prototype.forEach.call(b.querySelectorAll('[data-tower]'), function (btn) {
-      btn.onclick = function () { towerEnter(Number(btn.getAttribute('data-tower'))); };
+    Array.prototype.forEach.call(b.querySelectorAll('[data-region]'), function (btn) {
+      btn.onclick = function () { exploreEnter(btn.getAttribute('data-region')); };
     });
   }
+
+  function renderExploreView() {
+    var box = $('towerBody'); if (!box) return;
+    var r = regionById(exploreView); if (!r) { exploreView = ''; return renderTowerPanel(); }
+    var bossDone = regionBossDone(r.id), kills = regionKills(r.id);
+    var boss = TOWER_FLOORS[r.boss];
+    var logs = exploreLog.slice(-7).map(function (x) {
+      return '<div class="ex-log-row">' + esc(x) + '</div>';
+    }).join('') || '<div class="ex-log-row dim">还在走…</div>';
+    box.innerHTML =
+      '<button type="button" class="equip-back" data-exit="1">‹ 返回地图</button>' +
+      '<div class="ex-head"><b>' + r.name + '</b><span>' + exploreSpeed() + '% / 秒</span></div>' +
+      '<div class="ex-sub">' + r.note + '</div>' +
+      '<div class="ex-bar"><i id="exBar" style="width:' + Math.min(100, exploreProgress).toFixed(0) + '%"></i></div>' +
+      '<div class="ex-pct"><span id="exPct">' + Math.round(exploreProgress) + '%</span> · 进度满会触发事件</div>' +
+      '<div class="ex-boss' + (bossDone ? ' done' : '') + '">' +
+        '<div class="ex-boss-art">' + monsterArt(boss.art) + '</div>' +
+        '<div class="ex-boss-info"><b>区域 Boss · ' + boss.name + '</b>' +
+          '<span>HP ' + boss.hp + ' · ATK ' + boss.atk + '</span>' +
+          (bossDone ? '<span class="ex-boss-ok">已击败 · 已解锁下一张地图线索</span>'
+                    : '<span>' + (kills >= 1 ? '可以挑战了' : '先在这片区域打赢 1 只怪') + '</span>') +
+        '</div>' +
+        (bossDone ? '' : '<button type="button" class="sm ex-boss-btn" data-boss="1"' + (kills >= 1 ? '' : ' disabled') + '>挑战</button>') +
+      '</div>' +
+      '<div class="ex-log">' + logs + '</div>';
+    var ex = box.querySelector('[data-exit]');
+    if (ex) ex.onclick = function () { exploreLeave(); };
+    var bb = box.querySelector('[data-boss]');
+    if (bb) bb.onclick = function () {
+      if (towerBattle) return;
+      if (regionKills(r.id) < 1) return toast('先在这片区域打赢一只怪');
+      exploreLogPush('向 ' + boss.name + ' 发起挑战');
+      startEncounter(r.boss, { region: r.id, boss: true });
+    };
+  }
+
+  function updateExploreProgress() {
+    var bar = $('exBar'), pct = $('exPct');
+    if (!bar || !pct) return;
+    var v = Math.min(100, exploreProgress);
+    bar.style.width = v.toFixed(0) + '%';
+    pct.textContent = Math.round(exploreProgress) + '%';
+  }
+
   function bagItemDef(id) {
     for (var i = 0; i < BAG_ITEMS.length; i++) if (BAG_ITEMS[i].id === id) return BAG_ITEMS[i];
     return null;
@@ -1523,9 +1844,22 @@
         }
         var tfl = o.towerFight;
         if (tfl && typeof tfl === 'object' && numOf(tfl.hp) > 0 && numOf(tfl.playerHp) > 0 &&
-            numOf(tfl.floor) >= 0 && numOf(tfl.floor) < TOWER_FLOORS.length) {
+            (numOf(tfl.floor) >= 0) && (numOf(tfl.floor) < TOWER_FLOORS.length || tfl.floorObj)) {
           towerBattle = tfl; towerPendingResume = true;
         }
+        try {
+          if (o.wish && typeof o.wish === 'object') {
+            wishPity = clampInt(o.wish.pity || 0, 0, 39);
+            wishTotal = clampInt(o.wish.total || 0, 0, 9999999);
+          }
+          if (o.explore && typeof o.explore === 'object') {
+            exploreData.progress = o.explore.pro || {};
+            exploreData.kills = o.explore.kills || {};
+            exploreData.boss = o.explore.boss || {};
+            exploreData.gather = o.explore.gather || {};
+            exploreData.region = o.explore.region || '';
+          }
+        } catch (e2) {}
       }
     } catch (e) {}
     var oldBest = localBest();                 /* 旧版单局最高分迁移为背包起始值，不丢老进度 */
@@ -1554,6 +1888,8 @@
       autoOn: autoOn, lastAutoAt: lastAutoAt, autoOfflineMs: autoOfflineMs, holdSince: holdSince,
       items: bagItems, equipped: equipped, rawPoop: rawPoop, tech: tech, daily: daily,
       towerBest: towerBest, towerStars: towerStars, towerCleared: towerCleared, towerFight: towerFightSnap(),
+      explore: { pro: exploreData.progress, kills: exploreData.kills, boss: exploreData.boss, gather: exploreData.gather, region: exploreData.region },
+      wish: { pity: wishPity, total: wishTotal },
       res: { earned: resEarned, spent: resSpent, itemEarned: itemEarned, itemSpent: itemSpent } };
   }
   var storageWarned = false;
@@ -3338,7 +3674,8 @@
     { id: 'tech',   icon: ICONS.tech, label: '科技', title: '科技树',   render: renderTechPanel },
     { id: 'task',   icon: ICONS.task, label: '任务', title: '每日任务', render: renderTaskPanel },
     { id: 'craft',  icon: ICONS.craft, label: '制作', title: '制作',     render: renderCraftPanel, need: 'compress1' },
-    { id: 'tower',  icon: ICONS.tower,  label: '战斗', title: '挑战塔',    render: renderTowerPanel },
+    { id: 'tower',  icon: ICONS.map,  label: '探索', title: '探索地图',    render: renderTowerPanel },
+    { id: 'wish',   icon: ICONS.wish, label: '祈愿', title: '祈愿',     render: renderWishPanel },
     { id: 'rank',   icon: ICONS.rank, label: '排行', title: '排行榜',   render: renderRank },
     { id: 'set',    icon: ICONS.set, label: '设置', title: '设置',     render: renderDiag },
     { id: 'dev',    icon: ICONS.dev, label: '调试', title: '调试台', render: renderDev, need: function () { return isAdmin(); } }
@@ -3691,7 +4028,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.03.136';
+  var LS_VER = '2026.12.03.137';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {

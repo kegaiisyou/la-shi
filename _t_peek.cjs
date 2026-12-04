@@ -1,5 +1,5 @@
 const {chromium}=require('playwright-core');
-const U='https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.03.135.html';
+const U='https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.03.136.html';
 (async()=>{
 const b=await chromium.launch({executablePath:'/opt/browser/chrome',args:['--no-sandbox','--disable-gpu']});
 const ctx=await b.newContext({viewport:{width:400,height:860},deviceScaleFactor:2,hasTouch:true});
@@ -10,5 +10,5 @@ await p.reload({waitUntil:'domcontentloaded'});await p.waitForTimeout(6000);
 const txt=await p.evaluate(()=>document.getElementById('chatPeekTxt').textContent);
 const has=await p.evaluate(()=>document.querySelectorAll('#chatPeek').length);
 console.log('pill text:',JSON.stringify(txt),'count:',has,'errs:',errs.length?errs:'none');
-await p.screenshot({path:'ui_v135_main.png'});
+await p.screenshot({path:'ui_v136_main.png'});
 await b.close();})();

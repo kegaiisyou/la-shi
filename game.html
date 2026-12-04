@@ -1621,6 +1621,71 @@
   }
   .map-art-slot .ii { width: 100%; height: 100%; object-fit: contain; }
 
+
+  /* ---------- 探索地图 ---------- */
+  .region-list { display: flex; flex-direction: column; gap: 10px; }
+  .region-card { padding: 12px 14px; border-radius: 14px; background: #FFFBF2; border: 1px solid #E9D5B3; }
+  .region-card.locked { opacity: .6; filter: grayscale(.35); }
+  .rc-top { display: flex; align-items: center; gap: 6px; }
+  .rc-top b { font-size: 14px; color: #6B4222; }
+  .rc-boss { margin-left: auto; font-size: 10px; color: #2E8B4F; display: flex; align-items: center; gap: 3px; }
+  .rc-boss svg { width: 12px; height: 12px; }
+  .rc-lock { font-size: 13px; color: #9A7550; }
+  .rc-sub { font-size: 11px; color: #8A6A4A; margin: 4px 0 6px; line-height: 1.5; }
+  .rc-meta { font-size: 10.5px; color: #A2855F; margin-bottom: 8px; }
+  .rc-need { font-size: 11px; color: #B05252; margin-bottom: 8px; }
+  .rc-go { width: 100%; }
+
+  .ex-head { display: flex; align-items: baseline; gap: 8px; margin: 8px 0 2px; }
+  .ex-head b { font-size: 15px; color: #6B4222; }
+  .ex-head span { margin-left: auto; font-size: 10.5px; color: #A2855F; }
+  .ex-sub { font-size: 11px; color: #8A6A4A; margin-bottom: 12px; }
+  .ex-bar { height: 15px; border-radius: 9px; background: #F1E3C8; overflow: hidden; box-shadow: inset 0 1px 2px rgba(120,85,45,.15); }
+  .ex-bar i { display: block; height: 100%; background: linear-gradient(90deg,#F0B45E,#C86B2E); transition: width .9s linear; }
+  .ex-pct { font-size: 10.5px; color: #8A6A4A; margin: 7px 0 14px; }
+  .ex-boss { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 14px;
+    background: linear-gradient(180deg,#FFF6E2,#FBE7C6); border: 1px solid #E9C79B; margin-bottom: 12px; }
+  .ex-boss.done { opacity: .72; }
+  .ex-boss-art { width: 62px; height: 62px; flex: 0 0 62px; border-radius: 50%; background: #FFFBF2;
+    display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .ex-boss-art .mon-art-img { width: 100%; height: 100%; object-fit: contain; }
+  .ex-boss-info { display: flex; flex-direction: column; gap: 2px; font-size: 10.5px; color: #8A6A4A; min-width: 0; }
+  .ex-boss-info b { font-size: 12.5px; color: #6B4222; }
+  .ex-boss-ok { color: #2E8B4F; font-weight: 700; }
+  .ex-boss-btn { margin-left: auto; flex: 0 0 auto; }
+  .ex-log { display: flex; flex-direction: column; gap: 4px; }
+  .ex-log-row { font-size: 10.5px; color: #7A5230; padding: 6px 9px; border-radius: 9px;
+    background: rgba(255,251,242,.75); border: 1px solid rgba(233,213,179,.7); }
+  .ex-log-row.dim { color: #A2855F; }
+
+  /* ---------- 祈愿 ---------- */
+  .wish-world { padding: 10px 12px; border-radius: 13px; background: linear-gradient(180deg,#FFF6E4,#FBEBD0);
+    border: 1px solid #E9D5B3; margin-bottom: 12px; font-size: 11px; color: #8A6A4A; line-height: 1.65; }
+  .wish-world b { display: block; font-size: 12px; color: #6B4222; margin-bottom: 4px; }
+  .wish-head { display: flex; gap: 16px; font-size: 11px; color: #8A6A4A; margin-bottom: 10px; }
+  .wish-head b { color: #6B4222; font-variant-numeric: tabular-nums; }
+  .wish-btns { display: flex; gap: 8px; margin-bottom: 10px; }
+  .wish-btns button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .wish-btns small { font-size: 9.5px; opacity: .7; font-weight: 600; }
+  .wish-pity { margin: 0 0 12px; }
+  .wish-pity b { font-size: 11px; color: #8A6A4A; }
+  .wish-pity-bar { height: 8px; border-radius: 5px; background: #F1E3C8; overflow: hidden; margin-top: 5px; }
+  .wish-pity-bar i { display: block; height: 100%; background: linear-gradient(90deg,#E0A83C,#C08A2A); }
+  .wish-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .wish-chip { font-size: 10px; padding: 3px 8px; border-radius: 20px; background: rgba(255,251,242,.85);
+    border: 1px solid var(--rc); color: var(--rc); font-weight: 700; }
+  .wish-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .wish-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 12px 6px 9px; border-radius: 12px; background: #FFFBF2; border: 1.5px solid var(--rc); }
+  .wish-card .wc-ico .ii { width: 2.1em; height: 2.1em; }
+  .wc-name { font-size: 11px; color: #6B4222; }
+  .wc-n { font-size: 10.5px; color: #A2855F; font-variant-numeric: tabular-nums; }
+  .wc-r { position: absolute; top: 5px; right: 7px; font-size: 9px; font-weight: 800; color: var(--rc); }
+  .wish-empty { grid-column: 1 / -1; text-align: center; font-size: 11px; color: #A2855F; padding: 14px; }
+
+  /* 空装备槽：变暗、降透明度，点开就是可装备列表 */
+  .equip-slot:not(.has) { opacity: .52; }
+  .equip-slot:not(.has) .equip-ico { filter: grayscale(.5); }
 </style>
 </head>
 <body>
@@ -1871,19 +1936,22 @@ try {
         <section class="panel-pane" id="panel-tower">
           <div id="towerBody"></div>
         </section>
+        <section class="panel-pane" id="panel-wish">
+          <div id="wishBody"></div>
+        </section>
         <section class="panel-pane" id="panel-rank">
           <div id="rankList"><div class="rank-empty">加载中…</div></div>
         </section>
         <section class="panel-pane" id="panel-set">
           <div class="set-tabs" id="setTabs">
-            <button type="button" data-stab="account" class="on">👤 账号</button>
-            <button type="button" data-stab="sound">🔊 音效</button>
-            <button type="button" data-stab="game">🎮 游戏</button>
+            <button type="button" data-stab="account" class="on"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:5px"><circle cx="12" cy="8.4" r="3.4"/><path d="M5.2 19.4c0-3.4 3-5.6 6.8-5.6s6.8 2.2 6.8 5.6"/></svg>账号</button>
+            <button type="button" data-stab="sound"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:5px"><path d="M4.6 9.4h2.8l3.6-3.4v11.2l-3.6-3.4H4.6z"/><path d="M15.4 8.6a4.6 4.6 0 0 1 0 6.8"/></svg>音效</button>
+            <button type="button" data-stab="game"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:5px"><rect x="3.4" y="7.2" width="17.2" height="9.6" rx="4.4"/><path d="M8.4 10.4v3.2M6.8 12h3.2M15 11.2h.1M17 13h.1"/></svg>游戏</button>
             <button type="button" data-stab="ver">ℹ️ 版本</button>
           </div>
           <div class="set-pane" id="setPane-account">
             <div class="me-card" id="meCard">
-              <b class="me-big" id="meAvaBig">🙂</b>
+              <b class="me-big" id="meAvaBig"></b>
               <div class="me-info"><b id="meName">未登录</b><small id="meSub">进度只存在本机</small></div>
             </div>
             <p class="panel-note">自定义头像（存在本机，左上角会跟着变）</p>
@@ -1899,7 +1967,7 @@ try {
             <p class="panel-note">重置会清空背包、容器、皮肤解锁和排行榜，无法撤销。</p>
           </div>
           <div class="set-pane" id="setPane-sound" hidden>
-            <div class="set-row"><span>音效</span><button id="setMute" class="ghost sm">🔊 音效：开</button></div>
+            <div class="set-row"><span>音效</span><button id="setMute" class="ghost sm">音效：开</button></div>
             <div class="set-row"><span>音量</span><input id="setVol" type="range" min="0" max="100" step="5" style="flex:1;max-width:150px"></div>
             <p class="panel-note">音量即时生效，<button id="sfxTry" class="ghost sm" style="min-width:0">点这里试听</button>。</p>
           </div>
@@ -1911,12 +1979,12 @@ try {
               <div class="set-row"><span><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:5px"><rect x="3.6" y="6.2" width="16.8" height="11.6" rx="2.2"/><path d="M4.6 7.4l7.4 5.4 7.4-5.4"/></svg>反馈收件箱</span><button id="fbRefresh" class="ghost sm">刷新</button></div>
               <div id="fbList" class="fb-list"></div>
             </div>
-            <div class="set-row"><span>云存档</span><button id="cloudRestore" class="ghost sm">☁️ 从云端恢复</button></div>
+            <div class="set-row"><span>云存档</span><button id="cloudRestore" class="ghost sm">从云端恢复</button></div>
             <p class="panel-note">本机档看起来不对时，点这个用云端那份覆盖本机。</p>
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span>版本 / 更新</span><button id="verBtn" class="ghost sm">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.03.136</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.03.137</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -1998,9 +2066,9 @@ try {
 </div>
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.03.136.js"></script>
-<script src="cloud.2026.12.03.136.js"></script>
-<script src="game.2026.12.03.136.js"></script>
+<script src="config.2026.12.03.137.js"></script>
+<script src="cloud.2026.12.03.137.js"></script>
+<script src="game.2026.12.03.137.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {
