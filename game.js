@@ -1131,8 +1131,8 @@
     { id:'compressed', n:3, price:900,  limit:2 }
   ];
   var NPC_TASKS = [
-    { id:'events5', name:'替它在这片地界跑 5 趟', kind:'events', need:5, reward:'moss', rn:3 },
-    { id:'kills3',  name:'清掉 3 只捣乱的怪',      kind:'kills',  need:3, reward:'ore',  rn:2 }
+    { id:'events5', name:'跑腿 5 趟', kind:'events', need:5, reward:'moss', rn:3 },
+    { id:'kills3',  name:'清怪 3 只', kind:'kills',  need:3, reward:'ore',  rn:2 }
   ];
   var npcData = { date:'', bought:{}, done:{} };
   function npcToday() {
@@ -1191,8 +1191,8 @@
         '<span class="npc-task-name">' + t.name + '</span>' +
         '<span class="npc-task-prog">' + v + '/' + t.need + '</span>' +
         (done ? '<span class="npc-done">已领</span>'
-              : '<button type="button" class="sm' + (ok ? '' : ' ghost') + '" data-task="' + t.id + '"' + (ok ? '' : ' disabled') + '>' +
-                '领 ' + (d ? d.name : t.reward) + '×' + t.rn + '</button>') +
+              : '<button type="button" class="sm' + (ok ? '' : ' ghost') + '" data-task="' + t.id + '"' + (ok ? '' : ' disabled') +
+                ' title="奖励 ' + (d ? d.name : t.reward) + '×' + t.rn + '">领取</button>') +
         '</div>';
     }).join('');
     var shop = NPC_SHOP.map(function (it) {
@@ -1776,8 +1776,8 @@
           (bossDone ? '<span class="ex-boss-ok">已击败 · 已解锁下一张地图线索</span>'
                     : '<span>' + (kills >= 1 ? '可以挑战了' : '先在这片区域打赢 1 只怪') + '</span>') +
         '</div>' +
-        (bossDone ? '' : '<button type="button" class="sm ex-boss-btn" data-boss="1"' + (kills >= 1 ? '' : ' disabled') + '>挑战</button>') +
       '</div>' +
+      (bossDone ? '' : '<button type="button" class="sm ex-boss-btn" data-boss="1"' + (kills >= 1 ? '' : ' disabled') + '>挑战区域 Boss</button>') +
       '<div class="ex-log">' + logs + '</div>' +
       renderNpcCard(r);
     var ex = box.querySelector('[data-exit]');
@@ -4137,7 +4137,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.03.138';
+  var LS_VER = '2026.12.03.139';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {

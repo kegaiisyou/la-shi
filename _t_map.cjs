@@ -1,5 +1,5 @@
 const {chromium}=require('playwright-core');
-const U='https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.03.137.html';
+const U='https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.03.138.html';
 (async()=>{
 const b=await chromium.launch({executablePath:'/opt/browser/chrome',args:['--no-sandbox','--disable-gpu']});
 const ctx=await b.newContext({viewport:{width:400,height:860},deviceScaleFactor:2,hasTouch:true});
@@ -9,15 +9,15 @@ await p.evaluate(()=>{localStorage.removeItem('ls_cred');localStorage.setItem('l
 await p.reload({waitUntil:'domcontentloaded'});await p.waitForTimeout(2200);
 // 探索面板
 await p.evaluate(()=>document.querySelector('#tabbar button[data-tab="tower"]')?.click());
-await p.waitForTimeout(1200); await p.screenshot({path:'ui_v137_map.png'});
+await p.waitForTimeout(1200); await p.screenshot({path:'ui_v138_map.png'});
 // 进区域
 await p.evaluate(()=>document.querySelector('[data-region="sewer"]')?.click());
-await p.waitForTimeout(3000); await p.screenshot({path:'ui_v137_explore.png'});
+await p.waitForTimeout(3000); await p.screenshot({path:'ui_v138_explore.png'});
 // 祈愿
 await p.evaluate(()=>document.querySelector('.menu-close')?.click()); await p.waitForTimeout(500);
 await p.evaluate(()=>document.querySelector('#tabbar button[data-tab="wish"]')?.click());
-await p.waitForTimeout(900); await p.screenshot({path:'ui_v137_wish.png'});
+await p.waitForTimeout(900); await p.screenshot({path:'ui_v138_wish.png'});
 await p.evaluate(()=>document.querySelector('[data-wish="10"]')?.click());
-await p.waitForTimeout(900); await p.screenshot({path:'ui_v137_wish2.png'});
+await p.waitForTimeout(900); await p.screenshot({path:'ui_v138_wish2.png'});
 console.log('errs',errs.length?errs:'none');
 await b.close();})();
