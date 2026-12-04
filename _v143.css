@@ -507,3 +507,7 @@
 .ex-boss-line b { font-size: 12px; color: #7A5220; }
 .ex-boss-line span { font-size: 10.5px; color: #9B7C53; }
 .ex-boss-line.done b { color: #5E7F4A; }
+/* v155 · 空槽不写字，图标居中放大 */
+.equip-grid { max-width: 252px; }
+.equip-slot:not(.has) .equip-ico svg { width: 34px; height: 34px; }
+.equip-slot:not(.has) .equip-ico { opacity: .58; transform: scale(1.04); }

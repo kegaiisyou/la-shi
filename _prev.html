@@ -2276,8 +2276,13 @@
 .ex-boss-line b { font-size: 12px; color: #7A5220; }
 .ex-boss-line span { font-size: 10.5px; color: #9B7C53; }
 .ex-boss-line.done b { color: #5E7F4A; }
+/* v155 · 空槽不写字，图标居中放大 */
+.equip-grid { max-width: 252px; }
+.equip-slot:not(.has) .equip-ico svg { width: 34px; height: 34px; }
+.equip-slot:not(.has) .equip-ico { opacity: .58; transform: scale(1.04); }
 
 </style>
+
 
 
 
@@ -2598,7 +2603,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.04.154</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.04.155</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -2680,8 +2685,8 @@ try {
 </div>
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.04.154.js"></script>
-<script src="cloud.2026.12.04.154.js"></script>
+<script src="config.2026.12.04.155.js"></script>
+<script src="cloud.2026.12.04.155.js"></script>
 <script src="game.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */

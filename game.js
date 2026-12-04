@@ -2192,8 +2192,8 @@
   /* 装备栏：槽位固定，物品按累计便便解锁；强化数字取账号等级 */
     /* 空槽专用的线稿：没有装备时也看得出这个位置是干什么的 */
     var SLOT_ICONS = {
-      head:   ico('<path d="M5.4 15.4h13.2l-1.4-5.6a4 4 0 0 0-3.9-3.1h-2.6a4 4 0 0 0-3.9 3.1L5.4 15.4Z"/><path d="M4.4 15.4h15.2l.8 2.4H3.6l.8-2.4Z"/>'),
-      face:   ico('<circle cx="6.8" cy="12" r="2.6"/><circle cx="17.2" cy="12" r="2.6"/><path d="M9.4 11.6c1.6-.8 3.6-.8 5.2 0"/>'),
+      head:   ico('<path d="M4.6 17.4 5.9 8.2l3.8 3.2L12 6l2.3 5.4 3.8-3.2 1.3 9.2H4.6Z"/><path d="M4.9 19.2h14.2"/>'),
+      face:   ico('<circle cx="7.2" cy="11.6" r="3"/><circle cx="16.8" cy="11.6" r="3"/><path d="M10.1 11.2c1.1-.7 2.7-.7 3.8 0"/><path d="M6 18.4h12"/>'),
       weapon: ico('<path d="M13.6 4.2l6.2 6.2-2 2-6.2-6.2 2-2Z"/><path d="M11.6 6.2L4.4 13.4l1.8 1.8 7.2-7.2"/><path d="M4.4 20.2l3-3"/>'),
       body:   ico('<path d="M8.4 4.4l3.6 2 3.6-2 3.2 3-1.8 3v9.2H7v-9.2l-1.8-3 3.2-3Z"/>'),
       shield: ico('<path d="M12 3.6l6.6 2.6v5.4c0 4.4-3 7.2-6.6 8.2-3.6-1-6.6-3.8-6.6-8.2V6.2L12 3.6Z"/>'),
@@ -4212,7 +4212,7 @@
       html += '<button type="button" class="equip-slot' + (ok ? ' has' : '') + '" data-slot="' + sl.id + '" aria-label="' + sl.name + '">' +
         (ok ? '<span class="equip-plus">+' + lv + '</span>' : '') +
         '<span class="equip-ico">' + (ok ? it.icon : (SLOT_ICONS[sl.id] || sl.icon)) + '</span>' +
-        '<span class="equip-label">' + (ok ? sl.name : '空 · ' + sl.name) + '</span></button>';
+        (ok ? '<span class="equip-label">' + sl.name + '</span>' : '') + '</button>';
     });
     html += '</div><div class="equip-stats">' +
       '<div class="equip-stat"><b>' + fmt(bag) + '</b><span>' + itemPic('poop') + ' 累计</span></div>' +
@@ -4926,7 +4926,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.155';
+  var LS_VER = '2026.12.04.156';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
