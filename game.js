@@ -1778,6 +1778,10 @@
   function regionArtUrl(r) { return 'assets/art/' + (r.art || ('rg_' + r.id)) + '.webp'; }
   function regionIndex(id) { for (var i = 0; i < REGIONS.length; i++) if (REGIONS[i].id === id) return i; return 0; }
   function regionNext(r) { var i = regionIndex(r.id); return REGIONS[i + 1] || null; }
+  function regionMonList(r) {
+    /* 有些区域的 Boss 就在普通怪池里，去重后再数，标签数字才和列表对得上 */
+    return r.monsters.concat([r.boss]).filter(function (mi, i, arr) { return arr.indexOf(mi) === i; });
+  }
   function regionKills(id) { return exploreData.kills[id] || 0; }
   function regionBossDone(id) { return !!exploreData.boss[id]; }
   function exploreSpeed() {
@@ -2398,7 +2402,7 @@
     html += '<div class="rv-tabs">' +
       ['over', 'mons', 'npcs'].map(function (k) {
         var nm = { over: '概览', mons: '怪物', npcs: '居民' }[k];
-        var cnt = k === 'mons' ? r.monsters.length + 1 : (k === 'npcs' ? (REGION_NPCS[r.id] || []).length : 0);
+        var cnt = k === 'mons' ? regionMonList(r).length : (k === 'npcs' ? (REGION_NPCS[r.id] || []).length : 0);
         return '<button type="button" data-rtab="' + k + '"' + (regionTab === k ? ' class="on"' : '') + '>' + nm + (cnt ? '<i>' + cnt + '</i>' : '') + '</button>';
       }).join('') + '</div>';
 
@@ -2447,7 +2451,7 @@
     }
 
     if (regionTab === 'mons') {
-      html += '<div class="rv-mons">' + r.monsters.concat([r.boss]).filter(function (mi, i, arr) { return arr.indexOf(mi) === i; }).map(function (mi) {
+      html += '<div class="rv-mons">' + regionMonList(r).map(function (mi) {
         var m = TOWER_FLOORS[mi]; if (!m) return '';
         var isBoss = (mi === r.boss);
         return '<div class="rv-mon' + (isBoss ? ' boss' : '') + '">' +
@@ -5878,7 +5882,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.181';
+  var LS_VER = '2026.12.04.182';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
