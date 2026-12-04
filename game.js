@@ -117,6 +117,16 @@
     var s = skinById(id || curSkin);
     return Math.max(1, numOf(s.worth) || 1);
   }
+  /* 稀有度分级：按产出倍率划四档，特效随之加码 */
+  function skinRarity(id) {
+    var w = skinWorth(id);
+    if (w < 1.6) return 1;      /* 普通：只有氛围粒子 */
+    if (w < 5)   return 2;      /* 稀有：脚下柔光 */
+    if (w < 20)  return 3;      /* 史诗：地面光环 */
+    return 4;                   /* 传说：双环反向 + 环绕粒子 */
+  }
+  function rarName(r) { return ['', '普通', '稀有', '史诗', '传说'][r] || '普通'; }
+  function burstScale() { return 1 + (skinRarity(curSkin) - 1) * 0.35; }
 
   /* ---- 角色：四段软体（底层 / 中层带脸 / 上层 / 卷尖），各自独立形变 ---- */
   function tierShade(rx, ry, cy) {
@@ -599,8 +609,32 @@
     });
     var holder = $('poop');
     /* 只补一个发光变量，别用 cssText 覆盖：会冲掉水线遮罩用的 --msk/--mend */
-    holder.style.setProperty('--glow', s.glow || 'transparent');
+    holder.style.setProperty('--glow', s.glow || s.light || s.body);
     if (s.glow) holder.classList.add('glow-on'); else holder.classList.remove('glow-on');
+    /* 稀有度特效：普通不加、稀有光晕、史诗光环、传说双环+环绕粒子 */
+    var rfx = $('rarFx');
+    if (rfx) {
+      var rar = skinRarity(s.id);
+      rfx.className = 'rar rar-' + rar + (rar >= 2 ? ' on' : '');
+      rfx.style.setProperty('--glow', s.glow || s.light || s.body);
+      rfx.style.setProperty('--body', s.body);
+      /* 传说再多一层上浮光粒 */
+      if (rar >= 4 && !rfx.querySelector('.rar-rise')) {
+        var rise = document.createElement('div');
+        rise.className = 'rar-rise';
+        for (var ri = 0; ri < 9; ri++) {
+          var m = document.createElement('i');
+          m.style.left = (8 + ri * 10.5 + (ri % 2 ? 4 : 0)) + '%';
+          m.style.animationDelay = (-0.42 * ri) + 's';
+          m.style.animationDuration = (3.0 + (ri % 3) * 0.55) + 's';
+          rise.appendChild(m);
+        }
+        rfx.appendChild(rise);
+      } else if (rar < 4) {
+        var oldRise = rfx.querySelector('.rar-rise');
+        if (oldRise) oldRise.remove();
+      }
+    }
     var live = $('skinLive');
     if (live) {
       var segs = live.querySelectorAll('.live-seg');
@@ -2436,7 +2470,8 @@
     var s = skinById(curSkin), cfg = SKIN_FX[s.id];
     var kind = cfg ? cfg.type : 'star';
     var cols = cfg ? cfg.cols : ['#FFF6DC'];
-    var n = RM ? 4 : 8 + Math.round((power || 1) * 6);
+    var rs = burstScale();
+    var n = RM ? 4 : Math.round((8 + (power || 1) * 6) * rs);
     for (var i = 0; i < n; i++) {
       var ang = -Math.PI / 2 + (Math.random() - .5) * 2.3;
       var sp = (90 + Math.random() * 200) * (0.7 + (power || 1) * 0.6);
@@ -2452,7 +2487,8 @@
     /* 身份粒子：每坨便便自己的标志物，从身体里迸出去（代替画在身上的装饰） */
     if (!RM) {
       var sig = cfg && cfg.signature ? cfg.signature : 'star';
-      for (var k = 0; k < 3; k++) {
+      var sigN = 2 + skinRarity(curSkin);
+      for (var k = 0; k < sigN; k++) {
         var ang2 = -Math.PI / 2 + (Math.random() - .5) * 2.6;
         var sp2 = 120 + Math.random() * 150;
         push({
@@ -2511,6 +2547,7 @@
   };
   var T = [], waveQ = [];
   var pageHidden = false, frameSkip = 0, tierSkip = 0, topDeco = null, tops = [999, 999, 999, 999];
+  var rarEl = null;
   document.addEventListener('visibilitychange', function () {
     pageHidden = document.hidden;
     lastT = 0;
@@ -2751,7 +2788,11 @@
       else if (liveEl.style.opacity !== '1') liveEl.style.opacity = '1';
     }
     var fadeIn = grow <= 0.002 ? 0 : Math.min(1, 0.74 + grow * 1.5);
-    if (fadeIn !== lastFade) { lastFade = fadeIn; poop.style.opacity = fadeIn.toFixed(2); }
+    if (fadeIn !== lastFade) {
+      lastFade = fadeIn; poop.style.opacity = fadeIn.toFixed(2);
+      /* 稀有度光效跟着角色的可见度走：角色还没挤出来时不亮 */
+      if (rarEl) rarEl.classList.toggle('live', fadeIn > 0.02);
+    }
     shadowEl.style.transform = 'scale(' + (0.92 + (ch.sx * baseX - 1) * 0.5).toFixed(3) + ',' +
       (0.92 - (ch.sy * baseY - 1) * 0.3).toFixed(3) + ')';
     shadowEl.style.opacity = Math.min(1, grow * 3.2) * Math.max(.35, 1 - Math.abs(ch.sx - 1) * .8);
@@ -4849,7 +4890,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.159';
+  var LS_VER = '2026.12.04.160';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -5854,6 +5895,7 @@
     e.preventDefault();
   });
 
+  rarEl = $('rarFx');
   $('poop').innerHTML = charMarkup() + liveMarkup(skinById(curSkin));
   /* 主体纯色填充（不用渐变）：渐变在软体缩放时会随每层包围盒重算，看着会跳 */
   buildRig();
