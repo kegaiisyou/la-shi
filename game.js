@@ -129,15 +129,18 @@
   function burstScale() { return 1 + (skinRarity(curSkin) - 1) * 0.35; }
 
   /* ---- 角色：四段软体（底层 / 中层带脸 / 上层 / 卷尖），各自独立形变 ---- */
-  function tierShade(rx, ry, cy) {
-    return /* 落在下一层上的接触阴影 */ '<ellipse class="p-dark" cx="105" cy="' + (cy + ry * 0.74) + '" rx="' + (rx * 0.68) + '" ry="' + (ry * 0.12) +
-             '" opacity=".14" style="filter:blur(5px)"/>' +
+  function tierShade(rx, ry, cy, noDark) {
+    var dark = noDark ? '' :
+      /* 落在下一层上的接触阴影：只画在"压在别人身上"的那几段，画在底座上会变成一块脏污 */
+      '<ellipse class="p-dark" cx="105" cy="' + (cy + ry * 0.72) + '" rx="' + (rx * 0.6) + '" ry="' + (ry * 0.10) +
+        '" opacity=".12" style="filter:blur(5px)"/>';
+    return dark +
            /* 本层顶部的受光边 */ '<ellipse class="p-light" cx="105" cy="' + (cy - ry * 0.56) + '" rx="' + (rx * 0.7) + '" ry="' + (ry * 0.15) +
              '" opacity=".18" style="filter:blur(6px)"/>';
   }
   function tiers() {
     /* 披风跟在 t4 这一层里：待机缩小、生长放大、消失，都和角色同一个形变 */
-    return '<g class="tier t4">' + capeMarkup() + '<ellipse class="p-t4" cx="105" cy="164" rx="68" ry="38"/>' + tierShade(68, 38, 164) + '</g>' +
+    return '<g class="tier t4">' + capeMarkup() + '<ellipse class="p-t4" cx="105" cy="164" rx="68" ry="38"/>' + tierShade(68, 38, 164, true) + '</g>' +
       '<g class="tier t3"><ellipse class="p-t3" cx="105" cy="126" rx="46" ry="30"/>' + tierShade(46, 30, 126) +
         face() + decoShades() + decoSuper() + decoDots() + decoStar() + decoBolt() + decoScale() +
         skinBodyDetail() + '</g>' +
@@ -4900,7 +4903,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.161';
+  var LS_VER = '2026.12.04.162';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
