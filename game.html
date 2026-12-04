@@ -1713,6 +1713,7 @@
   .npc-item { flex: 1 1 auto; display: flex; align-items: center; gap: 6px; color: #6B4222; min-width: 0; }
   .npc-item b { font-size: 11px; }
   .npc-item i { font-style: normal; color: #A2855F; }
+.set-row .nowrap, #verBtn{white-space:nowrap;}
 </style>
 </head>
 <body>
@@ -1974,7 +1975,7 @@ try {
             <button type="button" data-stab="account" class="on"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:5px"><circle cx="12" cy="8.4" r="3.4"/><path d="M5.2 19.4c0-3.4 3-5.6 6.8-5.6s6.8 2.2 6.8 5.6"/></svg>账号</button>
             <button type="button" data-stab="sound"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:5px"><path d="M4.6 9.4h2.8l3.6-3.4v11.2l-3.6-3.4H4.6z"/><path d="M15.4 8.6a4.6 4.6 0 0 1 0 6.8"/></svg>音效</button>
             <button type="button" data-stab="game"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:5px"><rect x="3.4" y="7.2" width="17.2" height="9.6" rx="4.4"/><path d="M8.4 10.4v3.2M6.8 12h3.2M15 11.2h.1M17 13h.1"/></svg>游戏</button>
-            <button type="button" data-stab="ver">ℹ️ 版本</button>
+            <button type="button" data-stab="ver"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:5px"><circle cx="12" cy="12" r="8.4"/><path d="M12 11v6"/><path d="M12 7.8h.01"/></svg>版本</button>
           </div>
           <div class="set-pane" id="setPane-account">
             <div class="me-card" id="meCard">
@@ -2010,8 +2011,8 @@ try {
             <p class="panel-note">本机档看起来不对时，点这个用云端那份覆盖本机。</p>
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
-            <div class="set-row"><span>版本 / 更新</span><button id="verBtn" class="ghost sm">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.03.141</p>
+            <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
+            <p class="panel-note" id="verNote">当前版本 2026.12.03.142</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -2093,9 +2094,9 @@ try {
 </div>
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.03.141.js"></script>
-<script src="cloud.2026.12.03.141.js"></script>
-<script src="game.2026.12.03.141.js"></script>
+<script src="config.2026.12.03.142.js"></script>
+<script src="cloud.2026.12.03.142.js"></script>
+<script src="game.2026.12.03.142.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {
