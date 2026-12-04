@@ -2897,6 +2897,66 @@
 
   /* ---------------- 背包：已穿戴装备不在格子里 ---------------- */
   .bag-worn { margin-top: 8px; font-size: 10px; color: var(--ink3); text-align: center; }
+  /* ---------------- 便灵：出战队伍 ---------------- */
+  .team-bar {
+    margin: 8px 0 12px; padding: 10px 12px 12px; border-radius: var(--r2);
+    background: linear-gradient(180deg,#FFF8EC,#FBEBD2); border: 1px solid var(--line2);
+    box-shadow: var(--shA);
+  }
+  .team-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 9px; }
+  .team-head b { font-size: 12.5px; color: var(--ink); letter-spacing: .3px; }
+  .team-head span { font-size: 9.5px; color: var(--ink3); font-variant-numeric: tabular-nums; }
+  .team-slots { display: flex; gap: 8px; }
+  .team-cell {
+    position: relative; flex: 1; min-width: 0; height: 96px; border-radius: 12px;
+    background: #FFFAF0; border: 1px solid var(--line2); display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 1px; cursor: pointer; padding: 4px 2px;
+    box-shadow: 0 2px 6px rgba(93,57,20,.08);
+  }
+  .team-cell.empty { border-style: dashed; border-color: rgba(126,86,42,.34); background: rgba(255,255,255,.45); }
+  .team-plus { font-size: 22px; line-height: 1; color: rgba(126,86,42,.5); font-weight: 300; }
+  .team-art { height: 48px; display: flex; align-items: center; justify-content: center; }
+  .team-art img { max-height: 46px; max-width: 100%; object-fit: contain; }
+  .team-role { font-size: 8.5px; font-weight: 700; letter-spacing: .4px; color: #B4651F;
+    background: rgba(196,112,44,.13); border-radius: 6px; padding: 1px 6px; }
+  .team-cell.empty .team-role { background: none; color: var(--ink3); font-weight: 500; }
+  .team-name { font-size: 10px; color: var(--ink); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .team-del {
+    position: absolute; top: 2px; right: 3px; width: 16px; height: 16px; line-height: 1;
+    border: none; background: rgba(255,255,255,.8); color: var(--ink3); font-size: 13px;
+    border-radius: 50%; cursor: pointer; box-shadow: none; padding: 0;
+  }
+  .team-del:active { color: var(--danger); }
+  .team-note { margin-top: 8px; font-size: 9px; color: var(--ink3); line-height: 1.45; }
+
+  .team-pick {
+    margin-bottom: 12px; padding: 10px 12px 12px; border-radius: var(--r2);
+    background: #FFFBF2; border: 1px solid #E7D2AF; box-shadow: var(--shB);
+  }
+  .tp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px; }
+  .tp-head b { font-size: 12px; color: var(--ink); }
+  .tp-x { border: none; background: none; box-shadow: none; transform: none; color: var(--ink3);
+    font-size: 16px; line-height: 1; padding: 0 2px; cursor: pointer; }
+  .tp-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 7px; }
+  .tp-card {
+    padding: 6px 2px 7px; border-radius: 11px; background: #FFFAF0; border: 1px solid var(--line);
+    display: flex; flex-direction: column; align-items: center; gap: 1px; cursor: pointer;
+    box-shadow: 0 1px 4px rgba(93,57,20,.06); transform: none;
+  }
+  .tp-card.on { border-color: #C4702C; background: #FFF2DC; }
+  .tp-art { height: 38px; display: flex; align-items: center; }
+  .tp-art img { max-height: 38px; max-width: 100%; object-fit: contain; }
+  .tp-card b { font-size: 9.5px; font-weight: 600; color: var(--ink); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tp-card span { font-size: 8px; color: var(--ink3); }
+  .tp-card.on b { color: var(--brand2); }
+
+  .spirit-card .sp-sub {
+    position: absolute; left: 6px; bottom: 6px; font-size: 8.5px; font-weight: 700;
+    color: #4D6E9B; background: rgba(77,110,155,.12); border-radius: 6px; padding: 1px 5px;
+  }
+
+
+  .tp-card .tp-on { color: #B4651F; font-weight: 700; font-size: 8.5px; }
 </style>
 
 
@@ -3263,7 +3323,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.04.185</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.04.186</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -3345,8 +3405,8 @@ try {
 </div>
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.04.185.js"></script>
-<script src="cloud.2026.12.04.185.js"></script>
+<script src="config.2026.12.04.186.js"></script>
+<script src="cloud.2026.12.04.186.js"></script>
 <script src="game.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
