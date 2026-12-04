@@ -143,107 +143,89 @@
   /* ---- 每个皮肤自己的细节层：同一套矢量造型，加身份特征 ---- */
   /* 细节包在 <g class="sd" data-skin="id"> 里，applySkin 只显示当前皮肤那一组 */
   function skinBodyDetail() {
-    function g(id, inner) { return '<g class="sd" data-skin="' + id + '" style="display:none" opacity=".9" transform="translate(0,-6)">' + inner + '</g>'; }
+    /* 只留每个皮肤最标志性的一两笔，全部贴着腹部弧线，不越出轮廓 */
+    function g(id, inner) { return '<g class="sd" data-skin="' + id + '" style="display:none" opacity=".85" transform="translate(0,-4)">' + inner + '</g>'; }
     return '' +
-    /* 黄金：腰线金环 + 中央宝石 */
-    g('gold', '<path d="M62 158 Q105 172 148 158" stroke="#FFF0B8" stroke-width="3" fill="none" opacity=".85"/>' +
-      '<path d="M64 164 Q105 178 146 164" stroke="#B58516" stroke-width="1.6" fill="none" opacity=".4"/>' +
-      '<circle cx="105" cy="166" r="4.4" fill="#FFF6D8" stroke="#B58516" stroke-width="1.2"/>') +
-    /* 翡翠：底部玉苔 + 玉纹 */
-    g('jade', '<ellipse cx="80" cy="170" rx="13" ry="5" fill="#7FD0A8" opacity=".45"/>' +
-      '<ellipse cx="130" cy="172" rx="10" ry="4" fill="#7FD0A8" opacity=".38"/>' +
-      '<path d="M72 162q8 6 16 2t16 4" stroke="#2E7A56" stroke-width="1.5" fill="none" opacity=".45"/>') +
-    /* 冰爽：底部霜堆 + 冰棱 */
-    g('ice', '<ellipse cx="105" cy="174" rx="42" ry="7" fill="#EAF9FF" opacity=".55"/>' +
-      '<path d="M68 164l-4 9 6 2 2-8Z" fill="#DCF2FF" opacity=".8"/>' +
-      '<path d="M142 164l4 9-6 2-2-8Z" fill="#DCF2FF" opacity=".75"/>' +
-      '<path d="M96 168l4 6 4-6" stroke="#FFFFFF" stroke-width="1.6" fill="none" opacity=".8"/>') +
-    /* 紫晶：晶体棱面 */
-    g('grape', '<path d="M82 158l8 11-8 8-8-8 8-11Z" fill="#D8C7F2" opacity=".7"/>' +
-      '<path d="M124 160l7 9-7 8-7-8 7-9Z" fill="#D8C7F2" opacity=".6"/>' +
-      '<path d="M103 166l6 8-6 6-6-6 6-8Z" fill="#FFFFFF" opacity=".5"/>') +
-    /* 岩浆：腹部裂缝透出岩浆 + 熔岩池 */
-    g('lava', '<path d="M70 160l9 4 7-6 9 8 8-5 10 7" stroke="#FFB03A" stroke-width="2.4" fill="none" opacity=".9"/>' +
-      '<path d="M70 160l9 4 7-6 9 8 8-5 10 7" stroke="#FF5A1E" stroke-width="5" fill="none" opacity=".35"/>' +
-      '<ellipse cx="105" cy="180" rx="44" ry="7" fill="#FF6A18" opacity=".38"/>' +
-      '<ellipse cx="86" cy="179" rx="13" ry="3.2" fill="#FFD98A" opacity=".6"/>' +
-      '<ellipse cx="128" cy="181" rx="9" ry="2.6" fill="#FFD98A" opacity=".45"/>') +
-    /* 彩虹：底部色带 */
-    g('rainbow', '<path d="M66 158 Q105 170 144 158" stroke="#FF8FD2" stroke-width="5" fill="none" opacity=".55"/>' +
-      '<path d="M68 166 Q105 178 142 166" stroke="#8CCDEC" stroke-width="5" fill="none" opacity=".5"/>' +
-      '<path d="M72 174 Q105 185 138 174" stroke="#7BE0A8" stroke-width="5" fill="none" opacity=".45"/>') +
-    /* 糖果：糖针 + 糖霜 */
-    g('candy', '<circle cx="76" cy="160" r="2.4" fill="#FF6FA8"/><circle cx="92" cy="170" r="2" fill="#FFD84A"/>' +
-      '<circle cx="106" cy="158" r="2.2" fill="#7BD8FF"/><circle cx="122" cy="172" r="2" fill="#FF6FA8"/>' +
-      '<circle cx="138" cy="160" r="2.4" fill="#FFD84A"/>' +
-      '<path d="M64 156 Q105 168 146 156" stroke="#FFFFFF" stroke-width="3" fill="none" opacity=".6"/>') +
-    /* 霓虹：发光环路 */
-    g('neon', '<path d="M66 160 Q105 176 144 160" stroke="#6FF5B0" stroke-width="2.6" fill="none" opacity=".95"/>' +
-      '<path d="M66 160 Q105 176 144 160" stroke="#6FF5B0" stroke-width="7" fill="none" opacity=".25"/>' +
-      '<path d="M72 170 Q105 183 138 170" stroke="#9BFFD8" stroke-width="2" fill="none" opacity=".65"/>') +
-    /* 星系：星环 + 星点 */
-    g('galaxy', '<ellipse cx="105" cy="168" rx="50" ry="11" fill="none" stroke="#B9A8FF" stroke-width="2.4" opacity=".6" transform="rotate(-7 105 168)"/>' +
-      '<circle cx="72" cy="164" r="1.8" fill="#FFFFFF"/><circle cx="136" cy="172" r="1.6" fill="#FFFFFF"/>' +
-      '<circle cx="100" cy="178" r="1.4" fill="#B9A8FF"/>') +
-    /* 钻石：切割面 */
-    g('diamond', '<path d="M105 150l20 16-20 18-20-18 20-16Z" fill="none" stroke="#FFFFFF" stroke-width="1.8" opacity=".75"/>' +
-      '<path d="M85 166h40M105 150v34" stroke="#FFFFFF" stroke-width="1.3" opacity=".5"/>' +
-      '<path d="M97 158l6 8-6 6-6-6 6-8Z" fill="#FFFFFF" opacity=".6"/>') +
-    /* 机甲：装甲板 + 铆钉 + 指示灯 */
-    g('mecha', '<rect x="68" y="154" width="74" height="22" rx="6" fill="#5A6672" stroke="#C8D4DE" stroke-width="1.8" opacity=".95"/>' +
-      '<path d="M105 154v22" stroke="#C8D4DE" stroke-width="1.4" opacity=".7"/>' +
-      '<circle cx="78" cy="165" r="1.8" fill="#C8D4DE"/><circle cx="132" cy="165" r="1.8" fill="#C8D4DE"/>' +
-      '<rect x="99" y="172" width="12" height="7" rx="2" fill="#FF5A5A" opacity=".8"/>') +
-    /* 龙：腹甲横纹 */
-    g('dragon', '<path d="M70 158h70M72 166h66M76 174h58" stroke="#8C6A10" stroke-width="4" opacity=".4"/>' +
-      '<path d="M70 158h70M72 166h66M76 174h58" stroke="#FFE27A" stroke-width="1.6" opacity=".65"/>') +
-    /* 幽灵：尾摆飘带 */
-    g('ghost', '<path d="M64 168q10 12 22 6t18 6 20-9" stroke="#FFFFFF" stroke-width="2.6" fill="none" opacity=".6"/>' +
-      '<ellipse cx="80" cy="166" rx="13" ry="8" fill="#FFFFFF" opacity=".22"/>' +
-      '<ellipse cx="130" cy="170" rx="11" ry="7" fill="#FFFFFF" opacity=".2"/>') +
-    /* 虚空：吞噬环 */
-    g('void', '<ellipse cx="105" cy="166" rx="44" ry="12" fill="none" stroke="#B14BFF" stroke-width="2.6" opacity=".65" transform="rotate(6 105 166)"/>' +
-      '<ellipse cx="105" cy="166" rx="30" ry="8" fill="none" stroke="#6B5BC7" stroke-width="1.8" opacity=".55" transform="rotate(-6 105 166)"/>') +
-    g('shades', '<path d="M66 162 Q105 174 144 162" stroke="#FFFFFF" stroke-width="2" fill="none" opacity=".35"/>') +
-    g('super', '<path d="M80 168l-9 13 13-3 4 11 6-12" fill="#E54A3A" opacity=".7"/>') +
-    g('classic', '<ellipse cx="88" cy="170" rx="11" ry="4" fill="#FFFFFF" opacity=".14"/>');
+    /* 黄金：一条腰线 + 中央小宝石 */
+    g('gold', '<path d="M64 160 Q105 174 146 160" stroke="#FFE9A8" stroke-width="2.4" fill="none" opacity=".9"/>' +
+      '<circle cx="105" cy="170" r="3.6" fill="#FFF8DE" stroke="#B58516" stroke-width="1"/>') +
+    /* 翡翠：两道玉纹 */
+    g('jade', '<path d="M74 162q10 7 20 2t18 5" stroke="#2E7A56" stroke-width="1.6" fill="none" opacity=".5"/>' +
+      '<path d="M80 174q12 6 24 1" stroke="#4A9E74" stroke-width="1.4" fill="none" opacity=".4"/>') +
+    /* 冰爽：霜线 + 三根小冰棱 */
+    g('ice', '<path d="M70 172 Q105 184 140 172" stroke="#FFFFFF" stroke-width="2.2" fill="none" opacity=".5"/>' +
+      '<path d="M74 164l-2 7 4 1 1-6Z" fill="#E6F7FF" opacity=".9"/>' +
+      '<path d="M104 172l3 6 3-6" stroke="#DCF2FF" stroke-width="1.8" fill="none" opacity=".85"/>' +
+      '<path d="M136 164l2 7-4 1-1-6Z" fill="#E6F7FF" opacity=".85"/>') +
+    /* 紫晶：一整块棱面 + 侧边小棱 */
+    g('grape', '<path d="M105 158l11 13-11 11-11-11 11-13Z" fill="#E4D6FA" opacity=".7"/>' +
+      '<path d="M105 158v24" stroke="#8A63C8" stroke-width="1" opacity=".5"/>') +
+    /* 岩浆：腹部裂缝 + 底部微光 */
+    g('lava', '<path d="M72 162l10 4 8-6 9 7 8-5 9 6" stroke="#FF5A1E" stroke-width="4.4" fill="none" opacity=".35"/>' +
+      '<path d="M72 162l10 4 8-6 9 7 8-5 9 6" stroke="#FFC24A" stroke-width="1.8" fill="none" opacity=".95"/>' +
+      '<ellipse cx="105" cy="180" rx="34" ry="4.6" fill="#FF6A18" opacity=".3"/>') +
+    /* 彩虹：两条色带 */
+    g('rainbow', '<path d="M68 160 Q105 172 142 160" stroke="#FF8FD2" stroke-width="4" fill="none" opacity=".6"/>' +
+      '<path d="M72 170 Q105 181 138 170" stroke="#7BE0A8" stroke-width="4" fill="none" opacity=".5"/>') +
+    /* 糖果：三颗糖针 + 一道糖霜 */
+    g('candy', '<circle cx="82" cy="164" r="2.2" fill="#FF6FA8"/><circle cx="106" cy="172" r="2" fill="#FFD84A"/>' +
+      '<circle cx="130" cy="164" r="2.2" fill="#7BD8FF"/>' +
+      '<path d="M70 158 Q105 170 140 158" stroke="#FFFFFF" stroke-width="2.4" fill="none" opacity=".55"/>') +
+    /* 霓虹：一条发光环 */
+    g('neon', '<path d="M68 162 Q105 178 142 162" stroke="#6FF5B0" stroke-width="8" fill="none" opacity=".2"/>' +
+      '<path d="M68 162 Q105 178 142 162" stroke="#6FF5B0" stroke-width="2.2" fill="none" opacity=".95"/>') +
+    /* 星系：一道星环 + 两颗星 */
+    g('galaxy', '<ellipse cx="105" cy="170" rx="46" ry="9" fill="none" stroke="#B9A8FF" stroke-width="2" opacity=".55" transform="rotate(-6 105 170)"/>' +
+      '<circle cx="79" cy="166" r="1.6" fill="#FFFFFF"/><circle cx="131" cy="173" r="1.4" fill="#FFFFFF" opacity=".85"/>') +
+    /* 钻石：一块切割面 */
+    g('diamond', '<path d="M105 156l16 14-16 15-16-15 16-14Z" fill="none" stroke="#FFFFFF" stroke-width="1.4" opacity=".6"/>' +
+      '<path d="M105 156v29" stroke="#FFFFFF" stroke-width="1" opacity=".4"/>') +
+    /* 机甲：一片装甲腹板 */
+    g('mecha', '<rect x="76" y="158" width="58" height="18" rx="6" fill="#5A6672" stroke="#C8D4DE" stroke-width="1.5" opacity=".92"/>' +
+      '<circle cx="86" cy="167" r="1.6" fill="#C8D4DE"/><circle cx="124" cy="167" r="1.6" fill="#C8D4DE"/>' +
+      '<rect x="100" y="163" width="10" height="6" rx="2" fill="#FF5A5A" opacity=".85"/>') +
+    /* 龙：两道腹甲 */
+    g('dragon', '<path d="M74 162h62M78 174h54" stroke="#8C6A10" stroke-width="3.4" opacity=".38"/>' +
+      '<path d="M74 162h62M78 174h54" stroke="#FFE27A" stroke-width="1.3" opacity=".6"/>') +
+    /* 幽灵：一条飘带 */
+    g('ghost', '<path d="M70 168q12 11 24 5t20 5" stroke="#FFFFFF" stroke-width="2.2" fill="none" opacity=".5"/>') +
+    /* 虚空：一圈吞噬环 */
+    g('void', '<ellipse cx="105" cy="168" rx="42" ry="10" fill="none" stroke="#B14BFF" stroke-width="2.2" opacity=".6" transform="rotate(5 105 168)"/>') +
+    g('shades', '<path d="M70 164 Q105 176 140 164" stroke="#FFFFFF" stroke-width="1.8" fill="none" opacity=".3"/>') +
+    g('super', '<path d="M78 170l-7 10 11-2 3 8 4-9" fill="#E54A3A" opacity=".6"/>') +
+    g('classic', '<ellipse cx="90" cy="172" rx="10" ry="3.4" fill="#FFFFFF" opacity=".12"/>');
   }
-  /* 顶部装饰：角 / 冠 / 冰晶 / 火焰 …，跟着最上面那层一起动 */
+  /* 顶部装饰：坐在卷尖上（卷尖顶点约 x119 y46），只留一个身份标识 */
   function skinTopDetail() {
-    function g(id, inner) { return '<g class="sd" data-skin="' + id + '" style="display:none" transform="translate(0,31)">' + inner + '</g>'; }
+    function g(id, inner) { return '<g class="sd" data-skin="' + id + '" style="display:none">' + inner + '</g>'; }
     return '' +
-    g('gold', '<path d="M86 46l7-13 6 10 6-12 6 12 6-10 4 13Z" fill="#FFE59A" stroke="#B58516" stroke-width="1.6"/>' +
-      '<circle cx="105" cy="34" r="2.6" fill="#FFF6D8"/>') +
-    g('jade', '<path d="M113 46q12-7 9-20-11 6-13 15" fill="#8FD8B4" stroke="#2E7A56" stroke-width="1.4"/>' +
-      '<path d="M118 27q5-3 8 0" stroke="#2E7A56" stroke-width="1.6" fill="none"/>') +
-    g('ice', '<path d="M92 46l5-17 6 13 5-19 6 19 5-13 5 17Z" fill="#E6F7FF" stroke="#7FBEDF" stroke-width="1.4" opacity=".97"/>' +
-      '<circle cx="108" cy="30" r="2" fill="#FFFFFF"/>') +
-    g('grape', '<path d="M98 46l7-17 7 17-7 5-7-5Z" fill="#D8C7F2" stroke="#5E4A93" stroke-width="1.4"/>' +
-      '<path d="M105 29v20" stroke="#8A6FC4" stroke-width="1.2" opacity=".7"/>') +
-    g('lava', '<path d="M96 46q2-12 7-17 1 10 6 11 3-8 7-10 2 9-1 16Z" fill="#FFB03A"/>' +
-      '<path d="M100 44q2-7 5-11 1 8 5 10" fill="#FFE9A6" opacity=".9"/>' +
-      '<circle cx="114" cy="26" r="2" fill="#FF5A1E"/>') +
-    g('rainbow', '<path d="M89 48q16-20 32 0" stroke="#FF8FD2" stroke-width="4" fill="none" opacity=".8"/>' +
-      '<path d="M94 50q11-15 22 0" stroke="#8CCDEC" stroke-width="3" fill="none" opacity=".7"/>') +
-    g('candy', '<path d="M102 44l4-15 4 15Z" fill="#FFD3E4" stroke="#E58FB0" stroke-width="1.2"/>' +
-      '<circle cx="106" cy="26" r="5.4" fill="#FF6FA8"/><circle cx="106" cy="26" r="2.4" fill="#FFF3B0"/>') +
-    g('neon', '<path d="M93 48q0-17 12-19t12 19" stroke="#6FF5B0" stroke-width="3" fill="none" opacity=".95"/>' +
-      '<path d="M93 48q0-17 12-19t12 19" stroke="#6FF5B0" stroke-width="9" fill="none" opacity=".22"/>') +
-    g('galaxy', '<ellipse cx="107" cy="40" rx="17" ry="6" fill="none" stroke="#B9A8FF" stroke-width="2.4" opacity=".8" transform="rotate(-18 107 40)"/>' +
-      '<circle cx="107" cy="38" r="3.2" fill="#FFFFFF" opacity=".95"/>') +
-    g('diamond', '<path d="M105 22l10 13-10 8-10-8 10-13Z" fill="#EAF8FF" stroke="#7FBEDF" stroke-width="1.4" opacity=".97"/>' +
-      '<path d="M105 22v21M95 35h20" stroke="#FFFFFF" stroke-width="1" opacity=".85"/>') +
-    g('mecha', '<path d="M105 44V24" stroke="#C8D4DE" stroke-width="3"/><circle cx="105" cy="21" r="3.6" fill="#FF5A5A"/>' +
-      '<path d="M90 50h30" stroke="#8C99A6" stroke-width="3" opacity=".85"/>') +
-    g('dragon', '<path d="M96 48q-5-14 2-21 5 7 4 14" fill="#FFE27A" stroke="#8C6A10" stroke-width="1.6"/>' +
-      '<path d="M114 48q5-14-2-21-5 7-4 14" fill="#FFE27A" stroke="#8C6A10" stroke-width="1.6"/>' +
-      '<path d="M105 50v-7" stroke="#8C6A10" stroke-width="1.8"/>') +
-    g('ghost', '<path d="M94 50q0-18 11-18t11 18" stroke="#FFFFFF" stroke-width="2.8" fill="none" opacity=".65"/>') +
-    g('void', '<ellipse cx="105" cy="42" rx="19" ry="7" fill="none" stroke="#B14BFF" stroke-width="2.4" opacity=".8" transform="rotate(-14 105 42)"/>' +
-      '<circle cx="105" cy="40" r="5.4" fill="#0E0C16"/><circle cx="105" cy="40" r="8" fill="none" stroke="#B14BFF" stroke-width="1.4" opacity=".85"/>') +
-    g('shades', '<path d="M90 44h30" stroke="#6B4A2F" stroke-width="2.4" opacity=".55"/>') +
-    g('super', '<path d="M94 46l11-14 11 14-11-5-11 5Z" fill="#E54A3A" opacity=".85"/>') +
-    g('classic', '<path d="M101 34l4-8 4 8-4 3-4-3Z" fill="#C78B51" opacity=".55"/>');
+    g('gold', '<path d="M96 50l5-10 5 7 5-9 5 9 5-7 2 10Z" fill="#FFE59A" stroke="#B58516" stroke-width="1.4"/>' +
+      '<circle cx="118" cy="40" r="2" fill="#FFF8DE"/>') +
+    g('jade', '<path d="M122 49q10-6 8-16-9 5-11 12" fill="#8FD8B4" stroke="#2E7A56" stroke-width="1.2"/>' +
+      '<path d="M126 34q4-2 6 0" stroke="#2E7A56" stroke-width="1.4" fill="none"/>') +
+    g('ice', '<path d="M105 49l4-14 5 10 4-15 5 15 4-10 4 14Z" fill="#E6F7FF" stroke="#7FBEDF" stroke-width="1.2" opacity=".95"/>') +
+    g('grape', '<path d="M112 49l6-14 6 14-6 4-6-4Z" fill="#D8C7F2" stroke="#5E4A93" stroke-width="1.2"/>' +
+      '<path d="M118 35v16" stroke="#8A6FC4" stroke-width="1" opacity=".65"/>') +
+    g('lava', '<g transform="translate(-1,4)"><path d="M118 50c-7-1-11-7-8-13 2 4 4 5 6 5-3-7 1-13 6-15-1 5 1 7 3 9 2-4 5-5 7-4-2 3-1 6 0 8 1 4-3 9-9 10Z" fill="#FF7A22"/>' +
+      '<path d="M118 48c-4-1-6-5-4-9 1 3 3 4 4 4-2-5 1-8 4-10 0 4 2 5 3 7 1 3-2 7-7 8Z" fill="#FFCE5A"/>' +
+      '<circle cx="119" cy="40" r="1.8" fill="#FFF3C4" opacity=".9"/></g>') +
+    g('rainbow', '<path d="M102 50q14-18 28 0" stroke="#FF8FD2" stroke-width="3.4" fill="none" opacity=".85"/>' +
+      '<path d="M107 51q9-13 18 0" stroke="#8CCDEC" stroke-width="2.6" fill="none" opacity=".7"/>') +
+    g('candy', '<path d="M116 47l3-12 3 12Z" fill="#FFD3E4" stroke="#E58FB0" stroke-width="1"/>' +
+      '<circle cx="119" cy="32" r="4.6" fill="#FF6FA8"/><circle cx="119" cy="32" r="2" fill="#FFF3B0"/>') +
+    g('neon', '<path d="M106 50q0-15 11-16t11 16" stroke="#6FF5B0" stroke-width="2.6" fill="none" opacity=".95"/>') +
+    g('galaxy', '<ellipse cx="119" cy="44" rx="15" ry="5" fill="none" stroke="#B9A8FF" stroke-width="2" opacity=".8" transform="rotate(-18 119 44)"/>' +
+      '<circle cx="119" cy="42" r="2.6" fill="#FFFFFF"/>') +
+    g('diamond', '<g transform="translate(0,6)"><path d="M118 33l8 11-8 7-8-7 8-11Z" fill="#EAF8FF" stroke="#7FBEDF" stroke-width="1.2" opacity=".95"/>' +
+      '<path d="M118 33v18M110 44h16" stroke="#FFFFFF" stroke-width=".9" opacity=".8"/></g>') +
+    g('mecha', '<path d="M118 48V32" stroke="#C8D4DE" stroke-width="2.6"/><circle cx="118" cy="30" r="3" fill="#FF5A5A"/>') +
+    g('dragon', '<path d="M114 50q-6-9-4-16 5 3 7 12" fill="#FFE27A" stroke="#8C6A10" stroke-width="1.4"/>' +
+      '<path d="M122 50q6-9 4-16-5 3-7 12" fill="#FFE27A" stroke="#8C6A10" stroke-width="1.4"/>' +
+      '<path d="M118 50v-4" stroke="#8C6A10" stroke-width="1.6" opacity=".7"/>') +
+    g('ghost', '<path d="M107 51q0-16 10-16t10 16" stroke="#FFFFFF" stroke-width="2.4" fill="none" opacity=".6"/>') +
+    g('void', '<ellipse cx="119" cy="44" rx="16" ry="6" fill="none" stroke="#B14BFF" stroke-width="2" opacity=".8" transform="rotate(-14 119 44)"/>' +
+      '<circle cx="119" cy="42" r="4.4" fill="#0E0C16"/>') +
+    g('shades', '') + g('super', '') + g('classic', '');
   }
 
   function face() {
@@ -2598,7 +2580,7 @@
     mecha:  { kind: 'fire', every: 3.4, n: 4 }
   };
   var T = [], waveQ = [];
-  var pageHidden = false, frameSkip = 0, tierSkip = 0;
+  var pageHidden = false, frameSkip = 0, tierSkip = 0, topDeco = null, tops = [999, 999, 999, 999];
   document.addEventListener('visibilitychange', function () {
     pageHidden = document.hidden;
     lastT = 0;
@@ -2614,6 +2596,7 @@
   ];
 
   function buildRig() {
+    topDeco = poop.querySelector('.top-deco');
     T = RIG.map(function (r) {
       return {
         el: poop.querySelector('.tier' + r.sel), origin: r.origin, rest: r.rest,
@@ -2746,6 +2729,16 @@
         ' translate(105,' + tg.origin + ') scale(' + tsx.toFixed(3) + ',' + (tg.sq * rv).toFixed(3) + ')' +
         ' rotate(' + tg.rot.toFixed(2) + ') translate(-105,' + (-tg.origin) + ')');
       if (tg.el && writeTier) tg.el.style.opacity = rv < 0.015 ? '0' : '1';
+      /* 尖顶装饰：底边对齐「四段里当下真正最高的那个顶点」，任何生长阶段都不会浮空 */
+      if (writeTier) {
+        var ly0 = [202, 156, 118, 88][ti], ly1 = [126, 96, 78, 46][ti];
+        tops[ti] = ly0 - (ly0 - ly1) * (tg.sq * rv) + (tg.oy - restUp);
+      }
+      if (ti === 3 && writeTier && topDeco) {
+        var tipTop = Math.min(tops[0], tops[1], tops[2], tops[3]);
+        topDeco.setAttribute('transform', 'translate(' + sway.toFixed(2) + ',' + (tipTop - 50).toFixed(2) + ')');
+        topDeco.style.opacity = tipTop < 190 ? '1' : '0';
+      }
     }
 
     var baseX = 1, baseY = 1;
@@ -4926,7 +4919,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.157';
+  var LS_VER = '2026.12.04.158';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
