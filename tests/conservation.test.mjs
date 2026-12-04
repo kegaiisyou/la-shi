@@ -152,7 +152,7 @@ test('每日任务改为核心循环，且不再全科技自动达标', () => {
   ['CRAFT', 'FULL_FLUSH', 'COMBO', 'AUTO_FLUSH'].forEach(k => assert.match(cfgSrc, new RegExp(`${k}:`)));
   assert.doesNotMatch(cfgSrc, /FLUSH:\s*\{ goal: 3/);
   assert.match(src, /craft: 0, fullFlush: 0, combo: 0, autoFlush: 0/);
-  assert.match(src, /daily\.craft \+= 1/);
+  assert.match(src, /daily\.craft \+= j\.n/);
   assert.match(src, /if \(wasFull\) daily\.fullFlush \+= 1/);
   assert.match(src, /daily\.combo = Math\.max\(daily\.combo, combo\)/);
   assert.match(src, /daily\.autoFlush \+= 1/);
