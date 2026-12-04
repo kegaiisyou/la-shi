@@ -1718,12 +1718,27 @@
     renderTowerPanel();
   }
   /* 进入一场探索战斗：复用塔的战斗引擎，去掉门票 */
-  /* 玩家战斗面板：基础值来自背包积累，装备再叠加加成 */
+  /* ---- 便灵：出战的便便就是战斗基座 ----
+     三围用统一模板，稀有度只改成长系数（1.00 / 1.08 / 1.16 / 1.25），
+     等级按 Lv1~20、每级 +6%，避免不同皮肤之间白值差几十倍 */
+  var SPIRIT_BASE = { hp: 900, atk: 90, def: 40 };
+  function spiritCoef() {
+    var r = skinRarity(curSkin);
+    return r >= 4 ? 1.25 : r === 3 ? 1.16 : r === 2 ? 1.08 : 1.00;
+  }
+  function spiritLv() { return clampInt(Math.min(20, lv), 1, 20); }
+  function spiritGrowth() { return 1 + (spiritLv() - 1) * 0.06; }
+  function spiritStat(k) {
+    var base = SPIRIT_BASE[k] || 0;
+    return Math.round(base * spiritCoef() * spiritGrowth());
+  }
+  /* 战斗面板 = 便灵三围 + 装备加成 + 一点存量加成（封顶，不随累计无限膨胀） */
   function playerStat(k) {
     var b = equipBonus(), cs = charStats();
-    if (k === 'atk') return 10 + Math.floor(bag / 500) + b.atk + cs.atk;
-    if (k === 'hp') return 200 + Math.floor(bag / 1000) + b.hp + cs.hp;
-    if (k === 'def') return b.def + cs.def;
+    var stock = Math.min(120, Math.floor(Math.sqrt(Math.max(0, bag)) / 80));
+    if (k === 'atk') return spiritStat('atk') + b.atk + stock * 2 + cs.atk;
+    if (k === 'hp') return spiritStat('hp') + b.hp + stock * 10 + cs.hp;
+    if (k === 'def') return spiritStat('def') + b.def + cs.def;
     if (k === 'crit') return cs.crit;
     if (k === 'spd') return cs.spd;
     return 0;
@@ -4312,7 +4327,7 @@
         '<div class="eq-slotnum"><b>' + eb.slots + '<i>/' + EQUIP_SLOTS.length + '</i></b>' +
           (need > 0 ? '<span>还差 ' + need + ' 件满槽</span>' : '<span class="full">满槽 · 攻击 +10%</span>') + '</div>' +
       '</div>' +
-      '<div class="eq-sec"><h3>装备槽</h3><small>按部位摆放 · 点格子换装</small></div>' +
+      '<div class="eq-sec"><h3>装备槽</h3></div>' +
       /* 纸娃娃式布局：头/面在上，武器护盾在两侧，身体居中，手脚在下，便灵钉在最下方作为核心 */
       '<div class="equip-grid">';
     var LAYER = { head: 'h', face: 'f', weapon: 'w', body: 'b', shield: 's', hands: 'g', legs: 'l', feet: 'e', trinket: 't' };
@@ -4330,18 +4345,11 @@
     html += '<button type="button" class="equip-slot spirit" data-spirit="1">' +
         '<span class="spirit-pic">' + itemPic('s_' + out.id) + '</span>' +
         '<span class="spirit-main"><span class="equip-label">便灵・' + out.name + '</span>' +
-          '<span class="equip-tag">出战 · Lv.' + lv + '</span></span>' +
+          '<span class="equip-tag">出战 Lv.' + spiritLv() + ' · 三围 ×' + spiritCoef().toFixed(2) + '</span></span>' +
         '<span class="spirit-arrow">›</span>' +
       '</button>' +
     '</div>' +
-      /* 底部只留进度类信息 */
-      '<div class="eq-sec"><h3>进度</h3></div>' +
-      '<div class="eq-chips">' +
-        '<div class="eq-chip"><b>' + fmt(bag) + '</b><span>累计便便</span></div>' +
-        '<div class="eq-chip"><b>Lv.' + lv + '</b><span>等级</span></div>' +
-        '<div class="eq-chip"><b>' + fmt(comboBest) + '</b><span>最高连击</span></div>' +
-        '<div class="eq-chip"><b>' + fmt(brilliant) + '</b><span>璀璨</span></div>' +
-      '</div>';
+      '';
     el.innerHTML = html;
   }
   $('equipBody').addEventListener('click', function (e) {
@@ -5061,7 +5069,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.168';
+  var LS_VER = '2026.12.04.169';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
