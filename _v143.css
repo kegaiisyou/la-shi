@@ -711,3 +711,144 @@
 .task-foot .task-tag { white-space: nowrap; }
 .task-head > div { min-width: 0; }
 .task-head b, .task-head span { overflow-wrap: anywhere; }
+
+  /* ================= v170：便灵面板 / 地图详情 / 怪物色调 ================= */
+  .spirit-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .spirit-card {
+    position: relative; padding: 9px 6px 10px; border-radius: 14px; text-align: center;
+    background: #FFFBF2; border: 1px solid var(--line); box-shadow: var(--shA);
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+  }
+  .spirit-card.on { border-color: #D08A2E; box-shadow: 0 0 0 2px rgba(208,138,46,.18), var(--shA); }
+  .spirit-card.locked { opacity: .6; filter: grayscale(.55); }
+  .spirit-card .lock-tag { position: absolute; top: 6px; right: 6px; }
+  .sp-art { display: block; width: 100%; height: 62px; }
+  .sp-art img { width: 100%; height: 100%; object-fit: contain; }
+  .spirit-card b { font-size: 11px; color: #6B4222; letter-spacing: .2px; }
+  .sp-rar { font-size: 9px; color: var(--ink3); }
+  .sp-rar.r2 { color: #3E8E63; }
+  .sp-rar.r3 { color: #7A56C4; }
+  .sp-rar.r4 { color: #C4761D; }
+  .sp-on { position: absolute; top: 5px; left: 5px; font-size: 8.5px; padding: 1px 5px; border-radius: 999px; background: #DFF0D9; color: #3E7A36; }
+
+  .spd-hero { display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 16px;
+    background: #FFFBF2; border: 1px solid var(--line); box-shadow: var(--shA); margin-bottom: 10px; }
+  .spd-hero.r3 { border-color: rgba(122,86,196,.4); }
+  .spd-hero.r4 { border-color: rgba(196,118,29,.5); }
+  .spd-art { width: 96px; height: 96px; flex: 0 0 96px; }
+  .spd-art img { width: 100%; height: 100%; object-fit: contain; }
+  .spd-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .spd-info > b { font-size: 15px; color: #5C3616; }
+  .spd-lv { font-size: 11px; color: var(--ink2); display: flex; align-items: center; gap: 6px; }
+  .spd-lv b { font-size: 13px; color: #C0671C; }
+  .spd-bar { flex: 1; min-width: 60px; height: 5px; border-radius: 3px; background: #EFE0C8; overflow: hidden; }
+  .spd-bar i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg,#F0B45E,#C0671C); }
+  .spd-cond { font-size: 9.5px; color: var(--ink3); }
+
+  .spd-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 8px; }
+  .spd-stats > div { padding: 8px 6px; border-radius: 12px; background: #FFFBF2; border: 1px solid var(--line); text-align: center; }
+  .spd-stats label { display: block; font-size: 9.5px; color: var(--ink2); }
+  .spd-stats b { display: block; font-size: 15px; color: #7A4A22; font-variant-numeric: tabular-nums; }
+  .spd-stats i { display: block; font-size: 8px; color: var(--ink3); font-style: normal; }
+
+  .spd-mod { display: flex; gap: 14px; font-size: 10px; color: var(--ink2); margin: 0 2px 10px; }
+  .spd-mod b { color: #C0671C; }
+
+  .spd-skill { padding: 10px 12px; border-radius: 13px; background: linear-gradient(180deg,#FFF6E4,#FBEBD2);
+    border: 1px solid #EAD3AC; margin-bottom: 10px; }
+  .spd-skill-tag { display: inline-block; font-size: 9px; padding: 1px 6px; border-radius: 999px;
+    background: #C0671C; color: #FFF7E8; margin-right: 6px; vertical-align: 2px; }
+  .spd-skill b { font-size: 12.5px; color: #6B4222; }
+  .spd-skill p { margin: 4px 0 0; font-size: 10.5px; color: var(--ink2); line-height: 1.5; }
+
+  .spd-up { padding: 11px 12px; border-radius: 13px; background: #FFFBF2; border: 1px solid var(--line); }
+  .spd-up-head { display: flex; align-items: baseline; justify-content: space-between; }
+  .spd-up-head b { font-size: 12.5px; color: #6B4222; }
+  .spd-up-head span { font-size: 9.5px; color: var(--ink3); }
+  .spd-up-max { margin: 0; font-size: 11px; color: var(--green); text-align: center; }
+  .spd-cost { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 9px; font-size: 10.5px; color: var(--ink2); }
+  .spd-cost > span { display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; border-radius: 999px; background: #F7EDDC; }
+  .spd-cost > span.lack { background: #FBE4DE; color: var(--danger); }
+  .spd-cost .ii { width: 14px; height: 14px; }
+  .spd-up button, .spd-switch { width: 100%; }
+  .spd-switch { margin-top: 10px; }
+
+  /* 地图详情 */
+  .rv-hero { position: relative; height: 112px; border-radius: 15px; overflow: hidden; margin-bottom: 9px;
+    background-size: cover; background-position: 50% 50%; border: 1px solid var(--line); }
+  .rv-hero::after { content: ''; position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(255,251,242,0) 20%, rgba(58,36,24,.72) 100%); }
+  .rv-hero-txt { position: absolute; left: 12px; right: 12px; bottom: 9px; z-index: 1; display: flex; flex-direction: column; gap: 2px; }
+  .rv-hero-txt b { font-size: 16px; color: #FFF6E6; letter-spacing: .5px; }
+  .rv-hero-txt span { font-size: 9.5px; color: rgba(255,246,230,.82); }
+  .rv-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+  .rv-tabs button { flex: 1; padding: 7px 0; border-radius: 11px; font-size: 11px;
+    background: #FFFBF2; border: 1px solid var(--line); color: var(--ink2); }
+  .rv-tabs button.on { background: #C0671C; border-color: #C0671C; color: #FFF6E8; }
+  .rv-tabs button i { font-style: normal; margin-left: 3px; font-size: 9px; opacity: .75; }
+  .rv-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 9px; }
+  .rv-stats > span { padding: 7px 2px; border-radius: 11px; background: #FFFBF2; border: 1px solid var(--line);
+    text-align: center; font-size: 8.5px; color: var(--ink3); }
+  .rv-stats b { display: block; font-size: 12.5px; color: #7A4A22; }
+  .rv-loots { font-size: 10px; color: var(--ink2); margin-bottom: 10px; padding: 0 2px; }
+  .rv-locked { padding: 10px 12px; border-radius: 12px; background: #FBEEDC; border: 1px dashed #D9B98A; margin-bottom: 10px; }
+  .rv-locked b { display: block; font-size: 11.5px; color: #A9611C; margin-bottom: 3px; }
+  .rv-locked span { font-size: 10px; color: var(--ink2); }
+  .rv-go, .rv-stop { width: 100%; margin-bottom: 8px; }
+  .ex-stop { width: 100%; margin: 2px 0 8px; background: #FFF3E2; border: 1px solid #E3C79C; color: #A9611C; }
+
+  .rv-mons { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .rv-mon { position: relative; padding: 9px; border-radius: 13px; background: #FFFBF2;
+    border: 1px solid var(--line); text-align: center; }
+  .rv-mon.boss { border-color: rgba(190,69,43,.42); background: linear-gradient(180deg,#FFF6EC,#FCE9DC); }
+  .rv-mon-art { height: 72px; }
+  .rv-mon-art img { width: 100%; height: 100%; object-fit: contain; }
+  .rv-mon b { display: block; font-size: 11px; color: #6B4222; margin-top: 2px; }
+  .rv-mon-tag { position: absolute; top: 6px; right: 6px; font-size: 8px; padding: 1px 5px;
+    border-radius: 999px; background: #F1E4CE; color: #A9611C; }
+  .rv-mon.boss .rv-mon-tag { background: #F6D3C8; color: #BE452B; }
+  .rv-mon-stats { display: flex; justify-content: center; gap: 7px; font-size: 8.5px; color: var(--ink3); margin: 3px 0 2px; }
+  .rv-mon-drop { font-size: 8px; color: var(--ink3); line-height: 1.35; }
+
+  .rv-npcs { display: flex; flex-direction: column; gap: 9px; }
+  .rv-npc { padding: 11px 12px; border-radius: 14px; background: #FFFBF2; border: 1px solid var(--line); box-shadow: var(--shA); }
+  .rv-npc-head { display: flex; align-items: center; gap: 9px; }
+  .rv-npc-head .rv-npc-ava { display: flex; width: 34px; height: 34px; overflow: hidden; flex: 0 0 34px; border-radius: 50%; display: flex; align-items: center;
+    justify-content: center; font-size: 14px; color: #FFF6E8; background: linear-gradient(160deg,#D89A4E,#A9611C); }
+  .rv-npc-head b { display: block; font-size: 12.5px; color: #6B4222; }
+  .rv-npc-head > div span { display: block; font-size: 9px; color: var(--ink3); }
+  .rv-npc-talk { margin: 7px 0 8px; font-size: 10px; color: var(--ink2); line-height: 1.5; }
+  .rv-goods { display: flex; flex-direction: column; gap: 5px; }
+  .rv-good { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 10px;
+    background: #FFF7E9; border: 1px solid #EAD3AC; font-size: 10.5px; color: #6B4222; text-align: left; }
+  .rv-good-name { flex: 1; }
+  .rv-good-price { color: #A9611C; font-variant-numeric: tabular-nums; }
+  .rv-good i { font-style: normal; font-size: 9px; color: var(--ink3); }
+
+  .forge-block { display: flex; flex-direction: column; gap: 6px; }
+  .forge-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; background: #FFF7E9; border: 1px solid #EAD3AC; }
+  .forge-ico { width: 28px; height: 28px; flex: 0 0 28px; }
+  .forge-ico img { width: 100%; height: 100%; object-fit: contain; }
+  .forge-info { flex: 1; min-width: 0; }
+  .forge-info b { display: block; font-size: 10.5px; color: #6B4222; }
+  .forge-info b i { font-style: normal; color: #C0671C; }
+  .forge-info span { display: block; font-size: 8.5px; color: var(--ink3); }
+
+  .battle-return { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 11px;
+    background: #FBEBD2; border: 1px solid #E3C79C; margin-bottom: 8px; font-size: 10px; color: #8A5A22; }
+  .battle-return span { flex: 1; }
+  .mb-skill { margin-top: 9px; padding: 7px 10px; border-radius: 10px; background: #FFF6E4;
+    border: 1px solid #EAD3AC; font-size: 9.5px; color: #8A5A22; line-height: 1.45; }
+
+  /* 新怪色调：同一套立绘，用色相区分区域 */
+  .mon-art-img.t-ash  { filter: grayscale(.62) brightness(.92) contrast(1.06); }
+  .mon-art-img.t-sky  { filter: hue-rotate(178deg) saturate(.9) brightness(1.08); }
+  .mon-art-img.t-void { filter: hue-rotate(258deg) saturate(1.25) brightness(.76); }
+
+  /* 任务「可领取」态 */
+  .task-card.ready { border-color: #D08A2E; box-shadow: 0 0 0 2px rgba(208,138,46,.16), var(--shA); }
+  .task-ready-tag { margin-left: auto; font-size: 9px; padding: 1px 6px; border-radius: 999px; background: #F6DCA9; color: #A9611C; }
+
+  /* 统计面板：璀璨便便那一格容易撑爆，单独收一下 */
+  .panel-stat.stat-br b { font-size: 12.5px; display: flex; align-items: center; gap: 3px; }
+  .panel-stat.stat-br b svg { width: 13px; height: 13px; flex: 0 0 13px; }
