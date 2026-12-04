@@ -980,3 +980,21 @@
     background: rgba(240,166,68,.13); border: 1px solid rgba(192,103,28,.3); color: #8C4A12;
   }
   .eq-lock svg { width: 13px; height: 13px; flex: none; }
+
+  /* v181：探索队列 */
+  .ex-q { margin-top: 12px; border: 1px dashed var(--line2); border-radius: var(--r2); padding: 9px 11px 7px; background: rgba(255,252,243,.6); }
+  .ex-q-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 4px; }
+  .ex-q-head b { font-size: 11.5px; color: var(--ink); }
+  .ex-q-head span { font-size: 10px; color: var(--ink3); font-variant-numeric: tabular-nums; }
+  .ex-q-row { display: flex; align-items: center; gap: 7px; padding: 3px 0; font-size: 11px; color: var(--ink); }
+  .ex-q-row.on b { color: var(--brand2); }
+  .ex-q-n { width: 15px; height: 15px; border-radius: 50%; background: rgba(126,86,42,.12); color: var(--ink2);
+    font-size: 9.5px; display: inline-flex; align-items: center; justify-content: center; flex: none; font-variant-numeric: tabular-nums; }
+  .ex-q-row b { font-weight: 600; font-size: 11px; }
+  .ex-q-live { font-style: normal; font-size: 9px; color: #558F4C; background: rgba(85,143,76,.12);
+    border-radius: 6px; padding: 1px 6px; }
+  .ex-q-del { margin-left: auto; background: none; border: none; color: var(--ink3); font-size: 14px; line-height: 1;
+    padding: 2px 4px; cursor: pointer; box-shadow: none; transform: none; }
+  .ex-q-del:active { color: var(--danger); }
+  .ex-q-empty { font-size: 10.5px; color: var(--ink3); margin: 2px 0; }
+  .ex-q-note { font-size: 9.5px; color: var(--ink3); margin: 5px 0 0; line-height: 1.4; }

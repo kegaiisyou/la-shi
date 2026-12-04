@@ -862,15 +862,17 @@
   var BASE_TECH_NODES = [
     { id: 'multi2', name: '双份挤压技术', icon: ICONS.bolt, desc: '肠腔分道：按住一次蓄满，同时挤出 2 坨便便', cost: 20, group: 'squeeze' },
     { id: 'multi3', name: '三份挤压技术', icon: ICONS.whirl, desc: '肠腔三分：一次蓄满同时挤出 3 坨便便', cost: 80, group: 'squeeze' },
-    { id: 'compress1', name: '初级大便压缩技术', icon: ICONS.craft, desc: '开放制作面板：10 坨便便压成 1 块压缩便便', cost: 10, group: 'craft' },
+
     { id: 'unclog1', name: '疏通技术', icon: ICONS.plunger, desc: '冲水更顺：堵点概率 手动 ' + Math.round(cfgNum(CLOG.FULL_CHANCE, 0.4, 0, 1) * 100) + '%→' + Math.round(cfgNum(CLOG.FULL_CHANCE_UNCLOG, 0.12, 0, 1) * 100) + '% / 自动 ' + Math.round(cfgNum(CLOG.AUTO_CHANCE, 0.08, 0, 1) * 100) + '%→' + Math.round(cfgNum(CLOG.AUTO_CHANCE_UNCLOG, 0.02, 0, 1) * 100) + '%', cost: 30, group: 'vessel' },
     { id: 'autoflush1', name: '自动冲水', icon: ICONS.faucet, desc: '容器满了自动转入背包，小屎崽不再停工', cost: 600, group: 'flush', autoFlush: true },
-    { id: 'compress2', name: '高压压缩技术', icon: itemPic('compressed'), desc: '更强压机：20 坨便便一次压成 3 块压缩便便', cost: 40, group: 'craft' },
+
     { id: 'dry1', name: '余热烘干技术', icon: ICONS.sun, desc: '把压缩便便烘干成耐储存的干粪砖', cost: 50, group: 'craft' },
     { id: 'recycle1', name: '残渣回收技术', icon: itemPic('poop'), desc: '多余压缩便便可回收成可用便便（有损耗）', cost: 80, group: 'craft' },
     { id: 'ferment1', name: '腐熟发酵技术', icon: ICONS.flask, desc: '干粪砖发酵成有机肥，是高级制作材料', cost: 100, group: 'craft' },
     { id: 'gold1', name: '黄金固化技术', icon: itemPic('goldpoop'), desc: '有机肥固化成稀有的黄金便便', cost: 150, group: 'craft' },
-    { id: 'tissue1', name: '面巾纸编织', icon: itemPic('tissue'), desc: '把神殿的面巾纸编成轻甲与典籍', cost: 60, group: 'craft' }
+    { id: 'tissue1', name: '面巾纸编织', icon: itemPic('tissue'), desc: '把神殿的面巾纸编成轻甲与典籍', cost: 60, group: 'craft' },
+    { id: 'qslot2', name: '探索队列 · 2 格', icon: ICONS.map, desc: '探索队列多一格，可以排两张图轮着跑', cost: 90, group: 'craft' },
+    { id: 'qslot3', name: '探索队列 · 3 格', icon: ICONS.map, desc: '探索队列再 +1 格，三张图轮着跑', cost: 300, group: 'craft' }
   ];
   /* 挂机升级：第 1 档初始就有，后面每级只露下一张卡；解锁后写回 autoOfflineMs */
   var OFFLINE_TECH_DEFAULT = [{cost:15},{cost:60},{cost:240},{cost:720},{cost:2400},{cost:6000}];
@@ -1137,17 +1139,17 @@
   TECH_NODES.forEach(function (n) { if (TECH_PIC[n.group]) n.icon = TECH_PIC[n.group]; });
 
   var RECIPES = [
-    { id: 'compressed', name: '压缩便便', icon: itemPic('compressed'), out: 1, cost: 10, mat: {}, tech: 'compress1', desc: '10 坨便便压成 1 块' },
-    { id: 'compressed3', name: '高压压缩', icon: itemPic('compressed'), out: 3, cost: 20, outItem: 'compressed', mat: {}, tech: 'compress2', desc: '20 坨便便一次压成 3 块' },
+    { id: 'compressed', name: '压缩便便', icon: itemPic('compressed'), out: 1, cost: 10, mat: {}, tech: null, desc: '10 坨便便压成 1 块' },
+    { id: 'compressed3', name: '高压压缩', icon: itemPic('compressed'), out: 3, cost: 20, outItem: 'compressed', mat: {}, tech: null, desc: '20 坨便便一次压成 3 块' },
     { id: 'dry', name: '干粪砖', icon: itemPic('dry'), out: 1, cost: 10, mat: { compressed: 3 }, tech: 'dry1', desc: '压缩便便 ×3 + 便便 ×10 烘干成 1 块' },
     { id: 'fertilizer', name: '有机肥', icon: itemPic('fertilizer'), out: 1, cost: 20, mat: { dry: 2 }, tech: 'ferment1', desc: '干粪砖 ×2 + 便便 ×20 发酵成 1 袋' },
     { id: 'recycle', name: '残渣回收', icon: itemPic('poop'), out: 50, cost: 0, outItem: 'poop', mat: { compressed: 10 }, tech: 'recycle1', desc: '压缩便便 ×10 回收成 50 坨便便' },
     { id: 'gold', name: '黄金便便', icon: itemPic('goldpoop'), out: 1, cost: 50, mat: { fertilizer: 1 }, tech: 'gold1', desc: '有机肥 ×1 + 便便 ×50 固化成 1 块' },
     /* ---- 基础装备：压缩系 ---- */
-    { id: 'c_sword',  name: '压缩剑',   icon: itemPic('c_sword'),  out: 1, equip: true, cost: 60,  mat: { compressed: 3 }, tech: 'compress1', lvNeed: 3,  desc: '压缩便便 ×3 + 便便 ×60 压成一把粗剑' },
-    { id: 'c_boots',  name: '压缩靴',   icon: itemPic('c_boots'),  out: 1, equip: true, cost: 50,  mat: { compressed: 2 }, tech: 'compress1', lvNeed: 4,  desc: '压缩便便 ×2 + 便便 ×50 压成一双短靴' },
-    { id: 'c_armor',  name: '压缩铠甲', icon: itemPic('c_armor'),  out: 1, equip: true, cost: 90,  mat: { compressed: 5 }, tech: 'compress2', lvNeed: 6,  desc: '压缩便便 ×5 + 便便 ×90 压成胸甲' },
-    { id: 'c_shield', name: '压缩盾',   icon: itemPic('c_shield'), out: 1, equip: true, cost: 80,  mat: { compressed: 4 }, tech: 'compress2', lvNeed: 7,  desc: '压缩便便 ×4 + 便便 ×80 压成圆盾' },
+    { id: 'c_sword',  name: '压缩剑',   icon: itemPic('c_sword'),  out: 1, equip: true, cost: 60,  mat: { compressed: 3 }, tech: null, lvNeed: 3,  desc: '压缩便便 ×3 + 便便 ×60 压成一把粗剑' },
+    { id: 'c_boots',  name: '压缩靴',   icon: itemPic('c_boots'),  out: 1, equip: true, cost: 50,  mat: { compressed: 2 }, tech: null, lvNeed: 4,  desc: '压缩便便 ×2 + 便便 ×50 压成一双短靴' },
+    { id: 'c_armor',  name: '压缩铠甲', icon: itemPic('c_armor'),  out: 1, equip: true, cost: 90,  mat: { compressed: 5 }, tech: null, lvNeed: 6,  desc: '压缩便便 ×5 + 便便 ×90 压成胸甲' },
+    { id: 'c_shield', name: '压缩盾',   icon: itemPic('c_shield'), out: 1, equip: true, cost: 80,  mat: { compressed: 4 }, tech: null, lvNeed: 7,  desc: '压缩便便 ×4 + 便便 ×80 压成圆盾' },
     /* ---- 基础装备：面巾纸系 ---- */
     { id: 't_helm',   name: '面巾纸兜帽', icon: itemPic('t_helm'),   out: 1, equip: true, cost: 40, mat: { tissue: 3 }, tech: 'tissue1', lvNeed: 8,  desc: '面巾纸 ×3 + 便便 ×40 缝成兜帽' },
     { id: 't_gloves', name: '面巾纸护手', icon: itemPic('t_gloves'), out: 1, equip: true, cost: 50, mat: { tissue: 4 }, tech: 'tissue1', lvNeed: 9,  desc: '面巾纸 ×4 + 便便 ×50 缠成护手' },
@@ -1155,7 +1157,7 @@
     { id: 't_tome',   name: '面巾纸圣典', icon: itemPic('t_tome'),   out: 1, equip: true, cost: 90, mat: { tissue: 6 }, tech: 'tissue1', lvNeed: 12, desc: '面巾纸 ×6 + 便便 ×90 装订成册' }
   ];
   var tech = {};
-  function techUnlocked(id) { return !!tech[id]; }
+  function techUnlocked(id) { return !id || !!tech[id]; }
   /* 一次蓄满能挤几坨：由「双份 / 三份挤压」两个科技叠加决定 */
   function holdMult() {
     var n = 1;
@@ -1741,6 +1743,22 @@
   var exploreLog = [];
   var exploreTimer = null;
   var exploreFightFrom = ''; /* 战斗结束后回到哪个区域 */
+  var exploreQueue = [];     /* 探索队列：每格一张地图，一轮跑完自动换下一张 */
+  var explorePendingRotate = false;
+  function exploreSlots() { return 1 + (tech.qslot2 ? 1 : 0) + (tech.qslot3 ? 1 : 0); }
+  function exploreRotate() {
+    if (exploreQueue.length < 2) return false;
+    var i = exploreQueue.indexOf(exploreView);
+    var next = exploreQueue[(i + 1) % exploreQueue.length];
+    if (!next || next === exploreView) return false;
+    var nr = regionById(next);
+    exploreView = next;
+    exploreData.region = next;
+    exploreProgress = exploreData.progress[next] || 0;
+    if (nr) exploreLogPush('自动换到 ' + nr.name + '，接着跑');
+    renderLive(); renderTowerPanel(); persist();
+    return true;
+  }
 
   function regionById(id) { for (var i = 0; i < REGIONS.length; i++) if (REGIONS[i].id === id) return REGIONS[i]; return null; }
   function regionUnlocked(r) {
@@ -1774,22 +1792,30 @@
     var r = regionById(id);
     if (!r) return;
     if (!regionUnlocked(r)) return toast('还差 ' + fmt(Math.max(0, r.needBag - bag)) + ' 坨便便才解锁这片区域');
+    if (exploreQueue.indexOf(id) < 0) {
+      if (exploreQueue.length >= exploreSlots()) return toast('探索队列只有 ' + exploreSlots() + ' 格 · 去科技树加格子');
+      exploreQueue.push(id);
+    }
+    if (!exploreView) { exploreLog = []; explorePendingRotate = false; }
     exploreView = id;
     regionViewId = id;
     regionTab = 'over';
     battlePeek = false;
     exploreData.region = id;
     exploreProgress = exploreData.progress[id] || 0;
-    exploreLog = [];
     exploreLogPush('进入 ' + r.name + '，开始自动探索…');
     exploreTimerStart();
     renderTowerPanel();
     persist();
+    renderLive();
   }
   function exploreLeave() {
     exploreTimerStop();
+    exploreQueue = [];
+    explorePendingRotate = false;
     exploreView = '';
     renderTowerPanel();
+    renderLive();
   }
   function exploreTimerStart() {
     exploreTimerStop();
@@ -1800,6 +1826,7 @@
   }
   function exploreTick() {
     if (!exploreView || towerBattle) return;
+    if (explorePendingRotate && exploreQueue.length > 1) { explorePendingRotate = false; exploreRotate(); }
     if (typeof document !== 'undefined' && document.hidden) return;
     var overlay = $('menuOverlay');
     if (exploreView && (!overlay || !overlay.classList.contains('show') || curPanel !== 'tower')) {
@@ -1813,6 +1840,7 @@
           exploreProgress = 0;
           exploreData.progress[exploreView] = 0;
           exploreResolveEvent(r);
+          if (exploreQueue.length > 1) explorePendingRotate = true;
         }
       }
       return;
@@ -1825,6 +1853,7 @@
       exploreProgress = 0;
       exploreData.progress[exploreView] = 0;
       exploreResolveEvent(r);
+      if (exploreQueue.length > 1) explorePendingRotate = true;
     }
     updateExploreProgress();
   }
@@ -2383,12 +2412,27 @@
       html += '<div class="rv-loots">这一带能捡到：' + r.gather.map(itemName).join(' · ') + '</div>';
       if (!open) {
         html += '<div class="rv-locked"><b>还没解锁</b><span>' + regionNeedText(r).join(' · ') + '</span></div>';
-      } else if (exploring) {
-        html += '<div class="ex-bar"><i id="exBar" style="width:' + Math.min(100, exploreProgress).toFixed(0) + '%"></i></div>' +
-          '<div class="ex-pct"><span id="exPct">' + Math.round(exploreProgress) + '%</span> · 进度满会触发事件 · ' + exploreSpeed() + '% / 秒</div>' +
-          '<button type="button" class="sm ex-stop" data-stop="1">停止探索</button>';
       } else {
-        html += '<button type="button" class="sm rv-go" data-start="1">' + ((exploreData.progress[r.id] || 0) > 0 ? '继续探索' : '开始探索') + '</button>';
+        if (exploring) {
+          html += '<div class="ex-bar"><i id="exBar" style="width:' + Math.min(100, exploreProgress).toFixed(0) + '%"></i></div>' +
+            '<div class="ex-pct"><span id="exPct">' + Math.round(exploreProgress) + '%</span> · 进度满会触发事件 · ' + exploreSpeed() + '% / 秒</div>' +
+            '<button type="button" class="sm ex-stop" data-stop="1">停止探索</button>';
+        } else {
+          var inQ = exploreQueue.indexOf(r.id) >= 0;
+          html += '<button type="button" class="sm rv-go" data-start="1">' +
+            (inQ ? '切到这张图跑' : (exploreQueue.length >= exploreSlots() ? '队列已满（' + exploreQueue.length + '/' + exploreSlots() + '）' : '开始探索')) + '</button>';
+        }
+        var qRows = exploreQueue.map(function (qid, i2) {
+          var q = regionById(qid);
+          if (!q) return '';
+          return '<div class="ex-q-row' + (qid === exploreView ? ' on' : '') + '">' +
+            '<span class="ex-q-n">' + (i2 + 1) + '</span><b>' + q.name + '</b>' +
+            (qid === exploreView ? '<i class="ex-q-live">跑着</i>' : '') +
+            '<button type="button" class="ex-q-del" data-qdel="' + qid + '" aria-label="移出队列">×</button></div>';
+        }).join('');
+        html += '<div class="ex-q"><div class="ex-q-head"><b>探索队列</b><span>' + exploreQueue.length + ' / ' + exploreSlots() + ' 格</span></div>' +
+          (qRows || '<p class="ex-q-empty">队列还空着 · 点上面的按钮排一张图</p>') +
+          '<p class="ex-q-note">每张图跑完一轮自动换下一张，格子靠科技树加</p></div>';
       }
       html += '<div class="ex-boss-line' + (bossDone ? ' done' : '') + '">' +
         '<b>区域 Boss · ' + boss.name + '</b>' +
@@ -2451,6 +2495,19 @@
     if (bb) bb.onclick = function () { battlePeek = false; renderTowerPanel(); };
     var st = b.querySelector('[data-start]');
     if (st) st.onclick = function () { exploreEnter(r.id); };
+    Array.prototype.forEach.call(b.querySelectorAll('[data-qdel]'), function (btn) {
+      btn.onclick = function () {
+        var id = btn.getAttribute('data-qdel'), i = exploreQueue.indexOf(id);
+        if (i >= 0) exploreQueue.splice(i, 1);
+        if (!exploreQueue.length) { exploreLeave(); }
+        else if (id === exploreView) {
+          exploreView = exploreQueue[0];
+          exploreProgress = exploreData.progress[exploreView] || 0;
+          exploreData.region = exploreView;
+        }
+        persist(); renderTowerPanel(); renderLive();
+      };
+    });
     var sp = b.querySelector('[data-stop]');
     if (sp) sp.onclick = function () { exploreLeave(); toast('已停止探索'); renderTowerPanel(); };
     Array.prototype.forEach.call(b.querySelectorAll('[data-rtab]'), function (btn) {
@@ -2870,6 +2927,7 @@
             exploreData.gather = o.explore.gather || {};
             exploreData.events = o.explore.events || {};
             exploreData.region = o.explore.region || '';
+            exploreQueue = (o.explore.queue || []).filter(function (id) { return !!regionById(id); }).slice(0, 3);
           }
           if (o.jobs && o.jobs.length) {
             craftJobs = o.jobs.filter(function (j) { return j && recipeById(j.r); }).slice(0, CRAFT_Q_MAX).map(function (j) {
@@ -2911,7 +2969,7 @@
       brilliant: brilliant, acquired: skinGranted, quests: questClaimed,
       towerBest: towerBest, towerStars: towerStars, towerCleared: towerCleared, towerFight: towerFightSnap(),
       explore: { pro: exploreData.progress, kills: exploreData.kills, boss: exploreData.boss, gather: exploreData.gather,
-        events: exploreData.events || {}, region: exploreData.region },
+        events: exploreData.events || {}, region: exploreData.region, queue: exploreQueue.slice() },
       npc: npcData,
       wish: { pity: wishPity, total: wishTotal },
       res: { earned: resEarned, spent: resSpent, itemEarned: itemEarned, itemSpent: itemSpent } };
@@ -5111,7 +5169,8 @@
     if (exploreView) {
       var r = regionById(exploreView);
       if (r) rows += '<div class="lv-row" data-lvgo="tower"><span class="lv-ico">' + ICONS.map + '</span>' +
-        '<span class="lv-main"><span class="lv-name">探索 · ' + r.name + '</span>' +
+        '<span class="lv-main"><span class="lv-name">探索 · ' + r.name +
+          (exploreQueue.length > 1 ? '（队列 ' + exploreQueue.length + '/' + exploreSlots() + '）' : '') + '</span>' +
         '<i class="lv-bar"><b id="lvexBar" style="width:' + Math.min(100, exploreProgress).toFixed(0) + '%"></b></i></span>' +
         '<span class="lv-pct" id="lvexPct">' + Math.round(exploreProgress) + '%</span></div>';
     }
@@ -5150,10 +5209,6 @@
   }
 
   function renderCraftPanel() {
-    if (!techUnlocked('compress1')) {
-      $('craftBody').innerHTML = '<div class="empty-state"><span class="em">' + ICONS.lock + '</span>需要先在科技树解锁「初级大便压缩技术」</div>';
-      return;
-    }
     var list = RECIPES.filter(function (r) { return techUnlocked(r.tech); });
     if (!list.length) {
       $('craftBody').innerHTML = '<div class="empty-state"><span class="em">' + ICONS.craft + '</span>暂无已解锁配方，去科技树看看</div>';
@@ -5229,7 +5284,7 @@
     toast(t.vesselLevel ? '容器升级 · ' + currentVessel().name :
       t.autoFlush ? '满桶自动冲水已开启' :
       t.offlineMs ? '挂机时长 · ' + fmtCap(t.offlineMs) :
-      t.id === 'compress1' ? '制作面板已开放' :
+
       (t.id === 'multi2' || t.id === 'multi3')
         ? '已解锁 · 一次蓄满挤 ' + (t.id === 'multi3' ? '3' : '2') + ' 坨'
         : '已解锁 · ' + t.name);
@@ -5335,12 +5390,8 @@
     { id: 'flush', title: '把便便冲进夜壶',
       desc: '便便攒满点「倒夜壶」，冲到袋子里的才算可用便便。',
       check: function () { return rawPoop > 0; } },
-    { id: 'tech', title: '开第一项科技',
-      desc: '科技树往下拉到「制作与稀有」分组，点亮「初级大便压缩技术」，只要 10 坨便便。',
-      panel: 'tech', btn: '去科技树',
-      check: function () { return !!tech['compress1']; } },
     { id: 'craft', title: '压出第一块压缩便便',
-      desc: '制作面板第一张卡就是压缩，10 坨便便压成 1 块，之后能做装备。',
+      desc: '打开制作面板，第一张卡就是压缩：10 坨便便压成 1 块，之后能做装备。',
       panel: 'craft', btn: '去制作',
       check: function () { return bagCount('compressed') > 0; } },
     { id: 'spirit', title: '领一只便灵',
@@ -5423,7 +5474,7 @@
     { id: 'skin',   icon: ICONS.skin, label: '便灵', title: '便灵面板',     render: renderSkins },
     { id: 'tech',   icon: ICONS.tech, label: '科技', title: '科技树',   render: renderTechPanel },
     { id: 'task',   icon: ICONS.task, label: '任务', title: '任务中心', render: renderTaskPanel },
-    { id: 'craft',  icon: ICONS.craft, label: '制作', title: '制作',     render: renderCraftPanel, need: 'compress1' },
+    { id: 'craft',  icon: ICONS.craft, label: '制作', title: '制作',     render: renderCraftPanel },
     { id: 'tower',  icon: ICONS.map,  label: '探索', title: '探索地图',    render: renderTowerPanel },
     { id: 'wish',   icon: ICONS.wish, label: '结伴', title: '结伴',     render: renderWishPanel },
     { id: 'rank',   icon: ICONS.rank, label: '排行', title: '排行榜',   render: renderRank },
@@ -5827,7 +5878,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.180';
+  var LS_VER = '2026.12.04.181';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
