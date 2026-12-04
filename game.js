@@ -35,6 +35,8 @@
     broom: ico('<path d="M17 4.6l-6.4 6.4"/><path d="M10.6 11l2.4 2.4-6 6-3.4 1 1-3.4 6-6Z"/>'),
     idea:  ico('<path d="M12 3.6a5.4 5.4 0 0 1 3 9.9v2.1H9v-2.1a5.4 5.4 0 0 1 3-9.9Z"/><path d="M9.6 18h4.8M10.4 20.4h3.2"/>'),
     star:  ico('<path d="M12 3.6l2.5 5.2 5.5.8-4 3.9 1 5.5-5-2.7-5 2.7 1-5.5-4-3.9 5.5-.8L12 3.6Z"/>'),
+    map:   ico('<path d="M4.4 6.6l5-2 5.2 2 5-2v12.8l-5 2-5.2-2-5 2V6.6Z"/><path d="M9.4 4.6v12.8M14.6 6.6v12.8"/>'),
+    wish:  ico('<path d="M9 4.6h6l3.4 5-6.4 10-6.4-10 3.4-5Z"/><path d="M5.6 9.6h12.8M12 9.6v10"/>'),
     upd:   ico('<path d="M12 19V5.4"/><path d="M6.6 10.8L12 5.4l5.4 5.4"/>')
   };
 
@@ -306,6 +308,11 @@
     '</svg>';
   }
   /* 色板：从 body 向 light / dark 混出四层，保证换皮肤时层次依旧成立 */
+  function hexA(hex, a) {
+    if (!hex || hex.charAt(0) !== '#') return hex || 'rgba(120,78,38,' + a + ')';
+    var v = parseInt(hex.slice(1), 16);
+    return 'rgba(' + ((v >> 16) & 255) + ',' + ((v >> 8) & 255) + ',' + (v & 255) + ',' + a + ')';
+  }
   function mixHex(a, b, t) {
     var A = parseInt(a.slice(1), 16), B = parseInt(b.slice(1), 16);
     var r = Math.round(((A >> 16) & 255) * (1 - t) + ((B >> 16) & 255) * t);
@@ -318,6 +325,10 @@
       ';--t1:' + mixHex(s.body, s.light, .5) + ';--t2:' + mixHex(s.body, s.light, .22) +
       ';--t3:' + s.body + ';--t4:' + mixHex(s.body, s.dark, .18) +
       ';--core:' + mixHex(s.body, s.dark, .34) + ';--glow:' + (s.glow || 'rgba(0,0,0,0)');
+  }
+  /* 舞台主体直接用皮肤立绘（和便便图鉴里同一张图），做到「挤的就是你选的那坨」 */
+  function liveMarkup(s) {
+    return '<img id="skinLive" class="skin-live" alt="" draggable="false" src="assets/art/s_' + s.id + '.webp">';
   }
   function skinPreview(s) {
     var artId = (s && s.previewId) || s.id;
@@ -391,7 +402,8 @@
     el.style.cssText = varsStyle(skin) +
       ';width:' + sz + 'px;height:' + sz + 'px;z-index:' + (10 + i) +
       ';--rot:' + rot.toFixed(1) + 'deg;--flydur:' + T.toFixed(3) + 's;';
-    el.innerHTML = '<div class="poop-inner">' + landedMarkup(skin) + '</div>';
+    el.innerHTML = '<div class="poop-inner"><img class="landed-img" alt="" draggable="false" src="assets/art/s_' +
+      skin.id + '.webp"></div>';
     /* 恢复存档时没有 flyer 驱动，直接落到目标点，否则全部叠在角色脚下 */
     el.style.transform = 'translate(' + ((instant ? x1 : x0) - sz / 2).toFixed(1) + 'px,' +
       ((instant ? y1 : y0) - sz / 2).toFixed(1) + 'px)';
@@ -564,8 +576,8 @@
     holder.classList.add('rarity-' + rarity);
     var helperBody = $('helperBody');
     if (helperBody) {
-      helperBody.innerHTML = landedMarkup(s);
-      helperBody.setAttribute('style', varsStyle(s));   /* 配色变量要跟着皮肤走，否则 SVG 会变纯黑 */
+      helperBody.innerHTML = '<img class="helper-img" alt="" draggable="false" src="assets/art/s_' + s.id + '.webp">';
+      helperBody.setAttribute('style', varsStyle(s));
     }
     if (flash) {
       var c = anchor();
@@ -1047,7 +1059,10 @@
     { id: 'fertilizer', name: '有机肥', icon: itemPic('fertilizer'), tip: '发酵完成的肥料，可固化成黄金便便' },
     { id: 'gold', name: '黄金便便', icon: itemPic('goldpoop'), tip: '稀有收藏品，可用作战斗终结技' },
     { id: 'shards', name: '塔碎片', icon: itemPic('shards'), tip: '挑战塔奖励材料，击败 Boss 的稀有产出' },
-    { id: 'essence', name: '精华', icon: itemPic('essence'), tip: '击败 Boss 的稀有产出，用于制作终极配方' }
+    { id: 'essence', name: '精华', icon: itemPic('essence'), tip: '击败 Boss 的稀有产出，用于制作终极配方' },
+    { id: 'brilliant', name: '璀璨便便', icon: itemPic('brilliant'), tip: '极其稀有的特殊物品 · 可在祈愿里当许愿币' },
+    { id: 'moss', name: '便便苔', icon: itemPic('moss'), tip: '探索采集：草原上长出的便便植物' },
+    { id: 'ore', name: '流光矿', icon: itemPic('ore'), tip: '探索采集：矿场里挖出的发光矿石' }
   ];
   var bagItems = {};
   function bagCount(id) { return id === 'poop' ? rawPoop : (bagItems[id] || 0); }
@@ -1224,6 +1239,373 @@
       gloss(48, 62, 10, 6) + eyes(48, 72, 72, 7) + blush(36, 84, 84, 6.5) + smile(60, 88, 15, 6));
   }
 
+  /* ============ 屎壳郎 NPC：每日任务 + 限购小卖部 ============ */
+  var NPC_SHOP = [
+    { id:'moss',       n:4, price:700,  limit:3 },
+    { id:'ore',        n:2, price:1500, limit:2 },
+    { id:'compressed', n:3, price:900,  limit:2 }
+  ];
+  var NPC_TASKS = [
+    { id:'events5', name:'跑腿 5 趟', kind:'events', need:5, reward:'moss', rn:3 },
+    { id:'kills3',  name:'清怪 3 只', kind:'kills',  need:3, reward:'ore',  rn:2 }
+  ];
+  var npcData = { date:'', bought:{}, done:{} };
+  function npcToday() {
+    var d = new Date();
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+  function npcRollover() {
+    var t = npcToday();
+    if (npcData.date !== t) npcData = { date: t, bought: {}, done: {} };
+  }
+  function npcHoursLeft() {
+    var d = new Date();
+    var left = 24 - d.getHours() - (d.getMinutes() > 0 ? 0 : 0);
+    return Math.max(1, left);
+  }
+  function npcTaskValue(t, r) {
+    return t.kind === 'kills' ? regionKills(r.id) : ((exploreData.events && exploreData.events[r.id]) || 0);
+  }
+  function npcBuy(id) {
+    var it = null;
+    for (var i = 0; i < NPC_SHOP.length; i++) if (NPC_SHOP[i].id === id) it = NPC_SHOP[i];
+    if (!it) return;
+    var got = npcData.bought[id] || 0;
+    if (got >= it.limit) return toast('今天这份已经卖完了');
+    if (rawPoop < it.price) return toast('便便不够 · 需要 ' + fmt(it.price));
+    rawPoop -= it.price; addItem(it.id, it.n);
+    npcData.bought[id] = got + 1;
+    persist(); renderBagPanel(); renderTowerPanel();
+    var d = bagItemDef(it.id);
+    toast('买到 ' + (d ? d.name : it.id) + ' ×' + it.n);
+  }
+  function npcClaimTask(id) {
+    npcRollover();
+    for (var i = 0; i < NPC_TASKS.length; i++) {
+      var t = NPC_TASKS[i];
+      if (t.id !== id) continue;
+      if (npcData.done[id]) return toast('这个任务今天已经领过了');
+      var r = regionById(exploreView);
+      if (!r) return;
+      if (npcTaskValue(t, r) < t.need) return toast('还没做完');
+      npcData.done[id] = true;
+      addItem(t.reward, t.rn);
+      var d = bagItemDef(t.reward);
+      persist(); renderBagPanel(); renderTowerPanel();
+      toast('任务完成 · ' + (d ? d.name : t.reward) + ' ×' + t.rn);
+      return;
+    }
+  }
+  function renderNpcCard(r) {
+    npcRollover();
+    var tasks = NPC_TASKS.map(function (t) {
+      var v = Math.min(t.need, npcTaskValue(t, r));
+      var done = !!npcData.done[t.id], ok = v >= t.need;
+      var d = bagItemDef(t.reward);
+      return '<div class="npc-row">' +
+        '<span class="npc-task-name">' + t.name + '</span>' +
+        '<span class="npc-task-prog">' + v + '/' + t.need + '</span>' +
+        (done ? '<span class="npc-done">已领</span>'
+              : '<button type="button" class="sm' + (ok ? '' : ' ghost') + '" data-task="' + t.id + '"' + (ok ? '' : ' disabled') +
+                ' title="奖励 ' + (d ? d.name : t.reward) + '×' + t.rn + '">领取</button>') +
+        '</div>';
+    }).join('');
+    var shop = NPC_SHOP.map(function (it) {
+      var d = bagItemDef(it.id), got = npcData.bought[it.id] || 0;
+      var out = got >= it.limit;
+      return '<div class="npc-row">' +
+        '<span class="npc-item">' + (d ? d.icon : '') + '<b>' + (d ? d.name : it.id) + '</b><i>×' + it.n + '</i></span>' +
+        '<span class="npc-lim">' + got + '/' + it.limit + '</span>' +
+        '<button type="button" class="sm' + (out ? ' ghost' : '') + '" data-buy="' + it.id + '"' + (out ? ' disabled' : '') + '>' +
+          (out ? '售罄' : fmt(it.price) + ' 坨') + '</button>' +
+        '</div>';
+    }).join('');
+    return '<div class="npc-card">' +
+      '<div class="npc-head">' +
+        '<img class="npc-ava" src="assets/art/beetle.webp" alt="">' +
+        '<div class="npc-say"><b>屎壳郎 · 老壳</b>' +
+          '<span>“我这儿的货都是自己一车一车推来的，童叟无欺。”</span></div>' +
+      '</div>' +
+      '<div class="npc-sec"><b>今日委托</b>' + tasks + '</div>' +
+      '<div class="npc-sec"><b>小卖部 · 每日刷新（约 ' + npcHoursLeft() + ' 小时后）</b>' + shop + '</div>' +
+      '</div>';
+  }
+
+  /* ============ 祈愿（抽奖）：消耗便便换稀有物 ============ */
+  var wishPity = 0;        /* 距离「必出传说」还差几抽 */
+  var wishTotal = 0;       /* 累计抽了多少次 */
+  var wishLast = [];       /* 最近一次的结果，用于面板展示 */
+  var WISH_P1 = 400, WISH_P10 = 3600;
+  var WISH_POOL = [
+    { rarity:'C', name:'普通', w:58, color:'#B79A76',
+      items:[['poop',1500,3200],['compressed',2,4],['moss',1,3]] },
+    { rarity:'R', name:'稀有', w:28, color:'#5B8FD6',
+      items:[['dry',1,2],['fertilizer',1,1],['ore',1,2],['shards',2,3]] },
+    { rarity:'E', name:'史诗', w:12, color:'#A06BD0',
+      items:[['gold',1,1],['essence',1,1],['ore',3,4],['shards',4,6]] },
+    { rarity:'L', name:'传说', w:2, color:'#E0A83C',
+      items:[['brilliant',1,1]] }
+  ];
+  function wishPoolOf(rarity) {
+    for (var i = 0; i < WISH_POOL.length; i++) if (WISH_POOL[i].rarity === rarity) return WISH_POOL[i];
+    return WISH_POOL[0];
+  }
+  function wishGrant(rarity) {
+    var p = wishPoolOf(rarity);
+    var it = p.items[Math.floor(Math.random() * p.items.length)];
+    var n = it[1] + Math.floor(Math.random() * (it[2] - it[1] + 1));
+    if (it[0] === 'poop') addRaw(n); else addItem(it[0], n);
+    return { id: it[0], n: n, rarity: rarity };
+  }
+  function wishRollOne(forceHigh) {
+    var rarity = 'C';
+    if (forceHigh) {
+      rarity = Math.random() < 0.8 ? 'E' : 'L';
+    } else {
+      var total = 0, i;
+      for (i = 0; i < WISH_POOL.length; i++) total += WISH_POOL[i].w;
+      var pick = Math.random() * total, acc = 0;
+      for (i = 0; i < WISH_POOL.length; i++) { acc += WISH_POOL[i].w; if (pick < acc) { rarity = WISH_POOL[i].rarity; break; } }
+      if (wishPity >= 39) rarity = 'L';         /* 40 抽保底 */
+    }
+    wishPity = (rarity === 'L') ? 0 : wishPity + 1;
+    wishTotal++;
+    return wishGrant(rarity);
+  }
+  function wishDraw(times) {
+    var cost = times >= 10 ? WISH_P10 : WISH_P1 * times;
+    if (times >= 10) times = 10;
+    if (rawPoop < cost) return toast('可用便便不足 · 需要 ' + fmt(cost));
+    rawPoop -= cost;
+    var res = [];
+    for (var i = 0; i < times; i++) res.push(wishRollOne(false));
+    wishLast = res;
+    persist(); renderBagPanel(); renderWishPanel();
+    var best = res.reduce(function (acc, x) {
+      var order = 'CREL'; return order.indexOf(x.rarity) > order.indexOf(acc) ? x.rarity : acc;
+    }, 'C');
+    toast('祈愿 ' + times + ' 次 · 最高 ' + wishPoolOf(best).name);
+    if (wishLast.some(function (x) { return x.rarity === 'L'; })) banner('璀璨便便！');
+  }
+  function wishDrawBrilliant() {
+    if (bagCount('brilliant') < 1) return toast('没有璀璨便便，先去祈愿或打 BOSS');
+    takeItem('brilliant', 1);
+    var res = [wishRollOne(true)];
+    wishLast = res;
+    persist(); renderBagPanel(); renderWishPanel();
+    toast('璀璨祈愿 · ' + wishPoolOf(res[0].rarity).name);
+  }
+  function renderWishPanel() {
+    var el = $('wishBody'); if (!el) return;
+    var pityLeft = Math.max(0, 40 - wishPity);
+    var rarityChips = WISH_POOL.map(function (p) {
+      return '<span class="wish-chip" style="--rc:' + p.color + '">' + p.name + ' ' + p.w + '%</span>';
+    }).join('');
+    var cards = wishLast.map(function (x) {
+      var it = bagItemDef(x.id);
+      var p = wishPoolOf(x.rarity);
+      return '<div class="wish-card" style="--rc:' + p.color + '">' +
+        '<span class="wc-ico">' + (it ? it.icon : '') + '</span>' +
+        '<span class="wc-name">' + (it ? it.name : x.id) + '</span>' +
+        '<span class="wc-n">×' + fmt(x.n) + '</span>' +
+        '<span class="wc-r">' + p.name + '</span></div>';
+    }).join('') || '<div class="wish-empty">还没有祈愿记录</div>';
+    el.innerHTML =
+      '<div class="wish-world">' +
+        '<b>世界设定</b>' +
+        '<span>便便是这个世界最基础的资源：盖房子用它、烧火用它、连货币都是它。' +
+        '可偏偏有些体面人嫌它脏，转头又偷偷在地里种它。</span>' +
+      '</div>' +
+      '<div class="wish-head"><span>可用便便 <b>' + fmt(rawPoop) + '</b></span>' +
+        '<span>璀璨便便 <b>' + fmt(bagCount('brilliant')) + '</b></span></div>' +
+      '<div class="wish-btns">' +
+        '<button type="button" class="wish-btn" data-wish="1"><b>祈愿 ×1</b><span>' + fmt(WISH_P1) + ' 坨</span></button>' +
+        '<button type="button" class="wish-btn hot" data-wish="10"><b>祈愿 ×10</b><span>' + fmt(WISH_P10) + ' 坨</span><i>只花 9 次的价</i></button>' +
+      '</div>' +
+      '<div class="wish-pity"><b>距离传说保底 ' + pityLeft + ' 抽</b>' +
+        '<div class="wish-pity-bar"><i style="width:' + Math.min(100, wishPity / 40 * 100).toFixed(0) + '%"></i></div></div>' +
+      '<div class="wish-btns"><button type="button" class="ghost" data-wishb="1">璀璨祈愿 ×1（必出史诗以上）</button></div>' +
+      '<div class="wish-chips">' + rarityChips + '</div>' +
+      '<div class="wish-grid">' + cards + '</div>';
+    var b1 = el.querySelector('[data-wish="1"]'); if (b1) b1.onclick = function () { wishDraw(1); };
+    var b10 = el.querySelector('[data-wish="10"]'); if (b10) b10.onclick = function () { wishDraw(10); };
+    var bb = el.querySelector('[data-wishb="1"]'); if (bb) bb.onclick = function () { wishDrawBrilliant(); };
+  }
+
+  /* ============ 探索地图（原挑战塔改造） ============ */
+  /* 区域 = 一张地图卡：解锁条件（累计便便）、怪物池、采集物、区域 Boss。
+     去掉门票：进区域后自动探索，进度条满就抽一次事件（遇敌 / 采集 / 空手）。 */
+  var REGIONS = [
+    { id:'sewer', name:'下水道', sub:'潮气最重的暗渠，粪水慢慢流过',
+      needBag:0, arena:0, monsters:[0,1,2], boss:2, gatherW:[[80,180,55],[1,2,25],[1,1,20]],
+      gather:['poop','compressed','moss'],
+      note:'便便苔贴在砖缝里，会发光' },
+    { id:'marsh', name:'便便草原', sub:'一片褐绿色的草海，风一吹全是孢子',
+      needBag:1500, arena:1, monsters:[3,4,5], boss:5, gatherW:[[150,320,45],[1,2,30],[1,1,25]],
+      gather:['poop','moss','ore'],
+      note:'据说这里最早长出了便便植物' },
+    { id:'orbit', name:'宇宙厕所', sub:'漂在轨道上的瓷白遗迹，重力坏了',
+      needBag:12000, arena:2, monsters:[6,7,8], boss:8, gatherW:[[300,700,40],[1,3,30],[1,2,30]],
+      gather:['poop','ore','shards'],
+      note:'马桶圈里塞满了漂了几百年的旧便便' },
+    { id:'temple', name:'卫生纸神殿', sub:'卷纸堆成的最后圣殿，女王住在最里面',
+      needBag:60000, arena:3, monsters:[9,10], boss:10, gatherW:[[800,1600,35],[2,4,35],[1,2,30]],
+      gather:['poop','shards','essence'],
+      note:'所有便便的来处，也所有便便的归处' }
+  ];
+  var exploreData = { region:'', progress:{}, kills:{}, boss:{}, gather:{}, enteredAt:0 };
+  var exploreView = '';      /* 当前打开的区域 id */
+  var exploreProgress = 0;
+  var exploreLog = [];
+  var exploreTimer = null;
+  var exploreFightFrom = ''; /* 战斗结束后回到哪个区域 */
+
+  function regionById(id) { for (var i = 0; i < REGIONS.length; i++) if (REGIONS[i].id === id) return REGIONS[i]; return null; }
+  function regionUnlocked(r) { return bag >= (r.needBag || 0); }
+  function regionIndex(id) { for (var i = 0; i < REGIONS.length; i++) if (REGIONS[i].id === id) return i; return 0; }
+  function regionNext(r) { var i = regionIndex(r.id); return REGIONS[i + 1] || null; }
+  function regionKills(id) { return exploreData.kills[id] || 0; }
+  function regionBossDone(id) { return !!exploreData.boss[id]; }
+  function exploreSpeed() {
+    /* 探索速度：基础 3%，每 10 级 +1%，最高 8%（后期靠科技可以再加） */
+    return Math.min(12, 5 + Math.floor(lv / 8));
+  }
+  function exploreLogPush(t) {
+    exploreLog.push(t);
+    if (exploreLog.length > 12) exploreLog.shift();
+  }
+  function exploreEnter(id) {
+    var r = regionById(id);
+    if (!r) return;
+    if (!regionUnlocked(r)) return toast('还差 ' + fmt(Math.max(0, r.needBag - bag)) + ' 坨便便才解锁这片区域');
+    exploreView = id;
+    exploreData.region = id;
+    exploreProgress = exploreData.progress[id] || 0;
+    exploreLog = [];
+    exploreLogPush('进入 ' + r.name + '，开始自动探索…');
+    exploreTimerStart();
+    renderTowerPanel();
+    persist();
+  }
+  function exploreLeave() {
+    exploreTimerStop();
+    exploreView = '';
+    renderTowerPanel();
+  }
+  function exploreTimerStart() {
+    exploreTimerStop();
+    exploreTimer = setInterval(exploreTick, 1000);
+  }
+  function exploreTimerStop() {
+    if (exploreTimer) { clearInterval(exploreTimer); exploreTimer = null; }
+  }
+  function exploreTick() {
+    if (!exploreView || towerBattle) return;
+    if (typeof document !== 'undefined' && document.hidden) return;
+    var overlay = $('menuOverlay');
+    if (!(overlay && overlay.classList.contains('show')) || curPanel !== 'tower') return;
+    var r = regionById(exploreView);
+    if (!r) return;
+    exploreProgress += exploreSpeed();
+    exploreData.progress[exploreView] = exploreProgress;
+    if (exploreProgress >= 100) {
+      exploreProgress = 0;
+      exploreData.progress[exploreView] = 0;
+      exploreResolveEvent(r);
+    }
+    updateExploreProgress();
+  }
+  function exploreResolveEvent(r) {
+    exploreData.events = exploreData.events || {};
+    exploreData.events[r.id] = (exploreData.events[r.id] || 0) + 1;
+    var roll = Math.random() * 100;
+    var kills = regionKills(r.id);
+    var bossDone = regionBossDone(r.id);
+    /* 遇敌 52%（其中精英 15%、Boss 5% 但全区域只出一次）/ 采集 43% / 空手 5% */
+    if (roll < 52) {
+      var pool = r.monsters;
+      var idx = pool[Math.floor(Math.random() * pool.length)];
+      var isBoss = false, isElite = false;
+      if (!bossDone && roll < 5) { idx = r.boss; isBoss = true; }
+      else if (roll < 20) { isElite = true; }
+      if (isElite) {
+        /* 精英怪：从池子里挑血量最高的那只，属性 ×1.3 */
+        idx = pool[pool.length - 1];
+      }
+      exploreLogPush('前方有动静… 遇上 ' + (isBoss ? '区域 Boss ' : (isElite ? '精英 ' : '')) + TOWER_FLOORS[idx].name);
+      startEncounter(idx, { region: r.id, elite: isElite, boss: isBoss });
+      return;
+    }
+    if (roll < 95) {
+      var wsum = 0, i;
+      for (i = 0; i < r.gatherW.length; i++) wsum += r.gatherW[i][2];
+      var pick = Math.random() * wsum, acc = 0, gi = 0;
+      for (i = 0; i < r.gatherW.length; i++) { acc += r.gatherW[i][2]; if (pick < acc) { gi = i; break; } }
+      var g = r.gatherW[gi], itemId = r.gather[gi];
+      var n = g[0] + Math.floor(Math.random() * (g[1] - g[0] + 1));
+      if (itemId === 'poop') { addRaw(n); } else { addItem(itemId, n); }
+      exploreData.gather[r.id] = (exploreData.gather[r.id] || 0) + n;
+      var nm = bagItemDef(itemId) ? bagItemDef(itemId).name : itemId;
+      exploreLogPush('采集到 ' + nm + ' ×' + n);
+      toast('采集到 ' + nm + ' ×' + n);
+      renderBagPanel(); persist(); renderTowerPanel();
+      return;
+    }
+    exploreLogPush('这一趟什么也没找到，只有风声');
+    renderTowerPanel();
+  }
+  /* 进入一场探索战斗：复用塔的战斗引擎，去掉门票 */
+  /* 玩家战斗面板：基础值来自背包积累，装备再叠加加成 */
+  function playerStat(k) {
+    var b = equipBonus();
+    if (k === 'atk') return 10 + Math.floor(bag / 500) + b.atk;
+    if (k === 'hp') return 200 + Math.floor(bag / 1000) + b.hp;
+    if (k === 'def') return b.def;
+    return 0;
+  }
+  function startEncounter(fIdx, opts) {
+    opts = opts || {};
+    var fl = TOWER_FLOORS[fIdx];
+    if (!fl) return;
+    exploreFightFrom = opts.region || exploreView;
+    var hp = fl.hp, atk = fl.atk, def = fl.def, rr = fl.rr, stars = fl.stars;
+    if (opts.elite) { hp = Math.round(hp * 1.3); atk = Math.round(atk * 1.15); rr = Math.round(rr * 1.4); }
+    towerBattle = {
+      floor: fIdx, floorObj: fl, explore: true, region: opts.region || exploreView,
+      isBoss: !!opts.boss, elite: !!opts.elite,
+      name: (opts.boss ? 'Boss · ' : (opts.elite ? '精英 · ' : '')) + fl.name,
+      maxHp: hp, hp: hp, atk: atk, def: def,
+      boss: !!fl.boss || !!opts.boss,
+      reward: fl.reward, rr: rr, stars: stars,
+      log: ['遭遇 · ' + fl.name],
+      playerHp: playerStat('hp'), playerMaxHp: playerStat('hp'),
+      playerAtk: playerStat('atk'), playerDef: playerStat('def'), turn: 0
+    };
+    exploreTimerStop();
+    var ov = $('menuOverlay');
+    if (!(ov && ov.classList.contains('show')) || curPanel !== 'tower') { openMenu('tower'); }
+    renderTowerPanel();
+    towerTickStart();
+    persist();
+    updBattleMini();
+  }
+  function exploreBossWin(regionId) {
+    var r = regionById(regionId); if (!r) return;
+    exploreData.boss[regionId] = true;
+    var next = regionNext(r);
+    /* Boss 掉落：稀有材料 + 30% 概率掉璀璨便便 */
+    var got = [];
+    addItem('ore', 2); got.push('流光矿 ×2');
+    if (Math.random() < 0.35) { addItem('brilliant', 1); got.push('璀璨便便 ×1'); }
+    else { addItem('essence', 1); got.push('精华 ×1'); }
+    exploreLogPush('击败区域 Boss，掉落 ' + got.join('、'));
+    toast('BOSS 掉落：' + got.join('、'));
+    if (next) {
+      banner((next.needBag <= bag ? '新地图已开放：' : '新地图线索：') + next.name);
+      exploreLogPush('解锁线索 · ' + next.name + (next.needBag > bag ? '（还需 ' + fmt(next.needBag - bag) + ' 坨便便）' : ''));
+    }
+    persist(); renderBagPanel();
+  }
   var TOWER_TICK_MS = 1200;           /* 每回合自动攻击间隔（毫秒） */
 
   /* ---- 挑战塔状态 ---- */
@@ -1254,7 +1636,7 @@
     var cs = charStats();
     var baseHp = 200 + Math.floor(bag / 1000);
     towerBattle = {
-      floor: fIdx, name: fl.name,
+      floor: fIdx, floorObj: fl, name: fl.name,
       maxHp: fl.hp, hp: fl.hp, atk: fl.atk, def: fl.def,
       boss: !!fl.boss,
       reward: fl.reward, rr: fl.rr, stars: fl.stars,
@@ -1308,9 +1690,11 @@
     towerTickStop();
     var b = towerBattle;
     var fi = b.floor;
-    towerCleared[fi] = true;
-    if (fi + 1 > towerBest) towerBest = fi + 1;
-    towerStars += b.stars;
+    if (typeof fi === 'number' && fi >= 0) {
+      towerCleared[fi] = true;
+      if (fi + 1 > towerBest) towerBest = fi + 1;
+    }
+    towerStars += (b.stars || 0);
     Object.keys(b.reward.items).forEach(function (ki) {
       var r = b.reward.items[ki];
       addItem(r.id, r.n);
@@ -1321,7 +1705,21 @@
     b.log.push('胜利！获得 ' + b.rr + ' 可用便便 与 ' +
                b.reward.items.map(function(x){var it=bagItemDef(x.id); return x.n+'x'+(it?it.name:x.id)}).join(', ') );
     renderTowerPanel();
-    toast('挑战成功！+' + b.rr + ' 便便');
+    toast('打赢了！+' + b.rr + ' 便便');
+    if (b.explore) {
+      if (b.region) exploreData.kills[b.region] = regionKills(b.region) + 1;
+      banner('击退 ' + b.name);
+      if (b.isBoss && b.region) {
+        exploreBossWin(b.region);
+      }
+      setTimeout(function () {
+        if (towerBattle !== b) return;
+        towerBattle = null; persist(); updBattleMini();
+        renderTowerPanel();
+        if (exploreView) exploreTimerStart();
+      }, 1700);
+      return;
+    }
     banner('攻克第 ' + (fi+1) + ' 层！');
     sfxFlush(Math.min(4, Math.floor(fi / 2)));
     updBattleMini();
@@ -1373,6 +1771,16 @@
     persist();
     toast('挑战失败，再接再厉');
     updBattleMini();
+    if (b.explore) {
+      towerEndTimerClear();
+      setTimeout(function () {
+        if (towerBattle !== b) return;
+        towerBattle = null; persist(); updBattleMini();
+        renderTowerPanel();
+        if (exploreView) exploreTimerStart();
+      }, 1700);
+      return;
+    }
     towerEndTimerSet(-1);
   }
 
@@ -1387,7 +1795,7 @@
   /* 战斗中面板渲染：敌人血条 / 我方血条 / 最近几条战斗日志 */
   function renderTowerBattle() {
     var box = $('towerBody'); if (!box) return;
-    var t = towerBattle, fl = TOWER_FLOORS[t.floor];
+    var t = towerBattle, fl = t.floorObj || TOWER_FLOORS[t.floor] || TOWER_FLOORS[0];
     var ePct = Math.max(0, Math.min(100, t.hp / t.maxHp * 100));
     var pPct = Math.max(0, Math.min(100, t.playerHp / t.playerMaxHp * 100));
     var bar = function (pct, color) {
@@ -1413,7 +1821,7 @@
       '</div>' +
       '<div class="set-row" style="display:block;border-color:#E3CBA6">' +
         '<div style="display:flex;align-items:baseline;gap:6px"><b>你</b>' +
-          '<span class="set-sub" style="margin-left:auto">攻击 ' + t.playerAtk + '</span></div>' +
+          '<span class="set-sub" style="margin-left:auto">攻击 ' + t.playerAtk + ' · 防御 ' + (t.playerDef || 0) + '</span></div>' +
         bar(pPct, 'linear-gradient(90deg,#8FD08A,#2E9B55)') +
         '<span class="set-sub">HP ' + Math.max(0, Math.round(t.playerHp)) + ' / ' + t.playerMaxHp +
           (t.ended ? '' : ' · 还能挨 ' + Math.max(0, Math.ceil(t.playerHp / Math.max(1, t.atk))) + ' 下') + '</span>' +
@@ -1422,10 +1830,10 @@
       '<div style="display:flex;gap:8px;margin-top:10px">' +
         (t.ended
           ? '<button class="sm" id="tpBack" style="flex:1">' + '返回战场' + '</button>'
-          : '<button class="ghost sm" id="tpRetreat" style="flex:1">撤退（门票不退）</button>') +
+          : '<button class="ghost sm" id="tpRetreat" style="flex:1">撤退</button>') +
       '</div>';
     var rb = document.getElementById('tpRetreat');
-    if (rb) rb.onclick = function () { towerEndTimerClear(); towerTickStop(); towerBattle = null; persist(); toast('已撤退'); renderTowerPanel(); };
+    if (rb) rb.onclick = function () { towerEndTimerClear(); towerTickStop(); towerBattle = null; persist(); toast('已撤退'); renderTowerPanel(); if (exploreView) exploreTimerStart(); };
     var bk = document.getElementById('tpBack');
     if (bk) bk.onclick = function () { towerEndTimerClear(); towerTickStop(); towerBattle = null; persist(); renderTowerPanel(); };
   }
@@ -1446,51 +1854,89 @@
     var b = $('towerBody');
     if (!b) return;
     if (towerBattle) return renderTowerBattle();
-    var doneN = 0;
-    for (var k = 0; k < TOWER_FLOORS.length; k++) if (towerCleared[k]) doneN++;
-    var html = '<p class="panel-note">每只怪可以反复挑战，打赢会自动接着打（门票不够自动停）；打败前一场地任意一只，就会开放下一个场地。</p>';
-    html += '<div class="cap-note">累计进度：已击败 ' + doneN + '/' + TOWER_FLOORS.length + ' 只 · ' + towerStars + ' 星</div>';
-
-    for (var ai = 0; ai < ARENAS.length; ai++) {
-      var A = ARENAS[ai], open = arenaUnlocked(ai), prog = arenaCleared(ai);
-      html += '<div class="arena-card' + (open ? '' : ' off') + '" style="--tone:' + A.tone + ';--abg:' + A.bg + '">';
-      html += '<div class="arena-head"><b>' + A.name + '</b>' +
-        '<span class="arena-prog">' + prog.c + '/' + prog.n + '</span>' +
-        (open ? '' : '<span class="arena-lock">' + ICONS.lock + ' 先打赢上一场地</span>') + '</div>';
-      html += '<div class="arena-desc">' + A.desc + '</div>';
-      html += '<div class="monster-grid">';
-      for (var i = 0; i < TOWER_FLOORS.length; i++) {
-        var fl = TOWER_FLOORS[i];
-        if (fl.arena !== ai) continue;
-        var cleared = !!towerCleared[i];
-        var cost = getTowerTicketCost(i);
-        var have = bagCount('compressed') >= cost;
-        var cls = 'mon-card' + (cleared ? ' got' : '') + (open ? '' : ' locked');
-        html += '<div class="' + cls + '">' +
-          (cleared ? '<span class="got-tag">' + ICONS.check + '</span>' : '') +
-          '<div class="mon-art-box">' + monsterArt(fl.art) + '</div>' +
-          '<div class="mon-name">' + fl.name + '</div>' +
-          '<div class="mon-tag">' + (fl.boss ? '<span class="b-tag">Boss</span>' : (fl.elite ? '<span class="b-tag elite">精英</span>' : '')) + '</div>' +
-          '<div class="mon-stat">HP ' + fl.hp + '</div>' +
-          '<div class="mon-stat">ATK ' + fl.atk + '</div>' +
-          '<div class="mon-stat dim">门票 ×' + cost + '</div>';
-        if (!open) {
-          html += '<button class="ghost sm off" disabled>未开放</button>';
-        } else if (cleared) {
-          html += '<button class="sm got-btn" data-tower="' + i + '"' + (have ? '' : ' disabled') + '>再战</button>';
-        } else {
-          html += '<button class="' + (have ? 'sm' : 'ghost sm') + '" data-tower="' + i + '"' + (have ? '' : ' disabled') + '>挑战</button>';
-        }
-        html += '</div>';
-      }
-      html += '</div></div>';
-    }
-    html += '<p style="margin-top:10px;font-size:12px;color:#888">道具说明：压缩便便=重击 · 干粪砖=护盾 · 有机肥=治疗 · 黄金便便=终结技</p>';
+    if (exploreView) return renderExploreView();
+    var html = '<p class="panel-note">进地图会自动往前探索，进度满了会遇上怪物或捡到东西。</p>';
+    html += '<div class="region-list">';
+    REGIONS.forEach(function (r) {
+      var open = regionUnlocked(r), next = regionNext(r);
+      var prog = exploreData.progress[r.id] || 0;
+      var kills = regionKills(r.id), gathered = exploreData.gather[r.id] || 0;
+      html += '<div class="region-card' + (open ? '' : ' locked') + '">' +
+        '<div class="rc-art" style="background-image:url(assets/art/rg_' + r.id + '.webp)">' +
+          (open ? '' : '<span class="rc-lock">' + ICONS.lock + '累计 ' + fmt(r.needBag) + '</span>') +
+          (regionBossDone(r.id) ? '<span class="rc-boss">' + ICONS.check + 'Boss 已清</span>' : '') +
+        '</div>' +
+        '<div class="rc-body">' +
+          '<div class="rc-top"><b>' + r.name + '</b></div>' +
+          '<div class="rc-sub">' + r.sub + '</div>' +
+          (open
+            ? '<div class="rc-meta"><span>采集 ' + fmt(gathered) + '</span><span>击败 ' + kills + '</span><span>进度 ' + Math.round(prog) + '%</span></div>' +
+              '<button type="button" class="sm rc-go" data-region="' + r.id + '">' + (prog > 0 ? '继续探索' : '进入探索') + '</button>'
+            : '<div class="rc-need">还差 ' + fmt(Math.max(0, r.needBag - bag)) + ' 坨便便解锁</div>' +
+              '<button type="button" class="ghost sm" disabled>未解锁</button>') +
+        '</div>' +
+        '</div>';
+    });
+    html += '</div>';
     b.innerHTML = html;
-    Array.prototype.forEach.call(b.querySelectorAll('[data-tower]'), function (btn) {
-      btn.onclick = function () { towerEnter(Number(btn.getAttribute('data-tower'))); };
+    Array.prototype.forEach.call(b.querySelectorAll('[data-region]'), function (btn) {
+      btn.onclick = function () { exploreEnter(btn.getAttribute('data-region')); };
     });
   }
+
+  function renderExploreView() {
+    var box = $('towerBody'); if (!box) return;
+    var r = regionById(exploreView); if (!r) { exploreView = ''; return renderTowerPanel(); }
+    var bossDone = regionBossDone(r.id), kills = regionKills(r.id);
+    var boss = TOWER_FLOORS[r.boss];
+    var logs = exploreLog.slice(-7).map(function (x) {
+      return '<div class="ex-log-row">' + esc(x) + '</div>';
+    }).join('') || '<div class="ex-log-row dim">还在走…</div>';
+    box.innerHTML =
+      '<button type="button" class="equip-back" data-exit="1">‹ 返回地图</button>' +
+      '<div class="ex-head"><b>' + r.name + '</b><span>' + exploreSpeed() + '% / 秒</span></div>' +
+      '<div class="ex-sub">' + r.note + '</div>' +
+      '<div class="ex-bar"><i id="exBar" style="width:' + Math.min(100, exploreProgress).toFixed(0) + '%"></i></div>' +
+      '<div class="ex-pct"><span id="exPct">' + Math.round(exploreProgress) + '%</span> · 进度满会触发事件</div>' +
+      '<div class="ex-loots">这一带能捡到：' + r.gather.map(function (gid) {
+        var gi = bagItemDef(gid); return gi ? gi.name : gid;
+      }).join(' · ') + '</div>' +
+      '<div class="ex-boss' + (bossDone ? ' done' : '') + '">' +
+        '<div class="ex-boss-art">' + monsterArt(boss.art) + '</div>' +
+        '<div class="ex-boss-info"><b>Boss · ' + boss.name + '</b>' +
+          '<span>HP ' + boss.hp + ' · ATK ' + boss.atk + '</span>' +
+          (bossDone ? '<span class="ex-boss-ok">已击败 · 已解锁下一张地图线索</span>'
+                    : '<span>' + (kills >= 1 ? '可以挑战了' : '先在这片区域打赢 1 只怪') + '</span>') +
+        '</div>' +
+      '</div>' +
+      (bossDone ? '' : '<button type="button" class="sm ex-boss-btn" data-boss="1"' + (kills >= 1 ? '' : ' disabled') + '>挑战区域 Boss</button>') +
+      '<div class="ex-log">' + logs + '</div>' +
+      renderNpcCard(r);
+    var ex = box.querySelector('[data-exit]');
+    if (ex) ex.onclick = function () { exploreLeave(); };
+    var bb = box.querySelector('[data-boss]');
+    Array.prototype.forEach.call(box.querySelectorAll('[data-task]'), function (btn) {
+      btn.onclick = function () { npcClaimTask(btn.getAttribute('data-task')); };
+    });
+    Array.prototype.forEach.call(box.querySelectorAll('[data-buy]'), function (btn) {
+      btn.onclick = function () { npcBuy(btn.getAttribute('data-buy')); };
+    });
+    if (bb) bb.onclick = function () {
+      if (towerBattle) return;
+      if (regionKills(r.id) < 1) return toast('先在这片区域打赢一只怪');
+      exploreLogPush('向 ' + boss.name + ' 发起挑战');
+      startEncounter(r.boss, { region: r.id, boss: true });
+    };
+  }
+
+  function updateExploreProgress() {
+    var bar = $('exBar'), pct = $('exPct');
+    if (!bar || !pct) return;
+    var v = Math.min(100, exploreProgress);
+    bar.style.width = v.toFixed(0) + '%';
+    pct.textContent = Math.round(exploreProgress) + '%';
+  }
+
   function bagItemDef(id) {
     for (var i = 0; i < BAG_ITEMS.length; i++) if (BAG_ITEMS[i].id === id) return BAG_ITEMS[i];
     return null;
@@ -1515,25 +1961,27 @@
     { id: 'feet', name: '鞋子', icon: itemPic('e_boots') },
     { id: 'trinket', name: '饰品', icon: itemPic('e_scarf') },
   ];
+  /* 每件装备都给战斗加成：atk 攻击 / hp 生命 / def 防御
+     门槛越高（need 越大）的档位给得越多，同槽位两档之间是明确升级关系 */
   var EQUIP_ITEMS = [
-    { id: 'crown',   slot: 'head',    name: '黄金便冠', icon: itemPic('e_crown'), need: 50 },
-    { id: 'hat',     slot: 'head',    name: '星际礼帽', icon: itemPic('e_hat'), need: 200 },
-    { id: 'shades',  slot: 'face',    name: '酷炫墨镜', icon: itemPic('e_shades'), need: 15 },
-    { id: 'goggles', slot: 'face',    name: '护目镜',   icon: itemPic('e_goggles'), need: 150 },
-    { id: 'spoon',   slot: 'weapon',  name: '黄金勺',   icon: itemPic('e_spoon'), need: 0 },
-    { id: 'sword',   slot: 'weapon',  name: '银河剑',   icon: itemPic('e_sword'), need: 300 },
-    { id: 'tee',     slot: 'body',    name: '休闲上衣', icon: itemPic('e_tee'), need: 0 },
-    { id: 'coat',    slot: 'body',    name: '实验大褂', icon: itemPic('e_coat'), need: 120 },
-    { id: 'lid',     slot: 'shield',  name: '锅盖盾',   icon: itemPic('e_lid'), need: 30 },
-    { id: 'mirror',  slot: 'shield',  name: '镜面盾',   icon: itemPic('e_mirror'), need: 250 },
-    { id: 'glove',   slot: 'hands',   name: '棉手套',   icon: itemPic('e_glove'), need: 10 },
-    { id: 'boxing',  slot: 'hands',   name: '拳击手套', icon: itemPic('e_boxing'), need: 180 },
-    { id: 'pants',   slot: 'legs',    name: '工装裤',   icon: itemPic('e_pants'), need: 0 },
-    { id: 'shorts',  slot: 'legs',    name: '沙滩裤',   icon: itemPic('e_shorts'), need: 80 },
-    { id: 'boots',   slot: 'feet',    name: '雨靴',     icon: itemPic('e_boots'), need: 20 },
-    { id: 'sneaker', slot: 'feet',    name: '跑鞋',     icon: itemPic('e_sneaker'), need: 100 },
-    { id: 'scarf',   slot: 'trinket', name: '围巾',     icon: itemPic('e_scarf'), need: 40 },
-    { id: 'chain',   slot: 'trinket', name: '星链',     icon: itemPic('e_chain'), need: 500 }
+    { id: 'crown',   slot: 'head',    name: '黄金便冠', icon: itemPic('e_crown'), need: 50,  atk: 2,  hp: 30, def: 0 },
+    { id: 'hat',     slot: 'head',    name: '星际礼帽', icon: itemPic('e_hat'), need: 200, atk: 6,  hp: 80, def: 0 },
+    { id: 'shades',  slot: 'face',    name: '酷炫墨镜', icon: itemPic('e_shades'), need: 15,  atk: 1,  hp: 0,  def: 0 },
+    { id: 'goggles', slot: 'face',    name: '护目镜',   icon: itemPic('e_goggles'), need: 150, atk: 4,  hp: 0,  def: 1 },
+    { id: 'spoon',   slot: 'weapon',  name: '黄金勺',   icon: itemPic('e_spoon'), need: 0,   atk: 1,  hp: 0,  def: 0 },
+    { id: 'sword',   slot: 'weapon',  name: '银河剑',   icon: itemPic('e_sword'), need: 300, atk: 12, hp: 0,  def: 0 },
+    { id: 'tee',     slot: 'body',    name: '休闲上衣', icon: itemPic('e_tee'), need: 0,   atk: 0,  hp: 20, def: 0 },
+    { id: 'coat',    slot: 'body',    name: '实验大褂', icon: itemPic('e_coat'), need: 120, atk: 0,  hp: 60, def: 2 },
+    { id: 'lid',     slot: 'shield',  name: '锅盖盾',   icon: itemPic('e_lid'), need: 30,  atk: 0,  hp: 0,  def: 2 },
+    { id: 'mirror',  slot: 'shield',  name: '镜面盾',   icon: itemPic('e_mirror'), need: 250, atk: 0,  hp: 40, def: 6 },
+    { id: 'glove',   slot: 'hands',   name: '棉手套',   icon: itemPic('e_glove'), need: 10,  atk: 1,  hp: 0,  def: 0 },
+    { id: 'boxing',  slot: 'hands',   name: '拳击手套', icon: itemPic('e_boxing'), need: 180, atk: 8,  hp: 0,  def: 0 },
+    { id: 'pants',   slot: 'legs',    name: '工装裤',   icon: itemPic('e_pants'), need: 0,   atk: 0,  hp: 0,  def: 1 },
+    { id: 'shorts',  slot: 'legs',    name: '沙滩裤',   icon: itemPic('e_shorts'), need: 80,  atk: 0,  hp: 30, def: 2 },
+    { id: 'boots',   slot: 'feet',    name: '雨靴',     icon: itemPic('e_boots'), need: 20,  atk: 0,  hp: 0,  def: 1 },
+    { id: 'sneaker', slot: 'feet',    name: '跑鞋',     icon: itemPic('e_sneaker'), need: 100, atk: 3,  hp: 0,  def: 1 },
+    { id: 'scarf',   slot: 'trinket', name: '围巾',     icon: itemPic('e_scarf'), need: 40,  atk: 0,  hp: 40, def: 0 },
+    { id: 'chain',   slot: 'trinket', name: '星链',     icon: itemPic('e_chain'), need: 500, atk: 6,  hp: 60, def: 3 }
   ];
   var equipped = {};
   function equipItemDef(id) {
@@ -1654,9 +2102,24 @@
         }
         var tfl = o.towerFight;
         if (tfl && typeof tfl === 'object' && numOf(tfl.hp) > 0 && numOf(tfl.playerHp) > 0 &&
-            numOf(tfl.floor) >= 0 && numOf(tfl.floor) < TOWER_FLOORS.length) {
+            (numOf(tfl.floor) >= 0) && (numOf(tfl.floor) < TOWER_FLOORS.length || tfl.floorObj)) {
           towerBattle = tfl; towerPendingResume = true;
         }
+        try {
+          if (o.wish && typeof o.wish === 'object') {
+            wishPity = clampInt(o.wish.pity || 0, 0, 39);
+            wishTotal = clampInt(o.wish.total || 0, 0, 9999999);
+          }
+          if (o.explore && typeof o.explore === 'object') {
+            exploreData.progress = o.explore.pro || {};
+            exploreData.kills = o.explore.kills || {};
+            exploreData.boss = o.explore.boss || {};
+            exploreData.gather = o.explore.gather || {};
+            exploreData.events = o.explore.events || {};
+            exploreData.region = o.explore.region || '';
+          }
+          if (o.npc && typeof o.npc === 'object') { npcData = o.npc; npcRollover(); }
+        } catch (e2) {}
       }
     } catch (e) {}
     /* 全新档：只拥有两只初始伙伴，其余靠任务/结伴获得；老档 acquired 为 null 时全员可见 */
@@ -1698,6 +2161,10 @@
       items: bagItems, equipped: equipped, rawPoop: rawPoop, tech: tech, daily: daily,
       brilliant: brilliant, acquired: acquired, quests: questClaimed,
       towerBest: towerBest, towerStars: towerStars, towerCleared: towerCleared, towerFight: towerFightSnap(),
+      explore: { pro: exploreData.progress, kills: exploreData.kills, boss: exploreData.boss, gather: exploreData.gather,
+        events: exploreData.events || {}, region: exploreData.region },
+      npc: npcData,
+      wish: { pity: wishPity, total: wishTotal },
       res: { earned: resEarned, spent: resSpent, itemEarned: itemEarned, itemSpent: itemSpent } };
   }
   var storageWarned = false;
@@ -1787,6 +2254,27 @@
              a: 1, f: 1.6, c: 'rgba(255,240,200,.95)', gs: 0 });
     }
   }
+  /* 挤压瞬间：按当前便便的性格崩一把粒子（岩浆是火星，钻石是碎钻） */
+  function skinBurstFx(x, y, power) {
+    var s = skinById(curSkin), cfg = SKIN_FX[s.id];
+    var kind = cfg ? cfg.type : 'star';
+    var cols = cfg ? cfg.cols : ['#FFF6DC'];
+    var n = RM ? 3 : 5 + Math.round((power || 1) * 4);
+    for (var i = 0; i < n; i++) {
+      var ang = -Math.PI / 2 + (Math.random() - .5) * 2.3;
+      var sp = (90 + Math.random() * 200) * (0.7 + (power || 1) * 0.6);
+      push({
+        t: kind === 'ember' ? 'ember' : 'star',
+        x: x + (Math.random() - .5) * 34, y: y + (Math.random() - .5) * 18,
+        vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp * .8,
+        g: kind === 'ember' ? -50 : 150,
+        s: 2 + Math.random() * 3, r: Math.random() * 3, rv: (Math.random() - .5) * 9,
+        a: 1, f: 1.25, c: cols[(Math.random() * cols.length) | 0], gs: 0
+      });
+    }
+    drops(x, y, s, 3, power || 1);
+  }
+
   function confetti(x, y, n) {
     var cols = ['#E9A33C', '#D9433F', '#5CB48A', '#8CCDEC', '#A88BD8', '#FFE08A'];
     for (var i = 0; i < (RM ? 8 : n); i++) {
@@ -1816,6 +2304,7 @@
   var shake = 0, tsec = 0, lastT = 0, pile = 0, drop = 0, lastPile = -1, lastM = -1;
   /* 长按挤压：pq = 当前这一节的挤出进度(0~1)，按住涨、松手退；pile = 已经挤出来并落定的部分 */
   var pressing = false, pq = 0, lastGrow = -1, gaugeEl = null, gaugeFill = null;
+  var liveEl = null, fxAcc = 0, chargeEl = $('charge'), chargeFill = $('chargeFill');
   var T = [], waveQ = [];
   var pageHidden = false, frameSkip = 0, tierSkip = 0;
   document.addEventListener('visibilitychange', function () {
@@ -1872,6 +2361,8 @@
     later(85,  function () { tierPush(T[2], 3.6 * P, 0.96, D * 1.4 * P, 2.6 * P); });
     later(135, function () { tierPush(T[3], 4.2 * P, 1.18, D * 1.8 * P, 6.0 * P); });  /* 尖：被拉长冒出来 */
     later(190, function () { tierPush(T[3], 1.6 * P, 1.08, 0, -2.0 * P); });           /* 再送一下，让拉长多撑一会儿 */
+    var pr0 = poop.getBoundingClientRect(), sr0 = stage.getBoundingClientRect();
+    skinBurstFx(pr0.left - sr0.left + pr0.width / 2, pr0.top - sr0.top + pr0.height * 0.42, P);
   }
   function pulse(a) {
     shake = Math.max(shake, a || 7);
@@ -1900,10 +2391,10 @@
     /* 显示量：已落定的堆 + 正在挤出的那一节 */
     var grow = Math.min(1.2, pile + pq * 0.95);
     var kGrow = Math.pow(grow, 0.5);
-    if (gaugeFill) {
-      gaugeFill.style.transform = 'scaleY(' + pq.toFixed(3) + ')';
+    if (chargeFill) chargeFill.style.transform = 'scaleX(' + pq.toFixed(3) + ')';
+    if (chargeEl) {
       var gOp = (pressing || pq > 0.015) ? 1 : 0;
-      if (gaugeEl.__op !== gOp) { gaugeEl.__op = gOp; gaugeEl.style.opacity = gOp; }
+      if (chargeEl.__op !== gOp) { chargeEl.__op = gOp; chargeEl.style.opacity = gOp; }
     }
 
     /* 角色弹簧 */
@@ -1965,7 +2456,7 @@
     var pressSquash = 1 - Math.min(pq, 0.8) * 0.10;
     var sink = 0 + drop;   /* 屁股坐在原地，长高全靠往上堆 */
     /* 水线随成长下移：越堆越满，淹得越少 */
-    var m0 = 93, m1 = 99.5;
+    var m0 = 96, m1 = 100;
     if (m0 !== lastM) {
       lastM = m0;
       poop.style.setProperty('--msk', m0.toFixed(1) + '%');
@@ -1976,7 +2467,21 @@
     poop.style.transform =
       'translateY(' + (bob + sink).toFixed(2) + 'px) rotate(' + ch.rot.toFixed(2) + 'deg) ' +
       'scale(' + (ch.sx * baseX).toFixed(3) + ',' + (ch.sy * baseY * pressSquash).toFixed(3) + ')';
-    var fadeIn = Math.min(1, 0.74 + grow * 1.5);
+    if (!liveEl) liveEl = $('skinLive');
+    /* 立绘：底部为锚点做纵向生长，叠一层很慢的呼吸，让静止时也在「活」 */
+    if (liveEl) {
+      var gg = Math.min(1, grow);
+      /* 等比长大：小的时候就是一小坨，长满才撑开 */
+      var sc = 0.34 + 0.66 * gg;
+      var brA = Math.sin(tsec * 1.55) * 0.022 + Math.sin(tsec * 0.87 + 1.2) * 0.012;
+      var breath = 1 + brA, brY = 1 - brA * 0.75;
+      var pulse = 1 + Math.min(0.05, pq * 0.05);
+      liveEl.style.transform = 'translateY(' + (brA * 9).toFixed(2) + 'px) scale(' +
+        (sc * breath * pulse).toFixed(3) + ',' + (sc * brY * pulse).toFixed(3) + ')';
+      if (grow <= 0.004) { if (liveEl.style.opacity !== '0') liveEl.style.opacity = '0'; }
+      else if (liveEl.style.opacity !== '1') liveEl.style.opacity = '1';
+    }
+    var fadeIn = grow <= 0.002 ? 0 : Math.min(1, 0.74 + grow * 1.5);
     if (fadeIn !== lastFade) { lastFade = fadeIn; poop.style.opacity = fadeIn.toFixed(2); }
     shadowEl.style.transform = 'scale(' + (0.92 + (ch.sx * baseX - 1) * 0.5).toFixed(3) + ',' +
       (0.92 - (ch.sy * baseY - 1) * 0.3).toFixed(3) + ')';
@@ -2019,6 +2524,35 @@
       bg2d.globalAlpha = 1;
     }
 
+    /* 每种便便自己的氛围粒子：岩浆冒火星、钻石掉冰晶、虚空飘星尘 */
+    (function ambient(skin, dt, grow) {
+      var cfg = SKIN_FX[skin.id];
+      if (!cfg || grow <= 0.02) { fxAcc = 0; return; }
+      fxAcc += dt;
+      var gap = 1 / (cfg.rate * Math.max(0.25, Math.min(1, grow)));
+      var guard = 0;
+      while (fxAcc > gap && guard++ < 6) {
+        fxAcc -= gap;
+        var pr = poop.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+        if (!pr.width) continue;
+        var bw = pr.width * 0.46, bh = pr.height * 0.62;
+        var bx = pr.left - sr.left + pr.width / 2 + (Math.random() - .5) * bw;
+        var by = pr.top - sr.top + pr.height * 0.62 - Math.random() * bh;
+        var spd = cfg.spd, c = cfg.cols[(Math.random() * cfg.cols.length) | 0];
+        var sz = cfg.size;
+        push({
+          t: cfg.type, x: bx, y: by,
+          vx: (Math.random() - .5) * 14,
+          vy: cfg.rise ? -(spd[0] + Math.random() * (spd[1] - spd[0])) : (Math.random() - .5) * 12,
+          g: cfg.type === 'ember' ? -26 : (cfg.rise ? -4 : 16),
+          s: sz[0] + Math.random() * (sz[1] - sz[0]),
+          r: Math.random() * 3, rv: (Math.random() - .5) * 3,
+          a: cfg.type === 'ember' ? .95 : .8, f: .55 + Math.random() * .3,
+          c: c, gs: cfg.type === 'mote' ? -0.5 : 0
+        });
+      }
+    })(skinById(curSkin), dt, grow);
+
     /* 前景粒子：没有粒子时完全跳过 clear/draw，避免每帧空转 */
     if (parts.length) {
     fx2d.clearRect(0, 0, CW, CH);
@@ -2041,6 +2575,19 @@
         fx2d.beginPath(); fx2d.arc(0, 0, p.s, 0, 6.283); fx2d.stroke();
       } else if (p.t === 'star') {
         fx2d.fillStyle = p.c; drawStar(fx2d, p.s);
+      } else if (p.t === 'ember') {
+        var R = p.s * 2.5;
+        var grd = fx2d.createRadialGradient(0, 0, 0, 0, 0, R);
+        grd.addColorStop(0, '#FFF6E0');
+        grd.addColorStop(.32, p.c);
+        grd.addColorStop(1, 'rgba(255,90,20,0)');
+        fx2d.globalCompositeOperation = 'lighter';
+        fx2d.fillStyle = grd;
+        fx2d.beginPath(); fx2d.arc(0, 0, R, 0, 6.283); fx2d.fill();
+        fx2d.globalCompositeOperation = 'source-over';
+      } else if (p.t === 'mote') {
+        fx2d.fillStyle = p.c;
+        fx2d.beginPath(); fx2d.arc(0, 0, p.s, 0, 6.283); fx2d.fill();
       } else if (p.t === 'conf') {
         fx2d.fillStyle = p.c;
         fx2d.fillRect(-p.s / 2, -p.s / 2, p.s, p.s * .64);
@@ -2291,7 +2838,9 @@
   function splatImpact(x, y, el, dir) {
     var ring = document.createElement('div');
     ring.className = 'of-splat';
-    ring.style.cssText = 'left:' + x.toFixed(0) + 'px;top:' + y.toFixed(0) + 'px';
+    var sk0 = skinById(curSkin);
+    ring.style.cssText = 'left:' + x.toFixed(0) + 'px;top:' + y.toFixed(0) + 'px;' +
+      'background:radial-gradient(circle,' + hexA(sk0.body, .5) + ' 0%,' + hexA(sk0.light, .22) + ' 48%,' + hexA(sk0.body, 0) + ' 72%)';
     document.body.appendChild(ring);
     var a = ring.animate([
       { transform: 'translate(-50%,-50%) scale(.3)', opacity: .95 },
@@ -2330,8 +2879,10 @@
   function splatStain(x, y, w, h, dir) {
     var st = document.createElement('div');
     st.className = 'of-stain';
+    var sk = skinById(curSkin);
     st.style.cssText = 'left:' + x.toFixed(0) + 'px;top:' + y.toFixed(0) + 'px;width:' + w.toFixed(0) +
-      'px;height:' + h.toFixed(0) + 'px;transform:rotate(' + (dir * 4) + 'deg)';
+      'px;height:' + h.toFixed(0) + 'px;transform:rotate(' + (dir * 4) + 'deg);' +
+      'background:radial-gradient(circle,' + hexA(sk.body, .46) + ' 0%,' + hexA(sk.dark, .26) + ' 46%,' + hexA(sk.body, 0) + ' 76%)';
     document.body.appendChild(st);
     var a = st.animate([{ opacity: .5 }, { opacity: .28, offset: .4 }, { opacity: 0 }],
       { duration: 1400, easing: 'ease-out', fill: 'forwards' });
@@ -2347,6 +2898,8 @@
     var pr = poop.getBoundingClientRect();
     var vw = window.innerWidth, vh = window.innerHeight;
     var cx = pr.left + pr.width / 2, cy = pr.top + pr.height * 0.74;
+    skinBurstFx(pr.left - stage.getBoundingClientRect().left + pr.width / 2,
+                pr.top - stage.getBoundingClientRect().top + pr.height * 0.5, 1.6);
     var dir = (ev && typeof ev.clientX === 'number' && ev.clientX)
       ? (ev.clientX < vw / 2 ? -1 : 1)
       : (Math.random() < .5 ? -1 : 1);
@@ -2359,7 +2912,8 @@
         el.className = 'of-poop flying calm' + (dir < 0 ? ' look-l' : ' look-r');
         el.style.cssText = varsStyle(skin) + ';opacity:0;left:' + (cx - sz / 2).toFixed(1) + 'px;top:' +
           (cy - sz / 2).toFixed(1) + 'px;width:' + sz.toFixed(1) + 'px;height:' + sz.toFixed(1) + 'px';
-        el.innerHTML = '<div class="poop-inner">' + landedMarkup(skin) + '</div><div class="of-gloss"></div>';
+        el.innerHTML = '<div class="poop-inner"><img class="of-img" alt="" draggable="false" src="assets/art/s_' +
+          skin.id + '.webp"></div><div class="of-gloss"></div>';
         document.body.appendChild(el);
         activeFly++;
 
@@ -3298,7 +3852,8 @@
       '<div class="equip-stat"><b>' + lv + '</b><span>' + itemPic('t_pace') + ' 等级</span></div>' +
       '<div class="equip-stat"><b>' + fmt(comboBest) + '</b><span>' + itemPic('t_combo') + ' 连击</span></div>' +
       '<div class="equip-stat"><b>' + Object.keys(equipped).length + '/' + EQUIP_SLOTS.length + '</b><span>' + itemPic('e_lid') + ' 装备</span></div>' +
-      '</div>';
+      '</div>' +
+      '<p class="panel-note">进战斗时的实际面板：生命 ' + playerStat('hp') + ' · 攻击 ' + playerStat('atk') + ' · 防御 ' + playerStat('def') + '</p>';
     el.innerHTML = html;
   }
   $('equipBody').addEventListener('click', function (e) {
@@ -3446,7 +4001,7 @@
       $('craftBody').innerHTML = '<div class="empty-state"><span class="em">' + ICONS.craft + '</span>暂无已解锁配方，去科技树看看</div>';
       return;
     }
-    $('craftBody').innerHTML = '<p class="panel-note">制作只消耗背包里的可用便便和材料，不影响累计分数、皮肤解锁和排行榜。</p>' +
+    $('craftBody').innerHTML = '<p class="panel-note">制作只消耗背包里的可用便便和材料，不影响累计分数、便便解锁和排行榜。</p>' +
       list.map(function (r) {
         var mats = r.mat || {}, times = craftTimes(r), can = times >= 1;
         var outDef = bagItemDef(r.outItem || r.id);
@@ -3618,7 +4173,8 @@
     { id: 'tech',   icon: ICONS.tech, label: '科技', title: '科技树',   render: renderTechPanel },
     { id: 'task',   icon: ICONS.task, label: '任务', title: '任务中心', render: renderTaskPanel },
     { id: 'craft',  icon: ICONS.craft, label: '制作', title: '制作',     render: renderCraftPanel, need: 'compress1' },
-    { id: 'tower',  icon: ICONS.tower,  label: '战斗', title: '挑战塔',    render: renderTowerPanel },
+    { id: 'tower',  icon: ICONS.map,  label: '探索', title: '探索地图',    render: renderTowerPanel },
+    { id: 'wish',   icon: ICONS.wish, label: '祈愿', title: '祈愿',     render: renderWishPanel },
     { id: 'rank',   icon: ICONS.rank, label: '排行', title: '排行榜',   render: renderRank },
     { id: 'set',    icon: ICONS.set, label: '设置', title: '设置',     render: renderDiag },
     { id: 'dev',    icon: ICONS.dev, label: '调试', title: '调试台', render: renderDev, need: function () { return isAdmin(); } }
@@ -3760,13 +4316,27 @@
       else el.hidden = true;
     }
     var big = $('meAvaBig');
-    if (big) { big.textContent = a ? a.e : '🙂'; big.style.background = a ? (a.b || '#F3E7CF') : '#F3E7CF'; }
+    if (big) {
+      big.textContent = a ? a.e : '';
+      big.classList.toggle('is-poop', !a);
+      big.style.background = a ? (a.b || '#F3E7CF') : '';
+    }
   }
   function syncSoundUI() {
     var mb = $('setMute'), vs = $('setVol');
-    if (mb) mb.textContent = muted ? '🔇 音效：关' : '🔊 音效：开';
+    if (mb) mb.textContent = muted ? '已关闭' : '已开启';
     if (vs && document.activeElement !== vs) vs.value = sfxVol;
   }
+  (function () {
+    var tg = $('avaToggle'), pn = $('avaPanel');
+    if (!tg || !pn) return;
+    tg.onclick = function () {
+      var open = pn.hidden;
+      pn.hidden = !open;
+      tg.textContent = open ? '收起头像设置' : '换头像 / 底色';
+      if (open) { buildAvatarGrids(); }
+    };
+  })();
   function buildAvatarGrids() {
     var ge = $('avaEmoji'), gb = $('avaBg'), cur = avatarGet();
     if (ge && !ge._built) {
@@ -3913,8 +4483,17 @@
     curPanel = p.id;
     if (p.id === 'equip') equipSlot = null;
     $('menuTitle').textContent = p.title;
+    if ($('menuIco')) $('menuIco').innerHTML = p.icon;
     Array.prototype.forEach.call($('menuRail').children, function (b) {
-      b.classList.toggle('on', b.getAttribute('data-panel') === p.id);
+      var on = b.getAttribute('data-panel') === p.id;
+      b.classList.toggle('on', on);
+      if (on) {
+        setTimeout(function () {
+          var rail = $('menuRail');
+          if (!rail) return;
+          rail.scrollLeft = Math.max(0, b.offsetLeft - (rail.clientWidth - b.offsetWidth) / 2);
+        }, 0);
+      }
     });
     Array.prototype.forEach.call(document.querySelectorAll('.panel-pane'), function (el) {
       el.classList.toggle('on', el.id === 'panel-' + p.id);
@@ -3945,13 +4524,15 @@
 
   /* 底部主导航：四个高频面板 + 更多 */
   var TAB_IDS = ['bag', 'skin', 'tech', 'tower'];
+  /* 侧边栏只放最常用的六个入口，其余收进「更多」 */
+  var RAIL_IDS = ['bag', 'tower', 'equip', 'wish', 'skin', 'tech'];
   var TAB_INTRO = {};
   function buildTabs() {
     var el = $('tabbar');
     if (!el) return;
     var html = '';
     var bare = el.classList.contains('side-rail');   /* 侧边栏只留图标，靠 toast 报名字 */
-    var list = PANELS.filter(panelAllowed);
+    var list = PANELS.filter(function (p) { return panelAllowed(p) && RAIL_IDS.indexOf(p.id) >= 0; });
     list.forEach(function (p) {
       html += '<button type="button" data-tab="' + p.id + '" aria-label="' + p.label + '" title="' + p.label +
         '"><span class="ic">' + p.icon + '</span>' + (bare ? '' : '<span class="lb">' + p.label + '</span>') +
@@ -3965,14 +4546,18 @@
         var id = b.getAttribute('data-tab');
         var p = panelById(id);
         if (bare && p && !TAB_INTRO[id]) { TAB_INTRO[id] = 1; toast(p.label); }
-        if (id === 'more') { openMenu(curPanel); return; }
+        if (id === 'more') {
+          openMenu(curPanel);
+          if (!TAB_INTRO.more) { TAB_INTRO.more = 1; toast('顶部一栏可以切换全部面板'); }
+          return;
+        }
         openMenu(id);
       };
     });
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.03.134';
+  var LS_VER = '2026.12.04.145';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -3996,7 +4581,7 @@
       if (note) note.textContent = '当前版本 ' + LS_VER + ' · 云端 ' + v.v + (newer ? '（有新版本）' : '（已是最新）');
       if (newer) {
         var btn = $('verBtn');
-        if (btn) btn.textContent = ICONS.upd + ' 更新到 ' + v.v;
+        if (btn) btn.innerHTML = ICONS.upd + ' 更新到 ' + v.v;
         if (!silent) toast('有新版本 ' + v.v + '，去设置里点更新');
       }
     }
@@ -4813,10 +5398,14 @@
   setInterval(function () { if (document.hidden || $('chatPage').classList.contains('show')) return; refreshChat(); }, 12000);
 
   /* 底栏聊天条：平时只显示最新一条，点开展开完整频道 */
+  var chatPillHasMsg = false;
   function updateChatPill(list) {
     var el = $('chatPeekTxt');
-    if (!el) return;
-    if (!list || !list.length) return;
+    var pill0 = $('chatPeek');
+    if (!el || !pill0) return;
+    if (!list || !list.length) { if (!chatPillHasMsg) pill0.classList.add('empty'); return; }
+    chatPillHasMsg = true;
+    pill0.classList.remove('empty');
     var m = list[list.length - 1];
     var txt = (m.name || '路人') + '：' + String(m.body || '');
     if (txt !== el.textContent) el.textContent = txt.slice(0, 46);
@@ -4959,7 +5548,18 @@
     e.preventDefault();
   });
 
-  $('poop').innerHTML = charMarkup();
+  $('poop').innerHTML = charMarkup() + liveMarkup(skinById(curSkin));
+  /* 主体渐变：每层用同一套色，靠受光方向做出陶土体积，避免大片平涂 */
+  (function () {
+    var svg = $('poop').querySelector('.poop-svg');
+    if (!svg || svg.querySelector('#gBody')) return;
+    var defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+    defs.innerHTML = '<radialGradient id="gBody" cx="34%" cy="24%" r="86%">' +
+      '<stop offset="0" style="stop-color:var(--light)"/>' +
+      '<stop offset="46%" style="stop-color:var(--body)"/>' +
+      '<stop offset="100%" style="stop-color:var(--dark)"/></radialGradient>';
+    svg.insertBefore(defs, svg.firstChild);
+  })();
   buildRig();
   applySkin(false);
   fitCanvas();
