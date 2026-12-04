@@ -872,3 +872,7 @@
   .wish-card.spirit { border-color: rgba(192,103,28,.35); background: linear-gradient(180deg,#FFF8EC,#FBEBD3); }
   .wish-card.spirit .wc-ico img { width: 100%; height: 100%; object-fit: contain; }
   .wish-card.spirit .wc-n { color: #C0671C; font-weight: 700; }
+
+  /* ================= v177：基础装备制作 ================= */
+  .craft-lv { display: inline; font-size: 9.5px; color: var(--ink3); margin-right: 6px; }
+  .craft-lv.lock { color: #B4674A; }

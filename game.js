@@ -869,7 +869,8 @@
     { id: 'dry1', name: '余热烘干技术', icon: ICONS.sun, desc: '把压缩便便烘干成耐储存的干粪砖', cost: 50, group: 'craft' },
     { id: 'recycle1', name: '残渣回收技术', icon: itemPic('poop'), desc: '多余压缩便便可回收成可用便便（有损耗）', cost: 80, group: 'craft' },
     { id: 'ferment1', name: '腐熟发酵技术', icon: ICONS.flask, desc: '干粪砖发酵成有机肥，是高级制作材料', cost: 100, group: 'craft' },
-    { id: 'gold1', name: '黄金固化技术', icon: itemPic('goldpoop'), desc: '有机肥固化成稀有的黄金便便', cost: 150, group: 'craft' }
+    { id: 'gold1', name: '黄金固化技术', icon: itemPic('goldpoop'), desc: '有机肥固化成稀有的黄金便便', cost: 150, group: 'craft' },
+    { id: 'tissue1', name: '面巾纸编织', icon: itemPic('tissue'), desc: '把神殿的面巾纸编成轻甲与典籍', cost: 60, group: 'craft' }
   ];
   /* 挂机升级：第 1 档初始就有，后面每级只露下一张卡；解锁后写回 autoOfflineMs */
   var OFFLINE_TECH_DEFAULT = [{cost:15},{cost:60},{cost:240},{cost:720},{cost:2400},{cost:6000}];
@@ -1141,7 +1142,17 @@
     { id: 'dry', name: '干粪砖', icon: itemPic('dry'), out: 1, cost: 10, mat: { compressed: 3 }, tech: 'dry1', desc: '压缩便便 ×3 + 便便 ×10 烘干成 1 块' },
     { id: 'fertilizer', name: '有机肥', icon: itemPic('fertilizer'), out: 1, cost: 20, mat: { dry: 2 }, tech: 'ferment1', desc: '干粪砖 ×2 + 便便 ×20 发酵成 1 袋' },
     { id: 'recycle', name: '残渣回收', icon: itemPic('poop'), out: 50, cost: 0, outItem: 'poop', mat: { compressed: 10 }, tech: 'recycle1', desc: '压缩便便 ×10 回收成 50 坨便便' },
-    { id: 'gold', name: '黄金便便', icon: itemPic('goldpoop'), out: 1, cost: 50, mat: { fertilizer: 1 }, tech: 'gold1', desc: '有机肥 ×1 + 便便 ×50 固化成 1 块' }
+    { id: 'gold', name: '黄金便便', icon: itemPic('goldpoop'), out: 1, cost: 50, mat: { fertilizer: 1 }, tech: 'gold1', desc: '有机肥 ×1 + 便便 ×50 固化成 1 块' },
+    /* ---- 基础装备：压缩系 ---- */
+    { id: 'c_sword',  name: '压缩剑',   icon: itemPic('c_sword'),  out: 1, equip: true, cost: 60,  mat: { compressed: 3 }, tech: 'compress1', lvNeed: 3,  desc: '压缩便便 ×3 + 便便 ×60 压成一把粗剑' },
+    { id: 'c_boots',  name: '压缩靴',   icon: itemPic('c_boots'),  out: 1, equip: true, cost: 50,  mat: { compressed: 2 }, tech: 'compress1', lvNeed: 4,  desc: '压缩便便 ×2 + 便便 ×50 压成一双短靴' },
+    { id: 'c_armor',  name: '压缩铠甲', icon: itemPic('c_armor'),  out: 1, equip: true, cost: 90,  mat: { compressed: 5 }, tech: 'compress2', lvNeed: 6,  desc: '压缩便便 ×5 + 便便 ×90 压成胸甲' },
+    { id: 'c_shield', name: '压缩盾',   icon: itemPic('c_shield'), out: 1, equip: true, cost: 80,  mat: { compressed: 4 }, tech: 'compress2', lvNeed: 7,  desc: '压缩便便 ×4 + 便便 ×80 压成圆盾' },
+    /* ---- 基础装备：面巾纸系 ---- */
+    { id: 't_helm',   name: '面巾纸兜帽', icon: itemPic('t_helm'),   out: 1, equip: true, cost: 40, mat: { tissue: 3 }, tech: 'tissue1', lvNeed: 8,  desc: '面巾纸 ×3 + 便便 ×40 缝成兜帽' },
+    { id: 't_gloves', name: '面巾纸护手', icon: itemPic('t_gloves'), out: 1, equip: true, cost: 50, mat: { tissue: 4 }, tech: 'tissue1', lvNeed: 9,  desc: '面巾纸 ×4 + 便便 ×50 缠成护手' },
+    { id: 't_robe',   name: '面巾纸长袍', icon: itemPic('t_robe'),   out: 1, equip: true, cost: 70, mat: { tissue: 5 }, tech: 'tissue1', lvNeed: 10, desc: '面巾纸 ×5 + 便便 ×70 缝成长袍' },
+    { id: 't_tome',   name: '面巾纸圣典', icon: itemPic('t_tome'),   out: 1, equip: true, cost: 90, mat: { tissue: 6 }, tech: 'tissue1', lvNeed: 12, desc: '面巾纸 ×6 + 便便 ×90 装订成册' }
   ];
   var tech = {};
   function techUnlocked(id) { return !!tech[id]; }
@@ -1184,6 +1195,7 @@
     { id: 'moss', name: '便便苔', icon: itemPic('moss'), tip: '探索采集：草原上长出的便便植物' },
     { id: 'ore', name: '流光矿', icon: itemPic('ore'), tip: '探索采集：矿场里挖出的发光矿石' },
     { id: 'diamond', name: '钻石', icon: itemPic('s_diamond'), tip: '探索深处的结晶 · 便灵升阶的硬通货' },
+    { id: 'tissue', name: '面巾纸', icon: itemPic('tissue'), tip: '神殿与云端的柔软纸巾 · 能编成轻甲与典籍' },
     { id: 'crystal', name: '虚空结晶', icon: itemPic('crystal'), tip: '深层遗迹里结晶化的便便 · 装备 +7 以上强化必需' },
     { id: 'flush', name: '通便冲剂', icon: itemPic('flush'), tip: '一包下去立刻畅通 · 用掉后药理冲刺冷却归零', use: 'flush' },
     { id: 'wishcoin', name: '结伴符', icon: itemPic('wishcoin'), tip: '刻着便便纹的金符 · 用掉后免费结伴一次，必出史诗以上', use: 'wishcoin' }
@@ -1631,8 +1643,8 @@
       note:'马桶圈里塞满了漂了几百年的旧便便' },
     { id:'temple', name:'卫生纸神殿', sub:'卷纸堆成的最后圣殿，女王住在最里面',
       needBag:60000, need:[{id:'ore',n:6}],
-      arena:3, monsters:[9,10], boss:10, gatherW:[[800,1600,35],[2,4,35],[1,2,30]],
-      gather:['poop','shards','essence'],
+      arena:3, monsters:[9,10], boss:10, gatherW:[[800,1600,32],[2,4,30],[1,2,24],[1,2,18]],
+      gather:['poop','shards','essence','tissue'],
       note:'所有便便的来处，也所有便便的归处' },
     { id:'lava',   name:'火山口', sub:'熔岩翻涌的地下洞穴，炽热的便便蒸汽直冲头顶',
       needBag:200000, need:[{id:'shards',n:20}],
@@ -1652,14 +1664,14 @@
     { id:'drain',  name:'骷髅排水渠', sub:'锈穿的旧管线，爬满了会动的东西',
       needBag:2400000, need:[{id:'diamond',n:8}],
       art:'rg_sewer', filt:'hue-rotate(200deg) saturate(.5) brightness(.85)',
-      arena:7, monsters:[18,19], boss:19, gatherW:[[9000,18000,34],[6,9,30],[4,6,26],[1,2,10]],
-      gather:['poop','diamond','shards','crystal'],
+      arena:7, monsters:[18,19], boss:19, gatherW:[[9000,18000,30],[6,9,26],[4,6,22],[1,2,10],[2,4,16]],
+      gather:['poop','diamond','shards','crystal','tissue'],
       note:'管壁上全是抓痕，不知道是谁留下的' },
     { id:'cloud',  name:'云端马桶', sub:'浮在云层上的白瓷马桶，冲水声像打雷',
       needBag:5000000, need:[{id:'diamond',n:14},{id:'gold',n:10}],
       art:'rg_orbit', filt:'hue-rotate(-18deg) brightness(1.12) saturate(.7)',
-      arena:8, monsters:[20,21], boss:21, gatherW:[[20000,40000,32],[10,16,30],[6,10,26],[2,3,12]],
-      gather:['poop','diamond','essence','crystal'],
+      arena:8, monsters:[20,21], boss:21, gatherW:[[20000,40000,28],[10,16,26],[6,10,22],[2,3,12],[3,6,18]],
+      gather:['poop','diamond','essence','crystal','tissue'],
       note:'云上飘着一圈看不见的马桶圈' },
     { id:'voidend',name:'虚空尽头', sub:'什么都没有，连颜色都被吸走了',
       needBag:12000000, need:[{id:'diamond',n:30},{id:'essence',n:40}],
@@ -1691,7 +1703,7 @@
     temple: [
       { id:'te_forge', name:'神殿铁匠', job:'装备强化', talk:'给我材料和便便，我让它更硬。', service:'forge' },
       { id:'te_pray', name:'卷纸神官', job:'神殿执事', talk:'碎片是从神像上掉下来的。',
-        goods:[{id:'shards',n:8,price:5200},{id:'scarf',n:1,price:3400}] }
+        goods:[{id:'shards',n:8,price:5200},{id:'scarf',n:1,price:3400},{id:'tissue',n:4,price:2600}] }
     ],
     lava: [
       { id:'la_forge', name:'熔炉匠', job:'装备强化', talk:'火够旺，铁才认你。', service:'forge' },
@@ -1715,7 +1727,7 @@
     ],
     cloud: [
       { id:'cl_maid', name:'云端侍女', job:'瓷宫仆役', talk:'请把鞋擦干净再进来。',
-        goods:[{id:'diamond',n:5,price:120000},{id:'gold',n:3,price:80000},{id:'halo',n:1,price:150000},{id:'wings',n:1,price:140000}] },
+        goods:[{id:'diamond',n:5,price:120000},{id:'gold',n:3,price:80000},{id:'halo',n:1,price:150000},{id:'wings',n:1,price:140000},{id:'tissue',n:8,price:12000}] },
       { id:'cl_spirit', name:'便灵师·云', job:'便灵导师', talk:'喂养便灵，要先懂它。', service:'spirit' }
     ],
     voidend: [
@@ -2554,6 +2566,9 @@
   }
   function bagItemDef(id) {
     for (var i = 0; i < BAG_ITEMS.length; i++) if (BAG_ITEMS[i].id === id) return BAG_ITEMS[i];
+    /* 装备也能被当成「物品」查名字和图标（制作产出、掉落提示都要用） */
+    var eq = equipItemDef(id);
+    if (eq) return { id: eq.id, name: eq.name, icon: eq.icon, equip: true, slot: eq.slot };
     return null;
   }
   /* 以后新增道具：addBagItem('道具id', 数量)，背包会自动多一个堆叠格 */
@@ -2618,7 +2633,16 @@
     { id: 'claw',    slot: 'hands',   name: '虚空之爪', icon: itemPic('e_claw'), need: 1050, atk: 15, hp: 20,  def: 3 },
     { id: 'greaves', slot: 'legs',    name: '星轨护腿', icon: itemPic('e_greaves'), need: 800,  atk: 2,  hp: 90,  def: 9 },
     { id: 'wings',   slot: 'feet',    name: '疾风之翼', icon: itemPic('e_wings'), need: 780,  atk: 9,  hp: 30,  def: 5 },
-    { id: 'amulet',  slot: 'trinket', name: '便灵吊坠', icon: itemPic('e_amulet'), need: 1200, atk: 6,  hp: 130, def: 5 }
+    { id: 'amulet',  slot: 'trinket', name: '便灵吊坠', icon: itemPic('e_amulet'), need: 1200, atk: 6,  hp: 130, def: 5 },
+    /* 基础装备：只能用材料制作，数值低于同槽位的探索/商店装备，胜在便宜好入手 */
+    { id: 'c_sword',  slot: 'weapon',  name: '压缩剑',     icon: itemPic('c_sword'), need: 0, atk: 5,  hp: 0,   def: 0, craftOnly: true },
+    { id: 'c_armor',  slot: 'body',    name: '压缩铠甲',   icon: itemPic('c_armor'), need: 0, atk: 0,  hp: 50,  def: 2, craftOnly: true },
+    { id: 'c_boots',  slot: 'feet',    name: '压缩靴',     icon: itemPic('c_boots'), need: 0, atk: 0,  hp: 10,  def: 2, craftOnly: true },
+    { id: 'c_shield', slot: 'shield',  name: '压缩盾',     icon: itemPic('c_shield'), need: 0, atk: 0,  hp: 20,  def: 4, craftOnly: true },
+    { id: 't_robe',   slot: 'body',    name: '面巾纸长袍', icon: itemPic('t_robe'), need: 0, atk: 1,  hp: 70,  def: 3, craftOnly: true },
+    { id: 't_tome',   slot: 'trinket', name: '面巾纸圣典', icon: itemPic('t_tome'), need: 0, atk: 3,  hp: 40,  def: 1, craftOnly: true },
+    { id: 't_helm',   slot: 'head',    name: '面巾纸兜帽', icon: itemPic('t_helm'), need: 0, atk: 0,  hp: 30,  def: 1, craftOnly: true },
+    { id: 't_gloves', slot: 'hands',   name: '面巾纸护手', icon: itemPic('t_gloves'), need: 0, atk: 2,  hp: 0,   def: 1, craftOnly: true }
   ];
   var equipped = {};
   function equipItemDef(id) {
@@ -5002,6 +5026,7 @@
   }
 
   function craftTimes(r) {
+    if (r.lvNeed && lv < r.lvNeed) return 0;
     var mats = r.mat || {}, max = r.cost ? Math.floor(rawPoop / r.cost) : 1000000000;
     Object.keys(mats).forEach(function (id) { max = Math.min(max, Math.floor(bagCount(id) / mats[id])); });
     return max;
@@ -5027,7 +5052,8 @@
             return '<span>' + d.icon + ' ×' + fmt(mats[id]) + '</span>';
           }).join('') +
           '<em>→</em><span>' + outDef.icon + ' ×' + fmt(r.out) + '</span>';
-        var own = '可用便便 <b>' + fmt(rawPoop) + '</b> 坨';
+        var own = (r.lvNeed ? '<span class="craft-lv' + (lv < r.lvNeed ? ' lock' : '') + '">需 Lv.' + r.lvNeed + '</span>' : '') +
+          '可用便便 <b>' + fmt(rawPoop) + '</b> 坨';
         Object.keys(mats).forEach(function (id) {
           var d = bagItemDef(id);
           own += ' · ' + d.icon + ' ' + fmt(bagCount(id)) + ' / ' + fmt(mats[id]);
@@ -5112,9 +5138,11 @@
     if (outItem === 'poop') addRaw(r.out * n);
     else addItem(outItem, r.out * n);
     ensureDaily(); daily.craft += 1;
-    persist(); renderCraftPanel(); renderBagPanel();
+    persist(); renderCraftPanel(); renderBagPanel(); renderEquipPanel();
     banner((r.id === 'recycle' ? '回收完成 · ' : '制作完成 · ') + outDef.icon + ' ×' + fmt(r.out * n));
-    sfxFlush(2); toast('得到 ' + fmt(r.out * n) + ' ' + outDef.name);
+    sfxFlush(2);
+    if (r.equip) { toast('做出来一件 ' + outDef.name + ' · 去装备栏穿上'); sfxUnlock(); }
+    else toast('得到 ' + fmt(r.out * n) + ' ' + outDef.name);
   });
 
   var taskCat = 'novice';
@@ -5580,7 +5608,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.176';
+  var LS_VER = '2026.12.04.177';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
