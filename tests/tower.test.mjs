@@ -74,8 +74,15 @@ test('doReset 清空 tower 状态', () => {
 
 // ---- 门票逻辑 ----
 test('门票成本随层数递增', () => {
-  // 根据公式 (fIdx+1)*2：第1层=2, 第5层=10, 第10层=20
-  assert.ok(code.includes('Math.floor((fIdx + 1) * 2)'), '门票公式不正确');
+  // 1 + floor(fIdx / 4)：第1层=1, 第5层=2, 第9层=3，30 层最高 8
+  assert.ok(code.includes('1 + Math.floor(fIdx / 4)'), '门票公式不正确');
+});
+
+test('挑战塔是独立楼层表，且所有层都是精英', () => {
+  const m = code.match(/var TOWER_CLIMB = \(function \(\) \{(.*?)return out;\n  \}\)\(\);$/ms);
+  assert.ok(m, '缺少 TOWER_CLIMB 楼层生成');
+  assert.ok(m[1].includes('elite: true'), '塔层必须全是精英');
+  assert.ok(m[1].includes("nm: '守卫 · '"), '每 3 层要有一个守卫');
 });
 
 // ---- HTML UI ----

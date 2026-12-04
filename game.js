@@ -1268,6 +1268,37 @@
     { arena:8, art:'cloudpuff',name:'云棉怪',     hp:8500, atk:212, def:66, reward:{items:[{id:'diamond',n:3},{id:'tissue',n:4}]}, rr:2900, stars:4 },
     { arena:9, art:'eye',      name:'虚无之眼',   hp:13000,atk:275, def:90, reward:{items:[{id:'diamond',n:7},{id:'essence',n:9}]}, rr:4900, stars:5 }
   ];
+
+  /* ---- 挑战塔专属楼层：只爬塔，不做探索。每层都是精英，一场地三层（第三层是守卫） ---- */
+  var TOWER_CLIMB = (function () {
+    var out = [];
+    for (var a = 0; a < 10; a++) {
+      /* 按血量排：最弱的当 1 层、中间的当 2 层、最强的当守卫（关底） */
+      var pool = TOWER_FLOORS.filter(function (m) { return m.arena === a; })
+        .sort(function (x, y) { return x.hp - y.hp; });
+      if (!pool.length) continue;
+      var weak = pool[0];
+      var mid = pool[Math.floor((pool.length - 1) / 2)];
+      var guard = pool[pool.length - 1];
+      var tiers = [
+        { src: weak,  hp: 1.55, atk: 1.32, def: 1.25, rr: .7, stars: 1, nm: '精英 · ' },
+        { src: mid,   hp: 1.85, atk: 1.45, def: 1.35, rr: .7, stars: 1, nm: '精英 · ' },
+        { src: guard, hp: 1.60, atk: 1.40, def: 1.40, rr: .8, stars: 1, nm: '守卫 · ', boss: true }
+      ];
+      tiers.forEach(function (t) {
+        var src = t.src; if (!src) return;
+        out.push({
+          arena: a, art: src.art, tint: src.tint,
+          name: t.nm + src.name, elite: true, boss: !!t.boss,
+          hp: Math.round(src.hp * t.hp), atk: Math.round(src.atk * t.atk), def: Math.round(src.def * t.def),
+          reward: { items: src.reward.items.map(function (x) { return { id: x.id, n: Math.max(1, Math.round(x.n * 1.6)) }; }) },
+          rr: Math.round(src.rr * t.rr), stars: (src.stars || 1) + t.stars
+        });
+      });
+    }
+    return out;
+  })();
+  function towerFloorAt(i) { return TOWER_CLIMB[i] || TOWER_CLIMB[0]; }
   /* ===== 怪物立绘：同一套圆润可爱的手绘风，用形状区分种类 ===== */
   /* 怪物立绘：统一画风（同一套描边/高光/投影/眼睛），每只一个标志物 */
   var MON_IMG = ['slime','guard','rat','ghost','knight','beast','plunger','gold','alien','alchemy','queen','lava_slime','lava_guard','abyss_rat','abyss_ghost','ruin_priest','ruin_void','ruin_goddess',
@@ -2102,18 +2133,19 @@
   function towerRecBag(fl) {
     return Math.max(0, Math.ceil((fl.hp / 4 - 10) * 500 / 100) * 100);
   }
-  function getTowerTicketCost(fIdx) { return Math.max(1, Math.floor((fIdx + 1) * 2)); }
+  function getTowerTicketCost(fIdx) { return 1 + Math.floor(fIdx / 4); }
 
   function towerEnter(fIdx, opts) {
     towerEndTimerClear();
     var silent = !!(opts && opts.silent);
-    if (fIdx < 0 || fIdx >= TOWER_FLOORS.length) return false;
+    if (fIdx < 0 || fIdx >= TOWER_CLIMB.length) return false;
+    if (!towerFloorOpen(fIdx)) return toast('先攻克第 ' + fIdx + ' 层');
     var cost = getTowerTicketCost(fIdx);
     if (bagCount('compressed') < cost) return toast('需要 ' + cost + ' 块压缩便便作为门票');
     takeItem('compressed', cost);
-    var fl = TOWER_FLOORS[fIdx];
+    var fl = TOWER_CLIMB[fIdx];
     towerBattle = {
-      floor: fIdx, floorObj: fl, name: fl.name,
+      floor: fIdx, floorObj: fl, name: fl.name, elite: !!fl.elite,
       maxHp: fl.hp, hp: fl.hp, atk: fl.atk, def: fl.def,
       boss: !!fl.boss,
       reward: fl.reward, rr: fl.rr, stars: fl.stars, skill: spiritSkill(curSkin),
@@ -2210,10 +2242,11 @@
       }, 1700);
       return;
     }
-    banner('攻克第 ' + (fi+1) + ' 层！');
+    var isTop = (fi + 1 >= TOWER_CLIMB.length);
+    banner(isTop ? '登顶！' : '攻克第 ' + (fi+1) + ' 层！');
     sfxFlush(Math.min(4, Math.floor(fi / 2)));
     updBattleMini();
-    towerEndTimerSet(fi);
+    towerEndTimerSet(isTop ? -1 : fi + 1);
   }
 
   function towerEndTimerClear() {
@@ -2224,7 +2257,7 @@
     towerEndTimer = setTimeout(function () {
       towerEndTimer = null;
       var fi = (typeof contIdx === 'number') ? contIdx : -1;
-      if (fi >= 0 && towerAutoChain && bagCount('compressed') >= getTowerTicketCost(fi)) {
+      if (fi >= 0 && towerAutoChain && fi < TOWER_CLIMB.length && bagCount('compressed') >= getTowerTicketCost(fi)) {
         towerBattle = null;
         towerEnter(fi, { silent: true });      /* 安静连战：不抢面板 */
         return;
@@ -2285,7 +2318,7 @@
   /* 战斗中面板渲染：敌人血条 / 我方血条 / 最近几条战斗日志 */
   function renderTowerBattle() {
     var box = $('towerBody'); if (!box) return;
-    var t = towerBattle, fl = t.floorObj || TOWER_FLOORS[t.floor] || TOWER_FLOORS[0];
+    var t = towerBattle, fl = t.floorObj || towerFloorAt(t.floor);
     var ePct = Math.max(0, Math.min(100, t.hp / t.maxHp * 100));
     var pPct = Math.max(0, Math.min(100, t.playerHp / t.playerMaxHp * 100));
     var bar = function (pct, color) {
@@ -2302,7 +2335,7 @@
       '</div>' +
       '<div class="set-row" style="display:block;border-color:#E3CBA6">' +
         '<div style="display:flex;align-items:baseline;gap:6px"><b>' + esc(t.name) + '</b>' +
-          (t.boss ? '<span class="b-tag" style="font-size:10px">Boss</span>' : '') +
+          (t.boss ? '<span class="b-tag" style="font-size:10px">守卫</span>' : (t.elite ? '<span class="b-tag" style="font-size:10px">精英</span>' : '')) +
           '<span class="set-sub" style="margin-left:auto">回合 ' + t.turn + '</span></div>' +
         bar(ePct, 'linear-gradient(90deg,#F0A64B,#D9542A)') +
         '<span class="set-sub">HP ' + Math.max(0, Math.round(t.hp)) + ' / ' + t.maxHp +
@@ -2320,7 +2353,7 @@
       '<div class="mb-skill">便灵技能 · ' + ((t.skill || spiritSkill(curSkin)).n) + '：' + ((t.skill || spiritSkill(curSkin)).d) + '</div>' +
       '<div style="display:flex;gap:8px;margin-top:10px">' +
         (t.ended
-          ? '<button class="sm" id="tpBack" style="flex:1">' + '返回战场' + '</button>'
+          ? '<button class="sm" id="tpBack" style="flex:1">' + (t.explore ? '返回战场' : '返回塔楼') + '</button>'
           : '<button class="ghost sm" id="tpRetreat" style="flex:1">撤退</button>' +
             (t.explore ? '<button class="ghost sm" id="tpPeek" style="flex:1">查看地图</button>' : '')) +
       '</div>';
@@ -2335,18 +2368,26 @@
     if (bk) bk.onclick = function () { towerEndTimerClear(); towerTickStop(); towerBattle = null; persist(); renderTowerPanel(); };
   }
 
+  /* 塔：一层一层往上，上一层过了才开下一层 */
+  function towerFloorOpen(i) { return i === 0 || !!towerCleared[i - 1]; }
+  function towerClearedCount() { return TOWER_CLIMB.filter(function (_, i) { return towerCleared[i]; }).length; }
+  function towerNextFloor() {
+    for (var i = 0; i < TOWER_CLIMB.length; i++) if (!towerCleared[i]) return i;
+    return TOWER_CLIMB.length;
+  }
   function arenaUnlocked(a) {
     if (a <= 0) return true;
-    for (var i = 0; i < TOWER_FLOORS.length; i++) {
-      if (TOWER_FLOORS[i].arena === a - 1 && towerCleared[i]) return true;   /* 打败前一场地任意一只就开放 */
+    for (var i = 0; i < TOWER_CLIMB.length; i++) {
+      if (TOWER_CLIMB[i].arena === a - 1 && towerCleared[i]) return true;
     }
     return false;
   }
   function arenaCleared(a) {
     var n = 0, c = 0;
-    for (var i = 0; i < TOWER_FLOORS.length; i++) if (TOWER_FLOORS[i].arena === a) { n++; if (towerCleared[i]) c++; }
+    for (var i = 0; i < TOWER_CLIMB.length; i++) if (TOWER_CLIMB[i].arena === a) { n++; if (towerCleared[i]) c++; }
     return { n: n, c: c };
   }
+  var towerViewOpen = false;   /* 正在看挑战塔楼层表 */
   var regionViewId = '';       /* 正在查看的地图详情（不等于正在探索） */
   var regionTab = 'over';
   var battlePeek = false;      /* 战斗中点「查看地图」时不渲染战斗 */
@@ -2360,14 +2401,73 @@
     if (!panelEl || panelEl.classList.contains('hidden') || !panelEl.offsetParent) {
       if (exploreView && !$('battleMini')) { _mkExploreMini(); renderExploreMini(); return; }
     }
+    if (towerViewOpen) return renderTowerFloors();
     if (!regionViewId) return renderRegionList();
     return renderRegionView();
+  }
+
+  /* ---- 挑战塔：楼层表，一层一层往上 ---- */
+  function renderTowerFloors() {
+    var b = $('towerBody'); if (!b) return;
+    var done = towerClearedCount(), total = TOWER_CLIMB.length, nextF = towerNextFloor();
+    var tickets = bagCount('compressed');
+    var html = '<button type="button" class="equip-back" data-tback="1">‹ 返回地图</button>';
+    html += '<div class="tw-head" style="background-image:url(assets/art/rg_tower.webp)">' +
+      '<div class="tw-head-txt"><b>挑战塔</b><span>全 ' + total + ' 层精英 · 打赢一层才开下一层</span></div>' +
+      '<div class="tw-head-stat"><b>' + done + '</b><i>/ ' + total + '</i></div>' +
+      '</div>';
+    html += '<div class="tw-bar"><i style="width:' + (total ? (done / total * 100).toFixed(1) : 0) + '%"></i></div>';
+    html += '<div class="tw-tip">门票 ' + tickets + ' 块压缩便便 · 每 4 层贵 1 块 · 下一层 ' + getTowerTicketCost(nextF < total ? nextF : total - 1) + ' 块</div>';
+    html += '<div class="tw-list">';
+    TOWER_CLIMB.forEach(function (fl, i) {
+      var cleared = !!towerCleared[i];
+      var open = towerFloorOpen(i);
+      var cost = getTowerTicketCost(i);
+      var cls = 'tw-row' + (cleared ? ' done' : '') + (open ? '' : ' lock') + (fl.boss ? ' boss' : '');
+      html += '<div class="' + cls + '" data-tf="' + i + '">' +
+        '<span class="tw-n">' + (i + 1) + '</span>' +
+        '<div class="tw-art">' + monsterArt(fl.art, fl.tint) + '</div>' +
+        '<div class="tw-info">' +
+          '<div class="tw-name"><b>' + fl.name + '</b>' +
+            (fl.boss ? '<i class="tw-tag guard">守卫</i>' : '<i class="tw-tag">精英</i>') + '</div>' +
+          '<div class="tw-num">HP ' + fmt(fl.hp) + ' · 攻 ' + fmt(fl.atk) + ' · 防 ' + fmt(fl.def) + '</div>' +
+          '<div class="tw-drop">掉落 ' + fl.reward.items.map(function (x) { return itemName(x.id) + '×' + x.n; }).join('、') + '</div>' +
+        '</div>' +
+        '<div class="tw-act">' +
+          (cleared ? '<span class="tw-state">已攻克</span>'
+            : open ? '<span class="tw-cost">' + cost + ' 块</span><span class="tw-go">挑战</span>'
+              : '<span class="tw-state lock">未开放</span>') +
+        '</div></div>';
+    });
+    html += '</div>';
+    b.innerHTML = html;
+    var bk = b.querySelector('[data-tback]');
+    if (bk) bk.onclick = function () { towerViewOpen = false; renderTowerPanel(); };
+    Array.prototype.forEach.call(b.querySelectorAll('[data-tf]'), function (el) {
+      el.onclick = function () {
+        if (towerBattle) return toast('正在战斗中');
+        var i = +el.getAttribute('data-tf');
+        if (!towerFloorOpen(i)) return toast('先攻克第 ' + i + ' 层');
+        towerEnter(i);
+      };
+    });
   }
 
   /* ---- 地图列表：只负责「进门」，不直接开探索 ---- */
   function renderRegionList() {
     var b = $('towerBody'); if (!b) return;
-    var html = '<p class="panel-note">先点进去看地图，再决定要不要在这片区域探索。</p><div class="region-list">';
+    var done = towerClearedCount(), total = TOWER_CLIMB.length, nextF = towerNextFloor();
+    var html = '<div class="tower-card" data-tower="1" role="button" tabindex="0">' +
+      '<div class="tw-c-art" style="background-image:url(assets/art/rg_tower.webp)">' +
+        '<span class="tw-c-badge">爬塔</span>' +
+        '<div class="tw-c-txt"><b>挑战塔</b><span>全是精英 · 一层一层往上打</span></div>' +
+      '</div>' +
+      '<div class="tw-c-body">' +
+        '<div class="tw-c-row"><span>已攻克 <b>' + done + '</b> / ' + total + ' 层</span>' +
+          '<span class="tw-c-next">' + (done >= total ? '已登顶' : '下一层 · 第 ' + (nextF + 1) + ' 层') + '</span></div>' +
+        '<div class="tw-c-bar"><i style="width:' + (total ? (done / total * 100).toFixed(1) : 0) + '%"></i></div>' +
+      '</div></div>';
+    html += '<p class="panel-note">下面是可以探索的地图，进出都要点一次确认。</p><div class="region-list">';
     REGIONS.forEach(function (r) {
       var open = regionUnlocked(r);
       var prog = exploreData.progress[r.id] || 0;
@@ -2392,8 +2492,11 @@
     });
     html += '</div>';
     b.innerHTML = html;
+    var tw = b.querySelector('[data-tower]');
+    if (tw) tw.onclick = function () { towerViewOpen = true; regionViewId = ''; renderTowerPanel(); };
     Array.prototype.forEach.call(b.querySelectorAll('[data-rv]'), function (el) {
       el.onclick = function () {
+        towerViewOpen = false;
         regionViewId = el.getAttribute('data-rv');
         regionTab = 'over'; forgeOpen = false;
         renderTowerPanel();
@@ -2405,7 +2508,7 @@
   function renderRegionView() {
     var b = $('towerBody'); if (!b) return;
     var r = regionById(regionViewId);
-    if (!r) { regionViewId = ''; return renderRegionList(); }
+    if (!r) { regionViewId = ''; towerViewOpen = false; return renderRegionList(); }
     var open = regionUnlocked(r);
     var exploring = exploreView === r.id;
     var bossDone = regionBossDone(r.id), kills = regionKills(r.id);
@@ -2926,13 +3029,16 @@
       }
       if (o) {
         /* 挑战塔进度与进行态：本地加载也要读回来，否则刷新即丢（含塔层/星级/进行中的战斗） */
-        towerBest = clampInt(o.towerBest || 0, 0, TOWER_FLOORS.length);
+        towerBest = clampInt(o.towerBest || 0, 0, TOWER_CLIMB.length);
         towerStars = clampInt(o.towerStars || 0, 0, 999999);
         towerCleared = {};
-        if (o.towerCleared && typeof o.towerCleared === 'object') {
+        if (o.towerClimb && o.towerCleared && typeof o.towerCleared === 'object') {
           Object.keys(o.towerCleared).forEach(function (k) {
             if (/^\d+$/.test(k) && o.towerCleared[k]) towerCleared[+k] = true;
           });
+        } else if (!o.towerClimb) {
+          /* 塔改成独立楼层表，旧的层号对不上，老档塔进度一次性清零（星级与首次通关奖励保留） */
+          towerBest = 0;
         }
         var tfl = o.towerFight;
         if (tfl && typeof tfl === 'object' && numOf(tfl.hp) > 0 && numOf(tfl.playerHp) > 0 &&
@@ -2991,7 +3097,7 @@
       items: bagItems, equipped: equipped, equipLv: equipLv, spiritLv: spiritLvMap, constel: constelMap,
       unlockV2: true, tutDone: tutDone ? 1 : 0, tutStep: tutStep, rawPoop: rawPoop, tech: tech, daily: daily,
       brilliant: brilliant, acquired: skinGranted, quests: questClaimed,
-      towerBest: towerBest, towerStars: towerStars, towerCleared: towerCleared, towerFight: towerFightSnap(),
+      towerClimb: true, towerBest: towerBest, towerStars: towerStars, towerCleared: towerCleared, towerFight: towerFightSnap(),
       explore: { pro: exploreData.progress, kills: exploreData.kills, boss: exploreData.boss, gather: exploreData.gather,
         events: exploreData.events || {}, region: exploreData.region, queue: exploreQueue.slice() },
       npc: npcData,
@@ -4905,7 +5011,7 @@
       '<div class="panel-stat"><label>已解锁科技</label><b>' + TECH_NODES.filter(function (t) { return techUnlocked(t.id); }).length + ' / ' + TECH_NODES.length + '</b></div>' +
       '<div class="panel-stat stat-br"><label>璀璨便便</label><b>' + ICONS.star + ' ' + fmt(brilliant) + '</b></div>' +
       '<div class="panel-stat"><label>已装备</label><b>' + Object.keys(equipped).length + ' / ' + EQUIP_SLOTS.length + '</b></div>' +
-      '<div class="panel-stat"><label>挑战塔</label><b>' + Object.keys(towerCleared).length + ' / ' + TOWER_FLOORS.length + ' 层</b></div>' +
+      '<div class="panel-stat"><label>挑战塔</label><b>' + towerClearedCount() + ' / ' + TOWER_CLIMB.length + ' 层</b></div>' +
       '</div>';
   }
 
@@ -5902,7 +6008,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.183';
+  var LS_VER = '2026.12.04.184';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -6232,7 +6338,7 @@
     if (numOf(d.res.spent) > numOf(d.res.earned)) { d.res.spent = numOf(d.res.earned); fixes.push('res.spent>earned'); }
     if (!d.towerCleared || typeof d.towerCleared !== 'object') { d.towerCleared = {}; fixes.push('towerCleared'); }
     else Object.keys(d.towerCleared).forEach(function (k) {
-      if (!(numOf(k) >= 0 && numOf(k) < TOWER_FLOORS.length)) { delete d.towerCleared[k]; fixes.push('towerCleared.' + k); }
+      if (!(numOf(k) >= 0 && numOf(k) < TOWER_CLIMB.length)) { delete d.towerCleared[k]; fixes.push('towerCleared.' + k); }
     });
     if (fixes.length) {
       d.healed = numOf(d.healed) + 1;
