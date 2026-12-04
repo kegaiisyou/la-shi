@@ -36,6 +36,7 @@
     idea:  ico('<path d="M12 3.6a5.4 5.4 0 0 1 3 9.9v2.1H9v-2.1a5.4 5.4 0 0 1 3-9.9Z"/><path d="M9.6 18h4.8M10.4 20.4h3.2"/>'),
     star:  ico('<path d="M12 3.6l2.5 5.2 5.5.8-4 3.9 1 5.5-5-2.7-5 2.7 1-5.5-4-3.9 5.5-.8L12 3.6Z"/>'),
     map:   ico('<path d="M4.4 6.6l5-2 5.2 2 5-2v12.8l-5 2-5.2-2-5 2V6.6Z"/><path d="M9.4 4.6v12.8M14.6 6.6v12.8"/>'),
+    coop:  ico('<circle cx="8.6" cy="8" r="3"/><circle cx="15.8" cy="9.4" r="2.6"/><path d="M3.6 18.4c0-3 2.4-5 5-5s5 2 5 5"/><path d="M13.4 14.6c2.4-.5 5 1 5 3.8"/>'),
     wish:  ico('<path d="M9 4.6h6l3.4 5-6.4 10-6.4-10 3.4-5Z"/><path d="M5.6 9.6h12.8M12 9.6v10"/>'),
     upd:   ico('<path d="M12 19V5.4"/><path d="M6.6 10.8L12 5.4l5.4 5.4"/>'),
     /* ---- 科技/道具统一图标：替换原 emoji，同一套笔画与圆角 ---- */
@@ -5764,6 +5765,386 @@
     setInterval(tutTick, 900);
   }
 
+  /* ===================== 联机组队：房主权威 + 轮询同步 ===================== */
+  var COOP_MAX = 4;
+  var coopRoom = null;        /* 当前房间（服务端行） */
+  var coopBattle = null;      /* 当前战斗状态（房主本地 = 权威，客人从云端拉） */
+  var coopTimer = null, coopPollTimer = null, coopBusy = false;
+  var coopTab = 'home', coopList = [], coopErr = '', coopJoinCode = '', coopLoading = false;
+  var coopUid = '', coopName = '', coopGranted = {};
+
+  function coopCloudOn() { return !!(window.CloudAuth && CloudAuth.isCloud && CloudAuth.isCloud()); }
+  function coopLogged() { return !!cloudUser(); }
+  function coopMyStats() {
+    return {
+      atk: playerStat('atk'), hp: playerStat('hp'), def: playerStat('def'),
+      crit: playerStat('crit'), spd: playerStat('spd'),
+      skin: curSkin, lv: spiritLv(curSkin), skill: spiritSkill(curSkin)
+    };
+  }
+  function coopSelfMember(ready) {
+    var st = coopMyStats();
+    return {
+      uid: coopUid || ('tmp:' + Math.random().toString(36).slice(2, 6)),
+      name: coopName || coopMyName(), skin: st.skin, lv: st.lv,
+      atk: st.atk, hp: st.hp, def: st.def, crit: st.crit, spd: st.spd,
+      skill: st.skill, ready: !!ready
+    };
+  }
+  function coopMeIn(room) {
+    if (!room) return null;
+    for (var i = 0; i < (room.members || []).length; i++) if (room.members[i].uid === coopUid) return room.members[i];
+    return null;
+  }
+  function coopIsHost() { return !!(coopRoom && coopRoom.hostUid === coopUid); }
+  function coopWrite(patch) { if (coopRoom) CloudAuth.roomUpdate(coopRoom.id, patch); }
+
+  function coopLoadSelf(cb) {
+    if (coopUid) return cb();
+    if (!coopCloudOn()) return cb();
+    CloudAuth.roomSelf().then(function (w) { coopUid = w.uid; coopName = w.name; cb(); }).catch(function () { cb(); });
+  }
+
+  /* ---------- 面板渲染 ---------- */
+  function renderCoop() {
+    var box = $('coopBody'); if (!box) return;
+    if (!coopCloudOn()) {
+      box.innerHTML = '<p class="panel-note">联机组队需要云端组件，等网络恢复后再试。</p>';
+      return;
+    }
+    if (!coopLogged()) {
+      box.innerHTML = '<div class="coop-login">' +
+        '<b>先登录再联机</b>' +
+        '<p class="panel-note">联机组队要用账号身份，进度也才会同步。</p>' +
+        '<button class="sm primary" id="coopToLogin">去登录</button></div>';
+      var b = box.querySelector('#coopToLogin');
+      if (b) b.onclick = function () { openMenu('set'); };
+      return;
+    }
+    if (!coopUid) {
+      box.innerHTML = '<p class="panel-note">正在获取联机身份…</p>';
+      coopLoadSelf(function () { renderCoop(); });
+      return;
+    }
+    if (coopRoom && (coopRoom.status === 'fight' || coopBattle)) return renderCoopBattle(box);
+    if (coopRoom) return renderCoopRoom(box);
+    renderCoopHome(box);
+  }
+
+  function renderCoopHome(box) {
+    var html = '<p class="panel-note">和好友一起打挑战塔。房主开房，队友输入房间码加入。</p>' +
+      '<div class="coop-acts"><button class="sm primary" id="coopNew">创建房间</button></div>' +
+      '<div class="coop-join"><input id="coopCodeIn" maxlength="5" placeholder="输入 5 位房间码" value="' + esc(coopJoinCode) + '">' +
+      '<button class="sm" id="coopCodeGo">加入</button></div>';
+    if (coopErr) html += '<p class="coop-err">' + esc(coopErr) + '</p>';
+    html += '<div class="coop-list-title">公开房间</div><div class="coop-list">';
+    if (!coopList.length) html += '<p class="panel-note">暂时没有开着的房间，自己开一个吧。</p>';
+    coopList.forEach(function (r) {
+      var n = (r.members || []).length;
+      html += '<div class="coop-line"><div><b>' + esc(r.hostName) + ' 的房间</b>' +
+        '<span class="set-sub">' + n + '/' + COOP_MAX + ' 人 · 第 ' + (r.floor + 1) + ' 层</span></div>' +
+        '<button class="sm" data-join="' + r.code + '">加入</button></div>';
+    });
+    html += '</div>';
+    box.innerHTML = html;
+    if (!coopLoading) {
+      coopLoading = true;
+      coopLoadList().then(function () { coopLoading = false; }).catch(function () { coopLoading = false; });
+    }
+    var nb = box.querySelector('#coopNew');
+    if (nb) nb.onclick = coopCreate;
+    var gb = box.querySelector('#coopCodeGo');
+    if (gb) gb.onclick = function () { coopJoin(coopJoinCode || (box.querySelector('#coopCodeIn') || {}).value); };
+    var inp = box.querySelector('#coopCodeIn');
+    if (inp) inp.oninput = function () { coopJoinCode = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); inp.value = coopJoinCode; };
+    Array.prototype.forEach.call(box.querySelectorAll('[data-join]'), function (el) {
+      el.onclick = function () { coopJoin(el.getAttribute('data-join')); };
+    });
+  }
+
+  function renderCoopRoom(box) {
+    var r = coopRoom, host = coopIsHost(), mine = coopMeIn(r);
+    var mem = r.members || [];
+    var html = '<div class="coop-code"><span>房间码</span><b>' + esc(r.code) + '</b>' +
+      '<button class="sm ghost" id="coopCopy">复制</button></div>' +
+      '<div class="coop-floor"><span>关卡</span>';
+    if (host) {
+      html += '<select id="coopFloorSel">';
+      TOWER_CLIMB.forEach(function (fl, i) {
+        if (!towerFloorOpen(i) && i !== r.floor) return;
+        html += '<option value="' + i + '"' + (i === r.floor ? ' selected' : '') + '>第 ' + (i + 1) + ' 层 · ' + esc(fl.name) + '</option>';
+      });
+      html += '</select>';
+    } else {
+      html += '<b>第 ' + (r.floor + 1) + ' 层 · ' + esc(towerFloorAt(r.floor).name) + '</b>';
+    }
+    html += '</div><div class="coop-mem">';
+    mem.forEach(function (m) {
+      var on = m.uid === coopUid, isHost = m.uid === r.hostUid;
+      html += '<div class="coop-mem-card' + (on ? ' on' : '') + '">' +
+        '<span class="cm-art">' + skinPreview(skinById(m.skin)) + '</span>' +
+        '<div class="cm-info"><b>' + esc(m.name) + (isHost ? ' <i class="cm-tag">房主</i>' : '') + '</b>' +
+        '<span class="set-sub">Lv.' + (m.lv || 1) + ' · 攻 ' + m.atk + ' · 血 ' + m.hp + '</span></div>' +
+        '<span class="cm-ready' + (m.ready || isHost ? ' ok' : '') + '">' + (m.ready || isHost ? '已准备' : '等待中') + '</span></div>';
+    });
+    for (var i = mem.length; i < COOP_MAX; i++) {
+      html += '<div class="coop-mem-card empty"><span class="cm-art">' + ICONS.wish + '</span>' +
+        '<div class="cm-info"><b>空位</b><span class="set-sub">等待队友加入</span></div></div>';
+    }
+    html += '</div>';
+    if (coopErr) html += '<p class="coop-err">' + esc(coopErr) + '</p>';
+    var allReady = mem.length >= 2 && mem.every(function (m) { return m.uid === coopUid && host ? true : m.ready; });
+    html += '<div class="coop-acts">';
+    if (host) {
+      html += '<button class="sm primary" id="coopStart"' + (allReady ? '' : ' disabled') + '>开始战斗</button>';
+      html += '<button class="sm ghost" id="coopLeave">解散房间</button>';
+    } else {
+      html += '<button class="sm' + (mine && mine.ready ? ' ghost' : ' primary') + '" id="coopReady">' + (mine && mine.ready ? '取消准备' : '准备') + '</button>';
+      html += '<button class="sm ghost" id="coopLeave">离开房间</button>';
+    }
+    html += '</div>';
+    if (!allReady) html += '<p class="panel-note">' + (mem.length < 2 ? '至少 2 人才能开打，把房间码发给队友。' : '等队友点准备。') + '</p>';
+    box.innerHTML = html;
+
+    var cp = box.querySelector('#coopCopy');
+    if (cp) cp.onclick = function () {
+      try { navigator.clipboard.writeText(r.code); toast('房间码已复制'); } catch (e) { toast('房间码：' + r.code); }
+    };
+    var fs = box.querySelector('#coopFloorSel');
+    if (fs) fs.onchange = function () {
+      var idx = +fs.value; coopWrite({ floor: idx }); r.floor = idx; coopBattle = null; renderCoop();
+    };
+    var st = box.querySelector('#coopStart');
+    if (st) st.onclick = coopHostStart;
+    var rd = box.querySelector('#coopReady');
+    if (rd) rd.onclick = coopToggleReady;
+    var lv = box.querySelector('#coopLeave');
+    if (lv) lv.onclick = coopLeave;
+  }
+
+  function coopBar(pct, color) {
+    return '<div class="coop-bar"><i style="width:' + Math.max(0, Math.min(100, pct)).toFixed(1) + '%;background:' + color + '"></i></div>';
+  }
+
+  function renderCoopBattle(box) {
+    var s = coopBattle || (coopRoom && coopRoom.state);
+    if (!s) { box.innerHTML = '<p class="panel-note">正在同步战场…</p>'; return; }
+    var ePct = s.enemy.hp / s.enemy.maxHp * 100;
+    var arena = ARENAS[s.enemy.arena] || ARENAS[0];
+    var html = '<div class="mb-stage coop-stage" style="--abg:' + arena.bg + '">' +
+      '<div class="mb-art">' + monsterArt(s.enemy.art, s.enemy.tint) + '</div>' +
+      '<div class="mb-arena">' + esc(arena.name) + ' · 第 ' + (s.floor + 1) + ' 层</div></div>' +
+      '<div class="coop-enemy"><div class="ce-top"><b>' + esc(s.enemy.name) + '</b>' +
+      '<span class="set-sub">回合 ' + s.turn + '</span></div>' +
+      coopBar(ePct, 'linear-gradient(90deg,#F0A64B,#D9542A)') +
+      '<span class="set-sub">HP ' + Math.max(0, Math.round(s.enemy.hp)) + ' / ' + s.enemy.maxHp + '</span></div>' +
+      '<div class="coop-players">';
+    s.players.forEach(function (p) {
+      html += '<div class="coop-p' + (p.alive ? '' : ' dead') + '">' +
+        '<span class="cp-art">' + skinPreview(skinById(p.skin)) + '</span>' +
+        '<div class="cp-main"><div class="cp-top"><b>' + esc(p.name) + '</b>' +
+        '<span class="set-sub">攻 ' + p.atk + '</span></div>' +
+        coopBar(p.hp / p.maxHp * 100, 'linear-gradient(90deg,#8FD08A,#2E9B55)') +
+        '<span class="set-sub">HP ' + Math.max(0, Math.round(p.hp)) + ' / ' + p.maxHp + (p.alive ? '' : ' · 已倒下') + '</span></div></div>';
+    });
+    html += '</div><div class="cap-note coop-log">' + (s.log || []).slice(-6).map(function (x) {
+      return '<div class="set-sub">' + esc(x) + '</div>';
+    }).join('') + '</div>';
+    if (s.ended) {
+      html += '<div class="coop-result ' + s.ended + '">' + (s.ended === 'win' ? '通关！' : '全队倒下…') +
+        (s.reward ? ' 每人 +' + s.reward.rr + ' 便便' : '') + '</div>';
+      html += '<div class="coop-acts"><button class="sm primary" id="coopBack">返回房间</button></div>';
+    } else {
+      html += '<p class="panel-note">自动战斗中，房主结算，队友实时同步。</p>' +
+        '<div class="coop-acts"><button class="sm ghost" id="coopLeaveFight">退出战斗</button></div>';
+    }
+    box.innerHTML = html;
+    var bk = box.querySelector('#coopBack');
+    if (bk) bk.onclick = function () {
+      coopBattle = null;
+      if (coopIsHost()) { coopRoom.status = 'wait'; coopRoom.state = null; coopWrite({ status: 'wait', state: null }); }
+      else if (coopRoom) coopRoom.status = 'wait';
+      renderCoop();
+    };
+    var lf = box.querySelector('#coopLeaveFight');
+    if (lf) lf.onclick = function () { if (confirm('中途退出会离开队伍，确定？')) coopLeave(true); };
+  }
+
+  /* ---------- 房间操作 ---------- */
+  function coopCreate() {
+    if (coopBusy) return;
+    coopBusy = true; coopErr = '';
+    var floor = Math.min(towerNextFloor(), TOWER_CLIMB.length - 1);
+    coopLoadSelf(function () {
+      CloudAuth.roomCreate('tower', floor, coopSelfMember(true)).then(function (r) {
+        coopBusy = false;
+        if (!r.ok) { coopErr = r.msg || '创建失败'; renderCoop(); return; }
+        toast('房间已建好，房间码 ' + r.code);
+        coopJoin(r.code);
+      });
+    });
+  }
+
+  function coopJoin(code) {
+    code = String(code || '').trim().toUpperCase();
+    if (!code || code.length < 4) { coopErr = '房间码不对'; renderCoop(); return; }
+    if (coopBusy) return;
+    coopBusy = true; coopErr = '';
+    coopLoadSelf(function () {
+      CloudAuth.roomGet(code).then(function (r) {
+        if (!r) { coopBusy = false; coopErr = '没有这个房间，可能已经解散'; renderCoop(); return; }
+        if (r.status !== 'wait') { coopBusy = false; coopErr = '这间房已经开打了'; renderCoop(); return; }
+        if ((r.members || []).length >= COOP_MAX && !coopMeIn(r)) { coopBusy = false; coopErr = '房间满了'; renderCoop(); return; }
+        var mem = (r.members || []).filter(function (m) { return m.uid !== coopUid; });
+        mem.push(coopSelfMember(false));
+        CloudAuth.roomUpdate(r.id, { members: mem }).then(function () {
+          coopBusy = false;
+          r.members = mem;
+          coopRoom = r; coopBattle = r.state || null;
+          coopTab = 'room'; renderCoop(); coopPollStart();
+        });
+      });
+    });
+  }
+
+  function coopToggleReady() {
+    var mine = coopMeIn(coopRoom); if (!mine) return;
+    mine.ready = !mine.ready;
+    coopWrite({ members: coopRoom.members });
+    renderCoop();
+  }
+
+  function coopLeave(inFight) {
+    if (!coopRoom) return;
+    var r = coopRoom, host = coopIsHost();
+    var mem = (r.members || []).filter(function (m) { return m.uid !== coopUid; });
+    coopPollStop(); coopTimerStop(); coopBattle = null; coopRoom = null; coopTab = 'home';
+    if (host) CloudAuth.roomUpdate(r.id, { status: 'done', members: [], state: null });
+    else CloudAuth.roomUpdate(r.id, { members: mem });
+    if (inFight) toast('已退出组队');
+    renderCoop(); coopLoadList();
+  }
+
+  function coopPollStart() {
+    coopPollStop();
+    coopPollTimer = setInterval(coopPoll, 1200);
+  }
+  function coopPollStop() { if (coopPollTimer) { clearInterval(coopPollTimer); coopPollTimer = null; } }
+  function coopTimerStop() { if (coopTimer) { clearInterval(coopTimer); coopTimer = null; } }
+
+  function coopLoadList() {
+    if (!coopCloudOn() || !coopLogged()) return [];
+    return CloudAuth.roomOpen().then(function (list) {
+      coopList = list || [];
+      if (coopTab === 'home' && !coopRoom) renderCoop();
+      return coopList;
+    });
+  }
+
+  function coopPoll() {
+    if (!coopRoom) return;
+    CloudAuth.roomGet(coopRoom.code).then(function (r) {
+      if (!r) { coopPollStop(); coopRoom = null; coopBattle = null; toast('房间已解散'); renderCoop(); return; }
+      var prev = coopRoom.status;
+      coopRoom = r;
+      if (r.state && (r.status === 'fight' || r.status === 'done')) {
+        /* 房主本地就是权威，别被云端上一次写入的旧快照回退 */
+        if (!(coopIsHost() && r.status === 'fight')) coopBattle = r.state;
+        if (r.state.ended === 'win' && !coopIsHost()) coopReward(r.state);
+      }
+      if (r.status === 'wait' && prev !== 'wait') coopBattle = null;
+      if (coopMeIn(r) === null && !coopIsHost()) { coopPollStop(); coopRoom = null; renderCoop(); return; }
+      renderCoop();
+    });
+  }
+
+  /* ---------- 房主开战与自动结算 ---------- */
+  function coopHostStart() {
+    if (!coopRoom || !coopIsHost()) return;
+    var mem = coopRoom.members || [];
+    if (mem.length < 2) return toast('至少 2 人才能开打');
+    var notReady = mem.filter(function (m) { return m.uid !== coopUid && !m.ready; });
+    if (notReady.length) return toast(notReady[0].name + ' 还没准备');
+    var fl = towerFloorAt(coopRoom.floor);
+    var n = mem.length;
+    coopBattle = {
+      floor: coopRoom.floor, startAt: Date.now(), turn: 0, ended: null,
+      enemy: {
+        name: fl.name, art: fl.art, tint: fl.tint, arena: fl.arena, boss: !!fl.boss,
+        maxHp: Math.round(fl.hp * (0.8 + 0.35 * n)), hp: Math.round(fl.hp * (0.8 + 0.35 * n)),
+        atk: Math.round(fl.atk * (1 + 0.15 * (n - 1))), def: fl.def
+      },
+      players: mem.map(function (m) { return { uid: m.uid, name: m.name, skin: m.skin, atk: m.atk, def: m.def, crit: m.crit, spd: m.spd, skill: m.skill, hp: m.hp, maxHp: m.hp, alive: true }; }),
+      log: ['组队开战 · ' + fl.name]
+    };
+    coopWrite({ status: 'fight', state: coopBattle });
+    renderCoop();
+    coopTimerStop();
+    coopTimer = setInterval(coopHostTick, 1300);
+  }
+
+  function coopHostTick() {
+    var s = coopBattle; if (!s || s.ended) { coopTimerStop(); return; }
+    s.turn++;
+    var alive = s.players.filter(function (p) { return p.alive; });
+    if (!alive.length) return coopEnd('lose');
+    var act = alive[(s.turn - 1) % alive.length];
+    var sk = act.skill || {};
+    var crit = Math.random() * 100 < (act.crit || 0);
+    var dmg = Math.max(1, (act.atk || 1) - s.enemy.def + Math.floor(Math.random() * 4));
+    if (sk.t === 'burst') dmg = Math.round(dmg * (sk.v || 1.5));
+    if (sk.t === 'crit' && Math.random() < (sk.v || 0.2)) crit = true;
+    if (crit) dmg *= 2;
+    s.enemy.hp -= dmg;
+    s.log.push((crit ? '暴击 · ' : '') + act.name + ' 打出 ' + dmg + (sk.n ? '（' + sk.n + '）' : ''));
+    if (sk.t === 'leech') {
+      var heal = Math.round(dmg * (sk.v || 0.2));
+      act.hp = Math.min(act.maxHp, act.hp + heal);
+    }
+    if (s.enemy.hp <= 0) return coopEnd('win');
+    /* 怪物随机打一个还站着的人 */
+    var tgt = alive[Math.floor(Math.random() * alive.length)];
+    var eAtk = s.enemy.atk;
+    if (sk.t === 'atkdn') eAtk = Math.max(1, Math.round(eAtk * (1 - (sk.v || 0.2))));
+    var ed = Math.max(1, eAtk - (tgt.def || 0) + Math.floor(Math.random() * 3));
+    tgt.hp -= ed;
+    s.log.push(s.enemy.name + ' 打 ' + tgt.name + ' ' + ed + ' 点');
+    if (tgt.hp <= 0) { tgt.hp = 0; tgt.alive = false; s.log.push(tgt.name + ' 倒下了'); }
+    if (!s.players.some(function (p) { return p.alive; })) return coopEnd('lose');
+    if (s.log.length > 30) s.log = s.log.slice(-20);
+    coopWrite({ state: s });
+    renderCoop();
+  }
+
+  function coopEnd(kind) {
+    var s = coopBattle; if (!s) return;
+    coopTimerStop();
+    s.ended = kind;
+    if (kind === 'win') {
+      var fl = towerFloorAt(s.floor);
+      var items = (fl.reward.items || []).map(function (x) { return { id: x.id, n: Math.max(1, Math.round(x.n * 0.7)) }; });
+      s.reward = { rr: Math.round(fl.rr * 0.7), items: items };
+      s.log.push('通关！每人 +' + s.reward.rr + ' 便便');
+    } else s.log.push('队伍全灭…');
+    coopWrite({ status: 'done', state: s });
+    if (kind === 'win') coopReward(s);
+    renderCoop();
+  }
+
+  function coopReward(s) {
+    if (!s || !s.reward || !coopRoom) return;
+    var key = coopRoom.code + ':' + (s.startAt || 0);
+    if (coopGranted[key]) return;
+    coopGranted[key] = true;
+    addRaw(s.reward.rr);
+    (s.reward.items || []).forEach(function (x) {
+      if (x.id === 'poop') addRaw(x.n); else addItem(x.id, x.n);
+    });
+    var names = (s.reward.items || []).map(function (x) { var d = bagItemDef(x.id); return x.n + '×' + (d ? d.name : x.id); });
+    persist(); renderBagPanel();
+    toast('组队奖励：+' + s.reward.rr + ' 便便' + (names.length ? '、' + names.join('、') : ''));
+  }
+
   var PANELS = [
     { id: 'bag',    icon: ICONS.bag, label: '背包', title: '背包',     render: renderBagPanel },
     { id: 'equip',  icon: ICONS.equip, label: '装备', title: '装备栏',   render: renderEquipPanel },
@@ -5773,6 +6154,7 @@
     { id: 'craft',  icon: ICONS.craft, label: '制作', title: '制作',     render: renderCraftPanel },
     { id: 'tower',  icon: ICONS.map,  label: '探索', title: '探索地图',    render: renderTowerPanel },
     { id: 'wish',   icon: ICONS.wish, label: '结伴', title: '结伴',     render: renderWishPanel },
+    { id: 'coop',   icon: ICONS.coop, label: '组队', title: '联机组队', render: renderCoop },
     { id: 'rank',   icon: ICONS.rank, label: '排行', title: '排行榜',   render: renderRank },
     { id: 'set',    icon: ICONS.set, label: '设置', title: '设置',     render: renderDiag },
     { id: 'dev',    icon: ICONS.dev, label: '调试', title: '调试台', render: renderDev, need: function () { return isAdmin(); } }
@@ -6174,7 +6556,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.188';
+  var LS_VER = '2026.12.5.1';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {

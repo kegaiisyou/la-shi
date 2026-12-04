@@ -651,3 +651,24 @@ craft/fullFlush/combo/autoFlush）与 `880f4b8`（同样发 2026.12.02.25）。
 **修复**：`CREATE OR REPLACE FUNCTION public.ls_chat_guard()`，白名单放宽为 `^(world|team|dm:.{1,120})$`（任意字符、限长 120），其余（body 截断 40 / EMPTY / 12 秒 SLOW_DOWN 限频）保持原样。
 **验证**：修复前后各插一行含中文用户名的 dm 行，修复前落 world、修复后保留 dm（已按 `[t]` 前缀清理）；Playwright 真机走 UI（点头像开私聊 → 发消息）落库 room=`dm:a:...|a:...`，0 pageerror / 0 consoleError。
 **⚠ 接手注意**：这是纯数据库侧修复，不涉及 game.js/cloud.js，不占版本号；**不要把白名单改回纯 ASCII**，否则中文用户名玩家的私聊会再次静默变成世界频道。修复前用户已发到世界频道的几条「私聊」消息无法追溯迁移。
+
+## 联机组队（2026.12.5.1）
+
+**定位**：真·多人房间，不是本地便灵编队（便灵编队仍保留）。
+
+**数据表 `public.ls_room`**（PG，`tcb db execute` 已建好）
+- 字段：`id uuid pk / code text unique / host_uid / host_name / mode / floor int / status(wait|fight|done) / members jsonb / state jsonb / updated_at / created_at`
+- 权限：`GRANT SELECT,INSERT,UPDATE TO anon,authenticated`；RLS 三条策略 `ls_room_read/ins/upd` 全部放开（房间是临时数据，靠房主权威和前端校验，不做行级归属校验；有恶意改表风险，属已知取舍）。
+- 房间不自动清理：列表只展示 `status='wait'` 且 8 分钟内有更新的房；旧行留着不影响。
+- 自测清理：`DELETE FROM public.ls_room WHERE host_uid LIKE 'u:cooptest%'`。
+
+**同步模型**：房主权威 + 1.2 秒轮询
+- `cloud.v5.js` 新增 `roomCreate/roomGet/roomOpen/roomUpdate/roomSelf`（`db.from('ls_room')`）。
+- 房主每 1.3 秒跑一回合（`coopHostTick`），把整份 `state` 写回行里；队友只读不写（除加入/准备/离开）。
+- 战斗是自动回合：每回合按存活成员轮换出手，怪物随机打一个活人；全灭判负。房主本地状态不被云端旧快照回退（`coopPoll` 对 host 跳过 fight 状态覆盖）。
+- 胜利奖励：关卡 `rr × 0.7`、材料 `× 0.7`（至少 1），每人一份，`coopGranted[code:startAt]` 防重复；不扣挑战塔门票。
+- `status='done'` 后房主点「返回房间」写回 `wait` 并清 `state`，房间可继续开下一把。
+
+**入口**：左栏新增「组队」面板（`panel-coop` / `renderCoop`）；未登录先提示去登录。大厅有创建房间、5 位房间码加入、公开房间列表；房内显示房间码/关卡/四格成员（空位虚线），房主选层、开局，队员点准备。
+
+**已知边界**：无 websocket，1.2 秒粒度；成员栏位 4；加入只允许 `wait` 状态；房主退出即解散（`status='done'`）；不做掉线托管与防作弊（房主结算，队友信任结果）。

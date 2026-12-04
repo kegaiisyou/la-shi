@@ -3011,6 +3011,80 @@
 
 
 
+<style id="v189">
+  /* ---------------- 联机组队 ---------------- */
+  .coop-login { text-align: center; padding: 26px 16px; }
+  .coop-login b { display: block; font-size: 14px; color: var(--ink); margin-bottom: 6px; }
+  .coop-login .panel-note { margin: 0 0 14px; }
+  .coop-acts { display: flex; gap: 8px; margin-top: 12px; }
+  .coop-acts button { flex: 1; }
+  .coop-acts button[disabled] { opacity: .45; filter: grayscale(.25); }
+  .coop-join { display: flex; gap: 8px; margin-top: 10px; }
+  .coop-join input {
+    flex: 1; min-width: 0; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--line);
+    background: #FFFDF6; font-size: 12px; letter-spacing: 2px; color: var(--ink); text-transform: uppercase;
+    font-family: inherit;
+  }
+  .coop-err { margin: 8px 0 0; font-size: 10px; color: #B8442A; }
+  .coop-list-title { margin: 16px 0 8px; font-size: 10px; font-weight: 700; color: var(--ink3); letter-spacing: 1px; }
+  .coop-line {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 12px; margin-bottom: 7px; border-radius: var(--r2);
+    background: #FFFBF2; border: 1px solid #E7D2AF; box-shadow: var(--shB);
+  }
+  .coop-line b { display: block; font-size: 11.5px; color: var(--ink); }
+  .coop-line .set-sub { font-size: 9px; }
+  .coop-code {
+    display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-radius: var(--r2);
+    background: #FFF4DF; border: 1px dashed #D9B98A;
+  }
+  .coop-code span { font-size: 10px; color: var(--ink3); }
+  .coop-code b { font-size: 20px; letter-spacing: 3px; color: #B4651F; font-weight: 800; }
+  .coop-code button { margin-left: auto; }
+  .coop-floor { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 11px; color: var(--ink3); }
+  .coop-floor b { font-size: 11.5px; color: var(--ink); }
+  .coop-floor select {
+    flex: 1; min-width: 0; padding: 7px 10px; border-radius: 11px; border: 1px solid var(--line);
+    background: #FFFDF6; font-size: 11px; color: var(--ink); font-family: inherit;
+  }
+  .coop-mem { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .coop-mem-card {
+    position: relative; display: flex; align-items: center; gap: 8px; padding: 8px 9px;
+    border-radius: var(--r2); background: #FFFBF2; border: 1px solid #E7D2AF; box-shadow: var(--shB);
+  }
+  .coop-mem-card.on { border-color: #D08A2E; background: #FFF2DC; }
+  .coop-mem-card.empty { opacity: .55; border-style: dashed; box-shadow: none; background: #FFFAF0; }
+  .cm-art { width: 34px; height: 34px; flex: none; display: flex; align-items: center; justify-content: center; }
+  .cm-art svg, .cm-art img { max-width: 100%; max-height: 100%; }
+  .cm-info { min-width: 0; }
+  .cm-info b { display: block; font-size: 11px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cm-info .set-sub { font-size: 8.5px; }
+  .cm-tag { font-style: normal; font-size: 8px; font-weight: 700; color: #B4651F; background: rgba(180,101,31,.12); border-radius: 5px; padding: 1px 4px; vertical-align: 1px; }
+  .cm-ready { position: absolute; top: 6px; right: 6px; font-size: 8px; font-weight: 700; color: var(--ink3); }
+  .cm-ready.ok { color: #2E9B55; }
+  .coop-bar { height: 8px; border-radius: 5px; background: #F1E3C8; overflow: hidden; margin: 4px 0 3px; }
+  .coop-bar i { display: block; height: 100%; border-radius: 5px; transition: width .35s; }
+  .coop-enemy { padding: 10px 12px; margin-top: 6px; border-radius: var(--r2); background: #FFFBF2; border: 1px solid #E3CBA6; }
+  .ce-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .ce-top b { font-size: 12.5px; color: var(--ink); }
+  .coop-players { display: flex; flex-direction: column; gap: 7px; margin-top: 8px; }
+  .coop-p { display: flex; gap: 8px; align-items: center; padding: 8px 10px; border-radius: var(--r2); background: #FFFBF2; border: 1px solid #E7D2AF; }
+  .coop-p.dead { opacity: .5; filter: grayscale(.6); }
+  .cp-art { width: 30px; height: 30px; flex: none; display: flex; align-items: center; justify-content: center; }
+  .cp-art svg, .cp-art img { max-width: 100%; max-height: 100%; }
+  .cp-main { flex: 1; min-width: 0; }
+  .cp-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .cp-top b { font-size: 11px; color: var(--ink); }
+  .cp-top .set-sub { font-size: 8.5px; }
+  .coop-log { margin-top: 8px; max-height: 108px; overflow: auto; }
+  .coop-result { margin-top: 10px; padding: 10px 12px; text-align: center; font-size: 12px; font-weight: 700; border-radius: var(--r2); }
+  .coop-result.win { color: #2E7D4F; background: #EFF8EF; border: 1px solid #BFE0C2; }
+  .coop-result.lose { color: #B8442A; background: #FDF0EC; border: 1px solid #EDC3B6; }
+  .coop-stage { padding: 6px 0 4px; }
+  .coop-stage .mb-art { width: 112px; height: 112px; }
+  .coop-stage .mb-arena { font-size: 10.5px; }
+  .coop-stage::after { bottom: 20px; width: 96px; height: 18px; margin-left: -48px; }
+</style>
 </head>
 <body>
 <script>
@@ -3273,6 +3347,9 @@ try {
         <section class="panel-pane" id="panel-wish">
           <div id="wishBody"></div>
         </section>
+        <section class="panel-pane" id="panel-coop">
+          <div id="coopBody"></div>
+        </section>
         <section class="panel-pane" id="panel-rank">
           <div id="rankList"><div class="rank-empty">加载中…</div></div>
         </section>
@@ -3325,7 +3402,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.04.188</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.5.1</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -3407,9 +3484,9 @@ try {
 </div>
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.04.188.js"></script>
-<script src="cloud.2026.12.04.188.js"></script>
-<script src="game.2026.12.04.188.js"></script>
+<script src="config.2026.12.5.1.js"></script>
+<script src="cloud.2026.12.5.1.js"></script>
+<script src="game.2026.12.5.1.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {
