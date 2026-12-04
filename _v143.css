@@ -365,7 +365,7 @@
   }
   .poop { width: 256px; height: 256px; }
 
-  .poop-svg .p-t1, .poop-svg .p-t2, .poop-svg .p-t3, .poop-svg .p-t4 { fill: url(#gBody); }
+  .poop-svg .p-t1, .poop-svg .p-t2, .poop-svg .p-t3, .poop-svg .p-t4 { fill: var(--body); }
 
   /* 页签：未选中只留图标+字，选中才上陶土底 —— 降低整行的重量感 */
   .menu-rail button {

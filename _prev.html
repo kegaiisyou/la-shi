@@ -209,10 +209,7 @@
   .p-dark  { fill: var(--dark); transition: fill .45s cubic-bezier(.3,.8,.3,1); }
   .p-light { fill: var(--light); transition: fill .45s cubic-bezier(.3,.8,.3,1); }
   .p-t1, .p-t2, .p-t3, .p-t4, .p-core { transition: fill .45s cubic-bezier(.3,.8,.3,1); }
-  .p-t1 { fill: var(--t1); }
-  .p-t2 { fill: var(--t2); }
-  .p-t3 { fill: var(--t3); }
-  .p-t4 { fill: var(--t4); }
+  .p-t1, .p-t2, .p-t3, .p-t4 { fill: var(--body); }
   .p-core { fill: var(--core); }
   /* 四段软体：每段独立形变，缩放在自己底部 */
   .tier { will-change: transform; }
@@ -2134,7 +2131,7 @@
   }
   .poop { width: 256px; height: 256px; }
 
-  .poop-svg .p-t1, .poop-svg .p-t2, .poop-svg .p-t3, .poop-svg .p-t4 { fill: url(#gBody); }
+  .poop-svg .p-t1, .poop-svg .p-t2, .poop-svg .p-t3, .poop-svg .p-t4 { fill: var(--body); }
 
   /* 页签：未选中只留图标+字，选中才上陶土底 —— 降低整行的重量感 */
   .menu-rail button {
@@ -2282,6 +2279,7 @@
 .equip-slot:not(.has) .equip-ico { opacity: .58; transform: scale(1.04); }
 
 </style>
+
 
 
 
@@ -2603,7 +2601,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.04.155</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.04.158</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -2685,8 +2683,8 @@ try {
 </div>
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.04.155.js"></script>
-<script src="cloud.2026.12.04.155.js"></script>
+<script src="config.2026.12.04.158.js"></script>
+<script src="cloud.2026.12.04.158.js"></script>
 <script src="game.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */

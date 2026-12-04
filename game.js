@@ -92,23 +92,23 @@
   ];
   /* 每种便便的专属氛围特效：站在那儿就有动静，挤的时候会崩火星 */
   var SKIN_FX = {
-    classic: { type:'mote',  rate: 3,  cols:['rgba(255,244,220,1)'], spd:[6,16],  size:[1.4,2.6], rise:1 },
-    gold:    { type:'star',  rate: 7,  cols:['#FFE9A6','#FFF6D8','#FFC74A'], spd:[8,26],  size:[2.2,4.2], rise:1 },
-    jade:    { type:'mote',  rate: 6,  cols:['rgba(190,255,225,1)','rgba(120,225,180,1)'], spd:[8,22], size:[1.6,3.2], rise:1 },
-    ice:     { type:'mote',  rate: 8,  cols:['rgba(226,246,255,1)','rgba(168,216,245,1)'], spd:[4,14], size:[1.6,3.4], rise:0 },
-    grape:   { type:'star',  rate: 6,  cols:['#D8C7F2','#B79BEB','#FFFFFF'], spd:[8,24], size:[2,3.8], rise:1 },
-    lava:    { type:'ember', rate: 13, cols:['#FFD98A','#FF9A45','#FF5A1E'], spd:[8,26], size:[1.7,3.6], rise:1 },
-    rainbow: { type:'star',  rate: 9,  cols:['#FF8FD2','#FFE08A','#8CCDEC','#7BE0A8','#C3A6FF'], spd:[10,30], size:[2,4], rise:1 },
-    shades:  { type:'mote',  rate: 4,  cols:['rgba(255,240,205,1)'], spd:[6,18], size:[1.4,2.6], rise:1 },
-    super:   { type:'star',  rate: 6,  cols:['#FFE08A','#FF6B5A','#7EC8FF'], spd:[14,34], size:[2,3.8], rise:1 },
-    candy:   { type:'mote',  rate: 7,  cols:['#FFD3E4','#FFB3C8','#FFF3B0'], spd:[8,24], size:[1.8,3.4], rise:1 },
-    neon:    { type:'star',  rate: 10, cols:['#6FF5B0','#C9FFE2','#9BFFD8'], spd:[12,34], size:[2,4], rise:1 },
-    galaxy:  { type:'star',  rate: 11, cols:['#B9A8FF','#8F86E0','#FFFFFF','#6B5BC7'], spd:[6,22], size:[1.6,3.6], rise:1 },
-    diamond: { type:'star',  rate: 12, cols:['#FFFFFF','#DFF6FF','#9FE4FF'], spd:[10,30], size:[2,4.2], rise:1 },
-    mecha:   { type:'mote',  rate: 9,  cols:['#FF7A5A','#FFC59B','#C8D4DE'], spd:[16,40], size:[1.4,2.6], rise:0 },
-    dragon:  { type:'ember', rate: 9,  cols:['#FFE27A','#FFC23C','#FF8A3C'], spd:[8,24], size:[1.6,3.2], rise:1 },
-    ghost:   { type:'mote',  rate: 7,  cols:['rgba(226,240,255,1)','rgba(154,214,255,1)'], spd:[4,14], size:[2,4.2], rise:1 },
-    void:    { type:'star',  rate: 12, cols:['#B14BFF','#6B5BC7','#FFFFFF'], spd:[6,20], size:[1.4,3.2], rise:1 }
+    classic: { signature:'mote', type:'mote',  rate: 3,  cols:['rgba(255,244,220,1)'], spd:[6,16],  size:[1.4,2.6], rise:1 },
+    gold:    { signature:'star', type:'star',  rate: 7,  cols:['#FFE9A6','#FFF6D8','#FFC74A'], spd:[8,26],  size:[2.2,4.2], rise:1 },
+    jade:    { signature:'star', type:'mote',  rate: 6,  cols:['rgba(190,255,225,1)','rgba(120,225,180,1)'], spd:[8,22], size:[1.6,3.2], rise:1 },
+    ice:     { signature:'frost', type:'mote',  rate: 8,  cols:['rgba(226,246,255,1)','rgba(168,216,245,1)'], spd:[4,14], size:[1.6,3.4], rise:0 },
+    grape:   { signature:'star', type:'star',  rate: 6,  cols:['#D8C7F2','#B79BEB','#FFFFFF'], spd:[8,24], size:[2,3.8], rise:1 },
+    lava:    { type:'ember', rate: 13, signature:'ember', cols:['#FFD98A','#FF9A45','#FF5A1E'], spd:[8,26], size:[1.7,3.6], rise:1 },
+    rainbow: { signature:'star', type:'star',  rate: 9,  cols:['#FF8FD2','#FFE08A','#8CCDEC','#7BE0A8','#C3A6FF'], spd:[10,30], size:[2,4], rise:1 },
+    shades:  { signature:'mote', type:'mote',  rate: 4,  cols:['rgba(255,240,205,1)'], spd:[6,18], size:[1.4,2.6], rise:1 },
+    super:   { signature:'star', type:'star',  rate: 6,  cols:['#FFE08A','#FF6B5A','#7EC8FF'], spd:[14,34], size:[2,3.8], rise:1 },
+    candy:   { signature:'star', type:'mote',  rate: 7,  cols:['#FFD3E4','#FFB3C8','#FFF3B0'], spd:[8,24], size:[1.8,3.4], rise:1 },
+    neon:    { signature:'star', type:'star',  rate: 10, cols:['#6FF5B0','#C9FFE2','#9BFFD8'], spd:[12,34], size:[2,4], rise:1 },
+    galaxy:  { signature:'star', type:'star',  rate: 11, cols:['#B9A8FF','#8F86E0','#FFFFFF','#6B5BC7'], spd:[6,22], size:[1.6,3.6], rise:1 },
+    diamond: { signature:'star', type:'star',  rate: 12, cols:['#FFFFFF','#DFF6FF','#9FE4FF'], spd:[10,30], size:[2,4.2], rise:1 },
+    mecha:   { signature:'star', type:'mote',  rate: 9,  cols:['#FF7A5A','#FFC59B','#C8D4DE'], spd:[16,40], size:[1.4,2.6], rise:0 },
+    dragon:  { type:'ember', rate: 9, signature:'ember',  cols:['#FFE27A','#FFC23C','#FF8A3C'], spd:[8,24], size:[1.6,3.2], rise:1 },
+    ghost:   { signature:'mote', type:'mote',  rate: 7,  cols:['rgba(226,240,255,1)','rgba(154,214,255,1)'], spd:[4,14], size:[2,4.2], rise:1 },
+    void:    { signature:'star', type:'star',  rate: 12, cols:['#B14BFF','#6B5BC7','#FFFFFF'], spd:[6,20], size:[1.4,3.2], rise:1 }
   };
   var curSkin = 'classic';
   try { curSkin = localStorage.getItem('ls_skin') || 'classic'; } catch (e) {}
@@ -120,12 +120,9 @@
 
   /* ---- 角色：四段软体（底层 / 中层带脸 / 上层 / 卷尖），各自独立形变 ---- */
   function tierShade(rx, ry, cy) {
-    return /* 落在下一层上的接触阴影 */ '<ellipse class="p-dark" cx="105" cy="' + (cy + ry * 0.76) + '" rx="' + (rx * 0.7) + '" ry="' + (ry * 0.13) +
-             '" opacity=".16" style="filter:blur(5px)"/>' +
-           /* 本层顶部的受光边 */ '<ellipse class="p-light" cx="105" cy="' + (cy - ry * 0.54) + '" rx="' + (rx * 0.72) + '" ry="' + (ry * 0.17) +
-             '" opacity=".24" style="filter:blur(6px)"/>' +
-           /* 侧面高光 */ '<ellipse class="gloss" cx="' + (105 - rx * 0.5) + '" cy="' + (cy - ry * 0.05) + '" rx="' + (rx * 0.26) + '" ry="' + (ry * 0.24) +
-             '" opacity=".12" transform="rotate(-16 ' + (105 - rx * 0.5) + ' ' + (cy - ry * 0.05) + ')" style="filter:blur(5px)"/>';
+    /* 纯色形象：只留一层很淡的接触阴影，不再画受光边和侧面高光（缩放时不会乱跑） */
+    return '<ellipse class="p-dark" cx="105" cy="' + (cy + ry * 0.78) + '" rx="' + (rx * 0.66) + '" ry="' + (ry * 0.10) +
+             '" opacity=".10" style="filter:blur(6px)"/>';
   }
   function tiers() {
     /* 披风跟在 t4 这一层里：待机缩小、生长放大、消失，都和角色同一个形变 */
@@ -135,98 +132,16 @@
         skinBodyDetail() + '</g>' +
       '<g class="tier t2"><ellipse class="p-t2" cx="105" cy="98" rx="29" ry="20"/>' + tierShade(29, 20, 98) + '</g>' +
       '<g class="tier t1"><path class="p-t1" d="M98 88 C92 70 100 54 114 49 C126 45 135 54 129 63 C123 72 114 77 112 89 Z"/>' +
-        '<ellipse class="p-light" cx="120" cy="56" rx="8" ry="5" opacity=".28" transform="rotate(14 120 56)" style="filter:blur(4px)"/>' +
+
       '</g>' +
       '<g class="top-deco">' + skinTopDetail() + '</g>';
   }
 
   /* ---- 每个皮肤自己的细节层：同一套矢量造型，加身份特征 ---- */
   /* 细节包在 <g class="sd" data-skin="id"> 里，applySkin 只显示当前皮肤那一组 */
-  function skinBodyDetail() {
-    /* 只留每个皮肤最标志性的一两笔，全部贴着腹部弧线，不越出轮廓 */
-    function g(id, inner) { return '<g class="sd" data-skin="' + id + '" style="display:none" opacity=".85" transform="translate(0,-4)">' + inner + '</g>'; }
-    return '' +
-    /* 黄金：一条腰线 + 中央小宝石 */
-    g('gold', '<path d="M64 160 Q105 174 146 160" stroke="#FFE9A8" stroke-width="2.4" fill="none" opacity=".9"/>' +
-      '<circle cx="105" cy="170" r="3.6" fill="#FFF8DE" stroke="#B58516" stroke-width="1"/>') +
-    /* 翡翠：两道玉纹 */
-    g('jade', '<path d="M74 162q10 7 20 2t18 5" stroke="#2E7A56" stroke-width="1.6" fill="none" opacity=".5"/>' +
-      '<path d="M80 174q12 6 24 1" stroke="#4A9E74" stroke-width="1.4" fill="none" opacity=".4"/>') +
-    /* 冰爽：霜线 + 三根小冰棱 */
-    g('ice', '<path d="M70 172 Q105 184 140 172" stroke="#FFFFFF" stroke-width="2.2" fill="none" opacity=".5"/>' +
-      '<path d="M74 164l-2 7 4 1 1-6Z" fill="#E6F7FF" opacity=".9"/>' +
-      '<path d="M104 172l3 6 3-6" stroke="#DCF2FF" stroke-width="1.8" fill="none" opacity=".85"/>' +
-      '<path d="M136 164l2 7-4 1-1-6Z" fill="#E6F7FF" opacity=".85"/>') +
-    /* 紫晶：一整块棱面 + 侧边小棱 */
-    g('grape', '<path d="M105 158l11 13-11 11-11-11 11-13Z" fill="#E4D6FA" opacity=".7"/>' +
-      '<path d="M105 158v24" stroke="#8A63C8" stroke-width="1" opacity=".5"/>') +
-    /* 岩浆：腹部裂缝 + 底部微光 */
-    g('lava', '<path d="M72 162l10 4 8-6 9 7 8-5 9 6" stroke="#FF5A1E" stroke-width="4.4" fill="none" opacity=".35"/>' +
-      '<path d="M72 162l10 4 8-6 9 7 8-5 9 6" stroke="#FFC24A" stroke-width="1.8" fill="none" opacity=".95"/>' +
-      '<ellipse cx="105" cy="180" rx="34" ry="4.6" fill="#FF6A18" opacity=".3"/>') +
-    /* 彩虹：两条色带 */
-    g('rainbow', '<path d="M68 160 Q105 172 142 160" stroke="#FF8FD2" stroke-width="4" fill="none" opacity=".6"/>' +
-      '<path d="M72 170 Q105 181 138 170" stroke="#7BE0A8" stroke-width="4" fill="none" opacity=".5"/>') +
-    /* 糖果：三颗糖针 + 一道糖霜 */
-    g('candy', '<circle cx="82" cy="164" r="2.2" fill="#FF6FA8"/><circle cx="106" cy="172" r="2" fill="#FFD84A"/>' +
-      '<circle cx="130" cy="164" r="2.2" fill="#7BD8FF"/>' +
-      '<path d="M70 158 Q105 170 140 158" stroke="#FFFFFF" stroke-width="2.4" fill="none" opacity=".55"/>') +
-    /* 霓虹：一条发光环 */
-    g('neon', '<path d="M68 162 Q105 178 142 162" stroke="#6FF5B0" stroke-width="8" fill="none" opacity=".2"/>' +
-      '<path d="M68 162 Q105 178 142 162" stroke="#6FF5B0" stroke-width="2.2" fill="none" opacity=".95"/>') +
-    /* 星系：一道星环 + 两颗星 */
-    g('galaxy', '<ellipse cx="105" cy="170" rx="46" ry="9" fill="none" stroke="#B9A8FF" stroke-width="2" opacity=".55" transform="rotate(-6 105 170)"/>' +
-      '<circle cx="79" cy="166" r="1.6" fill="#FFFFFF"/><circle cx="131" cy="173" r="1.4" fill="#FFFFFF" opacity=".85"/>') +
-    /* 钻石：一块切割面 */
-    g('diamond', '<path d="M105 156l16 14-16 15-16-15 16-14Z" fill="none" stroke="#FFFFFF" stroke-width="1.4" opacity=".6"/>' +
-      '<path d="M105 156v29" stroke="#FFFFFF" stroke-width="1" opacity=".4"/>') +
-    /* 机甲：一片装甲腹板 */
-    g('mecha', '<rect x="76" y="158" width="58" height="18" rx="6" fill="#5A6672" stroke="#C8D4DE" stroke-width="1.5" opacity=".92"/>' +
-      '<circle cx="86" cy="167" r="1.6" fill="#C8D4DE"/><circle cx="124" cy="167" r="1.6" fill="#C8D4DE"/>' +
-      '<rect x="100" y="163" width="10" height="6" rx="2" fill="#FF5A5A" opacity=".85"/>') +
-    /* 龙：两道腹甲 */
-    g('dragon', '<path d="M74 162h62M78 174h54" stroke="#8C6A10" stroke-width="3.4" opacity=".38"/>' +
-      '<path d="M74 162h62M78 174h54" stroke="#FFE27A" stroke-width="1.3" opacity=".6"/>') +
-    /* 幽灵：一条飘带 */
-    g('ghost', '<path d="M70 168q12 11 24 5t20 5" stroke="#FFFFFF" stroke-width="2.2" fill="none" opacity=".5"/>') +
-    /* 虚空：一圈吞噬环 */
-    g('void', '<ellipse cx="105" cy="168" rx="42" ry="10" fill="none" stroke="#B14BFF" stroke-width="2.2" opacity=".6" transform="rotate(5 105 168)"/>') +
-    g('shades', '<path d="M70 164 Q105 176 140 164" stroke="#FFFFFF" stroke-width="1.8" fill="none" opacity=".3"/>') +
-    g('super', '<path d="M78 170l-7 10 11-2 3 8 4-9" fill="#E54A3A" opacity=".6"/>') +
-    g('classic', '<ellipse cx="90" cy="172" rx="10" ry="3.4" fill="#FFFFFF" opacity=".12"/>');
-  }
-  /* 顶部装饰：坐在卷尖上（卷尖顶点约 x119 y46），只留一个身份标识 */
-  function skinTopDetail() {
-    function g(id, inner) { return '<g class="sd" data-skin="' + id + '" style="display:none">' + inner + '</g>'; }
-    return '' +
-    g('gold', '<path d="M96 50l5-10 5 7 5-9 5 9 5-7 2 10Z" fill="#FFE59A" stroke="#B58516" stroke-width="1.4"/>' +
-      '<circle cx="118" cy="40" r="2" fill="#FFF8DE"/>') +
-    g('jade', '<path d="M122 49q10-6 8-16-9 5-11 12" fill="#8FD8B4" stroke="#2E7A56" stroke-width="1.2"/>' +
-      '<path d="M126 34q4-2 6 0" stroke="#2E7A56" stroke-width="1.4" fill="none"/>') +
-    g('ice', '<path d="M105 49l4-14 5 10 4-15 5 15 4-10 4 14Z" fill="#E6F7FF" stroke="#7FBEDF" stroke-width="1.2" opacity=".95"/>') +
-    g('grape', '<path d="M112 49l6-14 6 14-6 4-6-4Z" fill="#D8C7F2" stroke="#5E4A93" stroke-width="1.2"/>' +
-      '<path d="M118 35v16" stroke="#8A6FC4" stroke-width="1" opacity=".65"/>') +
-    g('lava', '<g transform="translate(-1,4)"><path d="M118 50c-7-1-11-7-8-13 2 4 4 5 6 5-3-7 1-13 6-15-1 5 1 7 3 9 2-4 5-5 7-4-2 3-1 6 0 8 1 4-3 9-9 10Z" fill="#FF7A22"/>' +
-      '<path d="M118 48c-4-1-6-5-4-9 1 3 3 4 4 4-2-5 1-8 4-10 0 4 2 5 3 7 1 3-2 7-7 8Z" fill="#FFCE5A"/>' +
-      '<circle cx="119" cy="40" r="1.8" fill="#FFF3C4" opacity=".9"/></g>') +
-    g('rainbow', '<path d="M102 50q14-18 28 0" stroke="#FF8FD2" stroke-width="3.4" fill="none" opacity=".85"/>' +
-      '<path d="M107 51q9-13 18 0" stroke="#8CCDEC" stroke-width="2.6" fill="none" opacity=".7"/>') +
-    g('candy', '<path d="M116 47l3-12 3 12Z" fill="#FFD3E4" stroke="#E58FB0" stroke-width="1"/>' +
-      '<circle cx="119" cy="32" r="4.6" fill="#FF6FA8"/><circle cx="119" cy="32" r="2" fill="#FFF3B0"/>') +
-    g('neon', '<path d="M106 50q0-15 11-16t11 16" stroke="#6FF5B0" stroke-width="2.6" fill="none" opacity=".95"/>') +
-    g('galaxy', '<ellipse cx="119" cy="44" rx="15" ry="5" fill="none" stroke="#B9A8FF" stroke-width="2" opacity=".8" transform="rotate(-18 119 44)"/>' +
-      '<circle cx="119" cy="42" r="2.6" fill="#FFFFFF"/>') +
-    g('diamond', '<g transform="translate(0,6)"><path d="M118 33l8 11-8 7-8-7 8-11Z" fill="#EAF8FF" stroke="#7FBEDF" stroke-width="1.2" opacity=".95"/>' +
-      '<path d="M118 33v18M110 44h16" stroke="#FFFFFF" stroke-width=".9" opacity=".8"/></g>') +
-    g('mecha', '<path d="M118 48V32" stroke="#C8D4DE" stroke-width="2.6"/><circle cx="118" cy="30" r="3" fill="#FF5A5A"/>') +
-    g('dragon', '<path d="M114 50q-6-9-4-16 5 3 7 12" fill="#FFE27A" stroke="#8C6A10" stroke-width="1.4"/>' +
-      '<path d="M122 50q6-9 4-16-5 3-7 12" fill="#FFE27A" stroke="#8C6A10" stroke-width="1.4"/>' +
-      '<path d="M118 50v-4" stroke="#8C6A10" stroke-width="1.6" opacity=".7"/>') +
-    g('ghost', '<path d="M107 51q0-16 10-16t10 16" stroke="#FFFFFF" stroke-width="2.4" fill="none" opacity=".6"/>') +
-    g('void', '<ellipse cx="119" cy="44" rx="16" ry="6" fill="none" stroke="#B14BFF" stroke-width="2" opacity=".8" transform="rotate(-14 119 44)"/>' +
-      '<circle cx="119" cy="42" r="4.4" fill="#0E0C16"/>') +
-    g('shades', '') + g('super', '') + g('classic', '');
-  }
+  /* 皮肤的身份特征不再画在身上：改成「挤压迸发」+「氛围粒子」，见 SKIN_FX / skinBurstFx */
+  function skinBodyDetail() { return ''; }
+  function skinTopDetail() { return ''; }
 
   function face() {
     return '<g class="face">' +
@@ -2521,7 +2436,7 @@
     var s = skinById(curSkin), cfg = SKIN_FX[s.id];
     var kind = cfg ? cfg.type : 'star';
     var cols = cfg ? cfg.cols : ['#FFF6DC'];
-    var n = RM ? 3 : 5 + Math.round((power || 1) * 4);
+    var n = RM ? 4 : 8 + Math.round((power || 1) * 6);
     for (var i = 0; i < n; i++) {
       var ang = -Math.PI / 2 + (Math.random() - .5) * 2.3;
       var sp = (90 + Math.random() * 200) * (0.7 + (power || 1) * 0.6);
@@ -2533,6 +2448,21 @@
         s: 2 + Math.random() * 3, r: Math.random() * 3, rv: (Math.random() - .5) * 9,
         a: 1, f: 1.25, c: cols[(Math.random() * cols.length) | 0], gs: 0
       });
+    }
+    /* 身份粒子：每坨便便自己的标志物，从身体里迸出去（代替画在身上的装饰） */
+    if (!RM) {
+      var sig = cfg && cfg.signature ? cfg.signature : 'star';
+      for (var k = 0; k < 3; k++) {
+        var ang2 = -Math.PI / 2 + (Math.random() - .5) * 2.6;
+        var sp2 = 120 + Math.random() * 150;
+        push({
+          t: sig, x: x + (Math.random() - .5) * 30, y: y + (Math.random() - .5) * 16,
+          vx: Math.cos(ang2) * sp2, vy: Math.sin(ang2) * sp2 * .72,
+          g: sig === 'ember' ? -70 : 90,
+          s: 5 + Math.random() * 5, r: Math.random() * 3, rv: (Math.random() - .5) * 8,
+          a: 1, f: 1.1, c: cols[(Math.random() * cols.length) | 0], gs: 0
+        });
+      }
     }
     drops(x, y, s, 3, power || 1);
   }
@@ -2868,7 +2798,7 @@
       var cfg = SKIN_FX[skin.id];
       if (!cfg || grow <= 0.02) { fxAcc = 0; return; }
       fxAcc += dt;
-      var gap = 1 / (cfg.rate * Math.max(0.25, Math.min(1, grow)));
+      var gap = 1 / (cfg.rate * 1.7 * Math.max(0.25, Math.min(1, grow)));
       var guard = 0;
       while (fxAcc > gap && guard++ < 6) {
         fxAcc -= gap;
@@ -4919,7 +4849,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.158';
+  var LS_VER = '2026.12.04.159';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -5925,17 +5855,7 @@
   });
 
   $('poop').innerHTML = charMarkup() + liveMarkup(skinById(curSkin));
-  /* 主体渐变：每层用同一套色，靠受光方向做出陶土体积，避免大片平涂 */
-  (function () {
-    var svg = $('poop').querySelector('.poop-svg');
-    if (!svg || svg.querySelector('#gBody')) return;
-    var defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
-    defs.innerHTML = '<radialGradient id="gBody" cx="34%" cy="24%" r="86%">' +
-      '<stop offset="0" style="stop-color:var(--light)"/>' +
-      '<stop offset="46%" style="stop-color:var(--body)"/>' +
-      '<stop offset="100%" style="stop-color:var(--dark)"/></radialGradient>';
-    svg.insertBefore(defs, svg.firstChild);
-  })();
+  /* 主体纯色填充（不用渐变）：渐变在软体缩放时会随每层包围盒重算，看着会跳 */
   buildRig();
   applySkin(false);
   fitCanvas();
