@@ -1379,7 +1379,7 @@
   }
   function exploreTimerStart() {
     exploreTimerStop();
-    exploreTimer = setInterval(exploreTick, 1100);
+    exploreTimer = setInterval(exploreTick, 1000);
   }
   function exploreTimerStop() {
     if (exploreTimer) { clearInterval(exploreTimer); exploreTimer = null; }
@@ -4137,7 +4137,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.03.139';
+  var LS_VER = '2026.12.03.140';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
