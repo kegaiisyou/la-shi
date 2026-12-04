@@ -311,9 +311,20 @@
     }
     return 104;
   }
-  /* 立绘整只从地面长起来：不是切片、也不是遮罩，而是以屁股为锚点整体拔高 */
+  /* 立绘按真实结构分成四段：底座/脚 → 身子 → 头 → 帽顶
+     各段是整张画布大小的透明图，相邻两段在图像上重叠 12%，所以静止时像素完全重合、看不出任何接缝 */
+  var LIVE_SEG = 4;
+  var LIVE_BOX = {"candy":[[0.4792,0.9941],[0.2416,0.6773],[0.0237,0.4396],[0.0039,0.2218]],"classic":[[0.4802,0.9434],[0.2665,0.6584],[0.0705,0.4446],[0.0527,0.2487]],"diamond":[[0.4784,0.9902],[0.2421,0.6752],[0.0255,0.439],[0.0059,0.2224]],"dragon":[[0.4804,0.9395],[0.2685,0.657],[0.0743,0.4451],[0.0566,0.2509]],"galaxy":[[0.4812,0.9941],[0.2445,0.6785],[0.0275,0.4418],[0.0078,0.2248]],"ghost":[[0.4792,0.9941],[0.2416,0.6773],[0.0237,0.4396],[0.0039,0.2218]],"gold":[[0.4792,0.9941],[0.2416,0.6773],[0.0237,0.4396],[0.0039,0.2218]],"grape":[[0.4812,0.918],[0.2797,0.6492],[0.0949,0.4477],[0.0781,0.2629]],"ice":[[0.4788,0.9785],[0.2482,0.671],[0.0368,0.4404],[0.0176,0.229]],"jade":[[0.4791,0.9961],[0.2405,0.678],[0.0218,0.4394],[0.002,0.2207]],"lava":[[0.4802,0.9453],[0.2655,0.6591],[0.0687,0.4444],[0.0508,0.2476]],"mecha":[[0.4791,0.9961],[0.2405,0.678],[0.0218,0.4394],[0.002,0.2207]],"neon":[[0.4795,0.9863],[0.2456,0.6745],[0.0312,0.4405],[0.0117,0.2261]],"rainbow":[[0.4782,0.9941],[0.2401,0.6766],[0.0218,0.4385],[0.002,0.2202]],"shades":[[0.4802,0.9961],[0.242,0.6786],[0.0237,0.4405],[0.0039,0.2222]],"super":[[0.4791,0.9961],[0.2405,0.678],[0.0218,0.4394],[0.002,0.2207]],"void":[[0.4838,0.8789],[0.3015,0.6358],[0.1343,0.4534],[0.1191,0.2863]]};
+
+  var LIVE_AT  = [0.00, 0.20, 0.42, 0.62];   /* 每段开始升起的成长节点 */
+  var LIVE_SPAN = 0.26;                      /* 每段升起用的成长跨度 */
   function liveMarkup(s) {
-    return '<img id="skinLive" class="skin-live" alt="" draggable="false" src="assets/art/s_' + s.id + '.webp">';
+    var out = '<div id="skinLive" class="skin-live" aria-hidden="true">';
+    for (var k = 0; k < LIVE_SEG; k++) {
+      out += '<img class="live-seg" data-ly="' + k + '" alt="" draggable="false" style="z-index:' + k +
+        '" src="assets/art/lay2/' + s.id + '_' + k + '.webp">';
+    }
+    return out + '</div>';
   }
   function skinPreview(s) {
     return '<img class="skin-pv" src="assets/art/s_' + s.id + '.webp" alt="" draggable="false" loading="lazy">';
@@ -555,7 +566,10 @@
     holder.style.setProperty('--glow', s.glow || 'transparent');
     if (s.glow) holder.classList.add('glow-on'); else holder.classList.remove('glow-on');
     var live = $('skinLive');
-    if (live) live.src = 'assets/art/s_' + s.id + '.webp';
+    if (live) {
+      var segs = live.querySelectorAll('.live-seg');
+      for (var si2 = 0; si2 < segs.length; si2++) segs[si2].src = 'assets/art/lay2/' + s.id + '_' + si2 + '.webp';
+    }
     var hot = s.glow && (s.id === 'lava' || s.id === 'dragon' || s.id === 'void' || s.id === 'neon' || s.id === 'galaxy' || s.id === 'mecha');
     holder.classList.toggle('heat-on', !!hot);
     var ggl = $('groundGlow');
@@ -2328,7 +2342,7 @@
   var shake = 0, tsec = 0, lastT = 0, pile = 0, drop = 0, lastPile = -1, lastM = -1;
   /* 长按挤压：pq = 当前这一节的挤出进度(0~1)，按住涨、松手退；pile = 已经挤出来并落定的部分 */
   var pressing = false, pq = 0, lastGrow = -1, gaugeEl = null, gaugeFill = null;
-  var liveBurst = 0, liveEl = null, liveCl = 0, gSm = 0, lastCl = '', segKick = 0, lkY = [0, 0, 0, 0], lkV = [0, 0, 0, 0], fxAcc = 0, dripAcc = 0, actAcc = 0, actBeat = 0, chargeEl = $('charge'), chargeFill = $('chargeFill');
+  var liveBurst = 0, liveEl = null, segEls = [], liveCl = 0, gSm = 0, lastCl = '', segKick = 0, lkY = [0, 0, 0, 0], lkV = [0, 0, 0, 0], fxAcc = 0, dripAcc = 0, actAcc = 0, actBeat = 0, chargeEl = $('charge'), chargeFill = $('chargeFill');
   /* 每种便便的小动作：岩浆喷火星、冰霜呼冷气、龙身扭动 … */
   var SKIN_ACT = {
     lava:   { kind: 'fire', every: 2.6, n: 7 },
@@ -2514,30 +2528,32 @@
     if (liveEl) {
       var gg = Math.min(1, grow);
       /* 慢速包络：就算一瞬间挤满，也让坨慢慢顶起来，看得见生长的过程 */
-      if (gg > gSm) gSm = Math.min(gg, gSm + Math.min(d, 0.05) / 1.15);
+      if (gg > gSm) gSm = Math.min(gg, gSm + Math.min(d, 0.05) / 0.45);
       else gSm = Math.max(gg, gSm - Math.min(d, 0.05) / 0.42);
       var gm = gSm;
-      /* 生长 = 以屁股为锚点整体拔高；松手时回落。加一点 overshoot，像一坨被顶过头再软下来 */
-      lkV[0] += (-lkY[0] * 260 - lkV[0] * 15) * Math.min(d, 0.033);
-      lkY[0] += lkV[0] * Math.min(d, 0.033);
-      if (lkY[0] > 14) { lkY[0] = 14; if (lkV[0] > 0) lkV[0] = 0; }
-      if (lkY[0] < -10) { lkY[0] = -10; if (lkV[0] < 0) lkV[0] = 0; }
-      if (!isFinite(lkY[0])) { lkY[0] = 0; lkV[0] = 0; }
-      var gEase = 1 - Math.pow(1 - gm, 1.55);
+      liveBurst *= Math.pow(0.90, Math.min(d, 0.033) * 60);
+      if (liveBurst < 0.02) liveBurst = 0;
       var brA = Math.sin(tsec * 1.55) * 0.016 + Math.sin(tsec * 0.87 + 1.2) * 0.009;
-      var scX = (0.92 + 0.08 * gg) * (1 + brA * 1.6) * (1 + Math.min(0.05, pq * 0.05)) * (1 + segKick * 0.035);
-      var scY = (1 + brA * 0.9) * (1 - segKick * 0.055);
+      var scX = (0.94 + 0.06 * gg) * (1 + brA * 1.6) * (1 + Math.min(0.04, pq * 0.04)) * (1 + segKick * 0.035);
+      var scY = (1 + brA * 0.9) * (1 - segKick * 0.05);
       var curSkinId = (typeof curSkin === 'string' ? curSkin : (curSkin && curSkin.id) || '');
       var act = SKIN_ACT[curSkinId];
       var sway = act && act.sway ? Math.sin(tsec * 2.3) * act.sway + Math.sin(tsec * 5.1) * act.sway * .35 : 0;
-      liveBurst *= Math.pow(0.90, Math.min(d, 0.033) * 60);
-      if (liveBurst < 0.02) liveBurst = 0;
-      /* 只缩到 0.52 为止：再扁脸就会被压成一张饼；余下的高度差用「往地下埋」补 */
-      var gy = 0.52 + 0.48 * gEase + liveBurst * 0.10;
-      var gx = 0.86 + 0.14 * gEase - liveBurst * 0.06;
-      var sinkY = (1 - gEase) * 54;
-      liveEl.style.transform = 'translateY(' + (brA * 7 + sinkY).toFixed(2) + 'px) rotate(' + sway.toFixed(2) +
-        'deg) scale(' + (scX * gx).toFixed(3) + ',' + (scY * gy * (1 + lkY[0] * 0.008)).toFixed(3) + ')';
+      if (segEls.length !== LIVE_SEG) segEls = liveEl ? liveEl.querySelectorAll('.live-seg') : [];
+      var box = LIVE_BOX[curSkinId] || LIVE_BOX['classic'];
+      for (var li = 0; li < segEls.length; li++) {
+        /* 每段自己的揭示进度：下一段到位之后它才开始从窗口底部往上展开
+           四层图位置完全相同，只改各自的可见窗口 —— 屏幕上每个像素都来自同一张图，永远不会错位 */
+        var rv = (gm - LIVE_AT[li]) / LIVE_SPAN;
+        rv = rv < 0 ? 0 : (rv > 1 ? 1 : rv);
+        var ease = rv * rv * (3 - 2 * rv);
+        var a0 = box[li][0], b0 = box[li][1];
+        var visTop = b0 - ease * (b0 - a0);
+        segEls[li].style.clipPath = 'inset(' + (visTop * 100).toFixed(2) + '% 0 ' +
+          ((1 - b0) * 100).toFixed(2) + '% 0)';
+        segEls[li].style.webkitClipPath = segEls[li].style.clipPath;
+        segEls[li].style.opacity = 1;
+      }
       /* 便便自己的小动作：到点从嘴部呼出一口（火星 / 冷气），带一点随机的强弱 */
       if (act && gg > 0.96) {
         actAcc += d;
@@ -4669,7 +4685,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.152';
+  var LS_VER = '2026.12.04.153';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {

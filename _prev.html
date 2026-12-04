@@ -2143,6 +2143,8 @@
   .poop.art .poop-svg { opacity: 0; pointer-events: none; }
   .skin-live { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block;
     transform-origin: 50% 100%; pointer-events: none; will-change: transform; backface-visibility: hidden; }
+  .live-seg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block;
+    transform-origin: 50% 100%; will-change: transform; backface-visibility: hidden; pointer-events: none; }
   .ly-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block;
     transform-origin: 50% 100%; will-change: transform, opacity; backface-visibility: hidden; }
   .ly { position: absolute; inset: 0; }
@@ -2207,6 +2209,8 @@
   }
 
 </style>
+
+
 
 
 
@@ -2520,7 +2524,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.04.151</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.04.152</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -2602,8 +2606,8 @@ try {
 </div>
 
 <script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.04.151.js"></script>
-<script src="cloud.2026.12.04.151.js"></script>
+<script src="config.2026.12.04.152.js"></script>
+<script src="cloud.2026.12.04.152.js"></script>
 <script src="game.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */

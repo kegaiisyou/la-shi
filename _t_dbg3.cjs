@@ -1,17 +1,14 @@
 const {chromium}=require('playwright-core');
+const SAVE={v:4,rev:16,bag:9000,toilet:3,vesselLevel:5,rawPoop:9000,items:{},tech:{},equipped:{},autoOn:false,lastAutoAt:Date.now(),res:{earned:9000,spent:0},daily:{date:new Date().toISOString().slice(0,10),craft:0,combo:0,claimed:{}},towerCleared:{},towerBest:0,towerStars:0,explore:{pro:{},kills:{},boss:{},gather:{},events:{},region:''},wish:{pity:0,total:0}};
 (async()=>{
 const b=await chromium.launch({executablePath:'/opt/browser/chrome',args:['--no-sandbox','--disable-gpu']});
-const p=await b.newPage({viewport:{width:780,height:1500},deviceScaleFactor:2});
-await p.goto('https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.02.85.html',{waitUntil:'domcontentloaded'});
-await p.evaluate(()=>{ localStorage.setItem('ls_save_v1',JSON.stringify({v:4,rev:1,toilet:0,vesselLevel:0,bag:2000000,rawPoop:0,items:{},tech:{},equipped:{},autoOn:true,lastAutoAt:Date.now()})); localStorage.removeItem('ls_cred'); });
-await p.reload({waitUntil:'domcontentloaded'});
-await p.waitForTimeout(2600);
-await p.locator('#poop').screenshot({path:'poop_classic.png'});
-await p.evaluate(()=>{const svg=document.getElementById('poop').querySelector('.poop-svg');
- svg.setAttribute('class','poop-svg skin-galaxy');});
-await p.waitForTimeout(400);
-await p.locator('#poop').screenshot({path:'poop_galaxy.png'});
-const f=await p.evaluate(()=>{const s=document.getElementById('poop').querySelector('.poop-svg');
- return {filter:getComputedStyle(s).filter, style:s.getAttribute('style').slice(-40)};});
-console.log(JSON.stringify(f));
+const c=await b.newContext({viewport:{width:400,height:860},deviceScaleFactor:2,hasTouch:true});
+const p=await c.newPage();
+await p.goto('http://localhost:8899/_prev.html',{waitUntil:'domcontentloaded'});
+await p.evaluate(({s})=>{localStorage.clear();localStorage.setItem('ls_save_v1',JSON.stringify(s));},{s:SAVE});
+await p.reload({waitUntil:'domcontentloaded'}); await p.waitForTimeout(1500);
+await p.screenshot({path:'_n_full.png', clip:{x:40,y:250,width:340,height:340}});
+await p.evaluate(()=>{document.querySelectorAll('.live-seg').forEach(e=>e.style.clipPath='none');});
+await p.waitForTimeout(120);
+await p.screenshot({path:'_n_noclip.png', clip:{x:40,y:250,width:340,height:340}});
 await b.close();})();
