@@ -1304,8 +1304,8 @@
       '<div class="wish-head"><span>可用便便 <b>' + fmt(rawPoop) + '</b></span>' +
         '<span>璀璨便便 <b>' + fmt(bagCount('brilliant')) + '</b></span></div>' +
       '<div class="wish-btns">' +
-        '<button type="button" class="primary" data-wish="1">祈愿 ×1<small>' + fmt(WISH_P1) + ' 坨</small></button>' +
-        '<button type="button" class="primary" data-wish="10">祈愿 ×10<small>' + fmt(WISH_P10) + ' 坨</small></button>' +
+        '<button type="button" class="wish-btn" data-wish="1"><b>祈愿 ×1</b><span>' + fmt(WISH_P1) + ' 坨</span></button>' +
+        '<button type="button" class="wish-btn hot" data-wish="10"><b>祈愿 ×10</b><span>' + fmt(WISH_P10) + ' 坨</span><i>只花 9 次的价</i></button>' +
       '</div>' +
       '<div class="wish-pity"><b>距离传说保底 ' + pityLeft + ' 抽</b>' +
         '<div class="wish-pity-bar"><i style="width:' + Math.min(100, wishPity / 40 * 100).toFixed(0) + '%"></i></div></div>' +
@@ -1732,24 +1732,26 @@
     if (!b) return;
     if (towerBattle) return renderTowerBattle();
     if (exploreView) return renderExploreView();
-    var html = '<p class="panel-note">便便是这个世界最基础的资源，很多便便从地里长出来、从矿里挖出来，' +
-      '只是没人肯承认。进一张地图就会自动往前探索，进度满了会遇上怪物或捡到东西。</p>';
+    var html = '<p class="panel-note">进地图会自动往前探索，进度满了会遇上怪物或捡到东西。</p>';
     html += '<div class="region-list">';
     REGIONS.forEach(function (r) {
       var open = regionUnlocked(r), next = regionNext(r);
       var prog = exploreData.progress[r.id] || 0;
       var kills = regionKills(r.id), gathered = exploreData.gather[r.id] || 0;
       html += '<div class="region-card' + (open ? '' : ' locked') + '">' +
-        '<div class="rc-top"><b>' + r.name + '</b>' +
-          (regionBossDone(r.id) ? '<span class="rc-boss">Boss ' + ICONS.check + '</span>' : '') +
-          (open ? '' : '<span class="rc-lock">' + ICONS.lock + '</span>') +
+        '<div class="rc-art" style="background-image:url(assets/art/rg_' + r.id + '.webp)">' +
+          (open ? '' : '<span class="rc-lock">' + ICONS.lock + '累计 ' + fmt(r.needBag) + '</span>') +
+          (regionBossDone(r.id) ? '<span class="rc-boss">' + ICONS.check + 'Boss 已清</span>' : '') +
         '</div>' +
-        '<div class="rc-sub">' + r.sub + '</div>' +
-        (open
-          ? '<div class="rc-meta">采集 ' + fmt(gathered) + ' · 击败 ' + kills + ' · 进度 ' + Math.round(prog) + '%</div>' +
-            '<button type="button" class="sm rc-go" data-region="' + r.id + '">' + (prog > 0 ? '继续探索' : '进入探索') + '</button>'
-          : '<div class="rc-need">需累计便便 ' + fmt(r.needBag) + '（还差 ' + fmt(Math.max(0, r.needBag - bag)) + '）</div>' +
-            '<button type="button" class="ghost sm" disabled>未解锁</button>') +
+        '<div class="rc-body">' +
+          '<div class="rc-top"><b>' + r.name + '</b></div>' +
+          '<div class="rc-sub">' + r.sub + '</div>' +
+          (open
+            ? '<div class="rc-meta"><span>采集 ' + fmt(gathered) + '</span><span>击败 ' + kills + '</span><span>进度 ' + Math.round(prog) + '%</span></div>' +
+              '<button type="button" class="sm rc-go" data-region="' + r.id + '">' + (prog > 0 ? '继续探索' : '进入探索') + '</button>'
+            : '<div class="rc-need">还差 ' + fmt(Math.max(0, r.needBag - bag)) + ' 坨便便解锁</div>' +
+              '<button type="button" class="ghost sm" disabled>未解锁</button>') +
+        '</div>' +
         '</div>';
     });
     html += '</div>';
@@ -2228,7 +2230,7 @@
       pressActive = true;
     }
     /* 显示量：已落定的堆 + 正在挤出的那一节 */
-    var grow = Math.min(1.2, pile + pq * 0.95);
+    var grow = Math.min(1.2, 0.52 + pile + pq * 0.95);
     var kGrow = Math.pow(grow, 0.5);
     if (gaugeFill) {
       gaugeFill.style.transform = 'scaleY(' + pq.toFixed(3) + ')';
@@ -3465,13 +3467,12 @@
   function renderBagPanel() {
     var v = currentVessel();
     var stacks = BAG_ITEMS.filter(function (d) { return bagCount(d.id) > 0; });
-    var html = '<p class="panel-note">同类物品堆在同一格，右下角是数量。便便格显示可制作存量；累计便便只增不减，用于皮肤和排行榜。</p>' +
+    var html = '<p class="panel-note">同类物品堆叠，右下角是数量。点格子看详情。</p>' +
       '<div class="panel-stat-grid">' +
         '<div class="panel-stat"><label>累计便便</label><b>' + fmt(bag) + '</b></div>' +
         '<div class="panel-stat"><label>待冲水</label><b>' + fmt(toilet) + ' / ' + fmt(v.cap) + '</b></div>' +
         '<div class="panel-stat"><label>当前容器</label><b>' + v.icon + ' ' + v.name + '</b></div>' +
         '<div class="panel-stat"><label>已解锁皮肤</label><b>' + SKINS.filter(unlocked).length + ' / ' + SKINS.length + '</b></div>' +
-        '<div class="panel-stat"><label>已解锁科技</label><b>' + TECH_NODES.filter(function (t) { return techUnlocked(t.id); }).length + ' / ' + TECH_NODES.length + '</b></div>' +
       '</div>';
     if (stacks.length) {
       html += '<div class="bag-grid">';
@@ -3965,13 +3966,27 @@
       else el.hidden = true;
     }
     var big = $('meAvaBig');
-    if (big) { big.textContent = a ? a.e : '🙂'; big.style.background = a ? (a.b || '#F3E7CF') : '#F3E7CF'; }
+    if (big) {
+      big.textContent = a ? a.e : '';
+      big.classList.toggle('is-poop', !a);
+      big.style.background = a ? (a.b || '#F3E7CF') : '';
+    }
   }
   function syncSoundUI() {
     var mb = $('setMute'), vs = $('setVol');
-    if (mb) mb.textContent = muted ? '🔇 音效：关' : '🔊 音效：开';
+    if (mb) mb.textContent = muted ? '已关闭' : '已开启';
     if (vs && document.activeElement !== vs) vs.value = sfxVol;
   }
+  (function () {
+    var tg = $('avaToggle'), pn = $('avaPanel');
+    if (!tg || !pn) return;
+    tg.onclick = function () {
+      var open = pn.hidden;
+      pn.hidden = !open;
+      tg.textContent = open ? '收起头像设置' : '换头像 / 底色';
+      if (open) { buildAvatarGrids(); }
+    };
+  })();
   function buildAvatarGrids() {
     var ge = $('avaEmoji'), gb = $('avaBg'), cur = avatarGet();
     if (ge && !ge._built) {
@@ -4117,8 +4132,17 @@
     curPanel = p.id;
     if (p.id === 'equip') equipSlot = null;
     $('menuTitle').textContent = p.title;
+    if ($('menuIco')) $('menuIco').innerHTML = p.icon;
     Array.prototype.forEach.call($('menuRail').children, function (b) {
-      b.classList.toggle('on', b.getAttribute('data-panel') === p.id);
+      var on = b.getAttribute('data-panel') === p.id;
+      b.classList.toggle('on', on);
+      if (on) {
+        setTimeout(function () {
+          var rail = $('menuRail');
+          if (!rail) return;
+          rail.scrollLeft = Math.max(0, b.offsetLeft - (rail.clientWidth - b.offsetWidth) / 2);
+        }, 0);
+      }
     });
     Array.prototype.forEach.call(document.querySelectorAll('.panel-pane'), function (el) {
       el.classList.toggle('on', el.id === 'panel-' + p.id);
@@ -4149,13 +4173,15 @@
 
   /* 底部主导航：四个高频面板 + 更多 */
   var TAB_IDS = ['bag', 'skin', 'tech', 'tower'];
+  /* 侧边栏只放最常用的六个入口，其余收进「更多」 */
+  var RAIL_IDS = ['bag', 'tower', 'equip', 'wish', 'skin', 'tech'];
   var TAB_INTRO = {};
   function buildTabs() {
     var el = $('tabbar');
     if (!el) return;
     var html = '';
     var bare = el.classList.contains('side-rail');   /* 侧边栏只留图标，靠 toast 报名字 */
-    var list = PANELS.filter(panelAllowed);
+    var list = PANELS.filter(function (p) { return panelAllowed(p) && RAIL_IDS.indexOf(p.id) >= 0; });
     list.forEach(function (p) {
       html += '<button type="button" data-tab="' + p.id + '" aria-label="' + p.label + '" title="' + p.label +
         '"><span class="ic">' + p.icon + '</span>' + (bare ? '' : '<span class="lb">' + p.label + '</span>') +
@@ -4169,14 +4195,18 @@
         var id = b.getAttribute('data-tab');
         var p = panelById(id);
         if (bare && p && !TAB_INTRO[id]) { TAB_INTRO[id] = 1; toast(p.label); }
-        if (id === 'more') { openMenu(curPanel); return; }
+        if (id === 'more') {
+          openMenu(curPanel);
+          if (!TAB_INTRO.more) { TAB_INTRO.more = 1; toast('顶部一栏可以切换全部面板'); }
+          return;
+        }
         openMenu(id);
       };
     });
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.03.142';
+  var LS_VER = '2026.12.04.143';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -5144,6 +5174,17 @@
   });
 
   $('poop').innerHTML = charMarkup();
+  /* 主体渐变：每层用同一套色，靠受光方向做出陶土体积，避免大片平涂 */
+  (function () {
+    var svg = $('poop').querySelector('.poop-svg');
+    if (!svg || svg.querySelector('#gBody')) return;
+    var defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+    defs.innerHTML = '<radialGradient id="gBody" cx="34%" cy="24%" r="86%">' +
+      '<stop offset="0" style="stop-color:var(--light)"/>' +
+      '<stop offset="46%" style="stop-color:var(--body)"/>' +
+      '<stop offset="100%" style="stop-color:var(--dark)"/></radialGradient>';
+    svg.insertBefore(defs, svg.firstChild);
+  })();
   buildRig();
   applySkin(false);
   fitCanvas();
