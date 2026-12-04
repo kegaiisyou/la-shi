@@ -718,9 +718,9 @@
   var RES_MAX = 1000000000000000;
   var resEarned = 0, resSpent = 0, itemEarned = {}, itemSpent = {};
   var saveRev = 0, saveAt = 0;
-  /* 结伴系统：璀璨是唯一抽卡货币；皮肤直送走独立解锁表，不覆盖协作者原有解锁规则 */
+  /* 结伴系统：璀璨是唯一抽卡货币；便灵只能从结伴抽到（任务另有直送），累计便便/连击不再解锁 */
   var brilliant = 0;
-  var skinGranted = null;                  /* 旧档 null = 沿用原累计/连击解锁；新档 {} = 只额外标记任务/结伴奖励 */
+  var skinGranted = null;                  /* 已获得的便灵：结伴抽到或任务直送 */
   var GACHA_COST = 5;
   var CHAR_ALIAS = { shades: '墨镜屎', lava: '岩浆屎' };
   function charName(id) { return CHAR_ALIAS[id] || skinById(id).name; }
@@ -1496,7 +1496,34 @@
     for (var i = 0; i < WISH_POOL.length; i++) if (WISH_POOL[i].rarity === rarity) return WISH_POOL[i];
     return WISH_POOL[0];
   }
+  /* 每档给便灵的概率：普通不给，越稀有越高，传说必给 */
+  var WISH_SPIRIT_RATE = { C: 0, R: 18, E: 55, L: 100 };
+  /* 抽便灵：按 worth 的倒数加权，越稀有越难抽中；传说档只在 worth 高的池子里挑 */
+  function wishRollSpirit(rarity) {
+    var pool = SKINS.filter(function (s) {
+      if (s.id === 'classic') return false;
+      if (rarity === 'L') return (s.worth || 1) >= 20;
+      if (rarity === 'E') return (s.worth || 1) >= 5 && (s.worth || 1) < 26;
+      return (s.worth || 1) < 12;
+    });
+    if (!pool.length) pool = SKINS.filter(function (s) { return s.id !== 'classic'; });
+    var wts = pool.map(function (s) { return Math.max(1, Math.round(30 / (s.worth || 1))); });
+    var total = 0, i;
+    for (i = 0; i < wts.length; i++) total += wts[i];
+    var roll = Math.random() * total, pick = pool[pool.length - 1];
+    for (i = 0; i < pool.length; i++) { roll -= wts[i]; if (roll <= 0) { pick = pool[i]; break; } }
+    if (!skinGranted) skinGranted = {};
+    var wasOwned = !!skinGranted[pick.id];
+    if (!wasOwned) { skinGranted[pick.id] = true; return { spirit: pick.id, neu: true, rarity: rarity }; }
+    var add = constelAdd(pick.id);
+    if (add.full) {
+      addItem('brilliant', 3);
+      return { spirit: pick.id, dup: true, full: true, back: 3, rarity: rarity };
+    }
+    return { spirit: pick.id, dup: true, c: add.c, rarity: rarity };
+  }
   function wishGrant(rarity) {
+    if (Math.random() * 100 < (WISH_SPIRIT_RATE[rarity] || 0)) return wishRollSpirit(rarity);
     var p = wishPoolOf(rarity);
     var it = p.items[Math.floor(Math.random() * p.items.length)];
     var n = it[1] + Math.floor(Math.random() * (it[2] - it[1] + 1));
@@ -1526,22 +1553,32 @@
     var res = [];
     for (var i = 0; i < times; i++) res.push(wishRollOne(false));
     wishLast = res;
-    persist(); renderBagPanel(); renderWishPanel();
+    persist(); renderBagPanel(); renderWishPanel(); renderSkins(); renderEquipPanel();
     var best = res.reduce(function (acc, x) {
       var order = 'CREL'; return order.indexOf(x.rarity) > order.indexOf(acc) ? x.rarity : acc;
     }, 'C');
-    toast('结伴 ' + times + ' 次 · 最高 ' + wishPoolOf(best).name);
-    if (wishLast.some(function (x) { return x.rarity === 'L'; })) banner('璀璨便便！');
+    var gotSpirit = res.filter(function (x) { return x.spirit; });
+    toast('结伴 ' + times + ' 次 · 最高 ' + wishPoolOf(best).name + (gotSpirit.length ? ' · 伙伴 ' + gotSpirit.length + ' 位' : ''));
+    if (wishLast.some(function (x) { return x.rarity === 'L'; })) banner('传说降世！');
   }
   function renderWishPanel() {
     var el = $('wishBody'); if (!el) return;
     var pityLeft = Math.max(0, 40 - wishPity);
     var rarityChips = WISH_POOL.map(function (p) {
-      return '<span class="wish-chip" style="--rc:' + p.color + '">' + p.name + ' ' + p.w + '%</span>';
+      var rate = WISH_SPIRIT_RATE[p.rarity] || 0;
+      return '<span class="wish-chip" style="--rc:' + p.color + '">' + p.name + ' ' + p.w + '%' + (rate ? ' · 伙伴 ' + rate + '%' : '') + '</span>';
     }).join('');
     var cards = wishLast.map(function (x) {
-      var it = bagItemDef(x.id);
       var p = wishPoolOf(x.rarity);
+      if (x.spirit) {
+        var sk = skinById(x.spirit);
+        return '<div class="wish-card spirit" style="--rc:' + p.color + '">' +
+          '<span class="wc-ico">' + skinPreview(sk) + '</span>' +
+          '<span class="wc-name">' + sk.name + '</span>' +
+          '<span class="wc-n">' + (x.neu ? 'NEW' : (x.full ? '满命 +3' : 'C' + x.c)) + '</span>' +
+          '<span class="wc-r">' + p.name + '</span></div>';
+      }
+      var it = bagItemDef(x.id);
       return '<div class="wish-card" style="--rc:' + p.color + '">' +
         '<span class="wc-ico">' + (it ? it.icon : '') + '</span>' +
         '<span class="wc-name">' + (it ? it.name : x.id) + '</span>' +
@@ -1552,7 +1589,7 @@
       '<div class="wish-world">' +
         '<b>世界设定</b>' +
         '<span>便便是这个世界最基础的资源：盖房子用它、烧火用它。' +
-        '璀璨便便是稀有信物，只用来结伴伙伴与兑换惊喜，不会扣掉可用便便。</span>' +
+        '璀璨便便是稀有信物，用来结伴便灵伙伴——抽到重复的会点亮该便灵的命座。</span>' +
       '</div>' +
       '<div class="wish-head"><span>璀璨余额 <b>' + fmt(bagCount('brilliant')) + '</b></span>' +
         '<span>累计结伴 <b>' + fmt(wishTotal) + '</b></span></div>' +
@@ -1560,7 +1597,7 @@
         '<button type="button" class="wish-btn" data-wish="1"><b>结伴 ×1</b><span>' + fmt(WISH_P1) + ' 璀璨便便</span></button>' +
         '<button type="button" class="wish-btn hot" data-wish="10"><b>结伴 ×10</b><span>' + fmt(WISH_P10) + ' 璀璨便便</span><i>只花 8 次的价</i></button>' +
       '</div>' +
-      '<div class="wish-pity"><b>距离传说保底 ' + pityLeft + ' 抽（40 抽必出）</b>' +
+      '<div class="wish-pity"><b>距离传说保底 ' + pityLeft + ' 抽（40 抽必出传说便灵）</b>' +
         '<div class="wish-pity-bar"><i style="width:' + Math.min(100, wishPity / 40 * 100).toFixed(0) + '%"></i></div></div>' +
       '<div class="wish-chips">' + rarityChips + '</div>' +
       '<div class="wish-grid">' + cards + '</div>';
@@ -1831,7 +1868,7 @@
   function spiritGrowth(id) { return 1 + (spiritLv(id) - 1) * 0.045; }
   function spiritStat(k, id) {
     var base = SPIRIT_BASE[k] || 0;
-    return Math.round(base * spiritCoef(id) * spiritGrowth(id));
+    return Math.round(base * spiritCoef(id) * spiritGrowth(id) * constelMul(id));
   }
   /* 升级消耗：便便打底，精华跟着涨；Lv10/20/30 卡一道升阶材料，用来消耗库存 */
   function spiritCost(id) {
@@ -1863,7 +1900,41 @@
     ghost:   { n: '幽灵汲取', t: 'leech', v: 0.2,  d: '每次攻击回复 20% 伤害' },
     void:    { n: '虚空吞噬', t: 'crit',  v: 0.4,  d: '40% 概率暴击 ×2' }
   };
-  function spiritSkill(id) { return SPIRIT_SKILLS[id || curSkin] || SPIRIT_SKILLS.classic; }
+  /* ---- 命座：结伴抽到重复便灵就 +1 颗，最多 6 颗 ----
+     每颗命座：三围 +6%、技能强度 +10%；C2/C4/C6 各点亮一段天赋描述 */
+  var CONSTEL_MAX = 6;
+  var constelMap = {};                  /* { 便灵id: 0~6 } */
+  function constelOf(id) { return clampInt(constelMap[id || curSkin] || 0, 0, CONSTEL_MAX); }
+  function constelMul(id) { return 1 + constelOf(id) * 0.06; }
+  function constelTalent(id) {
+    var c = constelOf(id);
+    if (c >= 6) return '满命 · 技能强度拉满';
+    if (c >= 4) return 'C' + c + ' · 技能强度 +' + (c * 10) + '% / 三围 +' + (c * 6) + '%';
+    if (c >= 1) return 'C' + c + ' · 技能强度 +' + (c * 10) + '% / 三围 +' + (c * 6) + '%';
+    return 'C0 · 还没点亮命座';
+  }
+  function spiritSkillRaw(id) { return SPIRIT_SKILLS[id || curSkin] || SPIRIT_SKILLS.classic; }
+  /* 技能数值随命座放大：技能强度 = 1 + 0.1 × 命座 */
+  function spiritSkill(id) {
+    var sk = spiritSkillRaw(id), c = constelOf(id);
+    if (!c) return sk;
+    var m = 1 + c * 0.1, v, d;
+    if (sk.t === 'def') { v = Math.round(sk.v * m); d = '战斗防御 +' + v; }
+    else if (sk.t === 'crit') { v = Math.min(0.75, +(sk.v * m).toFixed(2)); d = Math.round(v * 100) + '% 概率暴击 ×2'; }
+    else if (sk.t === 'hp') { v = +(sk.v * m).toFixed(2); d = '生命 +' + Math.round(v * 100) + '%'; }
+    else if (sk.t === 'atkdn') { v = +(sk.v * m).toFixed(2); d = '敌方攻击 -' + Math.round(v * 100) + '%'; }
+    else if (sk.t === 'leech') { v = +(sk.v * m).toFixed(2); d = '每次攻击回复 ' + Math.round(v * 100) + '% 伤害'; }
+    else { v = +(sk.v * m).toFixed(2); d = '第 1 回合伤害 ×' + v; }
+    /* 施放时读的是 v，改 v 就真的变强了；d 同步重写 */
+    return { n: sk.n, t: sk.t, d: d, v: v };
+  }
+  function constelAdd(id) {
+    id = id || curSkin;
+    var c = constelOf(id);
+    if (c >= CONSTEL_MAX) return { full: true, c: c };
+    constelMap[id] = c + 1;
+    return { full: false, c: c + 1 };
+  }
   function spiritUpgrade(id) {
     id = id || curSkin;
     if (spiritLv(id) >= SPIRIT_MAX) return toast('已经是满级了');
@@ -2641,10 +2712,26 @@
         if (o.quests && typeof o.quests === 'object') {
           QUEST_DEFS.forEach(function (t) { if (o.quests[t.id]) questClaimed[t.id] = true; });
         }
+        /* 旧档迁移：以前按累计便便/连击解锁的便灵，转成「已获得」，不没收；之后只认结伴 */
+        if (!o.unlockV2) {
+          if (!skinGranted) skinGranted = {};
+          var legacyCombo = 0;
+          try { legacyCombo = parseInt(localStorage.getItem('ls_combo_best') || '0', 10) || 0; } catch (e) {}
+          SKINS.forEach(function (sk) {
+            if (sk.id === 'classic') return;
+            if ((sk.need && best >= sk.need) || (sk.needC && legacyCombo >= sk.needC)) skinGranted[sk.id] = true;
+          });
+        }
         equipLv = {};
         if (o.equipLv && typeof o.equipLv === 'object') {
           Object.keys(o.equipLv).forEach(function (k) {
             if (equipItemDef(k)) equipLv[k] = clampInt(o.equipLv[k], 1, 10);
+          });
+        }
+        constelMap = {};
+        if (o.constel && typeof o.constel === 'object') {
+          Object.keys(o.constel).forEach(function (k) {
+            if (skinById(k).id === k) constelMap[k] = clampInt(o.constel[k], 0, 6);
           });
         }
         spiritLvMap = {};
@@ -2761,7 +2848,8 @@
   function buildSaveObj() {
     return { v: 4, rev: saveRev, updatedAt: saveAt, bag: bag, toilet: toilet, vesselLevel: vesselLevel,
       autoOn: autoOn, lastAutoAt: lastAutoAt, autoOfflineMs: autoOfflineMs, holdSince: holdSince,
-      items: bagItems, equipped: equipped, equipLv: equipLv, spiritLv: spiritLvMap, rawPoop: rawPoop, tech: tech, daily: daily,
+      items: bagItems, equipped: equipped, equipLv: equipLv, spiritLv: spiritLvMap, constel: constelMap,
+      unlockV2: true, rawPoop: rawPoop, tech: tech, daily: daily,
       brilliant: brilliant, acquired: skinGranted, quests: questClaimed,
       towerBest: towerBest, towerStars: towerStars, towerCleared: towerCleared, towerFight: towerFightSnap(),
       explore: { pro: exploreData.progress, kills: exploreData.kills, boss: exploreData.boss, gather: exploreData.gather,
@@ -3802,8 +3890,9 @@
 
     /* 连击计数（每日任务、皮肤捷径都要用，与是否解锁无关） */
     if (combo >= 3) { ensureDaily(); daily.combo = Math.max(daily.combo, combo); }
-    if (combo === 15) unlockByCombo('shades');
-    if (combo === 30) { banner('手感火热！'); unlockByCombo('super'); }
+    /* 连击不再送便灵：达标时给璀璨便便，攒着去结伴抽伙伴 */
+    if (combo === 15) { addItem('brilliant', 1); toast('连击 15 · 获得 1 璀璨便便'); }
+    if (combo === 30) { banner('手感火热！'); addItem('brilliant', 2); toast('连击 30 · 获得 2 璀璨便便'); }
     /* 连击 UI：没解锁科技时，连击数、加成、光效一律不出现 */
     var unlockLv = comboUnlockLv();
     if (combo >= 3 && unlockLv) {
@@ -3993,15 +4082,6 @@
         ring(c.x, c.y + 20, 20, 'rgba(255,220,150,.95)', 9, 420, 1);
         pulse(14);
       }, 480);
-    }
-    for (var i = 0; i < SKINS.length; i++) {
-      if (oldBag < SKINS[i].need && bag >= SKINS[i].need) {
-        setTimeout(function (name) {
-          return function () { banner('解锁 · ' + name); sfxUnlock(); confetti(anchor().x, anchor().y, 26); };
-        }(SKINS[i].name), 900);
-        renderSkins();
-        break;
-      }
     }
     render();
     var allowClog = CLOG.FULL_ONLY === false || wasFull;
@@ -4307,7 +4387,8 @@
      ============================================================ */
   var comboBest = 0;
   try { comboBest = parseInt(localStorage.getItem('ls_combo_best') || '0', 10) || 0; } catch (e) {}
-  function unlocked(s) { return best >= s.need || (s.needC && comboBest >= s.needC) || !!(skinGranted && skinGranted[s.id]); }
+  /* 便灵只从结伴获得（另有新手任务直送）；累计便便与连击不再解锁便灵 */
+  function unlocked(s) { return !!(skinGranted && skinGranted[s.id]) || s.id === 'classic'; }
   /* 结伴：只花璀璨结伴便便伙伴；重复返还 2 璀璨，协作者原有解锁规则完全保留 */
   function gachaOnce() {
     if (brilliant < GACHA_COST) { toast('璀璨不够 · 完成新手/主线任务可拿璀璨'); return; }
@@ -4320,9 +4401,9 @@
     for (i = 0; i < pool.length; i++) { roll -= weights[i]; if (roll <= 0) { pick = pool[i]; break; } }
     takeItem('brilliant', GACHA_COST);
     if (unlocked(pick)) {
-      var back = 2;
-      addItem('brilliant', back);
-      toast('重复伙伴 · 返还 ' + back + ' 璀璨便便');
+      var add = constelAdd(pick.id);
+      if (add.full) { addItem('brilliant', 3); toast('满命 · 返还 3 璀璨便便'); }
+      else toast(charName(pick.id) + ' 命座点亮 · C' + add.c);
     } else {
       if (!skinGranted) skinGranted = {};
       skinGranted[pick.id] = true;
@@ -4339,17 +4420,6 @@
       '<button type="button" class="primary" data-gacha-go="1">前往结伴面板</button></div></div>';
     var b = gb.querySelector('[data-gacha-go]');
     if (b) b.onclick = function () { openMenu('wish'); };
-  }
-  /* 连击成就解锁：不用攒到高分，连击达标即可提前拿到皮肤 */
-  function unlockByCombo(id) {
-    var s = skinById(id);
-    if (!s || !s.needC) return;
-    if (comboBest >= s.needC) return;
-    comboBest = Math.max(comboBest, s.needC);
-    try { localStorage.setItem('ls_combo_best', comboBest); } catch (e) {}
-    banner('成就解锁 · ' + s.name);
-    sfxUnlock(); confetti(anchor().x, anchor().y, 30);
-    renderSkins();
   }
   /* 图鉴增量：只加介绍/语音数据，不改 SKINS 与解锁表 */
   var SKIN_LORE = {
@@ -4409,11 +4479,12 @@
     html += '<div class="spirit-grid">';
     SKINS.forEach(function (sk) {
       var ok = unlocked(sk), on = sk.id === curSkin, lv = spiritLv(sk.id), r = skinRarity(sk.id);
+      var c = constelOf(sk.id);
       html += '<div class="spirit-card r' + r + (on ? ' on' : '') + (ok ? '' : ' locked') + '" data-spd="' + sk.id + '" role="button" tabindex="0">' +
         (ok ? '' : '<span class="lock-tag">' + ICONS.lock + '</span>') +
         '<span class="sp-art">' + skinPreview(sk) + '</span>' +
         '<b>' + sk.name + '</b>' +
-        '<span class="sp-rar r' + r + '">' + rarName(r) + ' · Lv.' + (ok ? lv : '—') + '</span>' +
+        '<span class="sp-rar r' + r + '">' + rarName(r) + ' · Lv.' + (ok ? lv : '—') + (ok ? ' · C' + c : '') + '</span>' +
         (on ? '<span class="sp-on">出战</span>' : '') +
       '</div>';
     });
@@ -4425,7 +4496,7 @@
         var id = el.getAttribute('data-spd');
         var sk = skinById(id);
         if (!unlocked(sk)) {
-          toast('最高分达到 ' + sk.need + (sk.needC ? ' 或连击 ' + sk.needC : '') + ' 才能解锁「' + sk.name + '」');
+          toast('「' + sk.name + '」要在结伴里抽到才能获得');
           return;
         }
         spiritDetail = id;
@@ -4434,6 +4505,19 @@
     });
   }
 
+  /* 命座条：6 颗星，点亮几颗就是几命 */
+  function renderConstelBlock(id) {
+    var c = constelOf(id), sk = spiritSkill(id);
+    var dots = '';
+    for (var i = 1; i <= CONSTEL_MAX; i++) dots += '<i class="' + (i <= c ? 'on' : '') + '"></i>';
+    var next = c >= CONSTEL_MAX
+      ? '<span class="cn-next full">已满命 · 再抽到会返还 3 璀璨便便</span>'
+      : '<span class="cn-next">再抽到一只 → C' + (c + 1) + '（三围 +6% / 技能强度 +10%）</span>';
+    return '<div class="cn-block"><div class="cn-head"><b>命座</b><span>C' + c + ' / C' + CONSTEL_MAX + '</span></div>' +
+      '<div class="cn-dots">' + dots + '</div>' +
+      '<div class="cn-talent">' + constelTalent(id) + ' · 当前技能「' + sk.n + '」：' + sk.d + '</div>' +
+      next + '</div>';
+  }
   function renderSpiritDetail(box, id) {
     var sk = skinById(id);
     var lv = spiritLv(id), r = skinRarity(id), skl = spiritSkill(id);
@@ -4449,8 +4533,7 @@
           '<div class="spd-lv">Lv.<b>' + lv + '</b> / ' + SPIRIT_MAX +
             '<span class="spd-bar"><i style="width:' + ((lv - 1) / (SPIRIT_MAX - 1) * 100).toFixed(0) + '%"></i></span>' +
           '</div>' +
-          '<span class="spd-cond">' + (unlocked(sk) ? (sk.id === curSkin ? '正在出战' : '已解锁') :
-            (sk.needC ? '最高分 ' + fmt(sk.need) + ' 或连击 ' + sk.needC : '最高分 ' + fmt(sk.need))) + '</span>' +
+          '<span class="spd-cond">' + (unlocked(sk) ? (sk.id === curSkin ? '正在出战' : '已获得') : '结伴获得') + '</span>' +
         '</div>' +
       '</div>' +
       '<div class="spd-stats">' +
@@ -4459,7 +4542,9 @@
         '<div><label>防御</label><b>' + fmt(def) + '</b><i>基础 40</i></div>' +
       '</div>' +
       '<div class="spd-mod"><span>稀有度系数 <b>×' + spiritCoef(id).toFixed(2) + '</b></span>' +
-        '<span>等级系数 <b>×' + spiritGrowth(id).toFixed(2) + '</b></span></div>' +
+        '<span>等级系数 <b>×' + spiritGrowth(id).toFixed(2) + '</b></span>' +
+        '<span>命座系数 <b>×' + constelMul(id).toFixed(2) + '</b></span></div>' +
+      renderConstelBlock(id) +
       '<div class="spd-skill"><span class="spd-skill-tag">技能</span><b>' + skl.n + '</b><p>' + skl.d + '</p></div>' +
       '<div class="spd-lore"><p>' + ((SKIN_LORE[id] && SKIN_LORE[id].desc) || '便灵图鉴中的一位伙伴。') + '</p>' +
         '<button type="button" class="sm ghost" data-voice="' + id + '">听它说一句</button></div>';
@@ -5450,7 +5535,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.173';
+  var LS_VER = '2026.12.04.174';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
