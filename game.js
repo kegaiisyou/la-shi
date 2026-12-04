@@ -50,7 +50,7 @@
     { id:'jade',    name:'翡翠屎',  need:200,   body:'#5CB48A', dark:'#2E7A56', light:'#A5E3C1', blush:'#F2A3A3', worth:1.6 },
     { id:'ice',     name:'冰爽屎',  need:600,   body:'#8CCDEC', dark:'#447796', light:'#DCF2FF', blush:'#A8D8F5', worth:2 },
     { id:'grape',   name:'紫晶屎',  need:1500,  body:'#A88BD8', dark:'#5E4A93', light:'#D8C7F2', blush:'#EAA0D2', worth:2.5 },
-    { id:'lava',    name:'岩浆屎',  need:4000,  body:'#C74E2B', dark:'#78220F', light:'#FF9B4A', blush:'#FF7A45', worth:3.2 },
+    { id:'lava',    name:'岩浆屎',  need:4000,  body:'#C74E2B', dark:'#78220F', light:'#FF9B4A', blush:'#FF7A45', glow:'rgba(255,120,40,.55)', worth:3.2 },
     { id:'rainbow', name:'彩虹屎',  need:10000, body:'#D06ABA', dark:'#7A3A78', light:'#FFC7EF', blush:'#FF8FD2', rainbow:true, worth:10 },
     { id:'shades',  name:'墨镜屎',  need:25000, needC:25, body:'#A9713C', dark:'#6E421F', light:'#C78B51', blush:'#E98B7A', deco:'shades', worth:12 },
     { id:'super',   name:'超人屎',  need:60000, needC:40, body:'#A9713C', dark:'#6E421F', light:'#C78B51', blush:'#E98B7A', deco:'super', worth:15 },
@@ -70,7 +70,7 @@
     jade:    { type:'mote',  rate: 6,  cols:['rgba(190,255,225,1)','rgba(120,225,180,1)'], spd:[8,22], size:[1.6,3.2], rise:1 },
     ice:     { type:'mote',  rate: 8,  cols:['rgba(226,246,255,1)','rgba(168,216,245,1)'], spd:[4,14], size:[1.6,3.4], rise:0 },
     grape:   { type:'star',  rate: 6,  cols:['#D8C7F2','#B79BEB','#FFFFFF'], spd:[8,24], size:[2,3.8], rise:1 },
-    lava:    { type:'ember', rate: 22, cols:['#FFD98A','#FF9A45','#FF5A1E'], spd:[16,44], size:[1.8,4.4], rise:1 },
+    lava:    { type:'ember', rate: 13, cols:['#FFD98A','#FF9A45','#FF5A1E'], spd:[8,26], size:[1.7,3.6], rise:1 },
     rainbow: { type:'star',  rate: 9,  cols:['#FF8FD2','#FFE08A','#8CCDEC','#7BE0A8','#C3A6FF'], spd:[10,30], size:[2,4], rise:1 },
     shades:  { type:'mote',  rate: 4,  cols:['rgba(255,240,205,1)'], spd:[6,18], size:[1.4,2.6], rise:1 },
     super:   { type:'star',  rate: 6,  cols:['#FFE08A','#FF6B5A','#7EC8FF'], spd:[14,34], size:[2,3.8], rise:1 },
@@ -79,7 +79,7 @@
     galaxy:  { type:'star',  rate: 11, cols:['#B9A8FF','#8F86E0','#FFFFFF','#6B5BC7'], spd:[6,22], size:[1.6,3.6], rise:1 },
     diamond: { type:'star',  rate: 12, cols:['#FFFFFF','#DFF6FF','#9FE4FF'], spd:[10,30], size:[2,4.2], rise:1 },
     mecha:   { type:'mote',  rate: 9,  cols:['#FF7A5A','#FFC59B','#C8D4DE'], spd:[16,40], size:[1.4,2.6], rise:0 },
-    dragon:  { type:'ember', rate: 10, cols:['#FFE27A','#FFC23C','#FF8A3C'], spd:[12,34], size:[2,4], rise:1 },
+    dragon:  { type:'ember', rate: 9,  cols:['#FFE27A','#FFC23C','#FF8A3C'], spd:[8,24], size:[1.6,3.2], rise:1 },
     ghost:   { type:'mote',  rate: 7,  cols:['rgba(226,240,255,1)','rgba(154,214,255,1)'], spd:[4,14], size:[2,4.2], rise:1 },
     void:    { type:'star',  rate: 12, cols:['#B14BFF','#6B5BC7','#FFFFFF'], spd:[6,20], size:[1.4,3.2], rise:1 }
   };
@@ -541,6 +541,13 @@
     if (s.glow) holder.classList.add('glow-on'); else holder.classList.remove('glow-on');
     var live = $('skinLive');
     if (live) live.src = 'assets/art/s_' + s.id + '.webp';
+    var hot = s.glow && (s.id === 'lava' || s.id === 'dragon' || s.id === 'void' || s.id === 'neon' || s.id === 'galaxy' || s.id === 'mecha');
+    holder.classList.toggle('heat-on', !!hot);
+    var ggl = $('groundGlow');
+    if (ggl) {
+      ggl.style.setProperty('--gglow', s.glow || hexA(s.light, .62));
+      ggl.classList.add('on');
+    }
     if (chargeFill) chargeFill.style.background =
       'linear-gradient(90deg,' + s.light + ' 0%,' + s.body + ' 58%,' + s.dark + ' 100%)';
     holder.classList.add('art');
@@ -2097,6 +2104,15 @@
   var fx2d = fx.getContext('2d'), bg2d = bgfx.getContext('2d');
   var CW = 0, CH = 0, DPR = 1;
   var parts = [], bubs = [];
+  /* 粒子贴图（AI 生成的发光火星与星芒），加载好之前自动退回程序绘制的圆点 */
+  var SPR = {};
+  (function () {
+    ['fx_ember', 'fx_star'].forEach(function (k) {
+      var im = new Image();
+      im.onload = function () { SPR[k] = im; };
+      im.src = 'assets/art/' + k + '.webp' + '?v=145';
+    });
+  })();
 
   function fitCanvas() {
     DPR = Math.min(window.devicePixelRatio || 1, 1.75);
@@ -2204,7 +2220,7 @@
   var shake = 0, tsec = 0, lastT = 0, pile = 0, drop = 0, lastPile = -1, lastM = -1;
   /* 长按挤压：pq = 当前这一节的挤出进度(0~1)，按住涨、松手退；pile = 已经挤出来并落定的部分 */
   var pressing = false, pq = 0, lastGrow = -1, gaugeEl = null, gaugeFill = null;
-  var liveEl = null, fxAcc = 0, chargeEl = $('charge'), chargeFill = $('chargeFill');
+  var liveEl = null, liveCl = 0, lastCl = '', fxAcc = 0, dripAcc = 0, chargeEl = $('charge'), chargeFill = $('chargeFill');
   var T = [], waveQ = [];
   var pageHidden = false, frameSkip = 0, tierSkip = 0;
   document.addEventListener('visibilitychange', function () {
@@ -2263,6 +2279,8 @@
     later(190, function () { tierPush(T[3], 1.6 * P, 1.08, 0, -2.0 * P); });           /* 再送一下，让拉长多撑一会儿 */
     var pr0 = poop.getBoundingClientRect(), sr0 = stage.getBoundingClientRect();
     skinBurstFx(pr0.left - sr0.left + pr0.width / 2, pr0.top - sr0.top + pr0.height * 0.42, P);
+    var ggk = $('groundGlow');
+    if (ggk) { ggk.classList.remove('kick'); void ggk.offsetWidth; ggk.classList.add('kick'); }
   }
   function pulse(a) {
     shake = Math.max(shake, a || 7);
@@ -2356,7 +2374,8 @@
     var pressSquash = 1 - Math.min(pq, 0.8) * 0.10;
     var sink = 0 + drop;   /* 屁股坐在原地，长高全靠往上堆 */
     /* 水线随成长下移：越堆越满，淹得越少 */
-    var m0 = 96, m1 = 100;
+    /* 生长中把底部吞进地面（像从土里一堆堆拱起来），长满才露出完整底座 */
+    var m0 = 82 + 12 * Math.min(1, grow), m1 = m0 + 3.5;
     if (m0 !== lastM) {
       lastM = m0;
       poop.style.setProperty('--msk', m0.toFixed(1) + '%');
@@ -2371,13 +2390,16 @@
     /* 立绘：底部为锚点做纵向生长，叠一层很慢的呼吸，让静止时也在「活」 */
     if (liveEl) {
       var gg = Math.min(1, grow);
-      /* 等比长大：小的时候就是一小坨，长满才撑开 */
-      var sc = 0.34 + 0.66 * gg;
-      var brA = Math.sin(tsec * 1.55) * 0.022 + Math.sin(tsec * 0.87 + 1.2) * 0.012;
-      var breath = 1 + brA, brY = 1 - brA * 0.75;
-      var pulse = 1 + Math.min(0.05, pq * 0.05);
-      liveEl.style.transform = 'translateY(' + (brA * 9).toFixed(2) + 'px) scale(' +
-        (sc * breath * pulse).toFixed(3) + ',' + (sc * brY * pulse).toFixed(3) + ')';
+      /* 从地面一点点「堆」上来：立绘尺寸不变，靠竖向遮罩一点点揭开 + 底盘慢慢张开 */
+      liveCl += (gg - liveCl) * Math.min(1, d * 11);
+      if (liveCl < 0) liveCl = 0;
+      var clPct = (liveCl * 108).toFixed(1) + '%';
+      if (clPct !== lastCl) { lastCl = clPct; liveEl.style.setProperty('--cl', clPct); }
+      var brA = Math.sin(tsec * 1.55) * 0.016 + Math.sin(tsec * 0.87 + 1.2) * 0.009;
+      var scX = (0.90 + 0.10 * gg) * (1 + brA * 1.6) * (1 + Math.min(0.05, pq * 0.05));
+      var scY = 1 + brA * 0.9;
+      liveEl.style.transform = 'translateY(' + (brA * 7).toFixed(2) + 'px) scale(' +
+        scX.toFixed(3) + ',' + scY.toFixed(3) + ')';
       if (grow <= 0.004) { if (liveEl.style.opacity !== '0') liveEl.style.opacity = '0'; }
       else if (liveEl.style.opacity !== '1') liveEl.style.opacity = '1';
     }
@@ -2453,6 +2475,24 @@
       }
     })(skinById(curSkin), dt, grow);
 
+    /* 熔岩便便：裂缝里往下滴发光熔岩，落地溅一下 */
+    if ((curSkin === 'lava' || curSkin === 'dragon') && grow > 0.2) {
+      dripAcc += dt;
+      if (dripAcc > (curSkin === 'lava' ? .55 : .8)) {
+        dripAcc = 0;
+        var dp = poop.getBoundingClientRect(), ds = stage.getBoundingClientRect();
+        if (dp.width) {
+          push({
+            t: 'ember', x: dp.left - ds.left + dp.width * (0.3 + Math.random() * 0.4),
+            y: dp.top - ds.top + dp.height * (0.55 + Math.random() * 0.3),
+            vx: (Math.random() - .5) * 8, vy: 10 + Math.random() * 14,
+            g: 120, s: 1.4 + Math.random() * 1.4, r: Math.random() * 3, rv: 0,
+            a: .95, f: 1.05, c: '#FF8A3C', gs: -0.6
+          });
+        }
+      }
+    }
+
     /* 前景粒子：没有粒子时完全跳过 clear/draw，避免每帧空转 */
     if (parts.length) {
     fx2d.clearRect(0, 0, CW, CH);
@@ -2476,14 +2516,29 @@
       } else if (p.t === 'star') {
         fx2d.fillStyle = p.c; drawStar(fx2d, p.s);
       } else if (p.t === 'ember') {
-        var R = p.s * 2.5;
-        var grd = fx2d.createRadialGradient(0, 0, 0, 0, 0, R);
-        grd.addColorStop(0, '#FFF6E0');
-        grd.addColorStop(.32, p.c);
-        grd.addColorStop(1, 'rgba(255,90,20,0)');
+        var sp = SPR.fx_ember;
         fx2d.globalCompositeOperation = 'lighter';
-        fx2d.fillStyle = grd;
-        fx2d.beginPath(); fx2d.arc(0, 0, R, 0, 6.283); fx2d.fill();
+        if (sp) {
+          var ew = p.s * 4.4, eh = p.s * 6.6;
+          fx2d.drawImage(sp, -ew / 2, -eh * 0.72, ew, eh);
+        } else {
+          var R = p.s * 2.5;
+          var grd = fx2d.createRadialGradient(0, 0, 0, 0, 0, R);
+          grd.addColorStop(0, '#FFF6E0');
+          grd.addColorStop(.32, p.c);
+          grd.addColorStop(1, 'rgba(255,90,20,0)');
+          fx2d.fillStyle = grd;
+          fx2d.beginPath(); fx2d.arc(0, 0, R, 0, 6.283); fx2d.fill();
+        }
+        fx2d.globalCompositeOperation = 'source-over';
+      } else if (p.t === 'glow') {
+        var sp2 = SPR.fx_star;
+        fx2d.globalCompositeOperation = 'lighter';
+        if (sp2) {
+          var gw = p.s * 3.4;
+          fx2d.globalAlpha = Math.max(0, Math.min(1, p.a)) * .9;
+          fx2d.drawImage(sp2, -gw / 2, -gw / 2, gw, gw);
+        }
         fx2d.globalCompositeOperation = 'source-over';
       } else if (p.t === 'mote') {
         fx2d.fillStyle = p.c;
@@ -4328,7 +4383,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.145';
+  var LS_VER = '2026.12.04.146';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
