@@ -130,9 +130,10 @@
 
   /* ---- 角色：四段软体（底层 / 中层带脸 / 上层 / 卷尖），各自独立形变 ---- */
   function tierShade(rx, ry, cy) {
-    /* 纯色形象：只留一层很淡的接触阴影，不再画受光边和侧面高光（缩放时不会乱跑） */
-    return '<ellipse class="p-dark" cx="105" cy="' + (cy + ry * 0.78) + '" rx="' + (rx * 0.66) + '" ry="' + (ry * 0.10) +
-             '" opacity=".10" style="filter:blur(6px)"/>';
+    return /* 落在下一层上的接触阴影 */ '<ellipse class="p-dark" cx="105" cy="' + (cy + ry * 0.74) + '" rx="' + (rx * 0.68) + '" ry="' + (ry * 0.12) +
+             '" opacity=".14" style="filter:blur(5px)"/>' +
+           /* 本层顶部的受光边 */ '<ellipse class="p-light" cx="105" cy="' + (cy - ry * 0.56) + '" rx="' + (rx * 0.7) + '" ry="' + (ry * 0.15) +
+             '" opacity=".18" style="filter:blur(6px)"/>';
   }
   function tiers() {
     /* 披风跟在 t4 这一层里：待机缩小、生长放大、消失，都和角色同一个形变 */
@@ -142,7 +143,7 @@
         skinBodyDetail() + '</g>' +
       '<g class="tier t2"><ellipse class="p-t2" cx="105" cy="98" rx="29" ry="20"/>' + tierShade(29, 20, 98) + '</g>' +
       '<g class="tier t1"><path class="p-t1" d="M98 88 C92 70 100 54 114 49 C126 45 135 54 129 63 C123 72 114 77 112 89 Z"/>' +
-
+        '<ellipse class="p-light" cx="120" cy="56" rx="8" ry="5" opacity=".22" transform="rotate(14 120 56)" style="filter:blur(4px)"/>' +
       '</g>' +
       '<g class="top-deco">' + skinTopDetail() + '</g>';
   }
@@ -316,8 +317,15 @@
   }
 
   function charMarkup() {
+    /* 全画面共用一套固定光源的渐变（userSpaceOnUse）：四层共用一个光心，
+       不会像 objectBoundingBox 那样每层各自重算导致色斑拼接、高光乱跑 */
+    var defs = '<defs><radialGradient id="gBody" cx="34%" cy="24%" r="86%">' +
+      '<stop offset="0" style="stop-color:var(--light)"/>' +
+      '<stop offset="46%" style="stop-color:var(--body)"/>' +
+      '<stop offset="100%" style="stop-color:var(--dark)"/>' +
+      '</radialGradient></defs>';
     return '<svg class="poop-svg" viewBox="0 0 210 210" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
-      tiers() +
+      defs + tiers() +
     '</svg>';
   }
   /* 色板：从 body 向 light / dark 混出四层，保证换皮肤时层次依旧成立 */
@@ -645,7 +653,8 @@
     var ggl = $('groundGlow');
     if (ggl) {
       ggl.style.setProperty('--gglow', s.glow || hexA(s.light, .62));
-      ggl.classList.add('on');
+      /* 不再给每只便便都垫一块棕色圆斑（静止时看着像个地洞），只有发光皮肤才有 */
+      ggl.classList.toggle('on', !!s.glow);
     }
     if (chargeFill) chargeFill.style.background =
       'linear-gradient(90deg,' + s.light + ' 0%,' + s.body + ' 58%,' + s.dark + ' 100%)';
@@ -1521,7 +1530,6 @@
         '<div class="wish-pity-bar"><i style="width:' + Math.min(100, wishPity / 40 * 100).toFixed(0) + '%"></i></div></div>' +
       '<div class="wish-btns"><button type="button" class="ghost" data-wishb="1">璀璨结伴 ×1（必出史诗以上）</button></div>' +
       '<div class="wish-chips">' + rarityChips + '</div>' +
-      '<p class="panel-note" style="font-size:10px;color:#A2855F;margin-top:6px;">普通 C 58% · 稀有 R 28% · 史诗 E 12% · 传说 L 2%（保底40抽）</p>' +
       '<div class="wish-grid">' + cards + '</div>';
     var b1 = el.querySelector('[data-wish="1"]'); if (b1) b1.onclick = function () { wishDraw(1); };
     var b10 = el.querySelector('[data-wish="10"]'); if (b10) b10.onclick = function () { wishDraw(10); };
@@ -1978,7 +1986,7 @@
       if (exploreView && !$('battleMini')) { _mkExploreMini(); renderExploreMini(); return; }
     }
     if (exploreView) return renderExploreView();
-    var html = '';
+    var html = '<p class="panel-note">进地图会自动往前探索，进度满了会遇上怪物或捡到东西。</p>';
     html += '<div class="region-list">';
     REGIONS.forEach(function (r) {
       var open = regionUnlocked(r), next = regionNext(r);
@@ -2548,7 +2556,7 @@
   };
   var T = [], waveQ = [];
   var pageHidden = false, frameSkip = 0, tierSkip = 0, topDeco = null, tops = [999, 999, 999, 999];
-  var rarEl = null;
+  var rarEl = null, gglEl = null;
   document.addEventListener('visibilitychange', function () {
     pageHidden = document.hidden;
     lastT = 0;
@@ -2793,6 +2801,7 @@
       lastFade = fadeIn; poop.style.opacity = fadeIn.toFixed(2);
       /* 稀有度光效跟着角色的可见度走：角色还没挤出来时不亮 */
       if (rarEl) rarEl.classList.toggle('live', fadeIn > 0.02);
+      if (gglEl) gglEl.classList.toggle('live', fadeIn > 0.02);
     }
     shadowEl.style.transform = 'scale(' + (0.92 + (ch.sx * baseX - 1) * 0.5).toFixed(3) + ',' +
       (0.92 - (ch.sy * baseY - 1) * 0.3).toFixed(3) + ')';
@@ -3930,10 +3939,11 @@
     var owned = SKINS.filter(unlocked).length;
     gb.innerHTML = '<div class="gacha-card"><div class="gacha-head"><b>✨ 结伴 · 找便便伙伴</b>' +
       '<span class="gacha-cur">' + ICONS.star + ' 璀璨 ' + fmt(brilliant) + '</span></div>' +
+      '<p class="panel-note">只花璀璨便便，不扣便便。每次 ' + GACHA_COST + ' 璀璨便便；重复伙伴返还 2 璀璨便便。任务与累计分数也能解锁。</p>' +
       '<div class="gacha-foot"><span>已收集 ' + owned + ' / ' + SKINS.length + '</span>' +
-      '<button type="button" class="primary" data-gacha-go="1">前往结伴面板</button></div></div>';
-    var b = gb.querySelector('[data-gacha-go]');
-    if (b) b.onclick = function () { openMenu('wish'); };
+      '<button type="button" class="primary" data-gacha-once="1"' + (brilliant < GACHA_COST ? ' disabled' : '') + '>结伴一次 · ' + GACHA_COST + ' 璀璨</button></div></div>';
+    var b = gb.querySelector('[data-gacha-once]');
+    if (b) b.onclick = function () { gachaOnce(); };
   }
   /* 连击成就解锁：不用攒到高分，连击达标即可提前拿到皮肤 */
   function unlockByCombo(id) {
@@ -4091,7 +4101,7 @@
     return null;
   }
   function renderBagPanel() {
-    var html = '';
+    var html = '<p class="panel-note">同类物品堆在同一格，右下角是数量。点格子看详情；累计数据与收藏请到「设置 → 统计」查看。</p>';
     if (bagDetailId) {
       var d = bagDef(bagDetailId), n = bagCount(bagDetailId);
       if (d && n > 0) {
@@ -4163,7 +4173,8 @@
       return;
     }
     var eb = equipBonus();
-    var html = '<div class="eb-bar">' +
+    var html = '<p class="panel-note">每件装备都会加成战斗属性；挑战塔掉落并进入背包后才能装备，槽位全满再多 10% 攻击。</p>' +
+      '<div class="eb-bar">' +
         '<span>攻 <b>+' + eb.atk + '</b>' + (eb.atkBonus ? '<i>含套装 +' + eb.atkBonus + '</i>' : '') + '</span>' +
         '<span>生 <b>+' + eb.hp + '</b></span>' +
         '<span>防 <b>+' + eb.def + '</b></span>' +
@@ -4182,7 +4193,8 @@
       '<div class="equip-stat"><b>' + lv + '</b><span>' + itemPic('t_pace') + ' 等级</span></div>' +
       '<div class="equip-stat"><b>' + fmt(comboBest) + '</b><span>' + itemPic('t_combo') + ' 连击</span></div>' +
       '<div class="equip-stat"><b>' + Object.keys(equipped).length + '/' + EQUIP_SLOTS.length + '</b><span>' + itemPic('e_lid') + ' 装备</span></div>' +
-      '</div>';
+      '</div>' +
+      '<p class="panel-note">进战斗时的实际面板：生命 ' + playerStat('hp') + ' · 攻击 ' + playerStat('atk') + ' · 防御 ' + playerStat('def') + '</p>';
     el.innerHTML = html;
   }
   $('equipBody').addEventListener('click', function (e) {
@@ -4330,7 +4342,7 @@
       $('craftBody').innerHTML = '<div class="empty-state"><span class="em">' + ICONS.craft + '</span>暂无已解锁配方，去科技树看看</div>';
       return;
     }
-    $('craftBody').innerHTML =
+    $('craftBody').innerHTML = '<p class="panel-note">制作只消耗背包里的可用便便和材料，不影响累计分数、便便解锁和排行榜。</p>' +
       list.map(function (r) {
         var mats = r.mat || {}, times = craftTimes(r), can = times >= 1;
         var outDef = bagItemDef(r.outItem || r.id);
@@ -4445,6 +4457,7 @@
       return '<button type="button" data-task-cat="' + c.id + '"' + (taskCat === c.id ? ' class="on"' : '') + '>' + c.name + '</button>';
     }).join('') + '</div>';
     if (taskCat === 'daily') {
+      html += '<p class="panel-note">每天 4 个核心循环目标，完成领可用便便；跨天自动刷新，不影响排行榜分数。</p>';
       DAILY_DEFS.forEach(function (t) {
         var p = Math.min(daily[t.id] || 0, t.goal);
         var done = p >= t.goal, claimed = !!daily.claimed[t.id];
@@ -4544,10 +4557,7 @@
       ['fbTest', '📮 测试反馈'],
       ['export', '📋 复制存档'],
       ['checkVer', '⬆ 查新版本'],
-      ['reload', '♻ 重载页面'],
-      ['addBrilliant', '✨ +50 璀璨便便'],
-      ['exploreClear', '🗺 清除所有区域进度'],
-      ['bossClear', '👹 重置所有Boss']
+      ['reload', '♻ 重载页面']
     ];
     b.innerHTML =
       '<p class="panel-note">管理猿专用 · 版本 ' + LS_VER + ' · 存档 ' + (saveLen / 1024).toFixed(1) + ' KB</p>' +
@@ -4630,9 +4640,6 @@
         var ms = Number($('devInt').value);
         if (!ms || ms < 1000) { toast('至少 1000 毫秒'); break; }
         autoIntervalMs = ms; persist(); render(); renderDev(); toast('自动间隔已设为 ' + ms + 'ms'); break;
-      case 'addBrilliant': addItem('brilliant', 50); persist(); renderDev(); renderGachaBox(); renderStatPanel(); toast('获得 50 璀璨便便'); break;
-      case 'exploreClear': exploreData.progress = {}; exploreData.kills = {}; exploreData.boss = {}; exploreData.gather = {}; exploreData.region = ''; persist(); renderTowerPanel(); toast('探索进度已清除'); break;
-      case 'bossClear': for (var k in exploreData.boss) delete exploreData.boss[k]; persist(); renderTowerPanel(); toast('Boss状态已重置'); break;
       case 'reload': location.reload(); break;
     }
   }
@@ -5899,6 +5906,7 @@
   });
 
   rarEl = $('rarFx');
+  gglEl = $('groundGlow');
   $('poop').innerHTML = charMarkup() + liveMarkup(skinById(curSkin));
   /* 主体纯色填充（不用渐变）：渐变在软体缩放时会随每层包围盒重算，看着会跳 */
   buildRig();

@@ -129,20 +129,24 @@
   function burstScale() { return 1 + (skinRarity(curSkin) - 1) * 0.35; }
 
   /* ---- 角色：四段软体（底层 / 中层带脸 / 上层 / 卷尖），各自独立形变 ---- */
-  function tierShade(rx, ry, cy) {
-    /* 纯色形象：只留一层很淡的接触阴影，不再画受光边和侧面高光（缩放时不会乱跑） */
-    return '<ellipse class="p-dark" cx="105" cy="' + (cy + ry * 0.78) + '" rx="' + (rx * 0.66) + '" ry="' + (ry * 0.10) +
-             '" opacity=".10" style="filter:blur(6px)"/>';
+  function tierShade(rx, ry, cy, noDark) {
+    var dark = noDark ? '' :
+      /* 落在下一层上的接触阴影：只画在"压在别人身上"的那几段，画在底座上会变成一块脏污 */
+      '<ellipse class="p-dark" cx="105" cy="' + (cy + ry * 0.72) + '" rx="' + (rx * 0.6) + '" ry="' + (ry * 0.10) +
+        '" opacity=".12" style="filter:blur(5px)"/>';
+    return dark +
+           /* 本层顶部的受光边 */ '<ellipse class="p-light" cx="105" cy="' + (cy - ry * 0.56) + '" rx="' + (rx * 0.7) + '" ry="' + (ry * 0.15) +
+             '" opacity=".18" style="filter:blur(6px)"/>';
   }
   function tiers() {
     /* 披风跟在 t4 这一层里：待机缩小、生长放大、消失，都和角色同一个形变 */
-    return '<g class="tier t4">' + capeMarkup() + '<ellipse class="p-t4" cx="105" cy="164" rx="68" ry="38"/>' + tierShade(68, 38, 164) + '</g>' +
+    return '<g class="tier t4">' + capeMarkup() + '<ellipse class="p-t4" cx="105" cy="164" rx="68" ry="38"/>' + tierShade(68, 38, 164, true) + '</g>' +
       '<g class="tier t3"><ellipse class="p-t3" cx="105" cy="126" rx="46" ry="30"/>' + tierShade(46, 30, 126) +
         face() + decoShades() + decoSuper() + decoDots() + decoStar() + decoBolt() + decoScale() +
         skinBodyDetail() + '</g>' +
       '<g class="tier t2"><ellipse class="p-t2" cx="105" cy="98" rx="29" ry="20"/>' + tierShade(29, 20, 98) + '</g>' +
       '<g class="tier t1"><path class="p-t1" d="M98 88 C92 70 100 54 114 49 C126 45 135 54 129 63 C123 72 114 77 112 89 Z"/>' +
-
+        '<ellipse class="p-light" cx="120" cy="56" rx="8" ry="5" opacity=".22" transform="rotate(14 120 56)" style="filter:blur(4px)"/>' +
       '</g>' +
       '<g class="top-deco">' + skinTopDetail() + '</g>';
   }
@@ -316,8 +320,15 @@
   }
 
   function charMarkup() {
+    /* 全画面共用一套固定光源的渐变（userSpaceOnUse）：四层共用一个光心，
+       不会像 objectBoundingBox 那样每层各自重算导致色斑拼接、高光乱跑 */
+    var defs = '<defs><radialGradient id="gBody" cx="34%" cy="24%" r="86%">' +
+      '<stop offset="0" style="stop-color:var(--light)"/>' +
+      '<stop offset="46%" style="stop-color:var(--body)"/>' +
+      '<stop offset="100%" style="stop-color:var(--dark)"/>' +
+      '</radialGradient></defs>';
     return '<svg class="poop-svg" viewBox="0 0 210 210" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
-      tiers() +
+      defs + tiers() +
     '</svg>';
   }
   /* 色板：从 body 向 light / dark 混出四层，保证换皮肤时层次依旧成立 */
@@ -645,7 +656,8 @@
     var ggl = $('groundGlow');
     if (ggl) {
       ggl.style.setProperty('--gglow', s.glow || hexA(s.light, .62));
-      ggl.classList.add('on');
+      /* 不再给每只便便都垫一块棕色圆斑（静止时看着像个地洞），只有发光皮肤才有 */
+      ggl.classList.toggle('on', !!s.glow);
     }
     if (chargeFill) chargeFill.style.background =
       'linear-gradient(90deg,' + s.light + ' 0%,' + s.body + ' 58%,' + s.dark + ' 100%)';
@@ -2548,7 +2560,7 @@
   };
   var T = [], waveQ = [];
   var pageHidden = false, frameSkip = 0, tierSkip = 0, topDeco = null, tops = [999, 999, 999, 999];
-  var rarEl = null;
+  var rarEl = null, gglEl = null;
   document.addEventListener('visibilitychange', function () {
     pageHidden = document.hidden;
     lastT = 0;
@@ -2793,6 +2805,7 @@
       lastFade = fadeIn; poop.style.opacity = fadeIn.toFixed(2);
       /* 稀有度光效跟着角色的可见度走：角色还没挤出来时不亮 */
       if (rarEl) rarEl.classList.toggle('live', fadeIn > 0.02);
+      if (gglEl) gglEl.classList.toggle('live', fadeIn > 0.02);
     }
     shadowEl.style.transform = 'scale(' + (0.92 + (ch.sx * baseX - 1) * 0.5).toFixed(3) + ',' +
       (0.92 - (ch.sy * baseY - 1) * 0.3).toFixed(3) + ')';
@@ -4893,7 +4906,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.161';
+  var LS_VER = '2026.12.04.163';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -5899,6 +5912,7 @@
   });
 
   rarEl = $('rarFx');
+  gglEl = $('groundGlow');
   $('poop').innerHTML = charMarkup() + liveMarkup(skinById(curSkin));
   /* 主体纯色填充（不用渐变）：渐变在软体缩放时会随每层包围盒重算，看着会跳 */
   buildRig();
