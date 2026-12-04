@@ -2843,6 +2843,17 @@
   }
   /* 装备必须先作为物品在背包里获得；need 只保留为掉落/展示建议，不再直接解锁 */
   function equipUnlocked(it) { return !!it && bagCount(it.id) > 0; }
+  /* 已穿在身上的那件不占背包格子：背包显示数量要扣掉已装备的副本 */
+  function equippedCount(id) {
+    var n = 0;
+    Object.keys(equipped).forEach(function (sl) { if (equipped[sl] === id) n++; });
+    return n;
+  }
+  function bagShowCount(id) {
+    var c = bagCount(id);
+    if (equipItemDef(id)) c -= equippedCount(id);
+    return Math.max(0, c);
+  }
   var EQUIP_DROPS = ['spoon','glove','tee','pants','lid','shades','shorts','boots','crown','hat','sneaker','coat','goggles','boxing','mirror','sword','scarf','chain',
     'halo','visor','hammer','armor','aegis','claw','greaves','wings','amulet'];
   function grantEquip(id, n, why) {
@@ -4974,7 +4985,7 @@
   function renderBagPanel() {
     var html = '';
     if (bagDetailId) {
-      var d = bagDef(bagDetailId), n = bagCount(bagDetailId);
+      var d = bagDef(bagDetailId), n = (d && d.equip) ? bagShowCount(bagDetailId) : bagCount(bagDetailId);
       if (d && n > 0) {
         html += '<div class="bag-detail"><button type="button" class="equip-back" data-bag-back="1">‹ 返回背包</button>' +
           '<div class="bag-detail-head"><span class="bag-detail-ico">' + d.icon + '</span>' +
@@ -4987,17 +4998,17 @@
       } else { bagDetailId = null; }
     }
     if (!bagDetailId) {
-      var stacks = bagDefs().filter(function (d) { return bagCount(d.id) > 0; });
+      var stacks = bagDefs().filter(function (d) { return (d.equip ? bagShowCount(d.id) : bagCount(d.id)) > 0; });
       if (stacks.length) {
         html += '<div class="bag-grid">';
         stacks.forEach(function (d) {
-          var t = fmt(bagCount(d.id));
+          var t = fmt(d.equip ? bagShowCount(d.id) : bagCount(d.id));
           html += '<div class="bag-slot" data-item="' + d.id + '" role="button" tabindex="0" aria-label="' + d.name + ' ' + t + '">' +
             '<span>' + d.icon + '</span>' +
             '<span class="bag-count' + (t.length > 3 ? ' long' : '') + '">' + t + '</span></div>';
         });
         for (var i = stacks.length; i < 12; i++) html += '<div class="bag-slot empty" aria-hidden="true"></div>';
-        html += '</div><div class="bag-tip">点格子看详情 · 装备也会出现在这里</div>';
+        html += '</div><div class="bag-tip">点格子看详情 · 已经穿上的装备不在背包里</div>';
       } else {
         html += '<div class="empty-state"><span class="em">' + itemPic('poop') + '</span>背包还是空的<br>按住主角开始憋便便吧</div>';
       }
@@ -6012,7 +6023,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.185';
+  var LS_VER = '2026.12.04.186';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {

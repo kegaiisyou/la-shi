@@ -1087,3 +1087,6 @@
     .tw-art { width: 44px; height: 44px; }
     .tw-act { width: 48px; }
   }
+
+  /* ---------------- 背包：已穿戴装备不在格子里 ---------------- */
+  .bag-worn { margin-top: 8px; font-size: 10px; color: var(--ink3); text-align: center; }
