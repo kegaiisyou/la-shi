@@ -21,11 +21,12 @@ python3 - "$VER" <<'PY'
 import io, re, sys
 ver = sys.argv[1]
 h = io.open('game.html', encoding='utf-8-sig', newline='').read()
-h = re.sub(r'game\.(?:v)?[0-9][0-9.]*\.js', 'game.%s.js' % ver, h)
+h = re.sub(r'game\.(?:v)?(?:[0-9][0-9.]*)?\.js', 'game.%s.js' % ver, h)
 h = re.sub(r'当前版本 [0-9.]+', '当前版本 %s' % ver, h)
 h = re.sub(r'cloud\.[0-9A-Za-z.]*?\.js', 'cloud.%s.js' % ver, h)
 h = re.sub(r'config\.[0-9A-Za-z.]*?\.js', 'config.%s.js' % ver, h)
 io.open('game.html', 'w', encoding='utf-8', newline='').write(h)
+assert 'src="game.js"' not in h, 'game.html 仍引用裸 game.js，会加载到旧脚本'
 io.open('main.%s.html' % ver, 'w', encoding='utf-8', newline='').write(h)
 io.open('version.json', 'w', encoding='utf-8').write('{"v":"%s","main":"/main.%s.html"}' % (ver, ver))
 io.open('version.js', 'w', encoding='utf-8').write('window.__LS_VER={"v":"%s","main":"/main.%s.html"};\n' % (ver, ver))
