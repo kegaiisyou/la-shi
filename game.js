@@ -2230,7 +2230,7 @@
       pressActive = true;
     }
     /* 显示量：已落定的堆 + 正在挤出的那一节 */
-    var grow = Math.min(1.2, 0.52 + pile + pq * 0.95);
+    var grow = Math.min(1.2, pile + pq * 0.95);
     var kGrow = Math.pow(grow, 0.5);
     if (gaugeFill) {
       gaugeFill.style.transform = 'scaleY(' + pq.toFixed(3) + ')';
@@ -2308,7 +2308,7 @@
     poop.style.transform =
       'translateY(' + (bob + sink).toFixed(2) + 'px) rotate(' + ch.rot.toFixed(2) + 'deg) ' +
       'scale(' + (ch.sx * baseX).toFixed(3) + ',' + (ch.sy * baseY * pressSquash).toFixed(3) + ')';
-    var fadeIn = Math.min(1, 0.74 + grow * 1.5);
+    var fadeIn = grow <= 0.002 ? 0 : Math.min(1, 0.74 + grow * 1.5);
     if (fadeIn !== lastFade) { lastFade = fadeIn; poop.style.opacity = fadeIn.toFixed(2); }
     shadowEl.style.transform = 'scale(' + (0.92 + (ch.sx * baseX - 1) * 0.5).toFixed(3) + ',' +
       (0.92 - (ch.sy * baseY - 1) * 0.3).toFixed(3) + ')';
@@ -4206,7 +4206,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.143';
+  var LS_VER = '2026.12.04.144';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {

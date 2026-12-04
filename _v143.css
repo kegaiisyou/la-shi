@@ -391,3 +391,6 @@
   .task-foot > span { display: inline-flex; align-items: center; gap: 4px; }
   .task-foot > span img { width: 13px; height: 13px; }
   .task-foot > span .ico { width: 13px; height: 13px; }
+
+  /* 蓄力条：从右侧（会压到小屎崽卡片）挪到角色左侧，贴着身体 */
+  .gauge { right: 20px; left: auto; bottom: 30px; width: 10px; height: 96px; }
