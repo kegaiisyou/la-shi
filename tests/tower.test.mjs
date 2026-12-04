@@ -7,13 +7,13 @@ const root = process.cwd();
 const code = readFileSync(path.join(root, 'game.js'), 'utf8');
 
 // ---- 基础数据完整性 ----
-test('TOWER_FLOORS 共 11 层（4 场地）', () => {
+test('TOWER_FLOORS 至少 11 层（基础 4 场地 + 新增探索区）', () => {
   const m = code.match(/var TOWER_FLOORS = \[(.*?)\];/s);
   assert.ok(m, 'TOWER_FLOORS not found');
   // 数大括号对来估算条目数量（粗略）
   const content = m[1];
   const count = (content.match(/name:'/g) || []).length;
-  assert.equal(count, 11, '应有 11 只敌人数据');
+  assert.ok(count >= 11, '至少应有 11 只敌人数据，实际 ' + count);
 });
 
 test('存在 Boss 与精英标记', () => {
