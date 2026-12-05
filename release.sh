@@ -34,7 +34,7 @@ print('  -> game.%s.js / cloud.%s.js / main.%s.html / version.json / version.js'
 PY
 
 echo "[3/5] 部署"
-for f in "game.${VER}.js" "cloud.${VER}.js" "config.${VER}.js" "main.${VER}.html" version.json version.js; do
+for f in "game.${VER}.js" "cloud.${VER}.js" "config.${VER}.js" "main.${VER}.html" version.json version.js index.html; do
   $TCB hosting deploy "$f" "/$f" -e "$ENV_ID" >/dev/null 2>&1 && echo "  ok $f" || { echo "  FAIL $f"; exit 1; }
 done
 $TCB hosting deploy vendor/supabase.min.js "/vendor/supabase.min.js" -e "$ENV_ID" >/dev/null 2>&1 && echo "  ok vendor/supabase.min.js" || { echo "  FAIL vendor/supabase.min.js"; exit 1; }

@@ -165,7 +165,7 @@
     harvest: [{ n:'拾荒者', d:'采集效率 +45%', k:'harvest', v:0.45 },
               { n:'轻装上阵', d:'挤压速度 +10%', k:'squeeze', v:0.10 },
               { n:'走得多', d:'挂机产出 +5%', k:'idle', v:0.05 }],
-    gourmet: [{ n:'偷吃一口', d:'每次产出的 6% 换成特殊材料', k:'steal', v:0.06 },
+    gourmet: [{ n:'偷吃一口', d:'每次产出有 6% 概率吐出塔碎片', k:'steal', v:0.06 },
               { n:'吃饱了才干活', d:'挂机产出 +20%', k:'idle', v:0.20 },
               { n:'嘴刁', d:'挤压速度 −10%', k:'squeeze', v:-0.10 }],
     legend:  [{ n:'全能后勤', d:'挤压 +25% · 挂机 +25%', k:'squeeze', v:0.25, k2:'idle', v2:0.25 },
@@ -629,7 +629,7 @@
     var step = autoStep(), n = Math.floor(elapsed / step) * helperCount() * (1 + helperYieldLv()), made = Math.min(n, room);
     if (made > 0) {
       var steal = backlineOf(curSkin).eff.steal;
-      if (steal > 0 && Math.random() < steal * 6) {
+      if (steal > 0 && Math.random() < steal) {
         addItem('shards', 1);
         helperPop('偷偷吃掉一口，吐出 1 枚塔碎片');
       }
