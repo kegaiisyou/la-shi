@@ -4471,121 +4471,37 @@
     });
   }
 
-  /* ================= 战斗：堵住了 ================= */
-  var btOpen = false, btDone = false, btP = 0, btHold = false, btShake = 0, btPulse = 0, btRaf = 0, btLast = 0, btStart = 0, btPhase = 0, btStroke = 0;
-
-  function btDrawArt() {
-    var NS = 'http://www.w3.org/2000/svg';
-    function el(t, a, p) { var e = document.createElementNS(NS, t); for (var k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; }
-
-    /* 堵团 */
-    var bs = $('bBlock');
-    if (!bs || bs.getAttribute('data-ready')) return;
-    bs.setAttribute('data-ready', '1');
-    var dg = el('defs', {}, bs);
-    var g1 = el('linearGradient', { id: 'btg1', x1: 0, y1: 0, x2: 0, y2: 1 }, dg);
-    el('stop', { offset: '0', 'stop-color': '#CDB79C' }, g1);
-    el('stop', { offset: '1', 'stop-color': '#A9855F' }, g1);
-    var g2 = el('linearGradient', { id: 'btg2', x1: 0, y1: 0, x2: 0, y2: 1 }, dg);
-    el('stop', { offset: '0', 'stop-color': '#E0CBB2' }, g2);
-    el('stop', { offset: '1', 'stop-color': '#BB9670' }, g2);
-
-    el('ellipse', { cx: 145, cy: 104, rx: 104, ry: 34, fill: 'rgba(150,105,60,.16)' }, bs);
-    el('ellipse', { cx: 112, cy: 76, rx: 62, ry: 46, fill: 'url(#btg1)' }, bs);
-    el('ellipse', { cx: 186, cy: 80, rx: 54, ry: 40, fill: 'url(#btg2)' }, bs);
-    el('ellipse', { cx: 150, cy: 52, rx: 44, ry: 32, fill: 'url(#btg2)' }, bs);
-    el('ellipse', { cx: 88, cy: 44, rx: 24, ry: 18, fill: '#D8C2A6', opacity: .9 }, bs);
-    el('ellipse', { cx: 206, cy: 40, rx: 19, ry: 14, fill: '#C9B096', opacity: .9 }, bs);
-    el('ellipse', { cx: 96, cy: 62, rx: 22, ry: 10, fill: '#FFF3DE', opacity: .55 }, bs);
-    el('rect', { x: 190, y: 88, width: 60, height: 40, rx: 4, fill: '#F2E8D4', transform: 'rotate(-9 220 108)' }, bs);
-    el('rect', { x: 196, y: 94, width: 48, height: 3, rx: 1.5, fill: '#B8A88C', transform: 'rotate(-9 220 108)' }, bs);
-    el('rect', { x: 196, y: 102, width: 40, height: 3, rx: 1.5, fill: '#B8A88C', transform: 'rotate(-9 220 108)' }, bs);
-    el('rect', { x: 196, y: 110, width: 48, height: 3, rx: 1.5, fill: '#B8A88C', transform: 'rotate(-9 220 108)' }, bs);
-    el('path', { d: 'M76 96 q-14 -10 -6 -20 q10 -12 22 -4 q12 8 4 18 z', fill: '#7C5C3C', opacity: .8 }, bs);
-
-    /* 三只崽 */
-    var ks = $('bKids');
-    if (!ks || ks.getAttribute('data-ready')) return;
-    ks.setAttribute('data-ready', '1');
-    var dk = el('defs', {}, ks);
-    var kg = el('linearGradient', { id: 'btkg', x1: 0, y1: 0, x2: 0, y2: 1 }, dk);
-    el('stop', { offset: '0', 'stop-color': '#DBA168' }, kg);
-    el('stop', { offset: '1', 'stop-color': '#B87A3E' }, kg);
-
-    function kid(cx, yb, w, h) {
-      var g = el('g', {}, ks);
-      for (var k = 0; k <= 6; k++) {
-        var t = k / 6;
-        el('ellipse', { cx: cx, cy: yb - 12 - t * (h - 24), rx: w * (1 - 0.72 * t * t), ry: 16 * (1 - 0.32 * t), fill: 'url(#btkg)' }, g);
-      }
-      el('ellipse', { cx: cx, cy: yb - h + 6, rx: w * 0.14, ry: 9, fill: 'url(#btkg)' }, g);
-      el('ellipse', { cx: cx - w * 0.36, cy: yb - h * 0.55, rx: w * 0.16, ry: 5, fill: '#F1C08A', opacity: .8 }, g);
-      [-1, 1].forEach(function (s) {
-        el('ellipse', { cx: cx + s * w * 0.40, cy: yb - h * 0.50, rx: 9.5, ry: 11.5, fill: '#FFFFFF' }, g);
-        el('ellipse', { cx: cx + s * w * 0.40 + 2, cy: yb - h * 0.48, rx: 5.2, ry: 6.6, fill: '#3E2A17' }, g);
-        el('ellipse', { cx: cx + s * w * 0.40 - 1.5, cy: yb - h * 0.55, rx: 2.4, ry: 2.8, fill: '#FFFFFF' }, g);
-      });
-      [-1, 1].forEach(function (s) {
-        el('ellipse', { cx: cx + s * w * 0.78, cy: yb - h * 0.30, rx: 7, ry: 4.5, fill: '#F0949B', opacity: .75 }, g);
-      });
-    }
-    kid(52, 122, 40, 70);
-    kid(150, 118, 32, 58);
-    kid(248, 122, 40, 70);
-  }
+  /* ================= 战斗：搋子通马桶 =================
+     一下一下点搋子往下压，进度会自己回落，连续点才通得开。 */
+  var btOpen = false, btDone = false, btP = 0, btKick = 0, btShake = 0, btRaf = 0, btLast = 0, btStart = 0;
 
   function paintBattle() {
     var pr = $('bProg');
-    if (!pr) return;
-    pr.style.width = (btP * 100).toFixed(1) + '%';
-    $('bPct').textContent = Math.round(62 * (1 - btP));
-    $('bEnemy').style.transform = 'translateY(' + (-btP * 9 + btShake * 9).toFixed(1) + 'px) scaleY(' + (1 - btP * 0.06 + btShake * 0.05).toFixed(2) + ')';
-    $('bAlly').style.transform = 'translateY(' + (-btP * 20).toFixed(1) + 'px)';
-    $('bEnemy').style.opacity = btDone ? .55 : 1;
+    if (pr) pr.style.width = (btP * 100).toFixed(1) + '%';
+    var pc = $('bPct');
+    if (pc) pc.textContent = String(Math.round(btP * 100));
     var pl = $('bPlunger');
     if (pl) {
-      var st = btStroke;
-      pl.style.transform = 'translateY(' + (st * 26).toFixed(1) + 'px) rotate(' + ((st - .5) * 2.2).toFixed(2) + 'deg) scaleY(' + (1 - st * 0.06).toFixed(3) + ')';
+      pl.style.transform = 'translateY(' + (btKick * 26).toFixed(1) + 'px) rotate(' + (btKick * 1.6).toFixed(2) +
+        'deg) scaleY(' + (1 - btKick * 0.07).toFixed(3) + ')';
     }
-  }
-
-  function btLoop(t) {
-    if (!btOpen) return;
-    var dt = Math.min((t - btLast) / 1000, .05); btLast = t;
-    if (!btDone) {
-      if (btHold) {
-        btPhase += dt * 6.6;
-        btStroke = Math.max(0, Math.sin(btPhase));
-        /* 搋子往下压的那一下才吃劲：按住不放也在抽压，但节奏感靠这一下 */
-        btP += dt * (0.34 + 0.82 * btStroke * btStroke);
-        if (btStroke > 0.88 && btPulse <= 0) {
-          btPulse = 0.55;
-          btShake = 1;
-          if (navigator.vibrate) navigator.vibrate(12);
-          if ($('bEnemy')) $('bEnemy').classList.add('pump');
-          setTimeout(function () { if ($('bEnemy')) $('bEnemy').classList.remove('pump'); }, 160);
-        }
-      } else {
-        btStroke *= 0.86;
-        btP -= dt * 0.42;
-      }
-      btPulse -= dt;
-      if (btPulse <= 0) { btPulse = 1.4 + Math.random() * 0.6; btShake = 1; }
-      btShake *= 0.9;
-      btP = Math.max(0, Math.min(1, btP));
-      if (btP >= 1) {
-        btDone = true; btHold = false;
-        $('bHold').classList.remove('on');
-        $('bHold').textContent = '通了';
-        $('battle').querySelector('.b-tips').textContent = '管道通了，堵点被吸走';
-        setTimeout(btWin, 520);
-      }
-      paintBattle();
+    var bl = $('bBlock');
+    if (bl) {
+      bl.style.transform = 'translate(' + ((btKick - .5) * 2).toFixed(1) + 'px,' +
+        ((-btP * 26) + btShake * 3).toFixed(1) + 'px) scale(' + (1 - btP * 0.14).toFixed(3) + ')';
+      bl.style.opacity = (1 - btP * 0.4).toFixed(2);
     }
-    btRaf = requestAnimationFrame(btLoop);
+    var w = $('bWater');
+    if (w) {
+      var hh = Math.round(6 + btP * 140);
+      w.setAttribute('y', String(318 - hh));
+      w.setAttribute('height', String(hh));
+    }
   }
 
   function btWin() {
+    btDone = true;
+    paintBattle();
     bag += 5; best = bag; addRaw(5);
     persist(); syncBagToCloud(); render();
     var c = anchor();
@@ -4593,22 +4509,46 @@
     confetti(c.x, c.y, 30);
     $('bGain').textContent = '5';
     $('bTime').textContent = ((performance.now() - btStart) / 1000).toFixed(1);
-    $('bResult').classList.add('show');
-    $('battle').classList.add('fin');
+    setTimeout(function () {
+      $('bResult').classList.add('show');
+      $('battle').classList.add('fin');
+    }, 420);
+  }
+
+  function btPump() {
+    if (!btOpen || btDone) return;
+    btP = Math.min(1, btP + 0.055 + Math.random() * 0.02);
+    btKick = 1;
+    btShake = 1;
+    if (navigator.vibrate) navigator.vibrate(14);
+    var stg = $('bStage');
+    if (stg) { stg.classList.remove('pump'); void stg.offsetWidth; stg.classList.add('pump'); }
+    paintBattle();
+    if (btP >= 1) btWin();
+  }
+
+  function btLoop(t) {
+    if (!btOpen) return;
+    var dt = Math.min((t - btLast) / 1000, .05); btLast = t;
+    if (!btDone) {
+      btP = Math.max(0, btP - dt * 0.055);        /* 松手就回落，逼着连点 */
+      btKick *= 0.86;
+      btShake *= 0.9;
+      paintBattle();
+    } else {
+      btKick *= 0.9;
+    }
+    btRaf = requestAnimationFrame(btLoop);
   }
 
   function openBattle() {
     if (btOpen) return;
     if (!spiritOn) { toast('先在便灵面板装备一只便灵再上场'); return; }
-    btDrawArt();
-    btOpen = true; btDone = false; btP = 0; btHold = false; btShake = 0; btPulse = 1.4; btPhase = 1.5708; btStroke = 0;
+    btOpen = true; btDone = false; btP = 0; btKick = 0; btShake = 0;
     $('bResult').classList.remove('show');
     $('battle').classList.remove('fin');
     btStart = performance.now();
     $('battle').classList.add('show');
-    $('bHold').textContent = '按住 · 上下抽压';
-    $('bHold').classList.remove('on');
-    $('battle').querySelector('.b-tips').textContent = '抽压到 0% · 管道就通了';
     paintBattle();
     btLast = performance.now();
     cancelAnimationFrame(btRaf);
@@ -4622,20 +4562,14 @@
     $('bResult').classList.remove('show');
     $('battle').classList.remove('fin');
   }
+  var btStage = $('bStage');
+  if (btStage) {
+    btStage.addEventListener('pointerdown', function (e) {
+      if (e && e.preventDefault) e.preventDefault();
+      btPump();
+    });
+  }
   $('bTake').addEventListener('click', closeBattle);
-
-  ['pointerdown'].forEach(function (ev) {
-    $('bHold').addEventListener(ev, function () {
-      if (btDone || !btOpen) return;
-      btHold = true; this.classList.add('on'); this.textContent = '正在抽压…';
-    });
-  });
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) {
-    $('bHold').addEventListener(ev, function () {
-      if (btDone) return;
-      btHold = false; this.classList.remove('on'); this.textContent = '按住 · 上下抽压';
-    });
-  });
 
   try { window.__openBattle = openBattle; } catch (e) {}
 
