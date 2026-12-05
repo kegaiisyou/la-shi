@@ -1566,6 +1566,13 @@
   .b-title{font-size:20px;font-weight:800;color:#FFF6E3;letter-spacing:2px;text-align:center;
     text-shadow:0 2px 8px rgba(70,42,16,.45);}
   .b-sub{font-size:12px;color:rgba(255,242,220,.86);text-align:center;margin-top:-3px;}
+  .b-trap { position: relative; overflow: hidden; }
+  .b-trap.pump { animation: bPump .16s ease-out; }
+  @keyframes bPump { 0% { transform: translateY(0); } 45% { transform: translateY(3px) scale(1.02); } 100% { transform: translateY(0); } }
+  .battle.show .b-plunger { animation: plungerIn .3s cubic-bezier(.3,1.4,.5,1); }
+  @keyframes plungerIn { 0% { transform: translateY(-90px) rotate(-6deg); } 100% { transform: translateY(0) rotate(0); } }
+  .b-plunger { position: absolute; left: 50%; top: 2px; width: 82px; height: 118px; margin-left: -41px;
+    z-index: 3; pointer-events: none; transform-origin: 50% 100%; will-change: transform; }
   .b-card{border-radius:22px;padding:13px 16px 6px;
     background:linear-gradient(180deg,rgba(255,255,255,.97),rgba(255,250,240,.9));
     border:1px solid rgba(180,135,85,.3);
@@ -3327,10 +3334,19 @@ try {
   </div>
   <div class="battle" id="battle">
     <div class="b-inner">
-      <div class="b-title">堵住了</div>
-      <div class="b-sub">按住不放 · 把这一团顶开</div>
-      <div class="b-card" id="bEnemy">
-        <div class="row"><span class="b-tag">堵点</span><span class="b-num">还剩 <b id="bPct">62</b>%</span></div>
+      <div class="b-title">马桶堵了</div>
+      <div class="b-sub">按住按钮，让搋子上下抽压，把管道通开</div>
+      <div class="b-card b-trap" id="bEnemy">
+        <div class="b-plunger" id="bPlunger"><svg viewBox="0 0 120 170" width="100%" height="100%">
+          <rect x="54" y="6" width="12" height="92" rx="6" fill="#C99A64"/>
+          <rect x="54" y="6" width="5" height="92" rx="2.5" fill="#E4BE8C" opacity=".9"/>
+          <path d="M60 92 q-30 4 -34 24 q-2 16 10 22 q24 12 48 0 q12 -6 10 -22 q-4 -20 -34 -24 z" fill="#D6453A"/>
+          <path d="M60 92 q-22 3 -27 20 q-2 9 5 13 q22 10 44 0 q7 -4 5 -13 q-5 -17 -27 -20 z" fill="#E9685C"/>
+          <ellipse cx="60" cy="138" rx="34" ry="10" fill="#B2352C"/>
+          <ellipse cx="60" cy="140" rx="30" ry="7" fill="#8F2A23"/>
+          <ellipse cx="46" cy="108" rx="8" ry="5" fill="#FF9C90" opacity=".55"/>
+        </svg></div>
+        <div class="row"><span class="b-tag">堵塞</span><span class="b-num">还剩 <b id="bPct">62</b>%</span></div>
         <svg id="bBlock" viewBox="0 0 290 150" width="100%" height="126"></svg>
       </div>
       <div class="b-track"><i id="bProg"></i></div>
@@ -3338,14 +3354,14 @@ try {
         <svg id="bKids" viewBox="0 0 300 176" width="100%" height="150" class="b-kids"></svg>
         <div class="row"><span class="b-tag">三只屎崽</span><span class="b-num">推力 <b>38</b></span></div>
       </div>
-      <button class="b-hold" id="bHold">按住 · 往上顶</button>
-      <div class="b-tips">顶满就把这团挤穿</div>
+      <button class="b-hold" id="bHold">按住 · 上下抽压</button>
+      <div class="b-tips">抽压到 0% · 管道就通了</div>
     </div>
     <div class="b-result" id="bResult">
       <div class="b-res-card">
         <div class="b-res-title">通 了</div>
         <div class="b-res-num"><b id="bGain">5</b><small>坨 入袋</small></div>
-        <div class="b-res-sub">用时 <b id="bTime">0.0</b> 秒 · 堵点已清空</div>
+        <div class="b-res-sub">用时 <b id="bTime">0.0</b> 秒 · 管道已疏通</div>
         <button class="b-res-btn" id="bTake">收下</button>
       </div>
     </div>
@@ -3450,7 +3466,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.5.21</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.5.22</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -3532,7 +3548,7 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.5.21.js"></script>
+<script src="config.2026.12.5.22.js"></script>
 <script src="cloud.js"></script>
 <script src="game.js"></script>
 <script>

@@ -4472,7 +4472,7 @@
   }
 
   /* ================= 战斗：堵住了 ================= */
-  var btOpen = false, btDone = false, btP = 0, btHold = false, btShake = 0, btPulse = 0, btRaf = 0, btLast = 0, btStart = 0;
+  var btOpen = false, btDone = false, btP = 0, btHold = false, btShake = 0, btPulse = 0, btRaf = 0, btLast = 0, btStart = 0, btPhase = 0, btStroke = 0;
 
   function btDrawArt() {
     var NS = 'http://www.w3.org/2000/svg';
@@ -4542,23 +4542,42 @@
     $('bEnemy').style.transform = 'translateY(' + (-btP * 9 + btShake * 9).toFixed(1) + 'px) scaleY(' + (1 - btP * 0.06 + btShake * 0.05).toFixed(2) + ')';
     $('bAlly').style.transform = 'translateY(' + (-btP * 20).toFixed(1) + 'px)';
     $('bEnemy').style.opacity = btDone ? .55 : 1;
+    var pl = $('bPlunger');
+    if (pl) {
+      var st = btStroke;
+      pl.style.transform = 'translateY(' + (st * 26).toFixed(1) + 'px) rotate(' + ((st - .5) * 2.2).toFixed(2) + 'deg) scaleY(' + (1 - st * 0.06).toFixed(3) + ')';
+    }
   }
 
   function btLoop(t) {
     if (!btOpen) return;
     var dt = Math.min((t - btLast) / 1000, .05); btLast = t;
     if (!btDone) {
-      if (btHold) btP += dt * 0.95;
-      else btP -= dt * 0.52;
+      if (btHold) {
+        btPhase += dt * 6.6;
+        btStroke = Math.max(0, Math.sin(btPhase));
+        /* 搋子往下压的那一下才吃劲：按住不放也在抽压，但节奏感靠这一下 */
+        btP += dt * (0.34 + 0.82 * btStroke * btStroke);
+        if (btStroke > 0.88 && btPulse <= 0) {
+          btPulse = 0.55;
+          btShake = 1;
+          if (navigator.vibrate) navigator.vibrate(12);
+          if ($('bEnemy')) $('bEnemy').classList.add('pump');
+          setTimeout(function () { if ($('bEnemy')) $('bEnemy').classList.remove('pump'); }, 160);
+        }
+      } else {
+        btStroke *= 0.86;
+        btP -= dt * 0.42;
+      }
       btPulse -= dt;
-      if (btPulse <= 0) { btPulse = 1.5 + Math.random() * 0.7; btP -= 0.045; btShake = 1; }
+      if (btPulse <= 0) { btPulse = 1.4 + Math.random() * 0.6; btShake = 1; }
       btShake *= 0.9;
       btP = Math.max(0, Math.min(1, btP));
       if (btP >= 1) {
         btDone = true; btHold = false;
         $('bHold').classList.remove('on');
-        $('bHold').textContent = '顶穿了';
-        $('battle').querySelector('.b-tips').textContent = '堵点松了';
+        $('bHold').textContent = '通了';
+        $('battle').querySelector('.b-tips').textContent = '管道通了，堵点被吸走';
         setTimeout(btWin, 520);
       }
       paintBattle();
@@ -4582,14 +4601,14 @@
     if (btOpen) return;
     if (!spiritOn) { toast('先在便灵面板装备一只便灵再上场'); return; }
     btDrawArt();
-    btOpen = true; btDone = false; btP = 0; btHold = false; btShake = 0; btPulse = 1.4;
+    btOpen = true; btDone = false; btP = 0; btHold = false; btShake = 0; btPulse = 1.4; btPhase = 1.5708; btStroke = 0;
     $('bResult').classList.remove('show');
     $('battle').classList.remove('fin');
     btStart = performance.now();
     $('battle').classList.add('show');
-    $('bHold').textContent = '按住 · 往上顶';
+    $('bHold').textContent = '按住 · 上下抽压';
     $('bHold').classList.remove('on');
-    $('battle').querySelector('.b-tips').textContent = '顶满就把这团挤穿';
+    $('battle').querySelector('.b-tips').textContent = '抽压到 0% · 管道就通了';
     paintBattle();
     btLast = performance.now();
     cancelAnimationFrame(btRaf);
@@ -4608,13 +4627,13 @@
   ['pointerdown'].forEach(function (ev) {
     $('bHold').addEventListener(ev, function () {
       if (btDone || !btOpen) return;
-      btHold = true; this.classList.add('on'); this.textContent = '正在顶…';
+      btHold = true; this.classList.add('on'); this.textContent = '正在抽压…';
     });
   });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) {
     $('bHold').addEventListener(ev, function () {
       if (btDone) return;
-      btHold = false; this.classList.remove('on'); this.textContent = '按住 · 往上顶';
+      btHold = false; this.classList.remove('on'); this.textContent = '按住 · 上下抽压';
     });
   });
 

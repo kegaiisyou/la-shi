@@ -1,0 +1,21 @@
+const { chromium } = require('playwright');
+(async()=>{
+ const b=await chromium.launch({executablePath:'/opt/browser/chrome',args:['--no-sandbox','--disable-gpu']});
+ const p=await b.newPage({viewport:{width:400,height:860}});
+ const errs=[];p.on('pageerror',e=>errs.push(e.message.slice(0,100)));
+ await p.goto('http://localhost:8899/_prev.html',{waitUntil:'domcontentloaded',timeout:45000}); await p.waitForTimeout(1200);
+ await p.evaluate(()=>{localStorage.setItem('ls_skin_on','1');localStorage.setItem('ls_tut','1');});
+ await p.reload({waitUntil:'domcontentloaded'}); await p.waitForTimeout(1200);
+ await p.evaluate(()=>document.querySelector("[data-gd-skip]").click()); await p.waitForTimeout(400); await p.evaluate(()=>window.__openBattle());
+ await p.waitForTimeout(300);
+ const btn=await p.$('#bHold'); const bx=await btn.boundingBox();
+ await p.mouse.move(bx.x+bx.width/2,bx.y+10); await p.mouse.down();
+ await p.waitForTimeout(3000);
+ await p.screenshot({path:'_s244_mid.png'});
+ await p.waitForTimeout(2500);
+ await p.mouse.up(); await p.waitForTimeout(800);
+ console.log('done?',await p.evaluate(()=>document.getElementById('bResult').classList.contains('show')));
+ await p.screenshot({path:'_s245_win.png'});
+ console.log('errs',JSON.stringify(errs));
+ await b.close();
+})();
