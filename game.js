@@ -6515,6 +6515,8 @@
     p.render();
     if (p.id === 'set') syncFeedbackAdmin();
     $('menuOverlay').classList.add('show');
+    /* 面板打开时收起新手引导条，免得压住内容 */
+    if (window.__gdHold) window.__gdHold(true);
     updBattleMini();
   }
   function buildRail() {
@@ -7564,6 +7566,7 @@
   });
   $('menuClose').onclick = function () {
     $('menuOverlay').classList.remove('show');
+    if (window.__gdHold) window.__gdHold(false);
     updBattleMini();
   };
   $('menuOverlay').addEventListener('click', function (e) { if (e.target === this) $('menuClose').click(); });
