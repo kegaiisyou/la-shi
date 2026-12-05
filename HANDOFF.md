@@ -710,9 +710,11 @@ craft/fullFlush/combo/autoFlush）与 `880f4b8`（同样发 2026.12.02.25）。
 - 邀请组队：房主在卡片上点「邀请组队」，会给对方发一条私聊「邀请你组队，房间码 XXXX」；私聊气泡里出现「加入队伍」按钮，点了直接进房（已在别的队伍会先确认离开）。非房主/不在队伍会给出提示。
 - 邀请走的是普通私聊通道，仍受 12 秒/条、40 字限制；不是推送，对方要打开和你的私聊才看得到。
 
-## 后端迁移 CloudBase PG → Supabase（v12.5.7，2026.12.5）
+## 后端迁移 CloudBase PG → Supabase（v12.5.9，2026.12.5，已完成上线）
 
-**起因**：免费体验版 3000 资源点耗尽，CloudBase PG 实例被平台隔离（`DATABASE_RESOURCE_ISOLATED`，402）。静态托管不受影响。迁移后：数据库/认证走 Supabase 免费版（500MB/50K MAU），静态托管与短地址照旧走 CloudBase。
+**起因**：免费体验版 3000 资源点耗尽，CloudBase PG 实例被平台隔离（`DATABASE_RESOURCE_ISOLATED`，402）。静态托管不受影响。迁移后：数据库/认证走 Supabase 免费版（500MB/50K MAU，新加坡区域），静态托管与短地址照旧走 CloudBase。
+
+**Supabase 项目**：`onzuouiehptrgpzsdsrt`（20 位，注意含 ds），URL `https://onzuouiehptrgpzsdsrt.supabase.co`。凭证记录在 Obsidian `MyVault/拉屎大作战-Supabase凭证.md`（数据库密码 / anon key / 管理 token，token 可吊销）。
 
 **改动清单**
 - `vendor/supabase.min.js`：@supabase/supabase-js@2 UMD（包进仓库，不走外部 CDN，国内访问稳）。
@@ -723,13 +725,16 @@ craft/fullFlush/combo/autoFlush）与 `880f4b8`（同样发 2026.12.02.25）。
 - `release.sh`：部署循环加 `vendor/supabase.min.js`；原 CloudBase `db execute` 写 ls_meta 那步改为提示手动在 Supabase SQL Editor UPSERT（脚本不再自动写数据库）。
 - `game.js`：`LS_VER` 硬编码随发版更新（发版前手工改，与版本化副本保持一致）。
 
-**用户操作清单（填密钥前的门槛）**
-1. Supabase Dashboard 建项目（密码 `kegaiisyoulashi`，记录在 Obsidian `MyVault/拉屎大作战-Supabase凭证.md`）。
-2. 项目 Auth → Sign in/Up → **Enable anonymous sign-ins**（不开则 ensureAuth 全失败）。
-3. SQL Editor 跑 `supabase/migrations/0001_init_ls.sql`。
-4. 项目 Settings → API 复制 Project URL + anon key，填进 `config.v3.js` 的 `SUPABASE`，重发一版（release.sh）。
+**落地过程（已全部完成，2026-12-05）**
+1. Supabase Dashboard 建项目 ✅（密码 `kegaiisyoulashi`，记录在 Obsidian `MyVault/拉屎大作战-Supabase凭证.md`）
+2. 开匿名登录 ✅——管理 API `PATCH /v1/projects/<ref>/config/auth` `{"external_anonymous_users_enabled":true}`（CLI/控制台入口都探不到，走管理 API 成功；实测 `POST /auth/v1/signup {"provider":"anonymous"}` 返回 200 拿到 JWT）
+3. 建库 ✅——`supabase db push --remote --yes`（CLI 登录用 access token，关联 `supabase link --project-ref`；注意迁移事务性：首次失败整体回滚，修好重推即可。踩坑：GRANT 函数权限必须放在函数定义之后）
+4. 填 URL + anon key 进 `config.v3.js` → 发 v12.5.9 ✅（**注意 ref 是 20 位 `onzuouiehptrgpzsdsrt`，v12.5.8 曾抄漏 `ds` 两位导致 URL 错，已随 12.5.9 修正**）
+5. 全链路云端验收 ✅：无头浏览器线上版实测 匿名登录→注册→登录→pullBest/pushBest(123)→metaGet→建房→房间读/改/轮询→聊天→排行榜 全绿，0 pageerror/0 consoleError；测试账号/测试消息/测试房已按前缀清理（`sbtest%`/`[t]%`，遵守聊天表铁律不全表清）
 
 **遗留/已知取舍**
 - 旧 CloudBase 数据（ls_users/ls_chat/ls_save/ls_room 存量）未迁移，Supabase 是从零开的新库；历史排行榜分数不会带过来。
-- `game.js:6444` 的 `CLOUD_HOST` 仍指向 CloudBase 静态托管做版本检查——静态托管还在用，暂时不用改；数据库版本文案由 Supabase ls_meta 提供。
+- `game.js:6444` 的 `CLOUD_HOST` 仍指向 CloudBase 静态托管做版本检查——静态托管还在用，暂时不用改；数据库版本文案由 Supabase ls_meta 提供（发版后记得手动 UPDATE，release.sh 已不再自动写）。
 - Supabase 免费版项目 1 周不活跃会 pause，需要手动 restore；上线后如有玩家访问就不会触发。
+- 本机 git push GitHub 常断（网络/沙箱），发版脚本 push 失败不影响部署；攒的提交等网络通时手动 `git push`。
+- 管理 token 用完随时在 Supabase 账号页吊销；service_role key 只存在于临时文件 `C:/Users/Administrator/AppData/Local/Temp/sb_role.key`（不在仓库）。
