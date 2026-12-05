@@ -512,6 +512,94 @@
     }).catch(function () { return null; });
   }
 
+  /* ===== 联机组队房间（ls_room，房主权威，成员轮询同步）===== */
+  function roomCode() {
+    var S = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', v = '';
+    for (var i = 0; i < 5; i++) v += S.charAt(Math.floor(Math.random() * S.length));
+    return v;
+  }
+  function roomRow(r) {
+    return {
+      id: r.id, code: r.code, hostUid: r.host_uid, hostName: r.host_name || '房主',
+      mode: r.mode || 'tower', floor: r.floor || 0, status: r.status || 'wait',
+      members: r.members || [], state: r.state || null,
+      t: r.updated_at ? new Date(r.updated_at).getTime() : 0
+    };
+  }
+  function roomCreate(mode, floor, member) {
+    if (!cloud) return Promise.resolve({ ok: false, msg: '云端没连上，刷新后重试' });
+    return self().then(function (w) {
+      var row = {
+        code: roomCode(), host_uid: w.uid, host_name: w.name,
+        mode: mode || 'tower', floor: floor || 0, status: 'wait',
+        members: member ? [member] : [], state: null,
+        updated_at: new Date().toISOString()
+      };
+      return send(db.from('ls_room').insert([row]).select('id')).then(function (res) {
+        var id = (res.data || [])[0] && (res.data || [])[0].id;
+        return { ok: true, id: id, code: row.code, uid: w.uid };
+      });
+    }).catch(function (e) { return { ok: false, msg: errMsg(e) }; });
+  }
+  var roomMem = {};
+  function roomGet(code) {
+    if (!cloud) return Promise.resolve(null);
+    code = String(code || '').trim().toUpperCase();
+    if (!code) return Promise.resolve(null);
+    var cached = roomMem[code];
+    return ensureAuth().then(function () {
+      return send(db.from('ls_room').select('*').eq('code', code).limit(1));
+    }).then(function (res) {
+      var r = (res.data || [])[0];
+      if (!r) return null;
+      roomMem[code] = r.id;
+      return roomRow(r);
+    }).catch(function () { return null; });
+  }
+  function roomOpen() {
+    if (!cloud) return Promise.resolve([]);
+    var since = new Date(Date.now() - 8 * 60 * 1000).toISOString();
+    return ensureAuth().then(function () {
+      return send(db.from('ls_room').select('*').eq('status', 'wait')
+        .gte('updated_at', since).order('updated_at', { ascending: false }).limit(20));
+    }).then(function (res) {
+      return (res.data || []).map(roomRow).filter(function (r) { return r.members.length < 4; });
+    }).catch(function () { return []; });
+  }
+  function roomUpdate(id, patch) {
+    if (!cloud || !id) return Promise.resolve(false);
+    patch = patch || {};
+    patch.updated_at = new Date().toISOString();
+    return ensureAuth().then(function () {
+      return send(db.from('ls_room').update(patch).eq('id', id));
+    }).then(function () { return true; }).catch(function () { return false; });
+  }
+
+  /* ===== 公开资料（ls_profile：只读他人，只写自己）===== */
+  function profileGet(uid) {
+    if (!cloud || !uid) return Promise.resolve(null);
+    return ensureAuth().then(function () {
+      return send(db.from('ls_profile').select('uid,name,skin,lv,atk,hp,def,best,tower,updated_at').eq('uid', uid).limit(1));
+    }).then(function (res) { return (res.data || [])[0] || null; }).catch(function () { return null; });
+  }
+  function profilePush(data) {
+    if (!cloud || !data) return Promise.resolve(false);
+    return self().then(function (w) {
+      if (!w || !w.logged) return false;
+      var row = {
+        uid: w.uid, name: data.name || w.name, skin: String(data.skin || 'classic').slice(0, 20),
+        lv: Math.max(0, parseInt(data.lv, 10) || 0), atk: Math.max(0, parseInt(data.atk, 10) || 0),
+        hp: Math.max(0, parseInt(data.hp, 10) || 0), def: Math.max(0, parseInt(data.def, 10) || 0),
+        best: Math.max(0, parseInt(data.best, 10) || 0), tower: Math.max(0, parseInt(data.tower, 10) || 0),
+        updated_at: new Date().toISOString()
+      };
+      return send(db.from('ls_profile').update(row).eq('uid', w.uid).select('uid')).then(function (res) {
+        if (((res.data || []).length) > 0) return true;
+        return send(db.from('ls_profile').insert([row]).select('uid')).then(function () { return true; });
+      });
+    }).catch(function () { return false; });
+  }
+
   window.CloudAuth = {
     init: init, isCloud: function () { return cloud; },
     register: register, login: login, logout: logout, me: me, setMe: setMe, storageOk: storageOk,
@@ -520,6 +608,8 @@
     claimDevice: claimDevice, ranking: ranking, metaGet: metaGet,
     chatList: chatList, chatSend: chatSend, chatSelf: self,
     fbSend: fbSend, fbList: fbList, fbHandle: fbHandle,
-    savePush: savePush, savePull: savePull, saveClear: saveClear, deviceId: deviceId
+    savePush: savePush, savePull: savePull, saveClear: saveClear, deviceId: deviceId,
+    roomCreate: roomCreate, roomGet: roomGet, roomOpen: roomOpen, roomUpdate: roomUpdate, roomSelf: self,
+    profileGet: profileGet, profilePush: profilePush
   };
 })();

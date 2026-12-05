@@ -651,3 +651,61 @@ craft/fullFlush/combo/autoFlush）与 `880f4b8`（同样发 2026.12.02.25）。
 **修复**：`CREATE OR REPLACE FUNCTION public.ls_chat_guard()`，白名单放宽为 `^(world|team|dm:.{1,120})$`（任意字符、限长 120），其余（body 截断 40 / EMPTY / 12 秒 SLOW_DOWN 限频）保持原样。
 **验证**：修复前后各插一行含中文用户名的 dm 行，修复前落 world、修复后保留 dm（已按 `[t]` 前缀清理）；Playwright 真机走 UI（点头像开私聊 → 发消息）落库 room=`dm:a:...|a:...`，0 pageerror / 0 consoleError。
 **⚠ 接手注意**：这是纯数据库侧修复，不涉及 game.js/cloud.js，不占版本号；**不要把白名单改回纯 ASCII**，否则中文用户名玩家的私聊会再次静默变成世界频道。修复前用户已发到世界频道的几条「私聊」消息无法追溯迁移。
+
+## 联机组队（2026.12.5.1）
+
+**定位**：真·多人房间，不是本地便灵编队（便灵编队仍保留）。
+
+**数据表 `public.ls_room`**（PG，`tcb db execute` 已建好）
+- 字段：`id uuid pk / code text unique / host_uid / host_name / mode / floor int / status(wait|fight|done) / members jsonb / state jsonb / updated_at / created_at`
+- 权限：`GRANT SELECT,INSERT,UPDATE TO anon,authenticated`；RLS 三条策略 `ls_room_read/ins/upd` 全部放开（房间是临时数据，靠房主权威和前端校验，不做行级归属校验；有恶意改表风险，属已知取舍）。
+- 房间不自动清理：列表只展示 `status='wait'` 且 8 分钟内有更新的房；旧行留着不影响。
+- 自测清理：`DELETE FROM public.ls_room WHERE host_uid LIKE 'u:cooptest%'`。
+
+**同步模型**：房主权威 + 1.2 秒轮询
+- `cloud.v5.js` 新增 `roomCreate/roomGet/roomOpen/roomUpdate/roomSelf`（`db.from('ls_room')`）。
+- 房主每 1.3 秒跑一回合（`coopHostTick`），把整份 `state` 写回行里；队友只读不写（除加入/准备/离开）。
+- 战斗是自动回合：每回合按存活成员轮换出手，怪物随机打一个活人；全灭判负。房主本地状态不被云端旧快照回退（`coopPoll` 对 host 跳过 fight 状态覆盖）。
+- 胜利奖励：关卡 `rr × 0.7`、材料 `× 0.7`（至少 1），每人一份，`coopGranted[code:startAt]` 防重复；不扣挑战塔门票。
+- `status='done'` 后房主点「返回房间」写回 `wait` 并清 `state`，房间可继续开下一把。
+
+**入口**：左栏新增「组队」面板（`panel-coop` / `renderCoop`）；未登录先提示去登录。大厅有创建房间、5 位房间码加入、公开房间列表；房内显示房间码/关卡/四格成员（空位虚线），房主选层、开局，队员点准备。
+
+**已知边界**：无 websocket，1.2 秒粒度；成员栏位 4；加入只允许 `wait` 状态；房主退出即解散（`status='done'`）；不做掉线托管与防作弊（房主结算，队友信任结果）。
+
+## 去掉本地便灵编队 + 队伍聊天（2026.12.5.3）
+
+**编队下线**：`TEAM_MAX / team / teamPick / teamList / teamSetSlot / teamClearSlot / memberStat / teamHpPool / teamDef / teamBlockHtml / teamPickerHtml` 全部删除；战斗回到“当前出战便灵单人流”，`playerHp/Atk/Def/Crit/Spd` 直接用 `playerStat()`。存档不再写 `team`（旧档里的 `team` 读取时忽略，不影响启动）。便灵面板只剩“出战”标记，不再有副将格与选人弹层。
+
+**队伍聊天**：复用了现有 `ls_chat`，房间键 `dm:coop:<房间码>`（命中触发器白名单 `dm:...`，不需要改表/策略）。
+- `coopChatLoad()` 每 3.2 秒拉最近 10 条，`coopChatSend()` 发送，客户端 12 秒冷却；服务端原本就有 12 秒限频与 40 字上限。
+- 聊天区出现在房间页与战斗页底部，轮询/回合重绘不会清空正在输入的 `#coopChatIn`（`renderCoop` 开头检测焦点）。
+- 重绘改按签名去抖：`status|turn|members|floor` 变了才整页重建，避免每秒闪。
+
+**本轮发现并修掉的坑**：`release.sh` 会把 `game.html` 里的脚本名改成带版本号，本地重建 `_prev.html` 的正则只匹配 `game.2026.12.04.*.js`，发版后会指到旧文件，改成 `game.2026.12.*.js` 才每次都命中。
+
+**验证**：23 项单测通过；Playwright 双客户端（localStorage 假云端）跑通建房→加入→准备→开打→同步→双向聊天；单人挑战塔战斗回归正常。
+
+## 撤掉自建队伍聊天（2026.12.5.4）
+
+组队房里的聊天输入区已删除（`coopChat*` 函数与 `.coop-chat/.cc-*` 样式一并清掉），房间页不再自己维护聊天通道。组队交流统一用原来的聊天系统：聊天页的「世界」「组队大厅」「私聊」三套频道，`ls_chat` 的 `world / team / dm:` 房间键不变，服务端 12 秒限频与 40 字上限也不变。
+
+房间页只保留：房间码、关卡选择、四个成员格、准备/开始/解散。大厅提示里加了一句“聊天用聊天页的「组队大厅」”，不再做重复入口。
+
+## 聊天增加“队伍频道”（2026.12.5.5）
+
+原有的「世界 / 私聊 / 大厅」不动，在聊天页新增第 4 个 tab「队伍」：
+- 房间键 `dm:coop:<房间码>`，复用 `ls_chat`，命中触发器白名单 `dm:.{1,120}`，**不需要改表或策略**。
+- 只有知道房间码的人能进来，消息与其他频道互不混；`ls_chat` 的 SELECT 是全开的，所以“私密”靠房间码本身（5 位随机码），不是行级权限。
+- 标题显示「队伍频道 · CODE」，未在队伍里时列表显示“先去组队建房/加入”的提示；离开或解散房间自动切回世界频道。
+- 入口：组队房间页房间码右侧新增「队内聊天」按钮，关掉菜单后直接打开聊天页并切到「队伍」tab。
+- 原「组队」tab 文案改为「大厅」，仍是原来的全服组队大厅 `team` 房。
+- 限频仍是服务端 12 秒/条、40 字上限，与私聊一致。
+
+## 聊天点名字 → 玩家卡片（2026.12.5.6）
+
+- 聊天气泡里的名字现在可点，弹「玩家卡片」：便灵 / Lv / 攻血防 / 最高分 / 爬塔层，外加「私聊」「邀请组队」。
+- 头像点击仍是直接开 1v1 私聊，保持旧习惯；名字点开卡片。房间成员列表的名字也可点，直接看资料。
+- 资料来自新表 `ls_profile`（uid 主键，只读别人、只写自己），客户端每 15 分钟随存档 push 一次。SQL 见 `sql/ls_profile.sql`。**PG 恢复后必须先执行这份 SQL，否则卡片只能显示同房间成员的临时数据。**
+- 邀请组队：房主在卡片上点「邀请组队」，会给对方发一条私聊「邀请你组队，房间码 XXXX」；私聊气泡里出现「加入队伍」按钮，点了直接进房（已在别的队伍会先确认离开）。非房主/不在队伍会给出提示。
+- 邀请走的是普通私聊通道，仍受 12 秒/条、40 字限制；不是推送，对方要打开和你的私聊才看得到。

@@ -128,27 +128,6 @@
   function rarName(r) { return ['', '普通', '稀有', '史诗', '传说'][r] || '普通'; }
   function burstScale() { return 1 + (skinRarity(curSkin) - 1) * 0.35; }
 
-  /* 图鉴增量：沿用 v165 的四档 skinRarity 与 worth，不另建稀有度体系 */
-  function charStats(id) {
-    var s = skinById(id || curSkin), r = skinRarity(s.id), w = Math.max(1, numOf(s.worth) || 1);
-    var k = (w - 1) * 0.32;
-    return {
-      atk: Math.round(2 + r * 4 + k),
-      def: Math.round(1 + r * 2 + k * 0.55),
-      hp: Math.round(20 + r * 42 + k * 8),
-      spd: Math.round(1 + r * 2 + k * 0.35),
-      crit: +((0.5 + r * 0.9 + k * 0.12).toFixed(1))
-    };
-  }
-  function charProduction(id) {
-    var s = skinById(id || curSkin), r = skinRarity(s.id), w = Math.max(1, numOf(s.worth) || 1);
-    return {
-      squeeze: +(1 + r * 0.03 + w * 0.012).toFixed(3),
-      harvest: w,
-      idle: +(1 + r * 0.04 + w * 0.018).toFixed(3)
-    };
-  }
-
   /* ---- 角色：四段软体（底层 / 中层带脸 / 上层 / 卷尖），各自独立形变 ---- */
   function tierShade(rx, ry, cy, noDark) {
     var dark = noDark ? '' :
@@ -924,10 +903,7 @@
     }
     return bonus + 0.04 * comboBonusLv();           /* 连击加成科技独立叠加 */
   }
-  function squeezeRate() {
-    return 1.15 * (1 + 0.08 * paceLv()) * (1 + comboBuffBonus()) * (1 + 0.05 * sqLv()) *
-      (techUnlocked('goldboost') ? 1.12 : 1) * (burstActive() ? burstMult() : 1) * charProduction().squeeze;
-  }
+  function squeezeRate() { return 1.15 * (1 + 0.08 * paceLv()) * (1 + comboBuffBonus()) * (1 + 0.05 * sqLv()) * (techUnlocked('goldboost') ? 1.12 : 1) * (burstActive() ? burstMult() : 1); }
 
   /* 挂机产屎速度：每档间隔 -12%，越往后越贵 */
   var AUTO_SPEED_COSTS = [25, 60, 150, 380, 900, 2200, 5000, 12000];
@@ -944,9 +920,7 @@
     return n;
   }
   /* 实际挂机间隔（受速度科技影响）；autoIntervalMs 保留为基准值 */
-  function autoStep() {
-    return Math.max(800, autoIntervalMs / ((1 + 0.12 * autoSpeedLv()) * charProduction().idle));
-  }
+  function autoStep() { return Math.max(800, autoIntervalMs / (1 + 0.12 * autoSpeedLv())); }
 
   /* 小屎崽数量：最多 5 只，每只都独立产，离线结算按只数乘 */
   var HELPER_CNT_COSTS = [150, 700, 2600, 9000, 30000, 100000, 300000];
@@ -1718,14 +1692,27 @@
     renderTowerPanel();
   }
   /* 进入一场探索战斗：复用塔的战斗引擎，去掉门票 */
-  /* 玩家战斗面板：基础值来自背包积累，装备再叠加加成 */
+  /* ---- 便灵：出战的便便就是战斗基座 ----
+     三围用统一模板，稀有度只改成长系数（1.00 / 1.08 / 1.16 / 1.25），
+     等级按 Lv1~20、每级 +6%，避免不同皮肤之间白值差几十倍 */
+  var SPIRIT_BASE = { hp: 900, atk: 90, def: 40 };
+  function spiritCoef() {
+    var r = skinRarity(curSkin);
+    return r >= 4 ? 1.25 : r === 3 ? 1.16 : r === 2 ? 1.08 : 1.00;
+  }
+  function spiritLv() { return clampInt(Math.min(20, lv), 1, 20); }
+  function spiritGrowth() { return 1 + (spiritLv() - 1) * 0.06; }
+  function spiritStat(k) {
+    var base = SPIRIT_BASE[k] || 0;
+    return Math.round(base * spiritCoef() * spiritGrowth());
+  }
+  /* 战斗面板 = 便灵三围 + 装备加成 + 一点存量加成（封顶，不随累计无限膨胀） */
   function playerStat(k) {
-    var b = equipBonus(), cs = charStats();
-    if (k === 'atk') return 10 + Math.floor(bag / 500) + b.atk + cs.atk;
-    if (k === 'hp') return 200 + Math.floor(bag / 1000) + b.hp + cs.hp;
-    if (k === 'def') return b.def + cs.def;
-    if (k === 'crit') return cs.crit;
-    if (k === 'spd') return cs.spd;
+    var b = equipBonus();
+    var stock = Math.min(120, Math.floor(Math.sqrt(Math.max(0, bag)) / 80));
+    if (k === 'atk') return spiritStat('atk') + b.atk + stock * 2;
+    if (k === 'hp') return spiritStat('hp') + b.hp + stock * 10;
+    if (k === 'def') return spiritStat('def') + b.def;
     return 0;
   }
   function startEncounter(fIdx, opts) {
@@ -1744,8 +1731,7 @@
       reward: fl.reward, rr: rr, stars: stars,
       log: ['遭遇 · ' + fl.name],
       playerHp: playerStat('hp'), playerMaxHp: playerStat('hp'),
-      playerAtk: playerStat('atk'), playerDef: playerStat('def'),
-      playerCrit: playerStat('crit'), playerSpd: playerStat('spd'), turn: 0
+      playerAtk: playerStat('atk'), playerDef: playerStat('def'), turn: 0
     };
     exploreTimerStop();
     var ov = $('menuOverlay');
@@ -1806,8 +1792,7 @@
       reward: fl.reward, rr: fl.rr, stars: fl.stars,
       log: ['开战 · ' + fl.name],
       playerHp: playerStat('hp'), playerMaxHp: playerStat('hp'),
-      playerAtk: playerStat('atk'), playerDef: playerStat('def'),
-      playerCrit: playerStat('crit'), playerSpd: playerStat('spd'), turn: 0
+      playerAtk: playerStat('atk'), playerDef: playerStat('def'), turn: 0
     };
     if (!silent) openMenu('tower');
     renderTowerPanel();
@@ -1820,8 +1805,7 @@
 
   function towerTickStart() {
     towerTickStop();
-    var spd = towerBattle ? numOf(towerBattle.playerSpd) : 0;
-    towerTimer = setInterval(battleTick, Math.max(650, TOWER_TICK_MS / (1 + spd / 100)));
+    towerTimer = setInterval(battleTick, TOWER_TICK_MS);
   }
   function towerTickStop() {
     if (towerTimer) { clearInterval(towerTimer); towerTimer = null; }
@@ -1832,11 +1816,9 @@
     var b = towerBattle;
     b.turn++;
     // Player attacks
-    var crit = Math.random() * 100 < numOf(b.playerCrit);
     var pDmg = Math.max(1, b.playerAtk - b.def + Math.floor(Math.random()*3));
-    if (crit) pDmg *= 2;
     b.hp -= pDmg;
-    b.log.push((crit ? '暴击 · ' : '') + '你 → ' + b.name + ' ' + pDmg + '点伤害');
+    b.log.push('你 → ' + b.name + ' ' + pDmg + '点伤害');
     if (b.hp <= 0) { battleWin(); return; }
     // Enemy attacks
     var eDmg = Math.max(1, b.atk - b.playerDef + Math.floor(Math.random()*2));
@@ -3998,75 +3980,6 @@
     sfxUnlock(); confetti(anchor().x, anchor().y, 30);
     renderSkins();
   }
-  /* 图鉴增量：只加介绍/语音数据，不改 SKINS 与解锁表 */
-  var SKIN_LORE = {
-    classic: { desc:'最朴实的起点，软乎乎地蹲在掌心里慢慢长大。', voice:'别看我圆，我可是会陪你蹲很久的！' },
-    gold:    { desc:'圆滚滚的肚皮像小金库，冲水时叮当响。', voice:'金光一闪，今天也是发财的一天！' },
-    jade:    { desc:'像一块温润翡翠，摸起来软软又清凉。', voice:'别急，先深呼吸，像我一样凉快。' },
-    ice:     { desc:'自带冰蓝光泽，连蓄力都像在吹空调。', voice:'热吗？靠近我，给你降降温。' },
-    grape:   { desc:'晶莹的紫水晶光，走路都带着果香。', voice:'我是紫晶葡萄，甜度刚刚好哦。' },
-    lava:    { desc:'肚子里藏着小火苗，越挤越有劲。', voice:'让一让，火山要爆发啦！' },
-    rainbow: { desc:'颜色会随着心情流动，越看越舍不得眨眼。', voice:'彩虹落下来的时候，记得许愿呀。' },
-    shades:  { desc:'一副墨镜遮住眼神，连堵点都变得有型。', voice:'别问几点，问就是帅。' },
-    super:   { desc:'小披风永远在飘，冲水瞬间自带起飞特效。', voice:'便便超人，出动！' },
-    candy:   { desc:'粉色糖霜撒满全身，连气氛都变甜了。', voice:'今天也想被你捧在手心里～' },
-    neon:    { desc:'身上绕着霓虹光带，待机时像在打拍子。', voice:'电流已充满，跟我的节奏走！' },
-    galaxy:  { desc:'身体里藏着一整条银河，安静时有星尘落下。', voice:'我的家啊，在很远很远的那片星海。' },
-    diamond: { desc:'每一面都在折射光，连影子都镶着边。', voice:'闪一下，就够你记住我了吧？' },
-    mecha:   { desc:'全身机甲纹路，启动时光效像引擎点火。', voice:'系统上线，产能全开！' },
-    dragon:  { desc:'金鳞一片片亮起，登场时像龙王巡游。', voice:'吾乃龙王，这泡屎要有排面。' },
-    ghost:   { desc:'半透明的身体飘着蓝光，安静得没有声音。', voice:'嘘——我是悄悄路过的幽灵哦。' },
-    void:    { desc:'身体像黑夜，星点在周围缓慢旋转，传说中的终点。', voice:'虚空之中，万物皆屎。' }
-  };
-  function skinPct(n) { return (((n - 1) * 100).toFixed(1).replace(/\.0$/, '')) + '%'; }
-  function skinStatBar(label, value, max) {
-    var w = Math.max(4, Math.min(100, Math.round(value / max * 100)));
-    return '<div class="stat-row"><span>' + label + '</span><i><b style="width:' + w + '%"></b></i><em>' + value + '</em></div>';
-  }
-  function playSkinVoice(s) {
-    if (!s) return;
-    var line = (SKIN_LORE[s.id] && SKIN_LORE[s.id].voice) || ('我是' + charName(s.id) + '，今天的便便也交给我吧！');
-    try {
-      if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
-        window.speechSynthesis.cancel();
-        var u = new SpeechSynthesisUtterance(line);
-        u.lang = 'zh-CN'; u.rate = 1.05; u.pitch = skinRarity(s.id) >= 3 ? 0.9 : 1.15;
-        window.speechSynthesis.speak(u);
-      }
-      toast('「' + charName(s.id) + '」：' + line);
-    } catch (e) {
-      toast('「' + charName(s.id) + '」：' + line);
-    }
-  }
-  function renderCharDetail(id) {
-    var box = $('charDetail');
-    if (!box) return;
-    var s = skinById(id || curSkin), st = charStats(s.id), prod = charProduction(s.id);
-    var lore = SKIN_LORE[s.id] || {};
-    box.innerHTML =
-      '<div class="char-detail-head">' +
-        '<span class="char-detail-pv">' + skinPreview(s) + '</span>' +
-        '<div class="char-detail-id">' +
-          '<div class="char-name">' + charName(s.id) + (s.id === curSkin ? '<small>出战中</small>' : '') + '</div>' +
-          '<div class="char-title">' + rarName(skinRarity(s.id)) + ' · 收获 ×' + prod.harvest + ' · ' + (s.id === curSkin ? '已解锁' : (skinGranted && skinGranted[s.id] ? '已结伴' : '图鉴')) + '</div>' +
-        '</div>' +
-      '</div>' +
-      '<p class="char-desc">' + (lore.desc || '便便图鉴中的一位伙伴。') + '</p>' +
-      '<div class="char-stats-title">战斗属性 <small>攻击 / 防御 / 生命 / 速度 / 暴击</small></div>' +
-      '<div class="char-stats">' +
-        skinStatBar('攻击', st.atk, 60) + skinStatBar('防御', st.def, 30) + skinStatBar('生命', st.hp, 450) +
-        skinStatBar('速度', st.spd, 22) + skinStatBar('暴击', st.crit, 10) +
-      '</div>' +
-      '<div class="char-prod-title">便便产出</div>' +
-      '<div class="char-prod">' +
-        '<span><small>蓄力速度</small><b>+' + skinPct(prod.squeeze) + '</b></span>' +
-        '<span><small>收获倍率</small><b>×' + prod.harvest + '</b></span>' +
-        '<span><small>挂机效率</small><b>+' + skinPct(prod.idle) + '</b></span>' +
-      '</div>' +
-      '<button class="char-voice" data-voice="' + s.id + '">🔊 角色语音</button>';
-    var vb = box.querySelector('[data-voice]');
-    if (vb) vb.onclick = function () { playSkinVoice(skinById(this.getAttribute('data-voice'))); };
-  }
   function renderSkins() {
     $('skinGrid').innerHTML = SKINS.map(function (s) {
       var ok = unlocked(s);
@@ -4084,11 +3997,10 @@
       item.onclick = function () {
         var s = skinById(item.getAttribute('data-skin'));
         if (!unlocked(s)) {
-          renderCharDetail(s.id);
           toast('最高分达到 ' + s.need + ' 才能解锁「' + s.name + '」');
           return;
         }
-        if (s.id === curSkin) { renderCharDetail(s.id); toast('正在使用「' + s.name + '」'); return; }
+        if (s.id === curSkin) { toast('正在使用「' + s.name + '」'); return; }
         curSkin = s.id;
         try { localStorage.setItem('ls_skin', curSkin); } catch (e) {}
         applySkin(true); renderSkins();
@@ -4097,7 +4009,6 @@
       };
     });
     renderGachaBox();
-    renderCharDetail(curSkin);
   }
   /* ============================================================
      11. 登录 UI
@@ -4312,7 +4223,7 @@
         '<div class="eq-slotnum"><b>' + eb.slots + '<i>/' + EQUIP_SLOTS.length + '</i></b>' +
           (need > 0 ? '<span>还差 ' + need + ' 件满槽</span>' : '<span class="full">满槽 · 攻击 +10%</span>') + '</div>' +
       '</div>' +
-      '<div class="eq-sec"><h3>装备槽</h3><small>按部位摆放 · 点格子换装</small></div>' +
+      '<div class="eq-sec"><h3>装备槽</h3></div>' +
       /* 纸娃娃式布局：头/面在上，武器护盾在两侧，身体居中，手脚在下，便灵钉在最下方作为核心 */
       '<div class="equip-grid">';
     var LAYER = { head: 'h', face: 'f', weapon: 'w', body: 'b', shield: 's', hands: 'g', legs: 'l', feet: 'e', trinket: 't' };
@@ -4330,18 +4241,11 @@
     html += '<button type="button" class="equip-slot spirit" data-spirit="1">' +
         '<span class="spirit-pic">' + itemPic('s_' + out.id) + '</span>' +
         '<span class="spirit-main"><span class="equip-label">便灵・' + out.name + '</span>' +
-          '<span class="equip-tag">出战 · Lv.' + lv + '</span></span>' +
+          '<span class="equip-tag">出战 Lv.' + spiritLv() + ' · 三围 ×' + spiritCoef().toFixed(2) + '</span></span>' +
         '<span class="spirit-arrow">›</span>' +
       '</button>' +
     '</div>' +
-      /* 底部只留进度类信息 */
-      '<div class="eq-sec"><h3>进度</h3></div>' +
-      '<div class="eq-chips">' +
-        '<div class="eq-chip"><b>' + fmt(bag) + '</b><span>累计便便</span></div>' +
-        '<div class="eq-chip"><b>Lv.' + lv + '</b><span>等级</span></div>' +
-        '<div class="eq-chip"><b>' + fmt(comboBest) + '</b><span>最高连击</span></div>' +
-        '<div class="eq-chip"><b>' + fmt(brilliant) + '</b><span>璀璨</span></div>' +
-      '</div>';
+      '';
     el.innerHTML = html;
   }
   $('equipBody').addEventListener('click', function (e) {
@@ -5061,7 +4965,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.168';
+  var LS_VER = '2026.12.04.169';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {

@@ -128,27 +128,6 @@
   function rarName(r) { return ['', '普通', '稀有', '史诗', '传说'][r] || '普通'; }
   function burstScale() { return 1 + (skinRarity(curSkin) - 1) * 0.35; }
 
-  /* 图鉴增量：沿用 v165 的四档 skinRarity 与 worth，不另建稀有度体系 */
-  function charStats(id) {
-    var s = skinById(id || curSkin), r = skinRarity(s.id), w = Math.max(1, numOf(s.worth) || 1);
-    var k = (w - 1) * 0.32;
-    return {
-      atk: Math.round(2 + r * 4 + k),
-      def: Math.round(1 + r * 2 + k * 0.55),
-      hp: Math.round(20 + r * 42 + k * 8),
-      spd: Math.round(1 + r * 2 + k * 0.35),
-      crit: +((0.5 + r * 0.9 + k * 0.12).toFixed(1))
-    };
-  }
-  function charProduction(id) {
-    var s = skinById(id || curSkin), r = skinRarity(s.id), w = Math.max(1, numOf(s.worth) || 1);
-    return {
-      squeeze: +(1 + r * 0.03 + w * 0.012).toFixed(3),
-      harvest: w,
-      idle: +(1 + r * 0.04 + w * 0.018).toFixed(3)
-    };
-  }
-
   /* ---- 角色：四段软体（底层 / 中层带脸 / 上层 / 卷尖），各自独立形变 ---- */
   function tierShade(rx, ry, cy, noDark) {
     var dark = noDark ? '' :
@@ -824,11 +803,11 @@
   var QUEST_DEFS = [
     { id:'n_lv5',   cat:'novice', name:'新手 · 五级大便侠',   desc:'累计便便达到 5 级',        goal:5,     target:'lv',    reward:{ skin:'shades' }, tip:'赠送 墨镜屎' },
     { id:'n_lv10',  cat:'novice', name:'新手 · 十级厕所达人', desc:'累计便便达到 10 级',       goal:10,    target:'lv',    reward:{ skin:'lava' },   tip:'赠送 岩浆屎' },
-    { id:'n_sewer', cat:'novice', name:'新手 · 探索下水道',   desc:'击败探索地图「下水道」Boss', goal:1, target:'sewer', reward:{ brilliant:5 }, tip:'赠送 5 璀璨' },
-    { id:'m_bag1k', cat:'main',   name:'主线 · 千坨起步',     desc:'累计便便达到 1,000',       goal:1000,  target:'bag',   reward:{ brilliant:5 },  tip:'5 璀璨' },
-    { id:'m_bag10k',cat:'main',   name:'主线 · 万吨便便',     desc:'累计便便达到 10,000',      goal:10000, target:'bag',   reward:{ brilliant:10 }, tip:'10 璀璨' },
-    { id:'m_tech5', cat:'main',   name:'主线 · 科技小成',     desc:'解锁任意 5 个科技',        goal:5,     target:'tech',  reward:{ brilliant:5 },  tip:'5 璀璨' },
-    { id:'m_tower3',cat:'main',   name:'主线 · 初闯挑战塔',   desc:'通关挑战塔任意 3 层',      goal:3,     target:'tower', reward:{ brilliant:10 }, tip:'10 璀璨' }
+    { id:'n_sewer', cat:'novice', name:'新手 · 探索下水道',   desc:'击败探索地图「下水道」Boss', goal:1, target:'sewer', reward:{ brilliant:5 }, tip:'赠送 5 璀璨便便' },
+    { id:'m_bag1k', cat:'main',   name:'主线 · 千坨起步',     desc:'累计便便达到 1,000',       goal:1000,  target:'bag',   reward:{ brilliant:5 },  tip:'5 璀璨便便' },
+    { id:'m_bag10k',cat:'main',   name:'主线 · 万吨便便',     desc:'累计便便达到 10,000',      goal:10000, target:'bag',   reward:{ brilliant:10 }, tip:'10 璀璨便便' },
+    { id:'m_tech5', cat:'main',   name:'主线 · 科技小成',     desc:'解锁任意 5 个科技',        goal:5,     target:'tech',  reward:{ brilliant:5 },  tip:'5 璀璨便便' },
+    { id:'m_tower3',cat:'main',   name:'主线 · 初闯挑战塔',   desc:'通关挑战塔任意 3 层',      goal:3,     target:'tower', reward:{ brilliant:10 }, tip:'10 璀璨便便' }
   ];
   var questClaimed = {};
   var questsChecking = false;
@@ -854,14 +833,9 @@
     persist(); renderSkins(); renderBagPanel(); renderTaskPanel(); renderStatPanel();
     return true;
   }
-  function checkQuests() {
-    if (questsChecking) return false;
-    questsChecking = true;
-    var changed = false;
-    QUEST_DEFS.forEach(function (t) { if (grantQuest(t)) changed = true; });
-    questsChecking = false;
-    return changed;
-  }
+  /* 新手/主线改为手动领取：达到条件只标「可领取」，必须到任务中心点一下才发奖 */
+  function questReady(t) { return !questClaimed[t.id] && questProgress(t) >= t.goal; }
+  function checkQuests() { return false; }
 
   /* 科技树：只花可用便便解锁；容器/挂机仍用单卡渐进展示，普通科技全部显示 */
   var BASE_TECH_NODES = [
@@ -924,10 +898,7 @@
     }
     return bonus + 0.04 * comboBonusLv();           /* 连击加成科技独立叠加 */
   }
-  function squeezeRate() {
-    return 1.15 * (1 + 0.08 * paceLv()) * (1 + comboBuffBonus()) * (1 + 0.05 * sqLv()) *
-      (techUnlocked('goldboost') ? 1.12 : 1) * (burstActive() ? burstMult() : 1) * charProduction().squeeze;
-  }
+  function squeezeRate() { return 1.15 * (1 + 0.08 * paceLv()) * (1 + comboBuffBonus()) * (1 + 0.05 * sqLv()) * (techUnlocked('goldboost') ? 1.12 : 1) * (burstActive() ? burstMult() : 1); }
 
   /* 挂机产屎速度：每档间隔 -12%，越往后越贵 */
   var AUTO_SPEED_COSTS = [25, 60, 150, 380, 900, 2200, 5000, 12000];
@@ -944,9 +915,7 @@
     return n;
   }
   /* 实际挂机间隔（受速度科技影响）；autoIntervalMs 保留为基准值 */
-  function autoStep() {
-    return Math.max(800, autoIntervalMs / ((1 + 0.12 * autoSpeedLv()) * charProduction().idle));
-  }
+  function autoStep() { return Math.max(800, autoIntervalMs / (1 + 0.12 * autoSpeedLv())); }
 
   /* 小屎崽数量：最多 5 只，每只都独立产，离线结算按只数乘 */
   var HELPER_CNT_COSTS = [150, 700, 2600, 9000, 30000, 100000, 300000];
@@ -1187,7 +1156,8 @@
     { id: 'essence', name: '精华', icon: itemPic('essence'), tip: '击败 Boss 的稀有产出，用于制作终极配方' },
     { id: 'brilliant', name: '璀璨便便', icon: itemPic('brilliant'), tip: '极其稀有的特殊物品 · 可在结伴里当信物' },
     { id: 'moss', name: '便便苔', icon: itemPic('moss'), tip: '探索采集：草原上长出的便便植物' },
-    { id: 'ore', name: '流光矿', icon: itemPic('ore'), tip: '探索采集：矿场里挖出的发光矿石' }
+    { id: 'ore', name: '流光矿', icon: itemPic('ore'), tip: '探索采集：矿场里挖出的发光矿石' },
+    { id: 'diamond', name: '钻石', icon: itemPic('s_diamond'), tip: '探索深处的结晶 · 便灵升阶的硬通货' }
   ];
   var bagItems = {};
   function bagCount(id) { return id === 'poop' ? rawPoop : (id === 'brilliant' ? brilliant : (bagItems[id] || 0)); }
@@ -1197,7 +1167,10 @@
     { name: '下水道',      tone: '#8A6A44', bg: '#EFE0C6', desc: '潮气最重的一段暗渠，粪水正在慢慢流过' },
     { name: '化粪池',      tone: '#5E7A4A', bg: '#E6EBD6', desc: '发酵中的绿色沼泽，气泡一天到晚往上冒' },
     { name: '宇宙厕所',    tone: '#4A3E7A', bg: '#E2DEEE', desc: '漂在轨道上的瓷白遗迹，重力早就坏掉了' },
-    { name: '卫生纸神殿',  tone: '#9B6FBF', bg: '#F3E5F2', desc: '卷纸堆成的最后圣殿，女王住在最里面' }
+    { name: '卫生纸神殿',  tone: '#9B6FBF', bg: '#F3E5F2', desc: '卷纸堆成的最后圣殿，女王住在最里面' },
+    { name: '骷髅排水渠',  tone: '#6B6A72', bg: '#E6E3DC', desc: '管子早锈穿了，只剩会动的东西还在爬' },
+    { name: '云端马桶',    tone: '#7EA8C9', bg: '#E4EFF7', desc: '浮在云层上的白瓷马桶，冲水声像打雷' },
+    { name: '虚空尽头',    tone: '#3A2E5C', bg: '#DEDAE9', desc: '什么都没有，连颜色都被吸走了' }
   ];
   var TOWER_FLOORS = [
     /* arena 0 · 下水道 */
@@ -1219,19 +1192,31 @@
     { arena:4, art:'lava_slime',    name:'岩浆史莱姆',    hp:1100, atk:72, def:18, reward:{items:[{id:'diamond',n:1},{id:'essence',n:1}]}, rr:350, stars:3 },
     { arena:4, art:'lava_guard',    name:'烈焰卫兵',       hp:1400, atk:80, def:22, reward:{items:[{id:'diamond',n:2},{id:'essence',n:1}]}, rr:450, stars:3 },
     /* arena 5 · 深渊地带 */
-    { arena:5, art:'abyss_rat',      name:'深渊巨鼠',       hp:1700, atk:95, def:28, reward:{items:[{id:'scroll',n:1},{id:'shards',n:8}]}, rr:550, stars:3 },
-    { arena:5, art:'abyss_ghost',    name:'深渊幽灵',       hp:2000, atk:108, def:32, reward:{items:[{id:'scroll',n:2},{id:'shards',n:10}]}, rr:700, stars:3 },
+    { arena:5, art:'abyss_rat',      name:'深渊巨鼠',       hp:1700, atk:95, def:28, reward:{items:[{id:'shards',n:3},{id:'shards',n:8}]}, rr:550, stars:3 },
+    { arena:5, art:'abyss_ghost',    name:'深渊幽灵',       hp:2000, atk:108, def:32, reward:{items:[{id:'shards',n:4},{id:'shards',n:10}]}, rr:700, stars:3 },
     /* arena 6 · 遗忘神殿 */
     { arena:6, art:'ruin_priest',  name:'神殿祭司',       hp:2600, atk:125, def:40, reward:{items:[{id:'essence',n:3},{id:'shards',n:15}]}, rr:900, stars:4, boss:true },
     { arena:6, art:'ruin_void',    name:'暗物质守卫',     hp:3200, atk:140, def:48, reward:{items:[{id:'essence',n:5},{id:'shards',n:20}]}, rr:1200, stars:4, elite:true },
-    { arena:6, art:'ruin_goddess',    name:'遗忘女神',       hp:4000, atk:165, def:55, reward:{items:[{id:'diamond',n:3},{id:'essence',n:8}]}, rr:1600, stars:5, boss:true }
+    { arena:6, art:'ruin_goddess',    name:'遗忘女神',       hp:4000, atk:165, def:55, reward:{items:[{id:'diamond',n:3},{id:'essence',n:8}]}, rr:1600, stars:5, boss:true },
+    /* arena 7 · 骷髅排水渠（旧管线里爬出来的东西） */
+    { arena:7, art:'beetle',  tint:'t-ash',   name:'锈蚀屎壳郎',   hp:4600, atk:150, def:42, reward:{items:[{id:'shards',n:10},{id:'ore',n:2}]}, rr:1500, stars:4 },
+    { arena:7, art:'rat',     tint:'t-ash',   name:'白骨鼠王',     hp:5200, atk:162, def:46, reward:{items:[{id:'shards',n:12},{id:'diamond',n:1}]}, rr:1700, stars:4 },
+    { arena:7, art:'knight',  tint:'t-ash',   name:'锈甲卫兵长',   hp:6000, atk:176, def:54, reward:{items:[{id:'diamond',n:2},{id:'essence',n:3}]}, rr:2000, stars:4, boss:true },
+    /* arena 8 · 云端马桶 */
+    { arena:8, art:'ghost',   tint:'t-sky',   name:'云汽幽灵',     hp:7000, atk:190, def:58, reward:{items:[{id:'diamond',n:2},{id:'essence',n:3}]}, rr:2400, stars:4 },
+    { arena:8, art:'plunger', tint:'t-sky',   name:'云端搋子兵',   hp:8000, atk:205, def:64, reward:{items:[{id:'diamond',n:3},{id:'essence',n:4}]}, rr:2700, stars:4 },
+    { arena:8, art:'queen',   tint:'t-sky',   name:'云端瓷后',     hp:9200, atk:220, def:72, reward:{items:[{id:'diamond',n:4},{id:'essence',n:6}]}, rr:3200, stars:5, boss:true },
+    /* arena 9 · 虚空尽头 */
+    { arena:9, art:'alien',   tint:'t-void',  name:'虚空触须',     hp:10500, atk:240, def:80, reward:{items:[{id:'diamond',n:4},{id:'essence',n:6}]}, rr:3800, stars:5 },
+    { arena:9, art:'ruin_void', tint:'t-void', name:'湮灭之影',    hp:12000, atk:260, def:88, reward:{items:[{id:'diamond',n:6},{id:'essence',n:8}]}, rr:4400, stars:5 },
+    { arena:9, art:'ruin_goddess', tint:'t-void', name:'虚空吞食者', hp:14000, atk:285, def:96, reward:{items:[{id:'diamond',n:10},{id:'essence',n:12}]}, rr:5200, stars:5, boss:true }
   ];
   /* ===== 怪物立绘：同一套圆润可爱的手绘风，用形状区分种类 ===== */
   /* 怪物立绘：统一画风（同一套描边/高光/投影/眼睛），每只一个标志物 */
   var MON_IMG = ['slime','guard','rat','ghost','knight','beast','plunger','gold','alien','alchemy','queen','lava_slime','lava_guard','abyss_rat','abyss_ghost','ruin_priest','ruin_void','ruin_goddess'];
-  function monsterArt(kind) {
+  function monsterArt(kind, tint) {
     var f = MON_IMG.indexOf(kind) >= 0 ? kind : 'slime';
-    return '<img class="mon-art-img" src="assets/art/' + f + '.webp" alt="" draggable="false" onerror="this.style.opacity=0">';
+    return '<img class="mon-art-img' + (tint ? ' ' + tint : '') + '" src="assets/art/' + f + '.webp" alt="" draggable="false" onerror="this.style.opacity=0">';
     /* 旧版内联 SVG 立绘，保留以备回退 */
     var INK = '#3A2418';
     function eye(cx, cy, r) {
@@ -1571,36 +1556,117 @@
   /* ============ 探索地图（原挑战塔改造） ============ */
   /* 区域 = 一张地图卡：解锁条件（累计便便）、怪物池、采集物、区域 Boss。
      去掉门票：进区域后自动探索，进度条满就抽一次事件（遇敌 / 采集 / 空手）。 */
+  /* 每张地图的解锁条件：累计便便打底，再卡一样当地特产；越深的地图材料越硬 */
   var REGIONS = [
     { id:'sewer', name:'下水道', sub:'潮气最重的暗渠，粪水慢慢流过',
-      needBag:0, arena:0, monsters:[0,1,2], boss:2, gatherW:[[80,180,55],[1,2,25],[1,1,20]],
+      needBag:0, need:[],
+      arena:0, monsters:[0,1,2], boss:2, gatherW:[[80,180,55],[1,2,25],[1,1,20]],
       gather:['poop','compressed','moss'],
       note:'便便苔贴在砖缝里，会发光' },
     { id:'marsh', name:'便便草原', sub:'一片褐绿色的草海，风一吹全是孢子',
-      needBag:1500, arena:1, monsters:[3,4,5], boss:5, gatherW:[[150,320,45],[1,2,30],[1,1,25]],
+      needBag:1500, need:[],
+      arena:1, monsters:[3,4,5], boss:5, gatherW:[[150,320,45],[1,2,30],[1,1,25]],
       gather:['poop','moss','ore'],
       note:'据说这里最早长出了便便植物' },
     { id:'orbit', name:'宇宙厕所', sub:'漂在轨道上的瓷白遗迹，重力坏了',
-      needBag:12000, arena:2, monsters:[6,7,8], boss:8, gatherW:[[300,700,40],[1,3,30],[1,2,30]],
+      needBag:12000, need:[{id:'shards',n:8}],
+      arena:2, monsters:[6,7,8], boss:8, gatherW:[[300,700,40],[1,3,30],[1,2,30]],
       gather:['poop','ore','shards'],
       note:'马桶圈里塞满了漂了几百年的旧便便' },
     { id:'temple', name:'卫生纸神殿', sub:'卷纸堆成的最后圣殿，女王住在最里面',
-      needBag:60000, arena:3, monsters:[9,10], boss:10, gatherW:[[800,1600,35],[2,4,35],[1,2,30]],
+      needBag:60000, need:[{id:'ore',n:6}],
+      arena:3, monsters:[9,10], boss:10, gatherW:[[800,1600,35],[2,4,35],[1,2,30]],
       gather:['poop','shards','essence'],
       note:'所有便便的来处，也所有便便的归处' },
     { id:'lava',   name:'火山口', sub:'熔岩翻涌的地下洞穴，炽热的便便蒸汽直冲头顶',
-      needBag:200000, arena:4, monsters:[11,12], boss:12, gatherW:[[1500,3000,40],[2,4,28],[2,3,25]],
-      gather:['poop','diamond','scroll'],
+      needBag:200000, need:[{id:'shards',n:20}],
+      arena:4, monsters:[11,12], boss:12, gatherW:[[1500,3000,40],[2,4,28],[2,3,25]],
+      gather:['poop','diamond','essence'],
       note:'岩浆里藏着闪亮的结晶' },
     { id:'abyss',  name:'深渊地带', sub:'无光的巨大空洞，传说最脏的便便沉在这里',
-      needBag:500000, arena:5, monsters:[13,14], boss:14, gatherW:[[3000,6000,38],[3,5,30],[2,4,28]],
-      gather:['poop','scroll','shards'],
+      needBag:500000, need:[{id:'essence',n:8}],
+      arena:5, monsters:[13,14], boss:14, gatherW:[[3000,6000,38],[3,5,30],[2,4,28]],
+      gather:['poop','diamond','shards'],
       note:'黑暗深处偶尔传来水声' },
     { id:'ruins',  name:'遗忘神殿', sub:'被时间掩埋的古殿，供奉着最初的便便之神',
-      needBag:1000000, arena:6, monsters:[15], boss:15, gatherW:[[6000,12000,35],[4,6,32],[3,5,30]],
+      needBag:1000000, need:[{id:'diamond',n:5}],
+      arena:6, monsters:[15], boss:15, gatherW:[[6000,12000,35],[4,6,32],[3,5,30]],
       gather:['poop','essence','shards'],
-      note:'墙壁上刻满了古老的排泄符文' }
+      note:'墙壁上刻满了古老的排泄符文' },
+    { id:'drain',  name:'骷髅排水渠', sub:'锈穿的旧管线，爬满了会动的东西',
+      needBag:2400000, need:[{id:'diamond',n:8}],
+      art:'rg_sewer', filt:'hue-rotate(200deg) saturate(.5) brightness(.85)',
+      arena:7, monsters:[18,19], boss:19, gatherW:[[9000,18000,38],[6,9,32],[4,6,30]],
+      gather:['poop','diamond','shards'],
+      note:'管壁上全是抓痕，不知道是谁留下的' },
+    { id:'cloud',  name:'云端马桶', sub:'浮在云层上的白瓷马桶，冲水声像打雷',
+      needBag:5000000, need:[{id:'diamond',n:14},{id:'gold',n:10}],
+      art:'rg_orbit', filt:'hue-rotate(-18deg) brightness(1.12) saturate(.7)',
+      arena:8, monsters:[20,21], boss:21, gatherW:[[20000,40000,36],[10,16,34],[6,10,30]],
+      gather:['poop','diamond','essence'],
+      note:'云上飘着一圈看不见的马桶圈' },
+    { id:'voidend',name:'虚空尽头', sub:'什么都没有，连颜色都被吸走了',
+      needBag:12000000, need:[{id:'diamond',n:30},{id:'essence',n:40}],
+      art:'rg_abyss', filt:'hue-rotate(255deg) saturate(1.3) brightness(.75)',
+      arena:9, monsters:[22,23], boss:23, gatherW:[[40000,80000,34],[14,22,34],[8,14,32]],
+      gather:['poop','diamond','essence'],
+      note:'走到这里的人，回来都说没走到过' }
   ];
+
+  /* 固定驻扎在每张地图上的 NPC：卖装备/材料的、给便灵出主意的、强化装备的 */
+  var REGION_NPCS = {
+    sewer: [
+      { id:'se_shop', name:'老屎壳郎', job:'杂货铺', talk:'下水道里什么都不缺，就是缺客人。',
+        goods:[{id:'glove',n:1,price:700},{id:'pants',n:1,price:700},{id:'moss',n:3,price:520}] },
+      { id:'se_scrap', name:'拾荒小鬼', job:'收废品', talk:'压缩便便能当门票，多囤点。',
+        goods:[{id:'compressed',n:2,price:900},{id:'boots',n:1,price:650}] }
+    ],
+    marsh: [
+      { id:'ma_moss', name:'苔农阿苔', job:'种苔人', talk:'苔要晒够三个日头才好用。',
+        goods:[{id:'moss',n:6,price:1100},{id:'fertilizer',n:2,price:1800}] },
+      { id:'ma_hunt', name:'猎人老枪', job:'跑山人', talk:'草原上跑得慢的，都成了肥料。',
+        goods:[{id:'sneaker',n:1,price:2400},{id:'shorts',n:1,price:2000}] }
+    ],
+    orbit: [
+      { id:'or_qm', name:'军需官', job:'军需处', talk:'补给按便便结算，不接受赊账。',
+        goods:[{id:'goggles',n:1,price:4200},{id:'sword',n:1,price:9000},{id:'ore',n:3,price:3600}] },
+      { id:'or_spirit', name:'便灵师·星', job:'便灵导师', talk:'便灵得喂，光靠时间涨不上去。', service:'spirit' }
+    ],
+    temple: [
+      { id:'te_forge', name:'神殿铁匠', job:'装备强化', talk:'给我材料和便便，我让它更硬。', service:'forge' },
+      { id:'te_pray', name:'卷纸神官', job:'神殿执事', talk:'碎片是从神像上掉下来的。',
+        goods:[{id:'shards',n:8,price:5200},{id:'scarf',n:1,price:3400}] }
+    ],
+    lava: [
+      { id:'la_forge', name:'熔炉匠', job:'装备强化', talk:'火够旺，铁才认你。', service:'forge' },
+      { id:'la_ore', name:'矿石贩子', job:'矿石生意', talk:'钻石？拿命换的。',
+        goods:[{id:'diamond',n:2,price:26000},{id:'ore',n:6,price:9000}] }
+    ],
+    abyss: [
+      { id:'ab_black', name:'黑市商人', job:'黑市', talk:'别说你见过我。',
+        goods:[{id:'mirror',n:1,price:32000},{id:'chain',n:1,price:40000}] },
+      { id:'ab_forge', name:'蚀骨匠', job:'装备强化', talk:'深渊里的铁，得用深渊的火。', service:'forge' }
+    ],
+    ruins: [
+      { id:'ru_pray', name:'古神低语', job:'神谕', talk:'……（它只是一直在念）',
+        goods:[{id:'essence',n:6,price:30000},{id:'coat',n:1,price:16000}] }
+    ],
+    drain: [
+      { id:'dr_iron', name:'锈铁商', job:'铁器摊', talk:'锈是保护层，别嫌弃。',
+        goods:[{id:'boxing',n:1,price:52000},{id:'coat',n:1,price:48000}] },
+      { id:'dr_body', name:'收尸人', job:'清道夫', talk:'打不过我的人都变成材料了。',
+        goods:[{id:'shards',n:20,price:38000},{id:'diamond',n:3,price:60000}] }
+    ],
+    cloud: [
+      { id:'cl_maid', name:'云端侍女', job:'瓷宫仆役', talk:'请把鞋擦干净再进来。',
+        goods:[{id:'diamond',n:5,price:120000},{id:'gold',n:3,price:80000}] },
+      { id:'cl_spirit', name:'便灵师·云', job:'便灵导师', talk:'喂养便灵，要先懂它。', service:'spirit' }
+    ],
+    voidend: [
+      { id:'vo_walk', name:'虚无行者', job:'无', talk:'……', 
+        goods:[{id:'essence',n:20,price:160000},{id:'diamond',n:10,price:220000}] }
+    ]
+  };
   var exploreData = { region:'', progress:{}, kills:{}, boss:{}, gather:{}, enteredAt:0 };
   var exploreView = '';      /* 当前打开的区域 id */
   var exploreProgress = 0;
@@ -1609,7 +1675,21 @@
   var exploreFightFrom = ''; /* 战斗结束后回到哪个区域 */
 
   function regionById(id) { for (var i = 0; i < REGIONS.length; i++) if (REGIONS[i].id === id) return REGIONS[i]; return null; }
-  function regionUnlocked(r) { return bag >= (r.needBag || 0); }
+  function regionUnlocked(r) {
+    if (bag < (r.needBag || 0)) return false;
+    var need = r.need || [];
+    for (var i = 0; i < need.length; i++) if (bagCount(need[i].id) < need[i].n) return false;
+    return true;
+  }
+  function regionNeedText(r) {
+    var out = [];
+    if (r.needBag) out.push(fmt(r.needBag) + ' 累计便便');
+    (r.need || []).forEach(function (x) {
+      out.push(itemName(x.id) + ' ×' + x.n);
+    });
+    return out;
+  }
+  function regionArtUrl(r) { return 'assets/art/' + (r.art || ('rg_' + r.id)) + '.webp'; }
   function regionIndex(id) { for (var i = 0; i < REGIONS.length; i++) if (REGIONS[i].id === id) return i; return 0; }
   function regionNext(r) { var i = regionIndex(r.id); return REGIONS[i + 1] || null; }
   function regionKills(id) { return exploreData.kills[id] || 0; }
@@ -1627,6 +1707,9 @@
     if (!r) return;
     if (!regionUnlocked(r)) return toast('还差 ' + fmt(Math.max(0, r.needBag - bag)) + ' 坨便便才解锁这片区域');
     exploreView = id;
+    regionViewId = id;
+    regionTab = 'over';
+    battlePeek = false;
     exploreData.region = id;
     exploreProgress = exploreData.progress[id] || 0;
     exploreLog = [];
@@ -1722,25 +1805,76 @@
      三围用统一模板，稀有度只改成长系数（1.00 / 1.08 / 1.16 / 1.25），
      等级按 Lv1~20、每级 +6%，避免不同皮肤之间白值差几十倍 */
   var SPIRIT_BASE = { hp: 900, atk: 90, def: 40 };
-  function spiritCoef() {
-    var r = skinRarity(curSkin);
+  var SPIRIT_MAX = 30;
+  var spiritLvMap = {};                 /* 每只便灵自己的等级，靠材料喂，跟玩家等级脱钩 */
+  function spiritCoef(id) {
+    var r = skinRarity(id || curSkin);
     return r >= 4 ? 1.25 : r === 3 ? 1.16 : r === 2 ? 1.08 : 1.00;
   }
-  function spiritLv() { return clampInt(Math.min(20, lv), 1, 20); }
-  function spiritGrowth() { return 1 + (spiritLv() - 1) * 0.06; }
-  function spiritStat(k) {
+  function spiritLv(id) { return clampInt(spiritLvMap[id || curSkin] || 1, 1, SPIRIT_MAX); }
+  function spiritSetLv(id, v) { spiritLvMap[id] = clampInt(v, 1, SPIRIT_MAX); }
+  function spiritGrowth(id) { return 1 + (spiritLv(id) - 1) * 0.045; }
+  function spiritStat(k, id) {
     var base = SPIRIT_BASE[k] || 0;
-    return Math.round(base * spiritCoef() * spiritGrowth());
+    return Math.round(base * spiritCoef(id) * spiritGrowth(id));
+  }
+  /* 升级消耗：便便打底，精华跟着涨；Lv10/20/30 卡一道升阶材料，用来消耗库存 */
+  function spiritCost(id) {
+    var lvNow = spiritLv(id), next = lvNow + 1;
+    var c = { poop: Math.round(160 * Math.pow(lvNow, 1.45)), item: null, n: 0, gate: '' };
+    if (lvNow >= 3) { c.item = 'essence'; c.n = 1 + Math.floor(lvNow / 6); }
+    if (next === 10) { c.item = 'shards'; c.n = 6; c.gate = '一阶'; }
+    if (next === 20) { c.item = 'ore'; c.n = 10; c.gate = '二阶'; }
+    if (next === 30) { c.item = 'diamond'; c.n = 4; c.gate = '三阶'; }
+    return c;
+  }
+  /* 便灵技能：每只一个，真的进战斗结算 */
+  var SPIRIT_SKILLS = {
+    classic: { n: '粪力冲撞', t: 'burst', v: 1.9, d: '第 1 回合伤害 ×1.9' },
+    gold:    { n: '黄金壁垒', t: 'def',   v: 34,  d: '战斗防御 +34' },
+    jade:    { n: '翡翠回春', t: 'leech', v: 0.16, d: '每次攻击回复 16% 伤害' },
+    ice:     { n: '霜冻迟缓', t: 'atkdn', v: 0.15, d: '敌方攻击 -15%' },
+    grape:   { n: '紫晶暴击', t: 'crit',  v: 0.22, d: '22% 概率暴击 ×1.8' },
+    lava:    { n: '熔岩爆发', t: 'burst', v: 2.2, d: '第 1 回合伤害 ×2.2' },
+    rainbow: { n: '虹光连击', t: 'crit',  v: 0.3,  d: '30% 概率暴击 ×1.7' },
+    shades:  { n: '酷炫瞄准', t: 'crit',  v: 0.26, d: '26% 概率暴击 ×1.9' },
+    super:   { n: '超能护体', t: 'hp',    v: 0.16, d: '生命 +16%' },
+    candy:   { n: '糖果甜蜜', t: 'leech', v: 0.12, d: '每次攻击回复 12% 伤害' },
+    neon:    { n: '霓虹闪光', t: 'crit',  v: 0.34, d: '34% 概率暴击 ×1.7' },
+    galaxy:  { n: '星轨吸附', t: 'hp',    v: 0.2,  d: '生命 +20%' },
+    diamond: { n: '钻石坚硬', t: 'def',   v: 52,  d: '战斗防御 +52' },
+    mecha:   { n: '机甲过载', t: 'burst', v: 2.5,  d: '第 1 回合伤害 ×2.5' },
+    dragon:  { n: '龙息灼烧', t: 'atkdn', v: 0.24, d: '敌方攻击 -24%' },
+    ghost:   { n: '幽灵汲取', t: 'leech', v: 0.2,  d: '每次攻击回复 20% 伤害' },
+    void:    { n: '虚空吞噬', t: 'crit',  v: 0.4,  d: '40% 概率暴击 ×2.0' }
+  };
+  function spiritSkill(id) { return SPIRIT_SKILLS[id || curSkin] || SPIRIT_SKILLS.classic; }
+  function spiritUpgrade(id) {
+    id = id || curSkin;
+    if (spiritLv(id) >= SPIRIT_MAX) return toast('已经是满级了');
+    var c = spiritCost(id);
+    if (rawPoop < c.poop) return toast('便便不够 · 需要 ' + fmt(c.poop));
+    if (c.item && bagCount(c.item) < c.n) {
+      var d = bagItemDef(c.item);
+      return toast((d ? d.name : c.item) + '不够 · 需要 ' + c.n);
+    }
+    takeRaw(c.poop);
+    if (c.item) takeItem(c.item, c.n);
+    spiritSetLv(id, spiritLv(id) + 1);
+    persist(); renderSpiritPanel(); renderEquipPanel(); renderStatPanel();
+    sfxUnlock();
+    toast((c.gate ? c.gate + '突破 · ' : '') + charName(id) + ' 升到 Lv.' + spiritLv(id));
   }
   /* 战斗面板 = 便灵三围 + 装备加成 + 一点存量加成（封顶，不随累计无限膨胀） */
   function playerStat(k) {
-    var b = equipBonus(), cs = charStats();
+    var b = equipBonus();
     var stock = Math.min(120, Math.floor(Math.sqrt(Math.max(0, bag)) / 80));
-    if (k === 'atk') return spiritStat('atk') + b.atk + stock * 2 + cs.atk;
-    if (k === 'hp') return spiritStat('hp') + b.hp + stock * 10 + cs.hp;
-    if (k === 'def') return spiritStat('def') + b.def + cs.def;
-    if (k === 'crit') return cs.crit;
-    if (k === 'spd') return cs.spd;
+    var sk = spiritSkill(curSkin);
+    var hpMul = sk.t === 'hp' ? (1 + sk.v) : 1;
+    var defAdd = sk.t === 'def' ? sk.v : 0;
+    if (k === 'atk') return spiritStat('atk') + b.atk + stock * 2;
+    if (k === 'hp') return Math.round((spiritStat('hp') + b.hp + stock * 10) * hpMul);
+    if (k === 'def') return spiritStat('def') + b.def + defAdd;
     return 0;
   }
   function startEncounter(fIdx, opts) {
@@ -1756,11 +1890,10 @@
       name: (opts.boss ? 'Boss · ' : (opts.elite ? '精英 · ' : '')) + fl.name,
       maxHp: hp, hp: hp, atk: atk, def: def,
       boss: !!fl.boss || !!opts.boss,
-      reward: fl.reward, rr: rr, stars: stars,
+      reward: fl.reward, rr: rr, stars: stars, skill: spiritSkill(curSkin),
       log: ['遭遇 · ' + fl.name],
       playerHp: playerStat('hp'), playerMaxHp: playerStat('hp'),
-      playerAtk: playerStat('atk'), playerDef: playerStat('def'),
-      playerCrit: playerStat('crit'), playerSpd: playerStat('spd'), turn: 0
+      playerAtk: playerStat('atk'), playerDef: playerStat('def'), turn: 0
     };
     exploreTimerStop();
     var ov = $('menuOverlay');
@@ -1782,8 +1915,9 @@
     exploreLogPush('击败区域 Boss，掉落 ' + got.join('、'));
     toast('BOSS 掉落：' + got.join('、'));
     if (next) {
-      banner((next.needBag <= bag ? '新地图已开放：' : '新地图线索：') + next.name);
-      exploreLogPush('解锁线索 · ' + next.name + (next.needBag > bag ? '（还需 ' + fmt(next.needBag - bag) + ' 坨便便）' : ''));
+      var openNext = regionUnlocked(next);
+      banner((openNext ? '新地图已开放：' : '新地图线索：') + next.name);
+      exploreLogPush('解锁线索 · ' + next.name + (openNext ? '' : '（需要 ' + regionNeedText(next).join(' · ') + '）'));
     }
     persist(); renderBagPanel();
   }
@@ -1818,11 +1952,10 @@
       floor: fIdx, floorObj: fl, name: fl.name,
       maxHp: fl.hp, hp: fl.hp, atk: fl.atk, def: fl.def,
       boss: !!fl.boss,
-      reward: fl.reward, rr: fl.rr, stars: fl.stars,
+      reward: fl.reward, rr: fl.rr, stars: fl.stars, skill: spiritSkill(curSkin),
       log: ['开战 · ' + fl.name],
       playerHp: playerStat('hp'), playerMaxHp: playerStat('hp'),
-      playerAtk: playerStat('atk'), playerDef: playerStat('def'),
-      playerCrit: playerStat('crit'), playerSpd: playerStat('spd'), turn: 0
+      playerAtk: playerStat('atk'), playerDef: playerStat('def'), turn: 0
     };
     if (!silent) openMenu('tower');
     renderTowerPanel();
@@ -1835,8 +1968,7 @@
 
   function towerTickStart() {
     towerTickStop();
-    var spd = towerBattle ? numOf(towerBattle.playerSpd) : 0;
-    towerTimer = setInterval(battleTick, Math.max(650, TOWER_TICK_MS / (1 + spd / 100)));
+    towerTimer = setInterval(battleTick, TOWER_TICK_MS);
   }
   function towerTickStop() {
     if (towerTimer) { clearInterval(towerTimer); towerTimer = null; }
@@ -1846,19 +1978,30 @@
     if (!towerBattle || towerBattle.ended) return;
     var b = towerBattle;
     b.turn++;
+    var sk = b.skill || null;
     // Player attacks
-    var crit = Math.random() * 100 < numOf(b.playerCrit);
     var pDmg = Math.max(1, b.playerAtk - b.def + Math.floor(Math.random()*3));
-    if (crit) pDmg *= 2;
+    var crit = false;
+    if (sk && sk.t === 'burst' && b.turn === 1) { pDmg = Math.round(pDmg * sk.v); b.log.push('【' + sk.n + '】爆发！'); }
+    if (sk && sk.t === 'crit' && Math.random() < sk.v) { pDmg = Math.round(pDmg * 1.8); crit = true; }
     b.hp -= pDmg;
-    b.log.push((crit ? '暴击 · ' : '') + '你 → ' + b.name + ' ' + pDmg + '点伤害');
+    b.log.push('你 → ' + b.name + ' ' + pDmg + '点伤害' + (crit ? '（暴击）' : ''));
+    if (sk && sk.t === 'leech') {
+      var heal = Math.round(pDmg * sk.v);
+      if (heal > 0) {
+        b.playerHp = Math.min(b.playerMaxHp, b.playerHp + heal);
+        b.log.push('【' + sk.n + '】回复 ' + heal);
+      }
+    }
     if (b.hp <= 0) { battleWin(); return; }
     // Enemy attacks
-    var eDmg = Math.max(1, b.atk - b.playerDef + Math.floor(Math.random()*2));
+    var eAtk = b.atk;
+    if (sk && sk.t === 'atkdn') eAtk = Math.max(1, Math.round(b.atk * (1 - sk.v)));
+    var eDmg = Math.max(1, eAtk - b.playerDef + Math.floor(Math.random()*2));
     b.playerHp -= eDmg;
     b.log.push(b.name + ' → 你 ' + eDmg + '点伤害');
     if (b.playerHp <= 0) { battleLose(); return; }
-    renderTowerPanel();
+    if (!battlePeek) renderTowerPanel();
     updBattleMini();
     if (b.turn % 5 === 0) persist();
   }
@@ -1894,7 +2037,7 @@
       }
       setTimeout(function () {
         if (towerBattle !== b) return;
-        towerBattle = null; persist(); updBattleMini();
+        towerBattle = null; battlePeek = false; persist(); updBattleMini();
         renderTowerPanel();
         if (exploreView) exploreTimerStart();
       }, 1700);
@@ -1955,7 +2098,7 @@
       towerEndTimerClear();
       setTimeout(function () {
         if (towerBattle !== b) return;
-        towerBattle = null; persist(); updBattleMini();
+        towerBattle = null; battlePeek = false; persist(); updBattleMini();
         renderTowerPanel();
         if (exploreView) exploreTimerStart();
       }, 1700);
@@ -1987,7 +2130,7 @@
     var arena = ARENAS[fl.arena] || ARENAS[0];
     box.innerHTML =
       '<div class="mb-stage" style="--abg:' + arena.bg + '">' +
-        '<div class="mb-art">' + monsterArt(fl.art) + '</div>' +
+        '<div class="mb-art">' + monsterArt(fl.art, fl.tint) + '</div>' +
         '<div class="mb-arena">' + arena.name + '</div>' +
       '</div>' +
       '<div class="set-row" style="display:block;border-color:#E3CBA6">' +
@@ -2007,13 +2150,20 @@
           (t.ended ? '' : ' · 还能挨 ' + Math.max(0, Math.ceil(t.playerHp / Math.max(1, t.atk))) + ' 下') + '</span>' +
       '</div>' +
       '<div class="cap-note" style="max-height:132px;overflow:auto">' + logs + '</div>' +
+      '<div class="mb-skill">便灵技能 · ' + ((t.skill || spiritSkill(curSkin)).n) + '：' + ((t.skill || spiritSkill(curSkin)).d) + '</div>' +
       '<div style="display:flex;gap:8px;margin-top:10px">' +
         (t.ended
           ? '<button class="sm" id="tpBack" style="flex:1">' + '返回战场' + '</button>'
-          : '<button class="ghost sm" id="tpRetreat" style="flex:1">撤退</button>') +
+          : '<button class="ghost sm" id="tpRetreat" style="flex:1">撤退</button>' +
+            (t.explore ? '<button class="ghost sm" id="tpPeek" style="flex:1">查看地图</button>' : '')) +
       '</div>';
     var rb = document.getElementById('tpRetreat');
     if (rb) rb.onclick = function () { towerEndTimerClear(); towerTickStop(); towerBattle = null; persist(); toast('已撤退'); renderTowerPanel(); if (exploreView) exploreTimerStart(); };
+    var pk = document.getElementById('tpPeek');
+    if (pk) pk.onclick = function () {
+      battlePeek = true; regionViewId = exploreFightFrom || exploreView; regionTab = 'over';
+      renderTowerPanel();
+    };
     var bk = document.getElementById('tpBack');
     if (bk) bk.onclick = function () { towerEndTimerClear(); towerTickStop(); towerBattle = null; persist(); renderTowerPanel(); };
   }
@@ -2030,96 +2180,224 @@
     for (var i = 0; i < TOWER_FLOORS.length; i++) if (TOWER_FLOORS[i].arena === a) { n++; if (towerCleared[i]) c++; }
     return { n: n, c: c };
   }
+  var regionViewId = '';       /* 正在查看的地图详情（不等于正在探索） */
+  var regionTab = 'over';
+  var battlePeek = false;      /* 战斗中点「查看地图」时不渲染战斗 */
+  var forgeOpen = false;
+
   function renderTowerPanel() {
     var b = $('towerBody');
     if (!b) return;
-    if (towerBattle) return renderTowerBattle();
-    /* 如果探索面板不可见（非当前active面板），渲染迷你浮窗 */
+    if (towerBattle && !battlePeek) return renderTowerBattle();
     var panelEl = $('panel-tower');
     if (!panelEl || panelEl.classList.contains('hidden') || !panelEl.offsetParent) {
       if (exploreView && !$('battleMini')) { _mkExploreMini(); renderExploreMini(); return; }
     }
-    if (exploreView) return renderExploreView();
-    var html = '';
-    html += '<div class="region-list">';
+    if (!regionViewId) return renderRegionList();
+    return renderRegionView();
+  }
+
+  /* ---- 地图列表：只负责「进门」，不直接开探索 ---- */
+  function renderRegionList() {
+    var b = $('towerBody'); if (!b) return;
+    var html = '<p class="panel-note">先点进去看地图，再决定要不要在这片区域探索。</p><div class="region-list">';
     REGIONS.forEach(function (r) {
-      var open = regionUnlocked(r), next = regionNext(r);
+      var open = regionUnlocked(r);
       var prog = exploreData.progress[r.id] || 0;
       var kills = regionKills(r.id), gathered = exploreData.gather[r.id] || 0;
-      html += '<div class="region-card' + (open ? '' : ' locked') + '">' +
-        '<div class="rc-art" style="background-image:url(assets/art/rg_' + r.id + '.webp);background-position:50% ' + ({abyss:'74%',lava:'52%',ruins:'44%',orbit:'40%'}[r.id] || '45%') + '">' +
-          (open ? '' : '<span class="rc-lock">' + ICONS.lock + '累计 ' + fmt(r.needBag) + '</span>') +
+      var style = 'background-image:url(' + regionArtUrl(r) + ');background-position:50% ' +
+        ({abyss:'74%',lava:'52%',ruins:'44%',orbit:'40%',drain:'58%',cloud:'40%',voidend:'70%'}[r.id] || '45%') + ';';
+      if (r.filt) style += 'filter:' + r.filt + ';';
+      var need = regionNeedText(r);
+      html += '<div class="region-card' + (open ? '' : ' locked') + '" data-rv="' + r.id + '" role="button" tabindex="0">' +
+        '<div class="rc-art" style="' + style + '">' +
+          (open ? '' : '<span class="rc-lock">' + ICONS.lock + '条件未达成</span>') +
           (regionBossDone(r.id) ? '<span class="rc-boss">' + ICONS.check + 'Boss 已清</span>' : '') +
+          (exploreView === r.id ? '<span class="rc-live">探索中</span>' : '') +
         '</div>' +
         '<div class="rc-body">' +
-          '<div class="rc-top"><b>' + r.name + '</b></div>' +
+          '<div class="rc-top"><b>' + r.name + '</b><span class="rc-arrow">›</span></div>' +
           '<div class="rc-sub">' + r.sub + '</div>' +
           (open
-            ? '<div class="rc-meta"><span>采集 ' + fmt(gathered) + '</span><span>击败 ' + kills + '</span><span>进度 ' + Math.round(prog) + '%</span></div>' +
-              '<button type="button" class="sm rc-go" data-region="' + r.id + '">' + (prog > 0 ? '继续探索' : '进入探索') + '</button>'
-            : '<div class="rc-need">还差 ' + fmt(Math.max(0, r.needBag - bag)) + ' 坨便便解锁</div>' +
-              '<button type="button" class="ghost sm" disabled>未解锁</button>') +
-        '</div>' +
-        '</div>';
+            ? '<div class="rc-meta"><span>采集 ' + fmt(gathered) + '</span><span>击败 ' + kills + '</span><span>进度 ' + Math.round(prog) + '%</span></div>'
+            : '<div class="rc-need">解锁需要：' + need.join(' · ') + '</div>') +
+        '</div></div>';
     });
     html += '</div>';
     b.innerHTML = html;
-    Array.prototype.forEach.call(b.querySelectorAll('[data-region]'), function (btn) {
-      btn.onclick = function () { exploreEnter(btn.getAttribute('data-region')); };
+    Array.prototype.forEach.call(b.querySelectorAll('[data-rv]'), function (el) {
+      el.onclick = function () {
+        regionViewId = el.getAttribute('data-rv');
+        regionTab = 'over'; forgeOpen = false;
+        exploreTimerStop();          /* 进详情页暂停自动探索，避免边看边刷 */
+        renderTowerPanel();
+      };
     });
   }
 
-  function renderExploreView() {
-    var box = $('towerBody'); if (!box) return;
-    var r = regionById(exploreView); if (!r) { exploreView = ''; return renderTowerPanel(); }
+  /* ---- 地图详情：标签页（概览 / 怪物 / 居民）---- */
+  function renderRegionView() {
+    var b = $('towerBody'); if (!b) return;
+    var r = regionById(regionViewId);
+    if (!r) { regionViewId = ''; return renderRegionList(); }
+    var open = regionUnlocked(r);
+    var exploring = exploreView === r.id;
     var bossDone = regionBossDone(r.id), kills = regionKills(r.id);
     var boss = TOWER_FLOORS[r.boss];
-    var logs = exploreLog.slice(-7).map(function (x) {
-      return '<div class="ex-log-row">' + esc(x) + '</div>';
-    }).join('') || '<div class="ex-log-row dim">还在走…</div>';
-    box.innerHTML =
-      '<button type="button" class="equip-back" data-exit="1">‹ 返回地图</button>' +
-      '<div class="ex-head"><b>' + r.name + '</b><span>' + exploreSpeed() + '% / 秒</span></div>' +
-      '<div class="ex-sub">' + r.note + '</div>' +
-      '<div class="ex-bar"><i id="exBar" style="width:' + Math.min(100, exploreProgress).toFixed(0) + '%"></i></div>' +
-      '<div class="ex-pct"><span id="exPct">' + Math.round(exploreProgress) + '%</span> · 进度满会触发事件</div>' +
-      '<div class="ex-loots">这一带能捡到：' + r.gather.map(function (gid) {
-        var gi = bagItemDef(gid); return gi ? gi.name : gid;
-      }).join(' · ') + '</div>' +
-      '<div class="ex-mons-head">这片区域的怪物</div>' +
-      '<div class="ex-mons">' + r.monsters.map(function (mi) {
+    var heroStyle = 'background-image:url(' + regionArtUrl(r) + ');';
+    if (r.filt) heroStyle += 'filter:' + r.filt + ';';
+
+    var html = '<button type="button" class="equip-back" data-rback="1">‹ 返回地图</button>';
+    if (towerBattle) {
+      html += '<div class="battle-return"><span>战斗中 · ' + esc(towerBattle.name) + '</span>' +
+        '<button type="button" class="sm primary" data-battle-back="1">回到战斗</button></div>';
+    }
+    html += '<div class="rv-hero" style="' + heroStyle + '"><div class="rv-hero-txt"><b>' + r.name + '</b><span>' + r.sub + '</span></div></div>';
+    html += '<div class="rv-tabs">' +
+      ['over', 'mons', 'npcs'].map(function (k) {
+        var nm = { over: '概览', mons: '怪物', npcs: '居民' }[k];
+        var cnt = k === 'mons' ? r.monsters.length + 1 : (k === 'npcs' ? (REGION_NPCS[r.id] || []).length : 0);
+        return '<button type="button" data-rtab="' + k + '"' + (regionTab === k ? ' class="on"' : '') + '>' + nm + (cnt ? '<i>' + cnt + '</i>' : '') + '</button>';
+      }).join('') + '</div>';
+
+    if (regionTab === 'over') {
+      html += '<div class="rv-stats">' +
+        '<span><b>' + fmt(exploreData.gather[r.id] || 0) + '</b>采集</span>' +
+        '<span><b>' + kills + '</b>击败</span>' +
+        '<span><b>' + Math.round(exploreData.progress[r.id] || 0) + '%</b>进度</span>' +
+        '<span><b>' + (bossDone ? '已清' : '待挑战') + '</b>Boss</span>' +
+      '</div>';
+      html += '<div class="rv-loots">这一带能捡到：' + r.gather.map(itemName).join(' · ') + '</div>';
+      if (!open) {
+        html += '<div class="rv-locked"><b>还没解锁</b><span>' + regionNeedText(r).join(' · ') + '</span></div>';
+      } else if (exploring) {
+        html += '<div class="ex-bar"><i id="exBar" style="width:' + Math.min(100, exploreProgress).toFixed(0) + '%"></i></div>' +
+          '<div class="ex-pct"><span id="exPct">' + Math.round(exploreProgress) + '%</span> · 进度满会触发事件 · ' + exploreSpeed() + '% / 秒</div>' +
+          '<button type="button" class="sm ex-stop" data-stop="1">停止探索</button>';
+      } else {
+        html += '<button type="button" class="sm rv-go" data-start="1">' + ((exploreData.progress[r.id] || 0) > 0 ? '继续探索' : '开始探索') + '</button>';
+      }
+      html += '<div class="ex-boss-line' + (bossDone ? ' done' : '') + '">' +
+        '<b>区域 Boss · ' + boss.name + '</b>' +
+        '<span>' + (bossDone ? '已击败 · 下一张地图已给线索' : (kills >= 1 ? 'HP ' + fmt(boss.hp) + ' · 可以挑战了' : '先在这片区域打赢 1 只怪')) + '</span>' +
+      '</div>' +
+      (bossDone || !open ? '' : '<button type="button" class="sm ex-boss-btn" data-boss="1"' + (kills >= 1 ? '' : ' disabled') + '>挑战 ' + boss.name + '</button>');
+      if (exploring) {
+        html += '<div class="ex-log">' + (exploreLog.slice(-7).map(function (x) {
+          return '<div class="ex-log-row">' + esc(x) + '</div>';
+        }).join('') || '<div class="ex-log-row dim">还在走…</div>') + '</div>';
+      }
+    }
+
+    if (regionTab === 'mons') {
+      html += '<div class="rv-mons">' + r.monsters.concat([r.boss]).filter(function (mi, i, arr) { return arr.indexOf(mi) === i; }).map(function (mi) {
         var m = TOWER_FLOORS[mi]; if (!m) return '';
         var isBoss = (mi === r.boss);
-        var tag = isBoss ? 'BOSS' : (m.elite ? '精英' : '普通');
-        return '<div class="ex-mon' + (m.elite ? ' elite' : '') + (isBoss ? ' boss' : '') + '">' +
-          '<div class="ex-mon-art">' + monsterArt(m.art) + '</div>' +
-          '<div class="ex-mon-name">' + m.name + '</div>' +
-          '<div class="ex-mon-meta">HP ' + fmt(m.hp) + '</div>' +
-          '<span class="ex-mon-tag">' + tag + '</span>' +
+        return '<div class="rv-mon' + (isBoss ? ' boss' : '') + '">' +
+          '<div class="rv-mon-art">' + monsterArt(m.art, m.tint) + '</div>' +
+          '<b>' + m.name + '</b>' +
+          '<span class="rv-mon-tag">' + (isBoss ? 'BOSS' : '普通') + '</span>' +
+          '<div class="rv-mon-stats"><span>HP ' + fmt(m.hp) + '</span><span>攻 ' + fmt(m.atk) + '</span><span>防 ' + fmt(m.def) + '</span></div>' +
+          '<div class="rv-mon-drop">掉落 ' + m.reward.items.map(function (x) {
+            return itemName(x.id) + '×' + x.n;
+          }).join('、') + '</div>' +
         '</div>';
-      }).join('') + '</div>' +
-      '<div class="ex-boss-line' + (bossDone ? ' done' : '') + '">' +
-        '<b>区域 Boss · ' + boss.name + '</b>' +
-        '<span>' + (bossDone ? '已击败 · 已解锁下一张地图线索' : (kills >= 1 ? 'HP ' + fmt(boss.hp) + ' · 可以挑战了' : '先在这片区域打赢 1 只怪')) + '</span>' +
-      '</div>' +
-      (bossDone ? '' : '<button type="button" class="sm ex-boss-btn" data-boss="1"' + (kills >= 1 ? '' : ' disabled') + '>挑战 ' + boss.name + '</button>') +
-      '<div class="ex-log">' + logs + '</div>' +
-      renderNpcCard(r);
-    var ex = box.querySelector('[data-exit]');
-    if (ex) ex.onclick = function () { exploreLeave(); };
-    var bb = box.querySelector('[data-boss]');
-    Array.prototype.forEach.call(box.querySelectorAll('[data-task]'), function (btn) {
-      btn.onclick = function () { npcClaimTask(btn.getAttribute('data-task')); };
+      }).join('') + '</div>';
+    }
+
+    if (regionTab === 'npcs') {
+      var npcs = REGION_NPCS[r.id] || [];
+      if (!npcs.length) html += '<p class="panel-note">这片区域还没有人愿意定居。</p>';
+      html += '<div class="rv-npcs">' + npcs.map(function (n) {
+        var h = '<div class="rv-npc"><div class="rv-npc-head"><span class="rv-npc-ava">' + n.name.slice(-1) + '</span>' +
+          '<div><b>' + n.name + '</b><span>' + n.job + '</span></div></div>' +
+          '<p class="rv-npc-talk">「' + n.talk + '」</p>';
+        if (n.service === 'forge') h += renderForgeBlock();
+        if (n.service === 'spirit') h += '<button type="button" class="sm ghost" data-gospirit="1">打开便灵面板</button>';
+        if (n.goods) {
+          h += '<div class="rv-goods">' + n.goods.map(function (g) {
+            var name = itemName(g.id);
+            var got = (npcData.bought[n.id + '|' + g.id] || 0);
+            return '<button type="button" class="rv-good" data-nbuy="' + n.id + '|' + g.id + '">' +
+              '<span class="rv-good-name">' + name + ' ×' + g.n + '</span>' +
+              '<span class="rv-good-price">' + fmt(g.price) + ' 便便</span>' +
+              (got >= 3 ? '<i>今日售完</i>' : '') + '</button>';
+          }).join('') + '</div>';
+        }
+        return h + '</div>';
+      }).join('') + '</div>';
+    }
+
+    b.innerHTML = html;
+    var rb = b.querySelector('[data-rback]');
+    if (rb) rb.onclick = function () {
+      regionViewId = ''; forgeOpen = false; renderTowerPanel();
+      if (exploreView) exploreTimerStart();
+    };
+    var bb = b.querySelector('[data-battle-back]');
+    if (bb) bb.onclick = function () { battlePeek = false; renderTowerPanel(); };
+    var st = b.querySelector('[data-start]');
+    if (st) st.onclick = function () { exploreEnter(r.id); };
+    var sp = b.querySelector('[data-stop]');
+    if (sp) sp.onclick = function () { exploreLeave(); toast('已停止探索'); renderTowerPanel(); };
+    Array.prototype.forEach.call(b.querySelectorAll('[data-rtab]'), function (btn) {
+      btn.onclick = function () { regionTab = btn.getAttribute('data-rtab'); renderTowerPanel(); };
     });
-    Array.prototype.forEach.call(box.querySelectorAll('[data-buy]'), function (btn) {
-      btn.onclick = function () { npcBuy(btn.getAttribute('data-buy')); };
+    Array.prototype.forEach.call(b.querySelectorAll('[data-nbuy]'), function (btn) {
+      btn.onclick = function () { npcShopBuy(btn.getAttribute('data-nbuy')); };
     });
-    if (bb) bb.onclick = function () {
+    Array.prototype.forEach.call(b.querySelectorAll('[data-gospirit]'), function (btn) {
+      btn.onclick = function () { openMenu('skin'); };
+    });
+    Array.prototype.forEach.call(b.querySelectorAll('[data-eup]'), function (btn) {
+      btn.onclick = function () { equipUpgrade(btn.getAttribute('data-eup')); };
+    });
+    var bg = b.querySelector('[data-boss]');
+    if (bg) bg.onclick = function () {
       if (towerBattle) return;
       if (regionKills(r.id) < 1) return toast('先在这片区域打赢一只怪');
       exploreLogPush('向 ' + boss.name + ' 发起挑战');
       startEncounter(r.boss, { region: r.id, boss: true });
     };
+  }
+
+  /* 铁匠：列出已穿戴的装备，点一下强化 */
+  function renderForgeBlock() {
+    var rows = EQUIP_SLOTS.map(function (sl) {
+      var it = equipItemDef(equipped[sl.id]);
+      if (!it) return '';
+      var lv = equipLvOf(it.id), c = equipUpCost(it.id);
+      var maxed = lv >= 10;
+      return '<div class="forge-row"><span class="forge-ico">' + it.icon + '</span>' +
+        '<div class="forge-info"><b>' + it.name + ' <i>+' + lv + '</i></b>' +
+        '<span>' + (maxed ? '已满强化' : fmt(c.poop) + ' 便便 · 碎片 ' + c.shards + (c.diamond ? ' · 钻石 ' + c.diamond : '')) + '</span></div>' +
+        (maxed ? '' : '<button type="button" class="sm" data-eup="' + it.id + '">强化</button>') + '</div>';
+    }).filter(Boolean).join('');
+    return '<div class="forge-block">' + (rows || '<span class="rv-npc-talk">先穿上装备再来找我。</span>') + '</div>';
+  }
+
+  /* NPC 每日限购：同一天同一件最多买 3 次 */
+  function npcShopBuy(key) {
+    var parts = key.split('|'), npcId = parts[0], itemId = parts[1];
+    var npc = null, goods = null;
+    Object.keys(REGION_NPCS).forEach(function (rid) {
+      (REGION_NPCS[rid] || []).forEach(function (n) {
+        if (n.id !== npcId) return;
+        npc = n;
+        (n.goods || []).forEach(function (g) { if (g.id === itemId) goods = g; });
+      });
+    });
+    if (!npc || !goods) return;
+    npcRollover();
+    var k = npcId + '|' + itemId, got = npcData.bought[k] || 0;
+    if (got >= 3) return toast('今天这份已经卖完了');
+    if (rawPoop < goods.price) return toast('便便不够 · 需要 ' + fmt(goods.price));
+    takeRaw(goods.price);
+    if (equipItemDef(itemId)) grantEquip(itemId, goods.n, 'NPC');
+    else addItem(itemId, goods.n);
+    npcData.bought[k] = got + 1;
+    persist(); renderBagPanel(); renderTowerPanel();
+    toast('买到 ' + itemName(itemId) + ' ×' + goods.n);
   }
 
   function updateExploreProgress() {
@@ -2171,6 +2449,12 @@
     if (el) el.classList.remove('show');
   }
 
+  /* 统一取名：材料走 BAG_ITEMS，装备走 EQUIP_ITEMS，都查不到才退回 id */
+  function itemName(id) {
+    var d = bagItemDef(id); if (d) return d.name;
+    var e = equipItemDef(id); if (e) return e.name;
+    return id;
+  }
   function bagItemDef(id) {
     for (var i = 0; i < BAG_ITEMS.length; i++) if (BAG_ITEMS[i].id === id) return BAG_ITEMS[i];
     return null;
@@ -2252,13 +2536,35 @@
     return o.join(' · ') || '无加成';
   }
   /* 统计当前装备的战斗加成；9 个槽位全满额外 +10% 攻击（套装加成） */
+  var equipLv = {};                    /* 装备强化等级：{ 装备id: 1~10 } */
+  var EQUIP_MAX_LV = 10;
+  function equipLvOf(id) { return clampInt(equipLv[id] || 1, 1, EQUIP_MAX_LV); }
+  function equipMul(id) { return 1 + (equipLvOf(id) - 1) * 0.18; }
+  function equipUpCost(id) {
+    var lv = equipLvOf(id);
+    return { poop: Math.round(3000 * Math.pow(1.85, lv - 1) / 100) * 100, shards: Math.ceil(lv / 2), diamond: lv >= 8 ? 1 : 0 };
+  }
+  function equipUpgrade(id) {
+    var it = equipItemDef(id); if (!it) return;
+    if (equipLvOf(id) >= EQUIP_MAX_LV) return toast('已经是满强化了');
+    var c = equipUpCost(id);
+    if (rawPoop < c.poop) return toast('便便不够 · 需要 ' + fmt(c.poop));
+    if (bagCount('shards') < c.shards) return toast('塔碎片不够 · 需要 ' + c.shards);
+    if (c.diamond && bagCount('diamond') < c.diamond) return toast('钻石不够 · 需要 ' + c.diamond);
+    takeRaw(c.poop); takeItem('shards', c.shards);
+    if (c.diamond) takeItem('diamond', c.diamond);
+    equipLv[id] = equipLvOf(id) + 1;
+    persist(); renderEquipPanel(); renderTowerPanel(); renderStatPanel();
+    sfxUnlock(); toast(it.name + ' 强化到 +' + equipLv[id]);
+  }
   function equipBonus() {
     var res = { atk: 0, hp: 0, def: 0, slots: 0, full: false, atkBonus: 0 };
     EQUIP_SLOTS.forEach(function (sl) {
       var it = equipItemDef(equipped[sl.id]);
       if (!it || !equipUnlocked(it)) return;
       res.slots++;
-      res.atk += (it.atk || 0); res.hp += (it.hp || 0); res.def += (it.def || 0);
+      var m = equipMul(it.id);
+      res.atk += Math.round((it.atk || 0) * m); res.hp += Math.round((it.hp || 0) * m); res.def += Math.round((it.def || 0) * m);
     });
     res.full = res.slots >= EQUIP_SLOTS.length;
     if (res.full) { res.atkBonus = Math.round(res.atk * 0.1); res.atk += res.atkBonus; }
@@ -2314,6 +2620,18 @@
         questClaimed = {};
         if (o.quests && typeof o.quests === 'object') {
           QUEST_DEFS.forEach(function (t) { if (o.quests[t.id]) questClaimed[t.id] = true; });
+        }
+        equipLv = {};
+        if (o.equipLv && typeof o.equipLv === 'object') {
+          Object.keys(o.equipLv).forEach(function (k) {
+            if (equipItemDef(k)) equipLv[k] = clampInt(o.equipLv[k], 1, 10);
+          });
+        }
+        spiritLvMap = {};
+        if (o.spiritLv && typeof o.spiritLv === 'object') {
+          Object.keys(o.spiritLv).forEach(function (k) {
+            if (skinById(k).id === k) spiritLvMap[k] = clampInt(o.spiritLv[k], 1, 30);
+          });
         }
         equipped = {};
         if (o.equipped && typeof o.equipped === 'object') {
@@ -2423,7 +2741,7 @@
   function buildSaveObj() {
     return { v: 4, rev: saveRev, updatedAt: saveAt, bag: bag, toilet: toilet, vesselLevel: vesselLevel,
       autoOn: autoOn, lastAutoAt: lastAutoAt, autoOfflineMs: autoOfflineMs, holdSince: holdSince,
-      items: bagItems, equipped: equipped, rawPoop: rawPoop, tech: tech, daily: daily,
+      items: bagItems, equipped: equipped, equipLv: equipLv, spiritLv: spiritLvMap, rawPoop: rawPoop, tech: tech, daily: daily,
       brilliant: brilliant, acquired: skinGranted, quests: questClaimed,
       towerBest: towerBest, towerStars: towerStars, towerCleared: towerCleared, towerFight: towerFightSnap(),
       explore: { pro: exploreData.progress, kills: exploreData.kills, boss: exploreData.boss, gather: exploreData.gather,
@@ -4013,107 +4331,98 @@
     sfxUnlock(); confetti(anchor().x, anchor().y, 30);
     renderSkins();
   }
-  /* 图鉴增量：只加介绍/语音数据，不改 SKINS 与解锁表 */
-  var SKIN_LORE = {
-    classic: { desc:'最朴实的起点，软乎乎地蹲在掌心里慢慢长大。', voice:'别看我圆，我可是会陪你蹲很久的！' },
-    gold:    { desc:'圆滚滚的肚皮像小金库，冲水时叮当响。', voice:'金光一闪，今天也是发财的一天！' },
-    jade:    { desc:'像一块温润翡翠，摸起来软软又清凉。', voice:'别急，先深呼吸，像我一样凉快。' },
-    ice:     { desc:'自带冰蓝光泽，连蓄力都像在吹空调。', voice:'热吗？靠近我，给你降降温。' },
-    grape:   { desc:'晶莹的紫水晶光，走路都带着果香。', voice:'我是紫晶葡萄，甜度刚刚好哦。' },
-    lava:    { desc:'肚子里藏着小火苗，越挤越有劲。', voice:'让一让，火山要爆发啦！' },
-    rainbow: { desc:'颜色会随着心情流动，越看越舍不得眨眼。', voice:'彩虹落下来的时候，记得许愿呀。' },
-    shades:  { desc:'一副墨镜遮住眼神，连堵点都变得有型。', voice:'别问几点，问就是帅。' },
-    super:   { desc:'小披风永远在飘，冲水瞬间自带起飞特效。', voice:'便便超人，出动！' },
-    candy:   { desc:'粉色糖霜撒满全身，连气氛都变甜了。', voice:'今天也想被你捧在手心里～' },
-    neon:    { desc:'身上绕着霓虹光带，待机时像在打拍子。', voice:'电流已充满，跟我的节奏走！' },
-    galaxy:  { desc:'身体里藏着一整条银河，安静时有星尘落下。', voice:'我的家啊，在很远很远的那片星海。' },
-    diamond: { desc:'每一面都在折射光，连影子都镶着边。', voice:'闪一下，就够你记住我了吧？' },
-    mecha:   { desc:'全身机甲纹路，启动时光效像引擎点火。', voice:'系统上线，产能全开！' },
-    dragon:  { desc:'金鳞一片片亮起，登场时像龙王巡游。', voice:'吾乃龙王，这泡屎要有排面。' },
-    ghost:   { desc:'半透明的身体飘着蓝光，安静得没有声音。', voice:'嘘——我是悄悄路过的幽灵哦。' },
-    void:    { desc:'身体像黑夜，星点在周围缓慢旋转，传说中的终点。', voice:'虚空之中，万物皆屎。' }
-  };
-  function skinPct(n) { return (((n - 1) * 100).toFixed(1).replace(/\.0$/, '')) + '%'; }
-  function skinStatBar(label, value, max) {
-    var w = Math.max(4, Math.min(100, Math.round(value / max * 100)));
-    return '<div class="stat-row"><span>' + label + '</span><i><b style="width:' + w + '%"></b></i><em>' + value + '</em></div>';
-  }
-  function playSkinVoice(s) {
-    if (!s) return;
-    var line = (SKIN_LORE[s.id] && SKIN_LORE[s.id].voice) || ('我是' + charName(s.id) + '，今天的便便也交给我吧！');
-    try {
-      if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
-        window.speechSynthesis.cancel();
-        var u = new SpeechSynthesisUtterance(line);
-        u.lang = 'zh-CN'; u.rate = 1.05; u.pitch = skinRarity(s.id) >= 3 ? 0.9 : 1.15;
-        window.speechSynthesis.speak(u);
-      }
-      toast('「' + charName(s.id) + '」：' + line);
-    } catch (e) {
-      toast('「' + charName(s.id) + '」：' + line);
-    }
-  }
-  function renderCharDetail(id) {
-    var box = $('charDetail');
-    if (!box) return;
-    var s = skinById(id || curSkin), st = charStats(s.id), prod = charProduction(s.id);
-    var lore = SKIN_LORE[s.id] || {};
-    box.innerHTML =
-      '<div class="char-detail-head">' +
-        '<span class="char-detail-pv">' + skinPreview(s) + '</span>' +
-        '<div class="char-detail-id">' +
-          '<div class="char-name">' + charName(s.id) + (s.id === curSkin ? '<small>出战中</small>' : '') + '</div>' +
-          '<div class="char-title">' + rarName(skinRarity(s.id)) + ' · 收获 ×' + prod.harvest + ' · ' + (s.id === curSkin ? '已解锁' : (skinGranted && skinGranted[s.id] ? '已结伴' : '图鉴')) + '</div>' +
-        '</div>' +
-      '</div>' +
-      '<p class="char-desc">' + (lore.desc || '便便图鉴中的一位伙伴。') + '</p>' +
-      '<div class="char-stats-title">战斗属性 <small>攻击 / 防御 / 生命 / 速度 / 暴击</small></div>' +
-      '<div class="char-stats">' +
-        skinStatBar('攻击', st.atk, 60) + skinStatBar('防御', st.def, 30) + skinStatBar('生命', st.hp, 450) +
-        skinStatBar('速度', st.spd, 22) + skinStatBar('暴击', st.crit, 10) +
-      '</div>' +
-      '<div class="char-prod-title">便便产出</div>' +
-      '<div class="char-prod">' +
-        '<span><small>蓄力速度</small><b>+' + skinPct(prod.squeeze) + '</b></span>' +
-        '<span><small>收获倍率</small><b>×' + prod.harvest + '</b></span>' +
-        '<span><small>挂机效率</small><b>+' + skinPct(prod.idle) + '</b></span>' +
-      '</div>' +
-      '<button class="char-voice" data-voice="' + s.id + '">🔊 角色语音</button>';
-    var vb = box.querySelector('[data-voice]');
-    if (vb) vb.onclick = function () { playSkinVoice(skinById(this.getAttribute('data-voice'))); };
-  }
+  var spiritDetail = null;
   function renderSkins() {
-    $('skinGrid').innerHTML = SKINS.map(function (s) {
-      var ok = unlocked(s);
-      var on = s.id === curSkin;
-      var cls = 'skin-item' + (on ? ' on' : '') + (ok ? '' : ' locked');
-      var cond = ok ? (on ? '使用中' : (skinGranted && skinGranted[s.id] ? '已结伴' : '已解锁')) :
-        (s.needC ? ('最高分 ' + s.need + ' 或连击 ' + s.needC) : ('最高分 ' + s.need));
-      var lock = ok ? '' : '<span class="lock-tag">' + ICONS.lock + '</span>';
-      return '<div class="' + cls + '" data-skin="' + s.id + '">' + lock +
-        '<span class="pv">' + skinPreview(s) + '</span>' +
-        '<div class="skin-name">' + s.name + '</div>' +
-        '<div class="skin-cond">' + cond + (s.worth > 1 ? ' · ×' + s.worth : '') + '</div></div>';
-    }).join('');
-    Array.prototype.forEach.call($('skinGrid').querySelectorAll('[data-skin]'), function (item) {
-      item.onclick = function () {
-        var s = skinById(item.getAttribute('data-skin'));
-        if (!unlocked(s)) {
-          renderCharDetail(s.id);
-          toast('最高分达到 ' + s.need + ' 才能解锁「' + s.name + '」');
+    var box = $('spiritBody');
+    if (!box) return;
+    if (spiritDetail) return renderSpiritDetail(box, spiritDetail);
+    var html = '<p class="panel-note">点一只便灵进去看属性、技能，喂材料升它的级。当前出战的便灵决定你的战斗三围。</p>';
+    html += '<div id="gachaBox"></div>';
+    html += '<div class="spirit-grid">';
+    SKINS.forEach(function (sk) {
+      var ok = unlocked(sk), on = sk.id === curSkin, lv = spiritLv(sk.id), r = skinRarity(sk.id);
+      html += '<div class="spirit-card r' + r + (on ? ' on' : '') + (ok ? '' : ' locked') + '" data-spd="' + sk.id + '" role="button" tabindex="0">' +
+        (ok ? '' : '<span class="lock-tag">' + ICONS.lock + '</span>') +
+        '<span class="sp-art">' + skinPreview(sk) + '</span>' +
+        '<b>' + sk.name + '</b>' +
+        '<span class="sp-rar r' + r + '">' + rarName(r) + ' · Lv.' + (ok ? lv : '—') + '</span>' +
+        (on ? '<span class="sp-on">出战</span>' : '') +
+      '</div>';
+    });
+    html += '</div>';
+    box.innerHTML = html;
+    renderGachaBox();
+    Array.prototype.forEach.call(box.querySelectorAll('[data-spd]'), function (el) {
+      el.onclick = function () {
+        var id = el.getAttribute('data-spd');
+        var sk = skinById(id);
+        if (!unlocked(sk)) {
+          toast('最高分达到 ' + sk.need + (sk.needC ? ' 或连击 ' + sk.needC : '') + ' 才能解锁「' + sk.name + '」');
           return;
         }
-        if (s.id === curSkin) { renderCharDetail(s.id); toast('正在使用「' + s.name + '」'); return; }
-        curSkin = s.id;
-        try { localStorage.setItem('ls_skin', curSkin); } catch (e) {}
-        applySkin(true); renderSkins();
-        sfxUnlock();
-        toast('已换上「' + s.name + '」');
+        spiritDetail = id;
+        renderSkins();
       };
     });
-    renderGachaBox();
-    renderCharDetail(curSkin);
   }
+
+  function renderSpiritDetail(box, id) {
+    var sk = skinById(id);
+    var lv = spiritLv(id), r = skinRarity(id), skl = spiritSkill(id);
+    var c = spiritCost(id), maxed = lv >= SPIRIT_MAX;
+    var cd = c.item ? bagItemDef(c.item) : null;
+    var havePoop = rawPoop >= c.poop, haveItem = !c.item || bagCount(c.item) >= c.n;
+    var hp = spiritStat('hp', id), atk = spiritStat('atk', id), def = spiritStat('def', id);
+    var html = '<button type="button" class="equip-back" data-spback="1">‹ 返回便灵</button>' +
+      '<div class="spd-hero r' + r + '">' +
+        '<span class="spd-art">' + skinPreview(sk) + '</span>' +
+        '<div class="spd-info"><b>' + sk.name + '</b>' +
+          '<span class="sp-rar r' + r + '">' + rarName(r) + '</span>' +
+          '<div class="spd-lv">Lv.<b>' + lv + '</b> / ' + SPIRIT_MAX +
+            '<span class="spd-bar"><i style="width:' + ((lv - 1) / (SPIRIT_MAX - 1) * 100).toFixed(0) + '%"></i></span>' +
+          '</div>' +
+          '<span class="spd-cond">' + (unlocked(sk) ? (sk.id === curSkin ? '正在出战' : '已解锁') :
+            (sk.needC ? '最高分 ' + fmt(sk.need) + ' 或连击 ' + sk.needC : '最高分 ' + fmt(sk.need))) + '</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="spd-stats">' +
+        '<div><label>生命</label><b>' + fmt(hp) + '</b><i>基础 900</i></div>' +
+        '<div><label>攻击</label><b>' + fmt(atk) + '</b><i>基础 90</i></div>' +
+        '<div><label>防御</label><b>' + fmt(def) + '</b><i>基础 40</i></div>' +
+      '</div>' +
+      '<div class="spd-mod"><span>稀有度系数 <b>×' + spiritCoef(id).toFixed(2) + '</b></span>' +
+        '<span>等级系数 <b>×' + spiritGrowth(id).toFixed(2) + '</b></span></div>' +
+      '<div class="spd-skill"><span class="spd-skill-tag">技能</span><b>' + skl.n + '</b><p>' + skl.d + '</p></div>';
+
+    html += '<div class="spd-up">';
+    if (maxed) {
+      html += '<p class="spd-up-max">已经喂到顶了 · Lv.' + SPIRIT_MAX + '</p>';
+    } else {
+      html += '<div class="spd-up-head"><b>升到 Lv.' + (lv + 1) + (c.gate ? ' · ' + c.gate + '突破' : '') + '</b>' +
+        '<span>' + ((lv + 1) === 10 || (lv + 1) === 20 || (lv + 1) === 30 ? '需要特殊材料' : '日常喂养') + '</span></div>' +
+        '<div class="spd-cost">' +
+          '<span class="' + (havePoop ? '' : 'lack') + '">' + itemPic('poop') + ' 需 ' + fmt(c.poop) + ' · 有 ' + fmt(rawPoop) + '</span>' +
+          (c.item ? '<span class="' + (haveItem ? '' : 'lack') + '">' + (cd ? cd.icon : '') + ' 需 ' + c.n + ' · 有 ' + bagCount(c.item) + '</span>' : '') +
+        '</div>' +
+        '<button type="button" class="sm primary" data-sup="' + id + '"' + (havePoop && haveItem ? '' : ' disabled') + '>喂养升级</button>';
+    }
+    html += '</div>';
+    if (sk.id !== curSkin) html += '<button type="button" class="sm spd-switch" data-sset="' + id + '">让它出战</button>';
+    box.innerHTML = html;
+    var bk = box.querySelector('[data-spback]');
+    if (bk) bk.onclick = function () { spiritDetail = null; renderSkins(); };
+    var up = box.querySelector('[data-sup]');
+    if (up) up.onclick = function () { spiritUpgrade(id); };
+    var st = box.querySelector('[data-sset]');
+    if (st) st.onclick = function () {
+      curSkin = id;
+      try { localStorage.setItem('ls_skin', curSkin); } catch (e) {}
+      applySkin(true); renderSkins(); renderEquipPanel();
+      sfxUnlock();
+      toast('「' + sk.name + '」出战');
+    };
+  }
+
   /* ============================================================
      11. 登录 UI
      ============================================================ */
@@ -4269,7 +4578,7 @@
       '<div class="panel-stat"><label>当前容器</label><b>' + v.icon + ' ' + v.name + '</b></div>' +
       '<div class="panel-stat"><label>已解锁便便</label><b>' + SKINS.filter(unlocked).length + ' / ' + SKINS.length + '</b></div>' +
       '<div class="panel-stat"><label>已解锁科技</label><b>' + TECH_NODES.filter(function (t) { return techUnlocked(t.id); }).length + ' / ' + TECH_NODES.length + '</b></div>' +
-      '<div class="panel-stat"><label>璀璨</label><b>' + ICONS.star + ' ' + fmt(brilliant) + '</b></div>' +
+      '<div class="panel-stat stat-br"><label>璀璨便便</label><b>' + ICONS.star + ' ' + fmt(brilliant) + '</b></div>' +
       '<div class="panel-stat"><label>已装备</label><b>' + Object.keys(equipped).length + ' / ' + EQUIP_SLOTS.length + '</b></div>' +
       '<div class="panel-stat"><label>挑战塔</label><b>' + Object.keys(towerCleared).length + ' / ' + TOWER_FLOORS.length + ' 层</b></div>' +
       '</div>';
@@ -4611,7 +4920,7 @@
   function taskRewardLabel(t) {
     var r = t.reward;
     if (r.skin) return '赠送 ' + charName(r.skin);
-    if (r.brilliant) return ICONS.star + ' ' + r.brilliant + ' 璀璨';
+    if (r.brilliant) return ICONS.star + ' ' + r.brilliant + ' 璀璨便便';
     if (r.raw) return itemPic('poop') + ' ' + fmt(r.raw);
     return '奖励';
   }
@@ -4635,17 +4944,17 @@
             '<span>进行中</span>') + '</div></div>';
       });
     } else {
-      html += '<p class="panel-note">' + (taskCat === 'novice'
-        ? '新手任务达成后自动发奖，赠送便便伙伴与璀璨便便。'
-        : '主线任务随累计进度自动发奖，璀璨便便用来结伴新伙伴。') + '</p>';
+      html += '<p class="panel-note">达成条件后要回来点「领取」才会发奖，别忘了领。</p>';
       QUEST_DEFS.filter(function (t) { return t.cat === taskCat; }).forEach(function (t) {
         var p = Math.min(questProgress(t), t.goal), done = p >= t.goal, claimed = !!questClaimed[t.id];
-        html += '<div class="task-card' + (claimed ? ' done' : '') + '">' +
+        var ready = done && !claimed;
+        html += '<div class="task-card' + (claimed ? ' done' : (ready ? ' ready' : '')) + '">' +
           '<div class="task-head"><span class="task-ico">' + ICONS.star + '</span>' +
-          '<div><b>' + t.name + '</b><span>' + t.desc + '</span></div></div>' +
+          '<div><b>' + t.name + '</b><span>' + t.desc + '</span></div>' +
+          (ready ? '<span class="task-ready-tag">可领取</span>' : '') + '</div>' +
           '<div class="task-bar"><i style="width:' + Math.min(100, p / t.goal * 100).toFixed(1) + '%"></i></div>' +
           '<div class="task-foot"><span>' + fmt(p) + ' / ' + fmt(t.goal) + ' · ' + taskRewardLabel(t) + '</span>' +
-          (claimed ? '<span class="task-tag">已完成</span>' : (done ? '<button type="button" class="primary" data-quest="' + t.id + '">领取</button>' : '<span>进行中</span>')) +
+          (claimed ? '<span class="task-tag">已领取</span>' : (done ? '<button type="button" class="primary" data-quest="' + t.id + '">领取奖励</button>' : '<span>进行中</span>')) +
           '</div></div>';
       });
     }
@@ -4675,7 +4984,7 @@
   var PANELS = [
     { id: 'bag',    icon: ICONS.bag, label: '背包', title: '背包',     render: renderBagPanel },
     { id: 'equip',  icon: ICONS.equip, label: '装备', title: '装备栏',   render: renderEquipPanel },
-    { id: 'skin',   icon: ICONS.skin, label: '便便', title: '便便图鉴',     render: renderSkins },
+    { id: 'skin',   icon: ICONS.skin, label: '便灵', title: '便灵面板',     render: renderSkins },
     { id: 'tech',   icon: ICONS.tech, label: '科技', title: '科技树',   render: renderTechPanel },
     { id: 'task',   icon: ICONS.task, label: '任务', title: '任务中心', render: renderTaskPanel },
     { id: 'craft',  icon: ICONS.craft, label: '制作', title: '制作',     render: renderCraftPanel, need: 'compress1' },
@@ -5069,7 +5378,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.04.169';
+  var LS_VER = '2026.12.04.170';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
