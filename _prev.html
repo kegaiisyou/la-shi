@@ -702,6 +702,9 @@
     color: #fff; border: none; background: linear-gradient(180deg,#F5B45E,#E08A28);
     box-shadow: 0 3px 0 #B96F1C; }
   /* ---------------- 玩家卡片 ---------------- */
+  .cm-name { border: none; background: none; box-shadow: none; transform: none; padding: 0; margin: 0;
+    font: inherit; color: inherit; cursor: pointer; text-decoration: underline dotted rgba(176,138,85,.5); }
+  .cm-name:hover { color: #8A5B20; }
   .pc-mask { position: fixed; inset: 0; z-index: 95; display: none; align-items: center; justify-content: center;
     background: rgba(40,24,8,.46); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
   .pc-mask.show { display: flex; }
@@ -3435,7 +3438,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.5.9</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.5.10</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -3517,7 +3520,7 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.5.9.js"></script>
+<script src="config.2026.12.5.10.js"></script>
 <script src="cloud.js"></script>
 <script src="game.js"></script>
 <script>

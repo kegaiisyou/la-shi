@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
  async function mk(u){
    const c=await b.newContext({viewport:{width:400,height:860}}), p=await c.newPage();
    p.on('pageerror',e=>console.log(u,'PE:',e.message.slice(0,90)));
-   await p.goto('http://localhost:8899/_prev.html',{waitUntil:'load'}); await p.waitForTimeout(1200);
+   await p.goto('https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.5.10.html',{waitUntil:'load'}); await p.waitForTimeout(1200);
    await p.evaluate(async(u)=>{ await CloudAuth.login(u,'123456');  }, u);
    await p.waitForTimeout(1200);
    return p;
