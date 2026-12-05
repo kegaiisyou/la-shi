@@ -1,12 +1,13 @@
-const {chromium}=require('playwright-core');
+const { chromium } = require('playwright');
 (async()=>{
-const b=await chromium.launch({executablePath:'/opt/browser/chrome',args:['--no-sandbox','--disable-gpu']});
-const p=await b.newPage();
-await p.goto('https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.03.124.html',{waitUntil:'domcontentloaded'});
-await p.waitForTimeout(2000);
-const r=await p.evaluate(()=>{
-  const g=document.querySelector('.tech-group-title .group-name');
-  return {titleHTML:g?g.innerHTML:'', firstIcon:(window.TECH_NODES?null:'na')};
-});
-console.log(JSON.stringify(r,null,1));
-await b.close();})();
+ const b=await chromium.launch({executablePath:'/opt/browser/chrome',args:['--no-sandbox','--disable-gpu']});
+ const p=await b.newPage({viewport:{width:400,height:860}});
+ p.on('pageerror',e=>console.log('PE:',e.message.slice(0,90)));
+ await p.goto('http://localhost:8899/_prev.html',{waitUntil:'domcontentloaded',timeout:45000}); await p.waitForTimeout(1200);
+ await p.evaluate(()=>{const el=document.querySelector('[data-gd-skip]');if(el)el.click();}); await p.waitForTimeout(300);
+ await p.click('#tabbar [data-tab="skin"]'); await p.waitForTimeout(700);
+ await p.click('[data-spd="classic"]'); await p.waitForTimeout(400);
+ console.log('sunset?',await p.evaluate(()=>!!document.querySelector('[data-sunset]')));
+ console.log('cond',await p.evaluate(()=>document.querySelector('.spd-cond').textContent));
+ await b.close();
+})();

@@ -4941,7 +4941,7 @@
     }
     html += '</div>';
     if (sk.id !== curSkin) html += '<button type="button" class="sm spd-switch" data-sset="' + id + '"' + (gearLocked() ? ' disabled' : '') + '>装备出战</button>';
-    else if (unlocked(sk)) html += '<button type="button" class="sm ghost spd-switch" data-sunset="' + id + '"' + (gearLocked() ? ' disabled' : '') + '>' + (spiritOn ? '卸下便灵' : '装备这只') + '</button>';
+
     box.innerHTML = html;
     var bk = box.querySelector('[data-spback]');
     if (bk) bk.onclick = function () { spiritDetail = null; renderSkins(); };
@@ -4958,14 +4958,7 @@
       sfxUnlock();
       toast('「' + sk.name + '」装备出战');
     };
-    var un = box.querySelector('[data-sunset]');
-    if (un) un.onclick = function () {
-      if (gearLocked()) return gearBlock();
-      spiritOn = !spiritOn;
-      try { localStorage.setItem('ls_skin_on', spiritOn ? '1' : '0'); } catch (e) {}
-      settleAuto(); persist(); renderSkins(); renderEquipPanel(); syncHelperVisible(); renderLive();
-      toast(spiritOn ? '「' + sk.name + '」已装备' : '已卸下便灵 · 不产出、不上场');
-    };
+
   }
 
   /* ============================================================
@@ -5164,17 +5157,18 @@
     var el = $('equipBody');
     if (spiritPick) {
       var dSp = '<button type="button" class="equip-back" data-back="1">‹ 返回装备栏</button>' +
-        '<p class="panel-note">便灵决定出战形态，点「便灵」面板可以更换出战。</p><div class="equip-list">';
+        '<p class="panel-note">便灵决定出战形态和挂机产出，卸下后会休息。</p><div class="equip-list">';
       SKINS.forEach(function (sk) {
         if (!unlocked(sk)) return;
-        var on = sk.id === curSkin;
+        var on = sk.id === curSkin && spiritOn;
         dSp += '<button type="button" class="equip-item' + (on ? ' on' : '') + '" data-spirit-pick="' + sk.id + '">' +
           '<span class="ei-ico">' + itemPic('s_' + sk.id) + '</span>' +
           '<span class="ei-main"><span class="ei-name">' + sk.name + '</span>' +
             '<span class="ei-stat">' + (sk.rainbow ? '虹彩' : '') + ' 三围系数 ' + (1 + ((sk.worth || 1) >= 20 ? 0.25 : (sk.worth || 1) >= 5 ? 0.16 : (sk.worth || 1) >= 1.6 ? 0.08 : 0)) .toFixed(2) + '×</span></span>' +
-          '<span class="ei-cond">' + (on ? '出战中' : '切换出战') + '</span></button>';
+          '<span class="ei-cond">' + (on ? '出战中' : (spiritOn ? '切换出战' : '可装备')) + '</span></button>';
       });
       dSp += '</div>';
+      if (spiritOn) dSp += '<button type="button" class="equip-unequip ghost" data-spirit-off="1">卸下便灵</button>';
       el.innerHTML = dSp;
       return;
     }
@@ -5225,10 +5219,13 @@
         '</button>';
     });
     var out = skinById(curSkin);
-    html += '<button type="button" class="equip-slot spirit" data-spirit="1">' +
-        '<span class="spirit-pic">' + itemPic('s_' + out.id) + '</span>' +
-        '<span class="spirit-main"><span class="equip-label">便灵・' + out.name + '</span>' +
-          '<span class="equip-tag">出战 Lv.' + spiritLv() + ' · 三围 ×' + spiritCoef().toFixed(2) + '</span></span>' +
+    html += '<button type="button" class="equip-slot spirit' + (spiritOn ? '' : ' empty') + '" data-spirit="1">' +
+        (spiritOn
+          ? '<span class="spirit-pic">' + itemPic('s_' + out.id) + '</span>' +
+            '<span class="spirit-main"><span class="equip-label">便灵・' + out.name + '</span>' +
+              '<span class="equip-tag">出战 Lv.' + spiritLv() + ' · 三围 ×' + spiritCoef().toFixed(2) + '</span></span>'
+          : '<span class="spirit-main"><span class="equip-label">便灵・未装备</span>' +
+              '<span class="equip-tag">已卸下 · 不产出、不上场</span></span>') +
         '<span class="spirit-arrow">›</span>' +
       '</button>' +
     '</div>' +
@@ -5241,12 +5238,22 @@
     if (gearLocked() && t.closest && (t.closest('[data-equip]') || t.closest('[data-unequip]') || t.closest('[data-spirit-pick]'))) return gearBlock();
     var sp = t.closest ? t.closest('[data-spirit]') : null;
     if (sp) { spiritPick = true; renderEquipPanel(); return; }
+    var spo = t.closest ? t.closest('[data-spirit-off]') : null;
+    if (spo) {
+      if (gearLocked()) return gearBlock();
+      spiritOn = false;
+      try { localStorage.setItem('ls_skin_on', '0'); } catch (e) {}
+      settleAuto(); persist(); renderEquipPanel(); renderSkins(); syncHelperVisible(); renderLive();
+      toast('便灵已卸下 · 不产出、不上场');
+      return;
+    }
     var spk = t.closest ? t.closest('[data-spirit-pick]') : null;
     if (spk) {
       var sid = spk.getAttribute('data-spirit-pick');
-      curSkin = sid;
-      try { localStorage.setItem('ls_skin', sid); } catch (err) {}
-      applySkin(true); spiritPick = false; persist(); renderEquipPanel(); toast('便灵已换成 ' + skinById(sid).name);
+      curSkin = sid; spiritOn = true;
+      try { localStorage.setItem('ls_skin', sid); localStorage.setItem('ls_skin_on', '1'); } catch (err) {}
+      applySkin(true); spiritPick = false; persist(); renderEquipPanel(); renderSkins(); syncHelperVisible(); renderLive();
+      toast('便灵已换成 ' + skinById(sid).name);
       return;
     }
     var sl = t.closest ? t.closest('[data-slot]') : null;
