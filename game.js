@@ -1215,7 +1215,7 @@
   TECH_NODES.forEach(function (n) { if (TECH_PIC[n.group]) n.icon = TECH_PIC[n.group]; });
 
   var RECIPES = [
-    { id: 'compressed', name: '压缩便便', icon: itemPic('compressed'), out: 1, cost: 5, mat: {}, tech: null, desc: '5 坨便便压成 1 块' },
+    { id: 'compressed', name: '压缩便便', icon: itemPic('compressed'), out: 1, cost: 10, mat: {}, tech: null, desc: '10 坨便便压成 1 块' },
     { id: 'compressed3', name: '高压压缩', icon: itemPic('compressed'), out: 3, cost: 20, outItem: 'compressed', mat: {}, tech: null, desc: '20 坨便便一次压成 3 块' },
     { id: 'dry', name: '干粪砖', icon: itemPic('dry'), out: 1, cost: 10, mat: { compressed: 3 }, tech: 'dry1', desc: '压缩便便 ×3 + 便便 ×10 烘干成 1 块' },
     { id: 'fertilizer', name: '有机肥', icon: itemPic('fertilizer'), out: 1, cost: 20, mat: { dry: 2 }, tech: 'ferment1', desc: '干粪砖 ×2 + 便便 ×20 发酵成 1 袋' },
@@ -5671,19 +5671,14 @@
     { id: 'flush', title: '把便便倒进袋子',
       desc: '夜壶满了点「倒夜壶」，倒进袋子的才算能用的便便。',
       check: function () { return rawPoop > 0; } },
-    { id: 'craft', title: '压出第一块压缩便便',
-      desc: '攒够 5 坨便便，去制作面板点「压缩」：5 坨压成 1 块，这是做装备的起点。',
-      panel: 'craft', btn: '去制作',
-      check: function () { return bagCount('compressed') > 0 ||
-        craftJobs.some(function (j) { return j.rid === 'compressed'; }); } },
     { id: 'tech', title: '便便还能升科技',
-      desc: '科技树用便便解锁：先点「双份挤压」，一次能挤更多；后面的容器、产出也都靠它。',
+      desc: '袋里的便便能当钱花：科技树先点「双份挤压」，一次挤得更多；容器、产出也都在这升。',
       panel: 'tech', btn: '去科技树' },
     { id: 'spirit', title: '记得领一只便灵',
       desc: '便灵决定战斗三围和挂机产出。新手任务升到 5 级会直接送一只，别忘了去领。',
       panel: 'task', btn: '去任务中心' },
     { id: 'done', title: '剩下的交给你',
-      desc: '装备加三围、地图刷材料、结伴抽便灵，慢慢玩。', last: true }
+      desc: '便便攒够 10 坨就能压成压缩便便，之后做装备、刷地图、结伴抽便灵，慢慢玩。', last: true }
   ];
   var tutEl = null;
   function tutCurrent() { return TUT_STEPS[tutStep] || null; }
