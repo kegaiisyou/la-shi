@@ -5719,7 +5719,8 @@
     var r = coopRoom, host = coopIsHost(), mine = coopMeIn(r);
     var mem = r.members || [];
     var html = '<div class="coop-code"><span>房间码</span><b>' + esc(r.code) + '</b>' +
-      '<button class="sm ghost" id="coopCopy">复制</button></div>' +
+      '<button class="sm ghost" id="coopCopy">复制</button>' +
+      '<button class="sm ghost" id="coopChatGo">队内聊天</button></div>' +
       '<div class="coop-floor"><span>关卡</span>';
     if (host) {
       html += '<select id="coopFloorSel">';
@@ -5762,6 +5763,13 @@
     var cp = box.querySelector('#coopCopy');
     if (cp) cp.onclick = function () {
       try { navigator.clipboard.writeText(r.code); toast('房间码已复制'); } catch (e) { toast('房间码：' + r.code); }
+    };
+    var cg = box.querySelector('#coopChatGo');
+    if (cg) cg.onclick = function () {
+      chatTab = 'room'; chatPeer = null;
+      if ($('menuOverlay')) $('menuOverlay').classList.remove('show');
+      openChat(); syncChatTabs(); refreshChat(true);
+      toast('队伍频道 · ' + r.code);
     };
     var fs = box.querySelector('#coopFloorSel');
     if (fs) fs.onchange = function () {
@@ -5872,6 +5880,7 @@
     var r = coopRoom, host = coopIsHost();
     var mem = (r.members || []).filter(function (m) { return m.uid !== coopUid; });
     coopPollStop(); coopTimerStop(); coopBattle = null; coopRoom = null; coopTab = 'home';
+    if (chatTab === 'room') { chatTab = 'world'; syncChatTabs(); if ($('chatPage') && $('chatPage').classList.contains('show')) refreshChat(); }
     if (host) CloudAuth.roomUpdate(r.id, { status: 'done', members: [], state: null });
     else CloudAuth.roomUpdate(r.id, { members: mem });
     if (inFight) toast('已退出组队');
@@ -6410,7 +6419,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.5.4';
+  var LS_VER = '2026.12.5.5';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -7031,6 +7040,7 @@
   }
   function chatRoomKey() {
     if (chatTab === 'team') return 'team';
+    if (chatTab === 'room') return coopRoom ? ('dm:coop:' + coopRoom.code) : null;
     if (chatTab === 'dm') {
       if (!chatPeer) return null;
       var a = chatMyUid || chatAnonId, b = chatPeer.uid;
@@ -7046,6 +7056,7 @@
     var t = $('chatTitle');
     if (t) {
       var label = chatTab === 'world' ? '世界频道' : chatTab === 'team' ? '组队大厅' :
+        chatTab === 'room' ? ('队伍频道' + (coopRoom ? ' · ' + coopRoom.code : '')) :
         (chatPeer ? '私聊 · ' + chatPeer.name : '私聊会话');
       var lead = t.querySelector('svg');
       t.textContent = label;
@@ -7053,6 +7064,7 @@
     }
     var inp = $('chatInput');
     if (inp) inp.placeholder = chatTab === 'team' ? '发个招募：缺 2 人 · 刷下水道…' :
+      chatTab === 'room' ? (coopRoom ? '只有队伍里的人能看到…' : '先创建或加入一个队伍') :
       chatTab === 'dm' ? (chatPeer ? '和 ' + chatPeer.name + ' 说点什么…' : '先选一个会话') : '说点什么…';
   }
   function startDm(uid, name) {
@@ -7114,7 +7126,14 @@
       return;
     }
     var room = chatRoomKey();
-    if (!room) { renderDmList(); return; }       /* 私聊还没选人：先列会话 */
+    if (!room) {
+      if (chatTab === 'room') {
+        var rb = $('chatList');
+        if (rb) rb.innerHTML = '<div class="chat-note">队伍频道只对同一队伍的人开放。先去「组队」建个房间，或输入房间码加入，再回来这里聊。</div>';
+        return;
+      }
+      renderDmList(); return;       /* 私聊还没选人：先列会话 */
+    }
     chatBootTry = 0;
     CloudAuth.chatList(30, room).then(function (list) {
       list = (list || []).slice().sort(function (a, b) { return (a.id || 0) - (b.id || 0); });
