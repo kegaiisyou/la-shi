@@ -2597,6 +2597,10 @@
   .spd-back-head { display: flex; align-items: baseline; justify-content: space-between; }
   .spd-back-head b { font-size: 12px; color: #6B4222; }
   .spd-back-head span { font-size: 8.5px; color: var(--ink3); }
+  .spd-bskill { display: flex; flex-direction: column; gap: 1px; padding: 6px 8px; border-radius: 9px;
+    background: rgba(255,255,255,.55); border: 1px solid rgba(203,169,126,.22); }
+  .spd-bskill b { font-size: 11px; color: #6B4222; }
+  .spd-bskill span { font-size: 9px; color: var(--ink3); line-height: 1.45; }
   .spd-talent { font-size: 9.5px; color: var(--ink2); background: rgba(247,232,206,.55); border-radius: 9px; padding: 5px 8px; }
   .spd-talent b { color: #8A5B20; }
   .spd-skill { padding: 10px 12px; border-radius: 13px; background: linear-gradient(180deg,#FFF6E4,#FBEBD2);
@@ -3446,7 +3450,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.5.13</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.5.14</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -3528,9 +3532,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.5.13.js"></script>
-<script src="cloud.2026.12.5.13.js"></script>
-<script src="game.2026.12.5.13.js"></script>
+<script src="config.2026.12.5.14.js"></script>
+<script src="cloud.2026.12.5.14.js"></script>
+<script src="game.2026.12.5.14.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {

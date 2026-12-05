@@ -141,13 +141,68 @@
       crit: +((0.5 + r * 0.9 + k * 0.12).toFixed(1))
     };
   }
+  /* ===================== 便灵后勤原型 =====================
+     每只便灵固定 3 个后勤技能，稀有度越高槽位越多（稀有 4、史诗 4、传说 5）。
+     技能是天生被动，随便灵等级放大；不再单独花便便升级。 */
+  var SPIRIT_ARCH = {
+    classic:'balance', gold:'balance', jade:'idle', ice:'burst', grape:'idle', lava:'burst',
+    rainbow:'balance', shades:'harvest', super:'burst', candy:'balance', neon:'burst',
+    mecha:'auto', galaxy:'auto', diamond:'auto', dragon:'burst', ghost:'gourmet', void:'legend'
+  };
+  var ARCH_SKILLS = {
+    balance: [{ n:'均衡挤压', d:'挤压速度 +8%', k:'squeeze', v:0.08 },
+              { n:'稳定挂机', d:'挂机产出 +8%', k:'idle', v:0.08 },
+              { n:'顺手采集', d:'采集效率 +10%', k:'harvest', v:0.10 }],
+    burst:   [{ n:'爆发挤压', d:'挤压速度 +45%，挂机 −35%', k:'squeeze', v:0.45, k2:'idle', v2:-0.35 },
+              { n:'憋太久会累', d:'离线补算上限 −20%', k:'offline', v:-0.2 },
+              { n:'余劲', d:'采集效率 +5%', k:'harvest', v:0.05 }],
+    idle:    [{ n:'慢性子', d:'挂机产出 +55%', k:'idle', v:0.55 },
+              { n:'手速一般', d:'挤压速度 −20%', k:'squeeze', v:-0.20 },
+              { n:'耐放', d:'离线补算上限 +30%', k:'offline', v:0.30 }],
+    auto:    [{ n:'自动冲水', d:'容器满了自动冲，入袋打七折，每分钟一次', k:'autoflush', v:0.7 },
+              { n:'产线协同', d:'挂机产出 +25%', k:'idle', v:0.25 },
+              { n:'零件回收', d:'采集效率 +15%', k:'harvest', v:0.15 }],
+    harvest: [{ n:'拾荒者', d:'采集效率 +45%', k:'harvest', v:0.45 },
+              { n:'轻装上阵', d:'挤压速度 +10%', k:'squeeze', v:0.10 },
+              { n:'走得多', d:'挂机产出 +5%', k:'idle', v:0.05 }],
+    gourmet: [{ n:'偷吃一口', d:'每次产出的 6% 换成特殊材料', k:'steal', v:0.06 },
+              { n:'吃饱了才干活', d:'挂机产出 +20%', k:'idle', v:0.20 },
+              { n:'嘴刁', d:'挤压速度 −10%', k:'squeeze', v:-0.10 }],
+    legend:  [{ n:'全能后勤', d:'挤压 +25% · 挂机 +25%', k:'squeeze', v:0.25, k2:'idle', v2:0.25 },
+              { n:'深渊仓储', d:'离线补算上限 +50%', k:'offline', v:0.5 },
+              { n:'自动冲水', d:'容器满了自动冲，入袋打七折，每分钟一次', k:'autoflush', v:0.7 }]
+  };
+  function backlineOf(id) {
+    id = id || curSkin;
+    var r = skinRarity(id), arch = SPIRIT_ARCH[id] || 'balance';
+    var base = ARCH_SKILLS[arch] || ARCH_SKILLS.balance;
+    var list = base.slice();
+    /* 稀有度补槽：稀有 +1，史诗 +1，传说 +2 */
+    if (r === 2) list.push({ n:'熟练工', d:'挂机产出 +6%', k:'idle', v:0.06 });
+    if (r === 3) list.push({ n:'老练', d:'挤压速度 +8% · 挂机 +8%', k:'squeeze', v:0.08, k2:'idle', v2:0.08 });
+    if (r === 4) list.push({ n:'传说体格', d:'挤压 +12% · 挂机 +12%', k:'squeeze', v:0.12, k2:'idle', v2:0.12 },
+                           { n:'深渊亲和', d:'采集 +20%', k:'harvest', v:0.20 });
+    var lv = spiritLv(id), k = 1 + Math.max(0, lv - 1) * 0.01;   /* 每级 +1% 技能强度 */
+    var eff = { squeeze:0, idle:0, harvest:0, offline:0, autoflush:0, steal:0 };
+    list.forEach(function (sk) {
+      if (eff[sk.k] !== undefined) eff[sk.k] += sk.v * k;
+      if (sk.k2 && eff[sk.k2] !== undefined) eff[sk.k2] += sk.v2 * k;
+    });
+    return { arch: arch, skills: list, eff: eff };
+  }
+
   function charProduction(id) {
     var s = skinById(id || curSkin), r = skinRarity(s.id), w = Math.max(1, numOf(s.worth) || 1);
-    return {
+    var out = {
       squeeze: +(1 + r * 0.03 + w * 0.012).toFixed(3),
       harvest: w,
       idle: +(1 + r * 0.04 + w * 0.018).toFixed(3)
     };
+    var bl = backlineOf(id).eff;
+    out.squeeze = +(out.squeeze * (1 + bl.squeeze)).toFixed(3);
+    out.idle = +(out.idle * (1 + bl.idle)).toFixed(3);
+    out.harvest = +(out.harvest * (1 + bl.harvest)).toFixed(3);
+    return out;
   }
 
   /* ---- 角色：四段软体（底层 / 中层带脸 / 上层 / 卷尖），各自独立形变 ---- */
@@ -521,7 +576,9 @@
     helperPopTimer = setTimeout(function () { helperEl.classList.remove('pop', 'squeeze'); }, 900);
   }
   function helperShouldShow() {
-    /* 刚进来（引导没做完）或没登录时不展示，避免和「按住中间」混淆 */
+    /* 只展示当前装备的那只便灵；没装备/未获得就不出现 */
+    if (!curSkin || !unlocked(skinById(curSkin))) return false;
+    /* 刚进来（引导没做完）或没登录时也不展示，避免和「按住中间」混淆 */
     return !!tutDone && !!(window.CloudAuth && CloudAuth.me && CloudAuth.me());
   }
   function syncHelperVisible() {
@@ -534,7 +591,7 @@
     var hName = $('helperName');
     if (hName) {
       var cnt = helperCount();
-      var txt = cnt > 1 ? '后勤便灵 ×' + cnt : '后勤便灵';
+      var txt = charName(curSkin) + (cnt > 1 ? ' ×' + cnt : '');
       if (hName.textContent !== txt) hName.textContent = txt;
     }
     var full = toilet >= currentVessel().cap;
@@ -558,7 +615,7 @@
     var awayMs = elapsed;                 /* 真实离开时长，结算卡要用 */
     var clamped = elapsed > autoOfflineMs;
     if (clamped) elapsed = autoOfflineMs;
-    if (techUnlocked('autoflush1') && toilet >= currentVessel().cap) maybeAutoFlush();
+    if (spiritAutoFlushLv() && toilet >= currentVessel().cap) maybeAutoFlush();
     var room = Math.max(0, currentVessel().cap - toilet);
     if (!autoOn || room === 0) {
       if (!holdSince) { holdSince = now; persist(); }   /* 暂停期间冻结进度，不清零 */
@@ -571,6 +628,11 @@
     }
     var step = autoStep(), n = Math.floor(elapsed / step) * helperCount() * (1 + helperYieldLv()), made = Math.min(n, room);
     if (made > 0) {
+      var steal = backlineOf(curSkin).eff.steal;
+      if (steal > 0 && Math.random() < steal * 6) {
+        addItem('shards', 1);
+        helperPop('偷偷吃掉一口，吐出 1 枚塔碎片');
+      }
       toilet += made;
       /* 被容量截断：不保留零散进度，冲水/扩容后重新计时 */
       lastAutoAt = made < n ? now : now - (elapsed % step);
@@ -4325,14 +4387,18 @@
     }
   }
   /* 满容器自动冲水：复用 flushToilet 的入账/同步链路，堵点按更低的自动概率判定 */
+  var lastSpiritFlush = 0;
+  function spiritAutoFlushLv() { return backlineOf(curSkin).eff.autoflush || 0; }
   function maybeAutoFlush() {
-    if (autoFlushing || !techUnlocked('autoflush1')) return;
+    if (autoFlushing || !spiritAutoFlushLv()) return;
     if (toilet < currentVessel().cap) return;
+    if (Date.now() - lastSpiritFlush < 60000) return;   /* 一分钟最多一次 */
+    lastSpiritFlush = Date.now();
     autoFlushing = true;
-    try { flushToilet(true); ensureDaily(); daily.autoFlush += 1; } finally { autoFlushing = false; }
+    try { flushToilet(true, 1 - spiritAutoFlushLv()); ensureDaily(); daily.autoFlush += 1; } finally { autoFlushing = false; }
   }
   /* 冲容器：里面的 1~cap 坨一次性转入背包，并升容器 / 升等级 / 同步云端 */
-  function flushToilet(auto) {
+  function flushToilet(auto, loss) {
     if (toilet <= 0) {
       if (!auto) toast(currentVessel().name + '是空的，先憋几坨～');
       return;
@@ -4340,7 +4406,7 @@
     var n = toilet, pileEl = $('poopPile'), c = anchor();
     var bonus = Math.floor(n * 0.08 * scoopLv());   /* 铲屎效率：额外铲出来的部分 */
     var worth = skinWorth();                        /* 皮肤倍率：稀有皮肤一坨顶好几坨 */
-    var paid = Math.floor(n * worth) + bonus;
+    var paid = Math.floor(n * worth * (loss === undefined ? 1 : Math.max(0.4, loss))) + bonus;
     var oldVessel = currentVessel(), vi = vesselIndex(oldVessel);
     var wasFull = n >= oldVessel.cap;   /* 只有满容器冲水才可能堵 */
     landed.slice().forEach(function (el) { el.classList.add('flushed'); });
@@ -4812,19 +4878,15 @@
   }
   /* 后勤技能：原来科技树里的小屎崽四条线，现在挂在每只便灵的详情页，全体共享 */
   function spiritBacklineHtml(id) {
-    var prod = charProduction(id);
-    var autoflush = TECH_NODES.filter(function (n) { return n.id === 'autoflush1'; })[0];
+    var bl = backlineOf(id), prod = charProduction(id);
+    var rows = bl.skills.map(function (sk) {
+      return '<div class="spd-bskill"><b>' + sk.n + '</b><span>' + sk.d + '</span></div>';
+    }).join('');
     return '<div class="spd-back">' +
-      '<div class="spd-back-head"><b>后勤技能</b><span>全体便灵共享 · 出战哪只都生效</span></div>' +
+      '<div class="spd-back-head"><b>后勤技能</b><span>' + bl.skills.length + ' 个 · 随等级增强</span></div>' +
       '<div class="spd-talent"><span>天赋</span>挤压 <b>×' + prod.squeeze.toFixed(2) + '</b>' +
-        ' · 挂机 <b>×' + prod.idle.toFixed(2) + '</b> · 采集 <b>×' + prod.harvest.toFixed(0) + '</b></div>' +
-      renderChainCard(HELPER_CNT_TECH_NODES, '协产数量') +
-      renderChainCard(HELPER_YIELD_TECH_NODES, '单次产量') +
-      renderChainCard(SCOOP_TECH_NODES, '铲屎效率') +
-      renderChainCard(AUTO_SPEED_TECH_NODES, '产出速度') +
-      renderChainCard(IDLE_TECH_NODES, '离线上限') +
-      (autoflush ? techCardHtml(autoflush) : '') +
-      '</div>';
+        ' · 挂机 <b>×' + prod.idle.toFixed(2) + '</b> · 采集 <b>×' + prod.harvest.toFixed(2) + '</b></div>' +
+      rows + '</div>';
   }
 
   function renderSpiritDetail(box, id) {

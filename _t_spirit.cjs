@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
   await p.evaluate(()=>{ const b=[...document.querySelectorAll('button')].find(x=>x.textContent.trim()==='跳过'); if(b) b.click(); });
   await p.waitForTimeout(500);
   await p.click('#tabbar [data-tab="skin"]'); await p.waitForTimeout(300);
-  await p.click('[data-panel="skin"]'); await p.waitForTimeout(600);
+  await p.click('#tabbar [data-tab="skin"]'); await p.waitForTimeout(600);
   console.log(vp.w,'grid:', (await p.evaluate(()=>document.getElementById('spiritBody').innerText)).replace(/\n/g,' | ').slice(0,90));
   // 点第一只已解锁便灵
   await p.evaluate(()=>{ document.querySelector('.spirit-card:not(.locked)').click(); });
