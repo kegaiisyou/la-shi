@@ -3123,6 +3123,21 @@
       res: { earned: resEarned, spent: resSpent, itemEarned: itemEarned, itemSpent: itemSpent } };
   }
   var storageWarned = false;
+  /* ===== 公开资料：登录后把昵称/便灵/战力/最高分/爬塔层推上去，别人点名字能看 ===== */
+  var profileAt = 0;
+  function profileSoon(force) {
+    if (!window.CloudAuth || !CloudAuth.isCloud || !CloudAuth.isCloud()) return;
+    if (!cloudUser()) return;
+    if (!force && Date.now() - profileAt < 900000) return;
+    profileAt = Date.now();
+    var sk = spiritSkill(curSkin);
+    CloudAuth.profilePush({
+      name: cloudUser(), skin: curSkin, lv: spiritLv(curSkin),
+      atk: playerStat('atk'), hp: playerStat('hp'), def: playerStat('def'),
+      best: best, tower: towerBest
+    });
+  }
+
   function persist() {
     saveRev = clampInt(saveRev + 1, 0, RES_MAX);
     saveAt = Date.now();
@@ -3139,6 +3154,7 @@
     }
     setLocalBest(bag);
     cloudSaveSoon();
+    profileSoon();
   }
 
   /* ============================================================
@@ -5660,6 +5676,11 @@
 
   /* ---------- 面板渲染 ---------- */
   function renderCoop() {
+    setTimeout(function () {
+      Array.prototype.forEach.call(document.querySelectorAll('.cm-name'), function (el) {
+        el.onclick = function () { openPlayerCard(el.getAttribute('data-pc'), el.getAttribute('data-nm')); };
+      });
+    }, 0);
     var box = $('coopBody'); if (!box) return;
     if (!coopCloudOn()) {
       box.innerHTML = '<p class="panel-note">联机组队需要云端组件，等网络恢复后再试。</p>';
@@ -5737,7 +5758,7 @@
       var on = m.uid === coopUid, isHost = m.uid === r.hostUid;
       html += '<div class="coop-mem-card' + (on ? ' on' : '') + '">' +
         '<span class="cm-art">' + skinPreview(skinById(m.skin)) + '</span>' +
-        '<div class="cm-info"><b>' + esc(m.name) + (isHost ? ' <i class="cm-tag">房主</i>' : '') + '</b>' +
+        '<div class="cm-info"><b><button type="button" class="cm-name" data-pc="' + esc(m.uid) + '" data-nm="' + esc(m.name) + '">' + esc(m.name) + '</button>' + (isHost ? ' <i class="cm-tag">房主</i>' : '') + '</b>' +
         '<span class="set-sub">Lv.' + (m.lv || 1) + ' · 攻' + m.atk + ' · 血' + m.hp + '</span></div>' +
         '<span class="cm-ready' + (m.ready || isHost ? ' ok' : '') + '">' + (m.ready || isHost ? '已准备' : '等待中') + '</span></div>';
     });
@@ -6419,7 +6440,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.5.5';
+  var LS_VER = '2026.12.5.6';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -6999,6 +7020,76 @@
   setTimeout(fbBadge, 3200);
   $('fbRefresh').addEventListener('click', loadFeedback);
 
+  /* ===================== 玩家卡片：资料 / 私聊 / 邀请组队 ===================== */
+  var pcUid = '', pcName = '';
+  function openPlayerCard(uid, name) {
+    uid = String(uid || '');
+    name = String(name || '玩家');
+    if (!uid) { toast('这位玩家没有可用的账号身份'); return; }
+    if (uid === chatMyUid) { toast('这是你自己'); return; }
+    pcUid = uid; pcName = name;
+    renderPlayerCard('loading');
+    if ($('playerCard')) $('playerCard').classList.add('show');
+    if (window.CloudAuth && CloudAuth.profileGet) {
+      CloudAuth.profileGet(uid).then(function (d) { if (pcUid === uid) renderPlayerCard(d); })
+        .catch(function () { if (pcUid === uid) renderPlayerCard(null); });
+    } else renderPlayerCard(null);
+  }
+  function pcSkinName(id) { return skinById(id || 'classic').name; }
+  function renderPlayerCard(d) {
+    var box = $('pcBody'); if (!box) return;
+    var mem = null;
+    if (coopRoom) coopRoom.members.forEach(function (m) { if (m.uid === pcUid) mem = m; });
+    var lv = d ? d.lv : (mem ? mem.lv : 0);
+    var atk = d ? d.atk : (mem ? mem.atk : 0);
+    var hp = d ? d.hp : (mem ? mem.hp : 0);
+    var def = d ? d.def : (mem ? mem.def : 0);
+    var skin = d ? d.skin : (mem ? mem.skin : 'classic');
+    var has = !!(d || mem);
+    var html = '<div class="pc-top"><span class="pc-ava">' + esc(pcName[0] || '玩') + '</span>' +
+      '<div class="pc-id"><b>' + esc(pcName) + '</b><span class="set-sub">' + (has ? pcSkinName(skin) + ' · Lv.' + (lv || 1) : '暂无公开资料') + '</span></div>' +
+      '<button type="button" class="pc-x" id="pcClose" aria-label="关闭">×</button></div>';
+    html += '<div class="pc-grid">' +
+      '<div><b>' + fmt(atk || 0) + '</b><span>攻击</span></div>' +
+      '<div><b>' + fmt(hp || 0) + '</b><span>生命</span></div>' +
+      '<div><b>' + fmt(def || 0) + '</b><span>防御</span></div>' +
+      '<div><b>' + (d ? fmt(d.best || 0) : '—') + '</b><span>最高分</span></div>' +
+      '<div><b>' + (d ? (d.tower || 0) + ' 层' : '—') + '</b><span>爬塔</span></div></div>';
+    var inRoom = !!(coopRoom && coopRoom.members.some(function (m) { return m.uid === pcUid; }));
+    html += '<div class="pc-acts"><button type="button" class="sm" id="pcDm">私聊</button>' +
+      '<button type="button" class="sm primary" id="pcInvite"' + (inRoom ? ' disabled' : '') + '>' + (inRoom ? '已在队伍' : '邀请组队') + '</button></div>';
+    if (!has) html += '<p class="panel-note" style="margin:8px 2px 0">对方还没在云端留下资料，可能很久没上线。</p>';
+    box.innerHTML = html;
+    var cl = box.querySelector('#pcClose'); if (cl) cl.onclick = closePlayerCard;
+    var dm = box.querySelector('#pcDm'); if (dm) dm.onclick = function () { closePlayerCard(); chatTab = 'dm'; startDm(pcUid, pcName); };
+    var inv = box.querySelector('#pcInvite'); if (inv) inv.onclick = function () { pcInvite(); };
+  }
+  function closePlayerCard() { if ($('playerCard')) $('playerCard').classList.remove('show'); }
+  if ($('playerCard')) $('playerCard').addEventListener('click', function (e) { if (e.target === this) closePlayerCard(); });
+  function pcInvite() {
+    if (!coopRoom) return toast('先创建或加入一个队伍，才能邀请别人');
+    if (coopRoom.members.some(function (m) { return m.uid === pcUid; })) return toast('TA 已经在队伍里');
+    if (coopRoom.hostUid !== coopUid) return toast('只有房主能邀请人');
+    var meUid = chatMyUid || coopUid || '';
+    if (!meUid) return toast('先登录再邀请');
+    var txt = '邀请你组队，房间码 ' + coopRoom.code;
+    CloudAuth.chatSend(txt, 'dm:' + [meUid, pcUid].sort().join('|')).then(function (r) {
+      if (!r || !r.ok) return toast((r && r.msg) || '邀请发送失败');
+      toast('已把邀请发到 ' + pcName + ' 的私聊');
+      closePlayerCard();
+    });
+  }
+  function joinFromInvite(code) {
+    code = String(code || '').toUpperCase();
+    if (!code) return;
+    if (coopRoom && coopRoom.code === code) { toast('你已经在这个队伍里'); return; }
+    if (coopRoom && !confirm('你已在队伍「' + coopRoom.code + '」，先离开再加入 ' + code + '？')) return;
+    if (coopRoom) coopLeave(true);
+    if ($('chatPage')) $('chatPage').classList.remove('show');
+    openMenu('coop');
+    setTimeout(function () { coopJoin(code); }, 260);
+  }
+
   /* ===================== 世界频道 ===================== */
   var CHAT_COOL_KEY = 'ls_chat_last', CHAT_GAP = 12;
   var CHAT_PEERS_KEY = 'ls_dm_peers';
@@ -7110,8 +7201,10 @@
       var nm = mine ? chatMine : m.name;
       var self = nm === chatMine;
       return '<div class="cm' + (self ? ' me' : '') + '">' + chatAv(nm, self || chatTab === 'dm' ? '' : (m.uid || '')) +
-        '<div class="cbd"><span class="cnm">' + esc(nm) + '<i class="ct">' + chatTime(m.t) + '</i></span>' +
-        '<span class="ctx">' + esc(m.body) + '</span></div></div>';
+        '<div class="cbd"><span class="cnm"><button type="button" class="cnm-btn" data-pc="' + esc(self ? '' : (m.uid || '')) + '" data-nm="' + esc(nm) + '">' + esc(nm) + '</button><i class="ct">' + chatTime(m.t) + '</i></span>' +
+        '<span class="ctx">' + esc(m.body) + '</span>' +
+        (function () { var iv = /房间码\s*([A-Z0-9]{5})/.exec(m.body || ''); return iv ? '<button type="button" class="chat-join" data-joinroom="' + iv[1] + '">加入队伍</button>' : ''; })() +
+        '</div></div>';
     }).join('');
   }
   function esc(t) {
@@ -7143,6 +7236,12 @@
         box.innerHTML = (chatTab === 'dm' && chatPeer ? '<span class="dm-back" id="dmBack">‹ 会话列表</span>' : '') +
           chatBubbles(list);
         if (scroll || atBottom) box.scrollTop = box.scrollHeight;
+        Array.prototype.forEach.call(box.querySelectorAll('.cnm-btn'), function (el) {
+          el.onclick = function () { openPlayerCard(el.getAttribute('data-pc'), el.getAttribute('data-nm')); };
+        });
+        Array.prototype.forEach.call(box.querySelectorAll('[data-joinroom]'), function (el) {
+          el.onclick = function () { joinFromInvite(el.getAttribute('data-joinroom')); };
+        });
         Array.prototype.forEach.call(box.querySelectorAll('.cav[data-uid]'), function (el) {
           el.onclick = function () { startDm(el.getAttribute('data-uid'), el.getAttribute('data-nm')); };
         });

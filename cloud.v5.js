@@ -575,6 +575,31 @@
     }).then(function () { return true; }).catch(function () { return false; });
   }
 
+  /* ===== 公开资料（ls_profile：只读他人，只写自己）===== */
+  function profileGet(uid) {
+    if (!cloud || !uid) return Promise.resolve(null);
+    return ensureAuth().then(function () {
+      return send(db.from('ls_profile').select('uid,name,skin,lv,atk,hp,def,best,tower,updated_at').eq('uid', uid).limit(1));
+    }).then(function (res) { return (res.data || [])[0] || null; }).catch(function () { return null; });
+  }
+  function profilePush(data) {
+    if (!cloud || !data) return Promise.resolve(false);
+    return self().then(function (w) {
+      if (!w || !w.logged) return false;
+      var row = {
+        uid: w.uid, name: data.name || w.name, skin: String(data.skin || 'classic').slice(0, 20),
+        lv: Math.max(0, parseInt(data.lv, 10) || 0), atk: Math.max(0, parseInt(data.atk, 10) || 0),
+        hp: Math.max(0, parseInt(data.hp, 10) || 0), def: Math.max(0, parseInt(data.def, 10) || 0),
+        best: Math.max(0, parseInt(data.best, 10) || 0), tower: Math.max(0, parseInt(data.tower, 10) || 0),
+        updated_at: new Date().toISOString()
+      };
+      return send(db.from('ls_profile').update(row).eq('uid', w.uid).select('uid')).then(function (res) {
+        if (((res.data || []).length) > 0) return true;
+        return send(db.from('ls_profile').insert([row]).select('uid')).then(function () { return true; });
+      });
+    }).catch(function () { return false; });
+  }
+
   window.CloudAuth = {
     init: init, isCloud: function () { return cloud; },
     register: register, login: login, logout: logout, me: me, setMe: setMe, storageOk: storageOk,
@@ -584,6 +609,7 @@
     chatList: chatList, chatSend: chatSend, chatSelf: self,
     fbSend: fbSend, fbList: fbList, fbHandle: fbHandle,
     savePush: savePush, savePull: savePull, saveClear: saveClear, deviceId: deviceId,
-    roomCreate: roomCreate, roomGet: roomGet, roomOpen: roomOpen, roomUpdate: roomUpdate, roomSelf: self
+    roomCreate: roomCreate, roomGet: roomGet, roomOpen: roomOpen, roomUpdate: roomUpdate, roomSelf: self,
+    profileGet: profileGet, profilePush: profilePush
   };
 })();
