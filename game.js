@@ -5667,7 +5667,7 @@
   var TUT_STEPS = [
     { id: 'tap', title: '先挤一坨便便',
       desc: '按住中间虚线圈里别松手，蓄力满了再松手，第一坨就出来了。',
-      check: function () { return bag >= 20; } },
+      check: function () { return toilet > 0 || bag > 0; } },
     { id: 'flush', title: '把便便冲进夜壶',
       desc: '便便攒满点「倒夜壶」，冲到袋子里的才算可用便便。',
       check: function () { return rawPoop > 0; } },
@@ -5713,8 +5713,9 @@
   function tutPlace() {
     if (!tutEl) return;
     var foot = document.querySelector('footer');
-    var h = foot ? Math.round(foot.getBoundingClientRect().height) : 120;
-    tutEl.style.bottom = (h + 8) + 'px';
+    /* 用页脚顶边算，别只用高度：页脚含安全区/蓄力条时会量少，卡片会压住夜壶条 */
+    var gap = foot ? Math.round(window.innerHeight - foot.getBoundingClientRect().top + 8) : 128;
+    tutEl.style.bottom = gap + 'px';
   }
   function tutAdvance() {
     var st = tutCurrent();
