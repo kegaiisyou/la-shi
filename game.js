@@ -4912,6 +4912,7 @@
       $('authOverlay').classList.remove('show');
       refreshUser();
       toast(res.bound === false ? '登录成功 · 设备绑定失败' : '欢迎回来，' + (res.me ? res.me.nickname : ''));
+      setTimeout(function () { profileSoon(true); }, 400);
       if (res.me && cloudOn) {
         window.CloudAuth.pullBest(res.me.user).then(function (b) {
           if (b > bag) { var add = b - bag; bag = b; best = bag; addRaw(add); lv = levelFrom(bag); persist(); render(); renderSkins(); renderBagPanel(); }
@@ -5570,6 +5571,7 @@
   function tutCurrent() { return TUT_STEPS[tutStep] || null; }
   function tutRender() {
     if (!tutEl) return;
+    if (window.__gdHide) { tutEl.classList.remove('on'); tutEl.innerHTML = ''; document.body.classList.remove('tut-on'); return; }
     if (tutDone || !tutCurrent()) {
       tutEl.classList.remove('on'); tutEl.innerHTML = '';
       document.body.classList.remove('tut-on');
@@ -5619,6 +5621,7 @@
     if (tutEl) return;
     tutEl = document.createElement('div');
     tutEl.id = 'guideCard'; tutEl.className = 'guide-card';
+    window.__gdHold = function (hide) { window.__gdHide = !!hide; tutRender(); };
     document.body.appendChild(tutEl);
     tutEl.addEventListener('click', function (e) {
       var t = e.target;
@@ -5862,7 +5865,12 @@
         coopBusy = false;
         if (!r.ok) { coopErr = '联机服务暂时不可用，稍后再试'; renderCoop(); return; }
         toast('房间已建好，房间码 ' + r.code);
-        coopJoin(r.code);
+        /* 直接进房，不必再回读一次（省掉 2 秒等待） */
+        var me = coopSelfMember(true);
+        coopRoom = { id: r.id, code: r.code, hostUid: me.uid, hostName: me.name, mode: 'tower',
+          floor: floor, status: 'wait', members: [me], state: null, t: Date.now() };
+        coopBattle = null; coopTab = 'room';
+        renderCoop(); coopPollStart();
       });
     });
   }
@@ -7168,9 +7176,29 @@
     refreshChat(true);
     toast('私聊 · ' + name);
   }
+  var dmInboxOn = false;
+  function pullChatInbox(cb) {
+    if (dmInboxOn || !chatMyUid || !window.CloudAuth || !CloudAuth.chatInbox) { if (cb) cb(false); return; }
+    dmInboxOn = true;
+    CloudAuth.chatInbox(chatMyUid).then(function (list) {
+      dmInboxOn = false;
+      var before = JSON.stringify(chatPeers()), changed = false;
+      (list || []).forEach(function (m) {
+        var room = String(m.room || '');
+        if (room.indexOf('dm:') !== 0 || room.indexOf('dm:coop:') === 0) return;
+        var other = room.slice(3).split('|').filter(function (x) { return x && x !== chatMyUid; })[0];
+        if (!other || !m.name) return;
+        var have = chatPeers().some(function (p) { return p.uid === other; });
+        if (!have) { rememberPeer({ uid: other, name: m.name }); changed = true; }
+      });
+      if (changed && JSON.stringify(chatPeers()) !== before) { if (cb) cb(true); }
+      else if (cb) cb(false);
+    }).catch(function () { dmInboxOn = false; if (cb) cb(false); });
+  }
   function renderDmList() {
     var box = $('chatList');
     if (!box) return;
+    pullChatInbox(function (changed) { if (changed && chatTab === 'dm' && !chatPeer) renderDmList(); });
     var peers = chatPeers();
     box.innerHTML = '<div class="chat-note">点世界/组队里别人的头像就能开私聊。' +
       '对方未登录时换设备可能收不到。</div>' + (peers.length ? '<div class="dm-list">' + peers.map(function (p) {
@@ -7195,6 +7223,9 @@
   }
   function chatBubbles(list) {
     if (!list.length) return '<div class="chat-note">还没人说话，来第一句？</div>';
+    /* 一堆历史邀请只让最新那条能点，旧的留文字，免得点进过期房 */
+    var lastIv = 0;
+    list.forEach(function (m) { if (/房间码\s*[A-Z0-9]{5}/.test(m.body || '')) lastIv = Math.max(lastIv, m.id || 0); });
     return list.map(function (m) {
       /* 登录后把本机匿名期发的消息归到自己名下，看起来不割裂 */
       var mine = chatLogged && chatAnonId && m.uid === chatAnonId;
@@ -7203,7 +7234,7 @@
       return '<div class="cm' + (self ? ' me' : '') + '">' + chatAv(nm, self || chatTab === 'dm' ? '' : (m.uid || '')) +
         '<div class="cbd"><span class="cnm"><button type="button" class="cnm-btn" data-pc="' + esc(self ? '' : (m.uid || '')) + '" data-nm="' + esc(nm) + '">' + esc(nm) + '</button><i class="ct">' + chatTime(m.t) + '</i></span>' +
         '<span class="ctx">' + esc(m.body) + '</span>' +
-        (function () { var iv = /房间码\s*([A-Z0-9]{5})/.exec(m.body || ''); return iv ? '<button type="button" class="chat-join" data-joinroom="' + iv[1] + '">加入队伍</button>' : ''; })() +
+        (function () { var iv = /房间码\s*([A-Z0-9]{5})/.exec(m.body || ''); return (iv && (m.id || 0) === lastIv) ? '<button type="button" class="chat-join" data-joinroom="' + iv[1] + '">加入队伍</button>' : ''; })() +
         '</div></div>';
     }).join('');
   }
@@ -7235,7 +7266,10 @@
         var atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
         box.innerHTML = (chatTab === 'dm' && chatPeer ? '<span class="dm-back" id="dmBack">‹ 会话列表</span>' : '') +
           chatBubbles(list);
-        if (scroll || atBottom) box.scrollTop = box.scrollHeight;
+        if (scroll || atBottom || chatTab === 'dm') {
+          box.scrollTop = box.scrollHeight;
+          setTimeout(function () { if (box.isConnected) box.scrollTop = box.scrollHeight; }, 60);
+        }
         Array.prototype.forEach.call(box.querySelectorAll('.cnm-btn'), function (el) {
           el.onclick = function () { openPlayerCard(el.getAttribute('data-pc'), el.getAttribute('data-nm')); };
         });
@@ -7290,6 +7324,7 @@
   }
   function openChat() {
     $('chatPage').classList.add('show');
+    if (window.__gdHold) window.__gdHold(true);
     ensureChatIdentity(function () {
       if (!chatCloudOk()) return;
       CloudAuth.chatSelf().then(function (w) {
@@ -7313,6 +7348,7 @@
   }
   function closeChat() {
     $('chatPage').classList.remove('show');
+    if (window.__gdHold) window.__gdHold(false);
     chatMarkSeen(chatMaxId);
     clearInterval(chatPollTimer);
     refreshChat();
@@ -7581,6 +7617,7 @@
       }
       if (res.ok) {
         refreshUser();
+        setTimeout(function () { profileSoon(true); }, 800);
         var syncP = hadMe ? Promise.resolve() : pullCloudBest(res.me);
         Promise.resolve(syncP).then(function () { bootGateResolve(); }, function () { bootGateResolve(); });
       } else if (res.msg === '密码错误' || res.msg === '用户不存在') {

@@ -684,7 +684,7 @@
   .dm-item b { flex: 1; font-weight: 700; }
   .dm-list { display: flex; flex-direction: column; gap: 7px; }
   .chat-list .cm.me .cav { display: none; }
-  .chat-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; padding-right: 2px; }
+  .chat-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; padding-right: 2px; }
   .cm { display: flex; gap: 7px; align-items: flex-start; }
   .cm .cav { width: 26px; height: 26px; border-radius: 50%; background: #F2DFC2;
     display: grid; place-items: center; font-size: 13px; flex: 0 0 auto; }
@@ -3435,7 +3435,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.5.5</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.5.9</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -3516,8 +3516,8 @@ try {
   </div>
 </div>
 
-<script src="https://static.cloudbase.net/cloudbase-js-sdk/latest/cloudbase.full.js" async onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.5.5.js"></script>
+<script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
+<script src="config.2026.12.5.9.js"></script>
 <script src="cloud.js"></script>
 <script src="game.js"></script>
 <script>

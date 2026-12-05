@@ -584,6 +584,16 @@
     }).then(function () { return true; }).catch(function () { return false; });
   }
 
+  /* 私聊收件箱：把 room like dm:%<uid>% 的最新消息拉回来，用于“收到别人私聊”时自动出现在私聊列表 */
+  function chatInbox(uid) {
+    if (!cloud || !uid) return Promise.resolve([]);
+    return ensureAuth().then(function () {
+      return send(db.from('ls_chat').select('id,room,uid,name,body,created_at')
+        .like('room', 'dm:%' + String(uid).replace(/[%_]/g, '') + '%')
+        .order('id', { ascending: false }).limit(20));
+    }).then(function (res) { return res.data || []; }).catch(function () { return []; });
+  }
+
   /* ===== 公开资料（ls_profile：只读他人，只写自己）===== */
   function profileGet(uid) {
     if (!cloud || !uid) return Promise.resolve(null);
@@ -619,6 +629,6 @@
     fbSend: fbSend, fbList: fbList, fbHandle: fbHandle,
     savePush: savePush, savePull: savePull, saveClear: saveClear, deviceId: deviceId,
     roomCreate: roomCreate, roomGet: roomGet, roomOpen: roomOpen, roomUpdate: roomUpdate, roomSelf: self,
-    profileGet: profileGet, profilePush: profilePush
+    profileGet: profileGet, profilePush: profilePush, chatInbox: chatInbox
   };
 })();

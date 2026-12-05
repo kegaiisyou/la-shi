@@ -738,3 +738,14 @@ craft/fullFlush/combo/autoFlush）与 `880f4b8`（同样发 2026.12.02.25）。
 - Supabase 免费版项目 1 周不活跃会 pause，需要手动 restore；上线后如有玩家访问就不会触发。
 - 本机 git push GitHub 常断（网络/沙箱），发版脚本 push 失败不影响部署；攒的提交等网络通时手动 `git push`。
 - 管理 token 用完随时在 Supabase 账号页吊销；service_role key 只存在于临时文件 `C:/Users/Administrator/AppData/Local/Temp/sb_role.key`（不在仓库）。
+
+## 2026.12.5.10：点名字卡片的真机联调修复
+
+Supabase 迁移（v5.9）后实测，修了 5 个真问题：
+1. **收到私聊看不到对方**：原私聊列表只读本地 `chatPeers`，别人主动私聊你（含组队邀请）不会出现。新增 `CloudAuth.chatInbox(uid)`，按 `room like dm:%uid%` 拉最近 20 条，自动把对端加进私聊列表。
+2. **登录后没有公开资料**：`profileSoon()` 只在存档时 15 分钟节流触发。登录成功和自动登录成功后各补一次 `profileSoon(true)`。
+3. **建房要等 2–3 秒才进房**：`coopCreate` 原先是 建好 → 再 roomGet → 再 roomUpdate。改成用返回值本地构造 `coopRoom` 直接进房，实测 1.6 秒可见。
+4. **历史邀请堆一堆都能点**：私聊里一串老邀请点进去报“已开打”。改为只有最新一条邀请渲染「加入队伍」按钮，旧的只留文字。
+5. **聊天页被新手引导条挡住**（360 高屏最明显）：`openChat` 时挂 `window.__gdHold(true)` 暂时隐藏引导卡，`closeChat` 恢复；`tutRender` 尊重该开关。
+
+真机验证（线上 Supabase）：cooptest1 / cooptest2 双账号登录 → A 建房 → A 在聊天点 B 名字 → 卡片显示 B 的真实资料（经典屎 Lv.3 / 攻120 / 血900 / 1.2万 / 4 层）→ 邀请 → B 的私聊列表自动出现 cooptest1 → 点进去看到邀请 + 「加入队伍」→ 一键进房，房间成员 2 人。无 pageerror。

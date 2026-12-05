@@ -1,23 +1,36 @@
-/* CloudBase PG 模式账号层
- * 使用 app.rdb()（Supabase 风格）+ 匿名登录 + 自建账号表 ls_users
+/* Supabase 账号层（2026.12 起替代 CloudBase PG；CloudBase 静态托管仍保留）
+ * 使用 @supabase/supabase-js（vendor/supabase.min.js UMD）+ 匿名登录 + 自建账号表 ls_users
  * 暴露 window.CloudAuth
  * 注意：username 才是字段名（user 是 PG 保留字）；本地登录态仍用 me.user
+ * db 接口形状与原 CloudBase rdb() 一致：from().select().eq()... / rpc()，
+ * 所以业务函数（register、login、room*、save* 等）全部不变。
  */
 (function () {
   var CFG = window.LS_CONFIG || {};
   var app = null, db = null, cloud = false;
 
-  function enabled() { return !!(CFG.ENV && typeof window.cloudbase !== 'undefined'); }
+  function enabled() {
+    var sb = CFG.SUPABASE;
+    return !!(sb && sb.URL && sb.ANON_KEY && typeof window.supabase !== 'undefined');
+  }
 
   function init() {
     if (!enabled()) return false;
     try {
-      app = window.cloudbase.init({ env: CFG.ENV });
-      db = app.rdb();
+      var sb = CFG.SUPABASE;
+      app = window.supabase.createClient(sb.URL, sb.ANON_KEY, {
+        auth: {
+          autoRefreshToken: true,
+          persistSession: true,
+          storage: localStorage,
+          storageKey: 'ls_sb_auth'
+        }
+      });
+      db = app;
       cloud = true;
       return true;
     } catch (e) {
-      console.warn('[CloudBase] init failed', e);
+      console.warn('[Supabase] init failed', e);
       cloud = false;
       return false;
     }
@@ -25,27 +38,19 @@
 
   function ensureAuth() {
     if (!cloud) return Promise.resolve(false);
-    var auth = typeof app.auth === 'function' ? app.auth() : app.auth;
-    if (auth.hasLoginState && auth.hasLoginState()) return Promise.resolve(true);
-    return auth.signInAnonymously().then(function () { return true; });
+    return app.auth.getSession().then(function (res) {
+      if (res.data && res.data.session) return true;
+      return app.auth.signInAnonymously().then(function () { return true; });
+    });
   }
 
-  /* 当前匿名登录的 uid（JWT sub），用于把账号绑定到一个匿名身份，防止脚本批量注册 */
+  /* 当前匿名登录的 uid（JWT sub = auth.users.id），用于把账号绑定到一个匿名身份，防止脚本批量注册 */
   function anonUid() {
     if (!cloud) return Promise.resolve('');
-    try {
-      var auth = typeof app.auth === 'function' ? app.auth() : app.auth;
-      function pick(st) { return (st && st.user && (st.user.sub || st.user.uid)) ? String(st.user.sub || st.user.uid) : ''; }
-      if (auth.getLoginState) {
-        return Promise.resolve(auth.getLoginState()).then(function (st) {
-          return pick(st);
-        }).catch(function () { return ''; });
-      }
-      if (auth.getCurrentUser) {
-        return Promise.resolve(auth.getCurrentUser()).then(pick).catch(function () { return ''; });
-      }
-    } catch (e) {}
-    return Promise.resolve('');
+    return app.auth.getSession().then(function (res) {
+      var u = res.data && res.data.session && res.data.session.user;
+      return u ? String(u.id) : '';
+    }).catch(function () { return ''; });
   }
 
   function errMsg(e) { return (e && (e.message || e.msg)) || String(e); }
@@ -72,7 +77,11 @@
 
   function send(q) {
     return Promise.resolve(q).then(function (res) {
-      if (res && res.error) throw new Error(res.error.message || String(res.error));
+      if (res && res.error) {
+        /* Supabase 触发器异常（EMPTY/SLOW_DOWN 等）放在 details，CloudBase 放在 message */
+        var msg = res.error.message || res.error.details || String(res.error);
+        throw new Error(msg);
+      }
       return res || {};
     });
   }
@@ -575,6 +584,41 @@
     }).then(function () { return true; }).catch(function () { return false; });
   }
 
+  /* 私聊收件箱：把 room like dm:%<uid>% 的最新消息拉回来，用于“收到别人私聊”时自动出现在私聊列表 */
+  function chatInbox(uid) {
+    if (!cloud || !uid) return Promise.resolve([]);
+    return ensureAuth().then(function () {
+      return send(db.from('ls_chat').select('id,room,uid,name,body,created_at')
+        .like('room', 'dm:%' + String(uid).replace(/[%_]/g, '') + '%')
+        .order('id', { ascending: false }).limit(20));
+    }).then(function (res) { return res.data || []; }).catch(function () { return []; });
+  }
+
+  /* ===== 公开资料（ls_profile：只读他人，只写自己）===== */
+  function profileGet(uid) {
+    if (!cloud || !uid) return Promise.resolve(null);
+    return ensureAuth().then(function () {
+      return send(db.from('ls_profile').select('uid,name,skin,lv,atk,hp,def,best,tower,updated_at').eq('uid', uid).limit(1));
+    }).then(function (res) { return (res.data || [])[0] || null; }).catch(function () { return null; });
+  }
+  function profilePush(data) {
+    if (!cloud || !data) return Promise.resolve(false);
+    return self().then(function (w) {
+      if (!w || !w.logged) return false;
+      var row = {
+        uid: w.uid, name: data.name || w.name, skin: String(data.skin || 'classic').slice(0, 20),
+        lv: Math.max(0, parseInt(data.lv, 10) || 0), atk: Math.max(0, parseInt(data.atk, 10) || 0),
+        hp: Math.max(0, parseInt(data.hp, 10) || 0), def: Math.max(0, parseInt(data.def, 10) || 0),
+        best: Math.max(0, parseInt(data.best, 10) || 0), tower: Math.max(0, parseInt(data.tower, 10) || 0),
+        updated_at: new Date().toISOString()
+      };
+      return send(db.from('ls_profile').update(row).eq('uid', w.uid).select('uid')).then(function (res) {
+        if (((res.data || []).length) > 0) return true;
+        return send(db.from('ls_profile').insert([row]).select('uid')).then(function () { return true; });
+      });
+    }).catch(function () { return false; });
+  }
+
   window.CloudAuth = {
     init: init, isCloud: function () { return cloud; },
     register: register, login: login, logout: logout, me: me, setMe: setMe, storageOk: storageOk,
@@ -584,6 +628,7 @@
     chatList: chatList, chatSend: chatSend, chatSelf: self,
     fbSend: fbSend, fbList: fbList, fbHandle: fbHandle,
     savePush: savePush, savePull: savePull, saveClear: saveClear, deviceId: deviceId,
-    roomCreate: roomCreate, roomGet: roomGet, roomOpen: roomOpen, roomUpdate: roomUpdate, roomSelf: self
+    roomCreate: roomCreate, roomGet: roomGet, roomOpen: roomOpen, roomUpdate: roomUpdate, roomSelf: self,
+    profileGet: profileGet, profilePush: profilePush, chatInbox: chatInbox
   };
 })();
