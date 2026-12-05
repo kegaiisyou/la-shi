@@ -534,7 +534,7 @@
     var hName = $('helperName');
     if (hName) {
       var cnt = helperCount();
-      var txt = cnt > 1 ? '小屎崽 ×' + cnt : '小屎崽';
+      var txt = cnt > 1 ? '后勤便灵 ×' + cnt : '后勤便灵';
       if (hName.textContent !== txt) hName.textContent = txt;
     }
     var full = toilet >= currentVessel().cap;
@@ -582,7 +582,7 @@
     return { made: made, clamped: clamped, full: false, clipped: made < n, awayMs: awayMs, countedMs: elapsed, capMs: autoOfflineMs };
   }
   function autoMsg(res) {
-    return '小屎崽' + (helperCount() > 1 ? '×' + helperCount() : '') + '趁你不在挤了 ' + res.made + ' 坨' +
+    return '便灵' + (helperCount() > 1 ? '×' + helperCount() : '') + '趁你不在挤了 ' + res.made + ' 坨' +
       (res.clamped ? '（离线最多 ' + Math.round(autoOfflineMs / 60000) + ' 分钟）' : '');
   }
   function applyAuto(res, quiet) {
@@ -592,12 +592,12 @@
       clearLanded(); restorePile();
       if (!quiet) {
         toast(autoMsg(res));
-        banner('小屎崽代班 · +' + res.made);
+        banner('后勤便灵代班 · +' + res.made);
         var rc = anchor(); ring(rc.x, rc.y + 10, 20, 'rgba(255,205,120,.95)', 6, 420, 1);
       }
     } else {
       setTimeout(function () { spawnLandedPoop(skinById(curSkin), 0, 0, false); render(); }, 300);
-      if (!quiet) toast('小屎崽帮你挤了 1 坨');
+      if (!quiet) toast('便灵帮你挤了 1 坨');
     }
     render();
   }
@@ -819,7 +819,7 @@
     { id: 'craft',     icon: itemPic('t_craft'), name: '今日制作',   goal: cfgNum(DAILY_CFG.CRAFT && DAILY_CFG.CRAFT.goal, 1, 1, 1000000), reward: cfgNum(DAILY_CFG.CRAFT && DAILY_CFG.CRAFT.reward, 20, 1, 1000000) },
     { id: 'fullFlush', icon: itemPic('t_vessel'), name: '满桶冲水',   goal: cfgNum(DAILY_CFG.FULL_FLUSH && DAILY_CFG.FULL_FLUSH.goal, 1, 1, 1000000), reward: cfgNum(DAILY_CFG.FULL_FLUSH && DAILY_CFG.FULL_FLUSH.reward, 30, 1, 1000000) },
     { id: 'combo',     icon: itemPic('t_combo'), name: '连击手感',   goal: cfgNum(DAILY_CFG.COMBO && DAILY_CFG.COMBO.goal, 3, 1, 1000000), reward: cfgNum(DAILY_CFG.COMBO && DAILY_CFG.COMBO.reward, 40, 1, 1000000) },
-    { id: 'autoFlush', icon: itemPic('t_idle'), name: '小屎崽代冲', goal: cfgNum(DAILY_CFG.AUTO_FLUSH && DAILY_CFG.AUTO_FLUSH.goal, 1, 1, 1000000), reward: cfgNum(DAILY_CFG.AUTO_FLUSH && DAILY_CFG.AUTO_FLUSH.reward, 50, 1, 1000000) }
+    { id: 'autoFlush', icon: itemPic('t_idle'), name: '便灵代冲', goal: cfgNum(DAILY_CFG.AUTO_FLUSH && DAILY_CFG.AUTO_FLUSH.goal, 1, 1, 1000000), reward: cfgNum(DAILY_CFG.AUTO_FLUSH && DAILY_CFG.AUTO_FLUSH.reward, 50, 1, 1000000) }
   ];
   function todayKey() {
     var d = new Date();
@@ -877,7 +877,7 @@
     { id: 'multi3', name: '三份挤压技术', icon: ICONS.whirl, desc: '肠腔三分：一次蓄满同时挤出 3 坨便便', cost: 80, group: 'squeeze' },
 
     { id: 'unclog1', name: '疏通技术', icon: ICONS.plunger, desc: '冲水更顺：堵点概率 手动 ' + Math.round(cfgNum(CLOG.FULL_CHANCE, 0.4, 0, 1) * 100) + '%→' + Math.round(cfgNum(CLOG.FULL_CHANCE_UNCLOG, 0.12, 0, 1) * 100) + '% / 自动 ' + Math.round(cfgNum(CLOG.AUTO_CHANCE, 0.08, 0, 1) * 100) + '%→' + Math.round(cfgNum(CLOG.AUTO_CHANCE_UNCLOG, 0.02, 0, 1) * 100) + '%', cost: 30, group: 'vessel' },
-    { id: 'autoflush1', name: '自动冲水', icon: ICONS.faucet, desc: '容器满了自动转入背包，小屎崽不再停工', cost: 600, group: 'flush', autoFlush: true },
+    { id: 'autoflush1', name: '自动冲水', icon: ICONS.faucet, desc: '容器满了自动转入背包，后勤便灵不再停工', cost: 600, group: 'flush', autoFlush: true },
 
     { id: 'dry1', name: '余热烘干技术', icon: ICONS.sun, desc: '把压缩便便烘干成耐储存的干粪砖', cost: 50, group: 'craft' },
     { id: 'recycle1', name: '残渣回收技术', icon: itemPic('poop'), desc: '多余压缩便便可回收成可用便便（有损耗）', cost: 80, group: 'craft' },
@@ -895,7 +895,7 @@
     var c = OFFLINE_TECH_CFG[i] || {};
     return {
       id: 'idle_' + (i + 1), name: '挂机升级 · ' + fmtCap(ms), icon: ICONS.robot,
-      desc: '小屎崽离线补算上限 ' + fmtCap(ms),
+      desc: '便灵离线补算上限 ' + fmtCap(ms),
       cost: cfgNum(c.cost, Math.max(1, Math.round(ms / 120000)), 1, 1000000000000000),
       group: 'idle', offlineMs: ms
     };
@@ -963,8 +963,8 @@
   var HELPER_CNT_COSTS = [150, 700, 2600, 9000, 30000, 100000, 300000];
   var HELPER_CNT_TECH_NODES = HELPER_CNT_COSTS.map(function (c, i) {
     var lv = i + 1;
-    return { id: 'team_' + lv, name: '小屎崽 · ' + (lv + 1) + ' 只', icon: ICONS.chick,
-      desc: '同时挂机 ' + lv + ' 只 → ' + (lv + 1) + ' 只，产屎翻倍快',
+    return { id: 'team_' + lv, name: '协产便灵 · ' + (lv + 1) + ' 只', icon: ICONS.chick,
+      desc: '一起挂机 ' + lv + ' 只 → ' + (lv + 1) + ' 只，产出翻倍快',
       cost: c, group: 'idle', teamLv: lv };
   });
   function helperCount() {
@@ -977,8 +977,8 @@
   var HELPER_YIELD_COSTS = [400, 1800, 7000];
   var HELPER_YIELD_TECH_NODES = HELPER_YIELD_COSTS.map(function (c, i) {
     var lv = i + 1;
-    return { id: 'yield_' + lv, name: '小屎崽产量 · +' + lv, icon: ICONS.box,
-      desc: '每只崽每次产 1 → ' + (lv + 1) + ' 坨',
+    return { id: 'yield_' + lv, name: '便灵产量 · +' + lv, icon: ICONS.box,
+      desc: '每只每次产 1 → ' + (lv + 1) + ' 坨',
       cost: c, group: 'idle', yieldLv: lv };
   });
   function helperYieldLv() {
@@ -1137,8 +1137,6 @@
     { id: 'combo', name: '<img class="ii" src="assets/art/t_combo.webp" alt=""> 🔥 连击' },
     { id: 'pace', name: '<img class="ii" src="assets/art/t_pace.webp" alt=""> ⚡ 挤压节奏' },
     { id: 'burst', name: '<img class="ii" src="assets/art/t_burst.webp" alt=""> 药理冲刺' },
-    { id: 'auto', name: '<img class="ii" src="assets/art/t_auto.webp" alt=""> 产屎速度' },
-    { id: 'idle', name: '<img class="ii" src="assets/art/t_idle.webp" alt=""> 小屎崽' },
     { id: 'vessel', name: '<img class="ii" src="assets/art/t_vessel.webp" alt=""> 容器与冲水' },
     { id: 'craft', name: '<img class="ii" src="assets/art/t_craft.webp" alt=""> 制作与稀有' },
   ];
@@ -4362,7 +4360,7 @@
     confetti(c.x, c.y + 10, Math.min(22 + vi * 4, 80));
     sfxFlush(vi); pulse(11 + Math.min(vi, 10));
     if (navigator.vibrate) navigator.vibrate([24, 40, 18]);
-    banner((auto ? '小屎崽代冲 · ' : oldVessel.label + '！') + '+' + fmt(paid) + ' 入袋' +
+    banner((auto ? '便灵代冲 · ' : oldVessel.label + '！') + '+' + fmt(paid) + ' 入袋' +
            (worth > 1 ? '（' + skinById(curSkin).name + ' ×' + worth + '）' : '') +
            (bonus ? ' 铲屎 +' + fmt(bonus) : ''));
     var newLv = levelFrom(bag);
@@ -4812,6 +4810,23 @@
       '<div class="cn-talent">' + constelTalent(id) + '</div>' +
       next + '</div>';
   }
+  /* 后勤技能：原来科技树里的小屎崽四条线，现在挂在每只便灵的详情页，全体共享 */
+  function spiritBacklineHtml(id) {
+    var prod = charProduction(id);
+    var autoflush = TECH_NODES.filter(function (n) { return n.id === 'autoflush1'; })[0];
+    return '<div class="spd-back">' +
+      '<div class="spd-back-head"><b>后勤技能</b><span>全体便灵共享 · 出战哪只都生效</span></div>' +
+      '<div class="spd-talent"><span>天赋</span>挤压 <b>×' + prod.squeeze.toFixed(2) + '</b>' +
+        ' · 挂机 <b>×' + prod.idle.toFixed(2) + '</b> · 采集 <b>×' + prod.harvest.toFixed(0) + '</b></div>' +
+      renderChainCard(HELPER_CNT_TECH_NODES, '协产数量') +
+      renderChainCard(HELPER_YIELD_TECH_NODES, '单次产量') +
+      renderChainCard(SCOOP_TECH_NODES, '铲屎效率') +
+      renderChainCard(AUTO_SPEED_TECH_NODES, '产出速度') +
+      renderChainCard(IDLE_TECH_NODES, '离线上限') +
+      (autoflush ? techCardHtml(autoflush) : '') +
+      '</div>';
+  }
+
   function renderSpiritDetail(box, id) {
     var sk = skinById(id);
     var lv = spiritLv(id), r = skinRarity(id), skl = spiritSkill(id);
@@ -4841,6 +4856,7 @@
         '<span>共鸣系数 <b>×' + constelMul(id).toFixed(2) + '</b></span></div>' +
       renderConstelBlock(id) +
       '<div class="spd-skill"><span class="spd-skill-tag">技能</span><b>' + skl.n + '</b><p>' + skl.d + '</p></div>' +
+      spiritBacklineHtml(id) +
       '<div class="spd-lore"><p>' + ((SKIN_LORE[id] && SKIN_LORE[id].desc) || '便灵图鉴中的一位伙伴。') + '</p>' +
         '<button type="button" class="sm ghost" data-voice="' + id + '">听它说一句</button></div>';
 
@@ -5260,13 +5276,6 @@
           '<span class="grp-ico">' + TECH_PIC[g.id] + '</span>' + g.head + '</span>' +
         (prog ? '<span class="gn">' + prog + '</span>' : '') + '</div>';
 
-      if (g.id === 'idle') {
-        return '<div class="tech-group' + (collapsed ? ' collapsed' : '') + '">' + title +
-          (collapsed ? '' : renderChainCard(HELPER_CNT_TECH_NODES, '数量') +
-            renderChainCard(HELPER_YIELD_TECH_NODES, '产量') +
-            renderChainCard(SCOOP_TECH_NODES, '铲屎') +
-            renderChainCard(IDLE_TECH_NODES, '时长')) + '</div>';
-      }
       if (g.id === 'burst') {
         return '<div class="tech-group' + (collapsed ? ' collapsed' : '') + '">' + title +
           (collapsed ? '' : renderChainCard(BURST_TECH_NODES, '冲刺')) + '</div>';
@@ -5423,7 +5432,7 @@
       }).join('');
   }
 
-  $('techBody').addEventListener('click', function (e) {
+  function onTechClick(e) {
     var head = e.target.closest ? e.target.closest('.tech-group-title[data-group]') : null;
     if (head) {
       var gid = head.getAttribute('data-group');
@@ -5467,7 +5476,10 @@
       (t.id === 'multi2' || t.id === 'multi3')
         ? '已解锁 · 一次蓄满挤 ' + (t.id === 'multi3' ? '3' : '2') + ' 坨'
         : '已解锁 · ' + t.name);
-  });
+    if (spiritDetail) renderSkins();
+  }
+  if ($('techBody')) $('techBody').addEventListener('click', onTechClick);
+  if ($('spiritBody')) $('spiritBody').addEventListener('click', onTechClick);
 
   $('craftBody').addEventListener('click', function (e) {
     var btn = e.target.closest ? e.target.closest('[data-craft]') : null;
@@ -5574,7 +5586,7 @@
       panel: 'craft', btn: '去制作',
       check: function () { return bagCount('compressed') > 0; } },
     { id: 'spirit', title: '领一只便灵',
-      desc: '便灵是出战伙伴，决定你的战斗三围。新手任务升到 5 级会送一只。',
+      desc: '便灵既决定战斗三围，也负责挂机产出。新手任务升到 5 级会送一只，点进去能看属性和后勤技能。',
       panel: 'task', btn: '去任务中心',
       check: function () { return SKINS.filter(unlocked).length > 1; } },
     { id: 'done', title: '剩下的交给你',
@@ -7446,17 +7458,11 @@
   }
   setInterval(updateChatPill, 4000);
 
-  /* 点左下角小屎崽 → 直接跳到科技树的「挂机升级」组，不再单开一个面板 */
+  /* 点左下角后勤便灵 → 进便灵面板，直接看当前出战便灵的属性与后勤技能 */
   $('helper').addEventListener('click', function () {
-    openMenu('tech');
-    setTimeout(function () {
-      var el = document.querySelector('.tech-group-title[data-group="idle"]');
-      if (!el) return;
-      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      el.classList.add('flash');
-      setTimeout(function () { el.classList.remove('flash'); }, 2400);
-    }, 300);
-    toast('小屎崽的成长都在科技树里');
+    spiritDetail = curSkin;
+    openMenu('skin');
+    toast('便灵的后勤技能都在这里');
   });
   $('menuClose').onclick = function () {
     $('menuOverlay').classList.remove('show');
