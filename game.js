@@ -113,6 +113,9 @@
   };
   var curSkin = 'classic';
   try { curSkin = localStorage.getItem('ls_skin') || 'classic'; } catch (e) {}
+  /* 便灵是否已装备：和装备栏一样能卸下，卸下后不产出、不上场 */
+  var spiritOn = true;
+  try { spiritOn = localStorage.getItem('ls_skin_on') !== '0'; } catch (e) {}
   function skinById(id) { for (var i = 0; i < SKINS.length; i++) if (SKINS[i].id === id) return SKINS[i]; return SKINS[0]; }
   function skinWorth(id) {
     var s = skinById(id || curSkin);
@@ -577,7 +580,7 @@
   }
   function helperShouldShow() {
     /* 只展示当前装备的那只便灵；没装备/未获得就不出现 */
-    if (!curSkin || !unlocked(skinById(curSkin))) return false;
+    if (!spiritOn || !curSkin || !unlocked(skinById(curSkin))) return false;
     /* 刚进来（引导没做完）或没登录时也不展示，避免和「按住中间」混淆 */
     return !!tutDone && !!(window.CloudAuth && CloudAuth.me && CloudAuth.me());
   }
@@ -1915,6 +1918,7 @@
   function exploreEnter(id) {
     var r = regionById(id);
     if (!r) return;
+    if (!spiritOn) { toast('先在便灵面板装备一只便灵再出发'); openMenu('skin'); return; }
     if (!regionUnlocked(r)) return toast('还差 ' + fmt(Math.max(0, r.needBag - bag)) + ' 坨便便才解锁这片区域');
     if (exploreQueue.indexOf(id) < 0) {
       if (exploreQueue.length >= exploreSlots()) return toast('探索队列只有 ' + exploreSlots() + ' 格 · 去科技树加格子');
@@ -4566,6 +4570,7 @@
 
   function openBattle() {
     if (btOpen) return;
+    if (!spiritOn) { toast('先在便灵面板装备一只便灵再上场'); return; }
     btDrawArt();
     btOpen = true; btDone = false; btP = 0; btHold = false; btShake = 0; btPulse = 1.4;
     $('bResult').classList.remove('show');
@@ -4837,13 +4842,13 @@
     html += '<div class="spirit-grid">';
     SKINS.forEach(function (sk) {
       var ok = unlocked(sk), on = sk.id === curSkin, lv = spiritLv(sk.id), r = skinRarity(sk.id);
-      var c = constelOf(sk.id);
-      html += '<div class="spirit-card r' + r + (on ? ' on' : '') + (ok ? '' : ' locked') + '" data-spd="' + sk.id + '" role="button" tabindex="0">' +
+      var c = constelOf(sk.id), on2 = on && spiritOn;
+      html += '<div class="spirit-card r' + r + (on2 ? ' on' : '') + (ok ? '' : ' locked') + '" data-spd="' + sk.id + '" role="button" tabindex="0">' +
         (ok ? '' : '<span class="lock-tag">' + ICONS.lock + '</span>') +
         '<span class="sp-art">' + skinPreview(sk) + '</span>' +
         '<b>' + sk.name + '</b>' +
         '<span class="sp-rar r' + r + '">' + rarName(r) + ' · Lv.' + (ok ? lv : '—') + (ok && c ? ' · 共鸣' + c : '') + '</span>' +
-        (on ? '<span class="sp-on">出战</span>' : '') +
+        (on2 ? '<span class="sp-on">出战</span>' : '') +
       '</div>';
     });
     html += '</div>';
@@ -4905,7 +4910,7 @@
           '<div class="spd-lv">Lv.<b>' + lv + '</b> / ' + SPIRIT_MAX +
             '<span class="spd-bar"><i style="width:' + ((lv - 1) / (SPIRIT_MAX - 1) * 100).toFixed(0) + '%"></i></span>' +
           '</div>' +
-          '<span class="spd-cond">' + (unlocked(sk) ? (sk.id === curSkin ? '正在出战' : '已获得') : '结伴获得') + '</span>' +
+          '<span class="spd-cond">' + (!unlocked(sk) ? '结伴获得' : (sk.id === curSkin ? (spiritOn ? '已装备 · 出战中' : '已卸下') : '已获得')) + '</span>' +
         '</div>' +
       '</div>' +
       '<div class="spd-stats">' +
@@ -4935,7 +4940,8 @@
         '<button type="button" class="sm primary" data-sup="' + id + '"' + (havePoop && haveItem && !gearLocked() ? '' : ' disabled') + '>' + (gearLocked() ? '锁定中' : '喂养升级') + '</button>';
     }
     html += '</div>';
-    if (sk.id !== curSkin) html += '<button type="button" class="sm spd-switch" data-sset="' + id + '"' + (gearLocked() ? ' disabled' : '') + '>让它出战</button>';
+    if (sk.id !== curSkin) html += '<button type="button" class="sm spd-switch" data-sset="' + id + '"' + (gearLocked() ? ' disabled' : '') + '>装备出战</button>';
+    else if (unlocked(sk)) html += '<button type="button" class="sm ghost spd-switch" data-sunset="' + id + '"' + (gearLocked() ? ' disabled' : '') + '>' + (spiritOn ? '卸下便灵' : '装备这只') + '</button>';
     box.innerHTML = html;
     var bk = box.querySelector('[data-spback]');
     if (bk) bk.onclick = function () { spiritDetail = null; renderSkins(); };
@@ -4946,11 +4952,19 @@
     var st = box.querySelector('[data-sset]');
     if (st) st.onclick = function () {
       if (gearLocked()) return gearBlock();
-      curSkin = id;
-      try { localStorage.setItem('ls_skin', curSkin); } catch (e) {}
-      applySkin(true); persist(); renderSkins(); renderEquipPanel();
+      curSkin = id; spiritOn = true;
+      try { localStorage.setItem('ls_skin', curSkin); localStorage.setItem('ls_skin_on', '1'); } catch (e) {}
+      applySkin(true); persist(); renderSkins(); renderEquipPanel(); syncHelperVisible();
       sfxUnlock();
-      toast('「' + sk.name + '」出战');
+      toast('「' + sk.name + '」装备出战');
+    };
+    var un = box.querySelector('[data-sunset]');
+    if (un) un.onclick = function () {
+      if (gearLocked()) return gearBlock();
+      spiritOn = !spiritOn;
+      try { localStorage.setItem('ls_skin_on', spiritOn ? '1' : '0'); } catch (e) {}
+      settleAuto(); persist(); renderSkins(); renderEquipPanel(); syncHelperVisible(); renderLive();
+      toast(spiritOn ? '「' + sk.name + '」已装备' : '已卸下便灵 · 不产出、不上场');
     };
   }
 
