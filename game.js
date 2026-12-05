@@ -4548,6 +4548,9 @@
     $('bResult').classList.remove('show');
     $('battle').classList.remove('fin');
     btStart = performance.now();
+    /* 容器不一定是马桶：标题跟着当前容器走（夜壶 / 水桶 / 马桶 …） */
+    var btl = $('bTitle');
+    if (btl) btl.textContent = currentVessel().name + '堵了';
     $('battle').classList.add('show');
     paintBattle();
     btLast = performance.now();
