@@ -520,8 +520,17 @@
     clearTimeout(helperPopTimer);
     helperPopTimer = setTimeout(function () { helperEl.classList.remove('pop', 'squeeze'); }, 900);
   }
+  function helperShouldShow() {
+    /* 刚进来（引导没做完）或没登录时不展示，避免和「按住中间」混淆 */
+    return !!tutDone && !!(window.CloudAuth && CloudAuth.me && CloudAuth.me());
+  }
+  function syncHelperVisible() {
+    if (!helperEl) return;
+    helperEl.classList.toggle('hide', !helperShouldShow());
+  }
   function updateHelper() {
     if (!helperEl) return;
+    syncHelperVisible();
     var hName = $('helperName');
     if (hName) {
       var cnt = helperCount();
@@ -541,7 +550,10 @@
   }
   /* made = 本次补出的坨数；clamped = 离线时长撞到上限 */
   function settleAuto() {
-    var now = Date.now(), elapsed = now - lastAutoAt;
+    var now = Date.now();
+    /* 小屎崽没露面时不产出，免得引导期间容器被偷偷填满 */
+    if (!helperShouldShow()) { lastAutoAt = now; return { made: 0, clamped: false, full: false, clipped: false, awayMs: 0, countedMs: 0, capMs: autoOfflineMs }; }
+    var elapsed = now - lastAutoAt;
     if (!isFinite(elapsed) || elapsed < 0) { elapsed = 0; lastAutoAt = now; }  /* 用户改过系统时间 */
     var awayMs = elapsed;                 /* 真实离开时长，结算卡要用 */
     var clamped = elapsed > autoOfflineMs;
@@ -4584,6 +4596,7 @@
      ============================================================ */
   function refreshUser() {
     var me = window.CloudAuth.me();
+    if (typeof syncHelperVisible === 'function') syncHelperVisible();
     if (me) {
       $('whoTxt').textContent = me.nickname + (isAdmin() ? ' · 管理员' : '');
       if ($('stDot')) $('stDot').classList.toggle('on', !!cloudOn);
@@ -5551,7 +5564,7 @@
   var tutDone = false, tutStep = 0;
   var TUT_STEPS = [
     { id: 'tap', title: '先挤一坨便便',
-      desc: '按住中间的小屎崽别松手，蓄力满了松手就会挤出来。',
+      desc: '按住中间虚线圈里别松手，蓄力满了再松手，第一坨就出来了。',
       check: function () { return bag >= 20; } },
     { id: 'flush', title: '把便便冲进夜壶',
       desc: '便便攒满点「倒夜壶」，冲到袋子里的才算可用便便。',
@@ -5608,6 +5621,7 @@
     persist(); tutRender(); sfxUnlock();
   }
   function tutSkip() {
+    setTimeout(syncHelperVisible, 0);
     tutDone = true; persist(); tutRender();
     toast('已跳过新手引导');
   }
@@ -5623,11 +5637,12 @@
     tutEl.id = 'guideCard'; tutEl.className = 'guide-card';
     window.__gdHold = function (hide) { window.__gdHide = !!hide; tutRender(); };
     document.body.appendChild(tutEl);
+    syncHelperVisible();
     tutEl.addEventListener('click', function (e) {
       var t = e.target;
       if (t.closest('[data-gd-skip]')) { tutSkip(); return; }
       if (t.closest('[data-gd-next]')) { tutAdvance(); return; }
-      if (t.closest('[data-gd-end]')) { tutDone = true; persist(); tutRender(); banner('出发！'); return; }
+      if (t.closest('[data-gd-end]')) { tutDone = true; persist(); tutRender(); syncHelperVisible(); banner('出发！'); return; }
       var go = t.closest('[data-gd-go]');
       if (go) { openMenu(go.getAttribute('data-gd-go')); }
     });
