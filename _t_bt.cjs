@@ -1,17 +1,21 @@
-const {chromium}=require('playwright-core');
-const SAVE={v:4,rev:16,bag:90000000,toilet:0,vesselLevel:5,rawPoop:90000000,items:{brilliant:900,compressed:9000000,raw:1},tech:{},equipped:{},autoOn:false,lastAutoAt:Date.now(),res:{earned:90000000,spent:0},daily:{date:new Date().toISOString().slice(0,10),craft:0,combo:0,claimed:{}},towerCleared:{},towerBest:0,towerStars:0,explore:{pro:{},kills:{},boss:{},gather:{},events:{},region:''},wish:{pity:0,total:0}};
+const { chromium } = require('playwright');
 (async()=>{
-const b=await chromium.launch({executablePath:'/opt/browser/chrome',args:['--no-sandbox','--disable-gpu']});
-for(const fi of [11,13,14,15,16]){
- const c=await b.newContext({viewport:{width:400,height:860},deviceScaleFactor:2,hasTouch:true});
- const p=await c.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
- await p.goto('http://localhost:8899/_prev.html',{waitUntil:'domcontentloaded'});
- await p.evaluate(s=>{localStorage.clear();localStorage.setItem('ls_save_v1',JSON.stringify(s));},SAVE);
- await p.reload({waitUntil:'domcontentloaded'}); await p.waitForTimeout(1800);
- await p.evaluate(f=>{try{window.towerEnter(f,{silent:true});}catch(e){console.log('E',e.message);}},fi);
- await p.waitForTimeout(1500);
- await p.screenshot({path:'_bt_'+fi+'.png'});
- console.log(fi, errs.length?errs.join(';'):'ok');
- await c.close();
-}
-await b.close();})();
+ const b=await chromium.launch({executablePath:'/opt/browser/chrome',args:['--no-sandbox','--disable-gpu']});
+ const p=await b.newPage({viewport:{width:400,height:860}});
+ const errs=[];p.on('pageerror',e=>errs.push(e.message.slice(0,120)));
+ await p.goto('http://localhost:8899/_prev.html',{waitUntil:'domcontentloaded',timeout:45000});
+ await p.evaluate(()=>{localStorage.setItem('ls_skin_on','0');localStorage.setItem('ls_best','3000');localStorage.setItem('ls_skin','classic');});
+ await p.reload({waitUntil:'domcontentloaded'}); await p.waitForTimeout(1200);
+ await p.evaluate(()=>{document.querySelectorAll('[data-gd-skip]').forEach(e=>e.click());});
+ await p.evaluate(()=>window.__openBattle&&window.__openBattle()); await p.waitForTimeout(800);
+ console.log('battle open?',await p.evaluate(()=>document.getElementById('battle').classList.contains('show')));
+ console.log('toast',await p.evaluate(()=>document.querySelector('#toast')?.textContent));
+ await p.evaluate(()=>{localStorage.setItem('ls_skin_on','1'); location.reload();});
+ await p.waitForTimeout(3000);
+ await p.evaluate(()=>{document.querySelectorAll('[data-gd-skip]').forEach(e=>e.click());});
+ await p.evaluate(()=>window.__openBattle&&window.__openBattle()); await p.waitForTimeout(800);
+ console.log('battle open2?',await p.evaluate(()=>document.getElementById('battle').classList.contains('show')));
+ if (p) await p.screenshot({path:'_s220_battle.png'});
+ console.log('errs',JSON.stringify(errs));
+ await b.close();
+})();

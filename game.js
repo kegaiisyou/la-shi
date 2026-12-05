@@ -1707,7 +1707,7 @@
     var pityLeft = Math.max(0, 40 - wishPity);
     var rarityChips = WISH_POOL.map(function (p) {
       var rate = WISH_SPIRIT_RATE[p.rarity] || 0;
-      return '<span class="wish-chip" style="--rc:' + p.color + '">' + p.name + ' ' + p.w + '%' + (rate ? ' · 伙伴 ' + rate + '%' : '') + '</span>';
+      return '<span class="wish-chip" style="--rc:' + p.color + '">' + p.name + ' ' + p.w + '%' + (rate ? '（该档 ' + rate + '% 出伙伴）' : '（无伙伴）') + '</span>';
     }).join('');
     var cards = wishLast.map(function (x) {
       var p = wishPoolOf(x.rarity);
@@ -2219,6 +2219,7 @@
     towerEndTimerClear();
     var silent = !!(opts && opts.silent);
     if (fIdx < 0 || fIdx >= TOWER_CLIMB.length) return false;
+    if (!spiritOn) { toast('先在装备栏装备一只便灵再爬塔'); openMenu('equip'); return false; }
     if (!towerFloorOpen(fIdx)) return toast('先攻克第 ' + fIdx + ' 层');
     var cost = getTowerTicketCost(fIdx);
     if (bagCount('towerkey') < cost) return toast('需要 ' + cost + ' 张挑战塔门票');
@@ -3012,6 +3013,14 @@
       if (o) {
         bag = clampInt(o.bag, 0, 1000000000000000);
         toilet = clampInt(o.toilet, 0, 1000000000000000);
+        if (typeof o.skin === 'string' && skinById(o.skin).id === o.skin) {
+          curSkin = o.skin;
+          try { localStorage.setItem('ls_skin', curSkin); } catch (e) {}
+        }
+        if (o.skinOn !== undefined) {
+          spiritOn = o.skinOn !== 0;
+          try { localStorage.setItem('ls_skin_on', spiritOn ? '1' : '0'); } catch (e) {}
+        }
         /* 老档没有 rawPoop：把当前累计便便作为可制作存量，不丢材料 */
         rawPoop = (typeof o.rawPoop === 'number') ? clampInt(o.rawPoop, 0, 1000000000000000) : bag;
         tech = {};
@@ -3189,6 +3198,7 @@
       autoOn: autoOn, lastAutoAt: lastAutoAt, autoOfflineMs: autoOfflineMs, holdSince: holdSince,
       jobs: craftJobs.map(function (j) { return { r: j.rid, n: j.n, d: j.dur, t: j.t0 }; }),
       items: bagItems, equipped: equipped, equipLv: equipLv, spiritLv: spiritLvMap, constel: constelMap,
+      skin: curSkin, skinOn: spiritOn ? 1 : 0,
       unlockV2: true, tutDone: tutDone ? 1 : 0, tutStep: tutStep, rawPoop: rawPoop, tech: tech, daily: daily,
       brilliant: brilliant, acquired: skinGranted, quests: questClaimed,
       towerClimb: true, towerBest: towerBest, towerStars: towerStars, towerCleared: towerCleared, towerFight: towerFightSnap(),
@@ -4392,7 +4402,7 @@
   }
   /* 满容器自动冲水：复用 flushToilet 的入账/同步链路，堵点按更低的自动概率判定 */
   var lastSpiritFlush = 0;
-  function spiritAutoFlushLv() { return backlineOf(curSkin).eff.autoflush || 0; }
+  function spiritAutoFlushLv() { return spiritOn ? (backlineOf(curSkin).eff.autoflush || 0) : 0; }
   function maybeAutoFlush() {
     if (autoFlushing || !spiritAutoFlushLv()) return;
     if (toilet < currentVessel().cap) return;
@@ -5235,7 +5245,7 @@
   $('equipBody').addEventListener('click', function (e) {
     var t = e.target, close = t.closest ? t.closest('[data-back]') : null;
     if (close) { equipSlot = null; spiritPick = false; renderEquipPanel(); return; }
-    if (gearLocked() && t.closest && (t.closest('[data-equip]') || t.closest('[data-unequip]') || t.closest('[data-spirit-pick]'))) return gearBlock();
+    if (gearLocked() && t.closest && (t.closest('[data-equip]') || t.closest('[data-unequip]') || t.closest('[data-spirit-pick]') || t.closest('[data-spirit-off]'))) return gearBlock();
     var sp = t.closest ? t.closest('[data-spirit]') : null;
     if (sp) { spiritPick = true; renderEquipPanel(); return; }
     var spo = t.closest ? t.closest('[data-spirit-off]') : null;
@@ -5572,9 +5582,6 @@
     if (!r || !techUnlocked(r.tech)) return;
     var mats = r.mat || {}, n = btn.getAttribute('data-n') === 'all' ? craftTimes(r) : 1;
     if (n < 1 || n >= 1000000000 || (r.cost && rawPoop < r.cost * n)) { toast('制作材料不足'); return; }
-    Object.keys(mats).forEach(function (id) {
-      if (bagCount(id) < mats[id] * n) toast('材料不足：' + bagItemDef(id).name);
-    });
     var lack = false;
     Object.keys(mats).forEach(function (id) { if (bagCount(id) < mats[id] * n) lack = true; });
     if (lack) return;
@@ -6787,6 +6794,14 @@
     autoOn = d.autoOn !== false; lastAutoAt = numOf(d.lastAutoAt) || Date.now();
     autoOfflineMs = numOf(d.autoOfflineMs) || autoOfflineMs; holdSince = numOf(d.holdSince);
     bagItems = d.items || {}; equipped = d.equipped || {};
+    if (typeof d.skin === 'string' && skinById(d.skin).id === d.skin) {
+      curSkin = d.skin;
+      try { localStorage.setItem('ls_skin', curSkin); } catch (e) {}
+    }
+    if (d.skinOn !== undefined) {
+      spiritOn = d.skinOn !== 0;
+      try { localStorage.setItem('ls_skin_on', spiritOn ? '1' : '0'); } catch (e) {}
+    }
     rawPoop = numOf(d.rawPoop) || bag; loadResCounters(d); tech = d.tech || {};
     brilliant = clampInt(numOf(d.brilliant), 0, RES_MAX);
     delete bagItems.brilliant;
@@ -6829,7 +6844,7 @@
   var saveExtras = {};   /* 云端档里有、当前逻辑还不认识的字段，原样留着重推回去 */
   var SAVE_KNOWN_KEYS = ['v','rev','updatedAt','bag','toilet','vesselLevel','autoOn','lastAutoAt',
     'autoOfflineMs','holdSince','items','equipped','rawPoop','tech','daily','brilliant','acquired','quests',
-    'towerBest','towerStars','towerCleared','towerFight','res','healed','explore','npc','wish'];
+    'towerBest','towerStars','towerCleared','towerFight','res','healed','explore','npc','wish','skin','skinOn'];
 
   /* 版本迁移：按 v 逐级补默认值，只补不删 */
   function migrateSave(d) {
