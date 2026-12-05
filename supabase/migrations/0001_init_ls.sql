@@ -140,7 +140,6 @@ grant usage on schema public to anon, authenticated;
 grant select, insert, update, delete on public.ls_users, public.ls_chat,
   public.ls_feedback, public.ls_save, public.ls_room, public.ls_profile to anon, authenticated;
 grant select on public.ls_meta to anon, authenticated;
-grant execute on function public.ls_set_best, public.ls_claim_device to anon, authenticated;
 
 -- ============================================================
 -- 触发器与函数
@@ -220,6 +219,9 @@ begin
   end if;
   return ok;
 end; $$;
+
+-- 函数只开放给客户端角色（在函数定义之后执行）
+grant execute on function public.ls_set_best, public.ls_claim_device to anon, authenticated;
 
 -- ---------- 初始数据 ----------
 insert into public.ls_meta (key, value)

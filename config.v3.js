@@ -15,7 +15,7 @@ window.LS_CONFIG = {
      Dashboard 必开：Auth → Sign in/Up → Anonymous Sign Ins
      URL/ANON_KEY 在 项目设置 → API 里复制（anon 是公开 key，可进前端） */
   SUPABASE: {
-    URL: 'https://onzuouiehptrgpzsrt.supabase.co',
+    URL: 'https://onzuouiehptrgpzsdsrt.supabase.co',
     ANON_KEY: 'sb_publishable_A9czRnt4ljVHhYvo432UDg_8Hz9BWe5'
   },
   TABLE: 'ls_users',
