@@ -8,7 +8,16 @@
    ============================================================ */
 function VICON(k){return '<img class="ii" src="assets/art/v_'+k+'.webp" alt="" draggable="false">';}
 window.LS_CONFIG = {
-  ENV: 'la-shi-d9g35yrnaef3ef5b9',   // ← 你的 CloudBase 环境 ID
+  /* 旧 CloudBase 环境 ID（已弃用：2026-12-05 PG 数据库资源隔离；静态托管仍走 CloudBase，数据库/认证已迁 Supabase） */
+  ENV: 'la-shi-d9g35yrnaef3ef5b9',
+  /* ===== Supabase（2026.12 起数据库/认证后端）=====
+     建库：supabase/migrations/0001_init_ls.sql 整段在 SQL Editor 跑一次
+     Dashboard 必开：Auth → Sign in/Up → Anonymous Sign Ins
+     URL/ANON_KEY 在 项目设置 → API 里复制（anon 是公开 key，可进前端） */
+  SUPABASE: {
+    URL: '',        // ← 填 https://xxxx.supabase.co
+    ANON_KEY: ''   // ← 填 anon public key
+  },
   TABLE: 'ls_users',
   SAVE_DEBOUNCE_MS: 1500,
   /* ===== 小屎崽助手（自动产出）=====

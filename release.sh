@@ -37,14 +37,18 @@ echo "[3/5] 部署"
 for f in "game.${VER}.js" "cloud.${VER}.js" "config.${VER}.js" "main.${VER}.html" version.json version.js; do
   $TCB hosting deploy "$f" "/$f" -e "$ENV_ID" >/dev/null 2>&1 && echo "  ok $f" || { echo "  FAIL $f"; exit 1; }
 done
+$TCB hosting deploy vendor/supabase.min.js "/vendor/supabase.min.js" -e "$ENV_ID" >/dev/null 2>&1 && echo "  ok vendor/supabase.min.js" || { echo "  FAIL vendor/supabase.min.js"; exit 1; }
 
 echo "[3.5/5] 同步美术资源"
 if [ -d assets ]; then
   $TCB hosting deploy assets /assets -e "$ENV_ID" >/dev/null 2>&1 && echo "  ok assets" || echo "  WARN 美术资源未同步"
 fi
 
-echo "[4/5] 同步数据库版本（不被 CDN 缓存，游戏内 1~2 秒就能知道新版本）"
-$TCB db execute -e "$ENV_ID" --sql "INSERT INTO public.ls_meta (key, value) VALUES ('version', json_build_object('v','$VER','main','/main.$VER.html')::text) ON CONFLICT (key) DO UPDATE SET value = json_build_object('v','$VER','main','/main.$VER.html')::text, updated_at = now()" >/dev/null 2>&1 && echo "  ok ls_meta.version" || echo "  WARN 数据库版本未更新"
+echo "[4/5] 同步数据库版本（Supabase ls_meta 对客户端只读；CloudBase PG 已隔离，数据库版本改由 Supabase SQL 编辑器手工 UPSERT）"
+# 数据库版本：手动在 Supabase SQL Editor 执行
+#   insert into public.ls_meta (key, value) values ('version', '{"v":"'$VER'","main":"/main.$VER.html"}')
+#   on conflict (key) do update set value = excluded.value, updated_at = now();
+echo "  -> 请在 Supabase SQL Editor 手动更新 ls_meta.version（脚本不再自动写）"
 
 echo "[4/5] 线上校验"
 got=$(curl -s "$CLOUD/version.js?t=$(date +%s)")

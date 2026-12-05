@@ -1,23 +1,36 @@
-/* CloudBase PG 模式账号层
- * 使用 app.rdb()（Supabase 风格）+ 匿名登录 + 自建账号表 ls_users
+/* Supabase 账号层（2026.12 起替代 CloudBase PG；CloudBase 静态托管仍保留）
+ * 使用 @supabase/supabase-js（vendor/supabase.min.js UMD）+ 匿名登录 + 自建账号表 ls_users
  * 暴露 window.CloudAuth
  * 注意：username 才是字段名（user 是 PG 保留字）；本地登录态仍用 me.user
+ * db 接口形状与原 CloudBase rdb() 一致：from().select().eq()... / rpc()，
+ * 所以业务函数（register、login、room*、save* 等）全部不变。
  */
 (function () {
   var CFG = window.LS_CONFIG || {};
   var app = null, db = null, cloud = false;
 
-  function enabled() { return !!(CFG.ENV && typeof window.cloudbase !== 'undefined'); }
+  function enabled() {
+    var sb = CFG.SUPABASE;
+    return !!(sb && sb.URL && sb.ANON_KEY && typeof window.supabase !== 'undefined');
+  }
 
   function init() {
     if (!enabled()) return false;
     try {
-      app = window.cloudbase.init({ env: CFG.ENV });
-      db = app.rdb();
+      var sb = CFG.SUPABASE;
+      app = window.supabase.createClient(sb.URL, sb.ANON_KEY, {
+        auth: {
+          autoRefreshToken: true,
+          persistSession: true,
+          storage: localStorage,
+          storageKey: 'ls_sb_auth'
+        }
+      });
+      db = app;
       cloud = true;
       return true;
     } catch (e) {
-      console.warn('[CloudBase] init failed', e);
+      console.warn('[Supabase] init failed', e);
       cloud = false;
       return false;
     }
@@ -25,27 +38,19 @@
 
   function ensureAuth() {
     if (!cloud) return Promise.resolve(false);
-    var auth = typeof app.auth === 'function' ? app.auth() : app.auth;
-    if (auth.hasLoginState && auth.hasLoginState()) return Promise.resolve(true);
-    return auth.signInAnonymously().then(function () { return true; });
+    return app.auth.getSession().then(function (res) {
+      if (res.data && res.data.session) return true;
+      return app.auth.signInAnonymously().then(function () { return true; });
+    });
   }
 
-  /* 当前匿名登录的 uid（JWT sub），用于把账号绑定到一个匿名身份，防止脚本批量注册 */
+  /* 当前匿名登录的 uid（JWT sub = auth.users.id），用于把账号绑定到一个匿名身份，防止脚本批量注册 */
   function anonUid() {
     if (!cloud) return Promise.resolve('');
-    try {
-      var auth = typeof app.auth === 'function' ? app.auth() : app.auth;
-      function pick(st) { return (st && st.user && (st.user.sub || st.user.uid)) ? String(st.user.sub || st.user.uid) : ''; }
-      if (auth.getLoginState) {
-        return Promise.resolve(auth.getLoginState()).then(function (st) {
-          return pick(st);
-        }).catch(function () { return ''; });
-      }
-      if (auth.getCurrentUser) {
-        return Promise.resolve(auth.getCurrentUser()).then(pick).catch(function () { return ''; });
-      }
-    } catch (e) {}
-    return Promise.resolve('');
+    return app.auth.getSession().then(function (res) {
+      var u = res.data && res.data.session && res.data.session.user;
+      return u ? String(u.id) : '';
+    }).catch(function () { return ''; });
   }
 
   function errMsg(e) { return (e && (e.message || e.msg)) || String(e); }
@@ -72,7 +77,11 @@
 
   function send(q) {
     return Promise.resolve(q).then(function (res) {
-      if (res && res.error) throw new Error(res.error.message || String(res.error));
+      if (res && res.error) {
+        /* Supabase 触发器异常（EMPTY/SLOW_DOWN 等）放在 details，CloudBase 放在 message */
+        var msg = res.error.message || res.error.details || String(res.error);
+        throw new Error(msg);
+      }
       return res || {};
     });
   }

@@ -2,4 +2,11 @@ node_modules/
 .DS_Store
 *.log
 
+# 开发工具产物（supabase CLI / 测试），游戏本身纯静态不依赖
+package.json
+package-lock.json
+
+# Windows 保留设备名（早期 CLI 重定向误建的空文件，删不掉，仅防 git add -A 误提交）
+nul
+
 .codebuddy/

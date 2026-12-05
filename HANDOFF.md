@@ -709,3 +709,27 @@ craft/fullFlush/combo/autoFlush）与 `880f4b8`（同样发 2026.12.02.25）。
 - 资料来自新表 `ls_profile`（uid 主键，只读别人、只写自己），客户端每 15 分钟随存档 push 一次。SQL 见 `sql/ls_profile.sql`。**PG 恢复后必须先执行这份 SQL，否则卡片只能显示同房间成员的临时数据。**
 - 邀请组队：房主在卡片上点「邀请组队」，会给对方发一条私聊「邀请你组队，房间码 XXXX」；私聊气泡里出现「加入队伍」按钮，点了直接进房（已在别的队伍会先确认离开）。非房主/不在队伍会给出提示。
 - 邀请走的是普通私聊通道，仍受 12 秒/条、40 字限制；不是推送，对方要打开和你的私聊才看得到。
+
+## 后端迁移 CloudBase PG → Supabase（v12.5.7，2026.12.5）
+
+**起因**：免费体验版 3000 资源点耗尽，CloudBase PG 实例被平台隔离（`DATABASE_RESOURCE_ISOLATED`，402）。静态托管不受影响。迁移后：数据库/认证走 Supabase 免费版（500MB/50K MAU），静态托管与短地址照旧走 CloudBase。
+
+**改动清单**
+- `vendor/supabase.min.js`：@supabase/supabase-js@2 UMD（包进仓库，不走外部 CDN，国内访问稳）。
+- `cloud.v5.js`：底层从 `window.cloudbase` rdb() 换成 `window.supabase.createClient(CFG.SUPABASE.URL, CFG.SUPABASE.ANON_KEY)`。API 形状不变（`db.from().select().eq().../rpc()` 两个库同名），业务函数全部没动。差异处理：`ensureAuth` 走 `app.auth.getSession()/signInAnonymously()`；`anonUid` 取 `session.user.id`（=JWT sub）；`send()` 报错从 `error.message||error.details` 取（PostgREST 触发器异常在 details 里，如 `SLOW_DOWN` 仍能被 chatSend 的关键字匹配命中）。
+- `config.v3.js`：新增 `SUPABASE: {URL:'', ANON_KEY:''}` 占位。**两值为空时 `CloudAuth.isCloud()=false`，游戏静默降级纯本地模式（冒烟已验证 0 报错）**——所以现在可安全发版，等填上密钥+跑完 SQL 才真正联机。
+- `game.html`：cloudbase SDK script 行换成 `vendor/supabase.min.js`（去掉 `async`，UMD 本地包需同步加载；onload 仍派发 `cloudbase-ready` 事件，game.js 启动链路不变）。
+- `supabase/migrations/0001_init_ls.sql`：一次性建库脚本（7 张表 + RLS + `ls_users_guard`/`ls_chat_guard` 触发器 + `ls_set_best`/`ls_claim_device` 函数 + Realtime publication + ls_meta.version 初始行）。**在 Supabase SQL Editor 整段 Run 一次**。RLS 沿用 CloudBase 口径：`ls_users` 读/注册全开、UPDATE 限 `anon_uid = auth.uid()::text`（Supabase 里 auth.uid() 是 uuid，必须 `::text` 转换，这是与 CloudBase 版 SQL 唯一的策略差异）；ls_chat/ls_save/ls_room/ls_feedback 全开（已知取舍不变）；ls_meta 只读。
+- `release.sh`：部署循环加 `vendor/supabase.min.js`；原 CloudBase `db execute` 写 ls_meta 那步改为提示手动在 Supabase SQL Editor UPSERT（脚本不再自动写数据库）。
+- `game.js`：`LS_VER` 硬编码随发版更新（发版前手工改，与版本化副本保持一致）。
+
+**用户操作清单（填密钥前的门槛）**
+1. Supabase Dashboard 建项目（密码 `kegaiisyoulashi`，记录在 Obsidian `MyVault/拉屎大作战-Supabase凭证.md`）。
+2. 项目 Auth → Sign in/Up → **Enable anonymous sign-ins**（不开则 ensureAuth 全失败）。
+3. SQL Editor 跑 `supabase/migrations/0001_init_ls.sql`。
+4. 项目 Settings → API 复制 Project URL + anon key，填进 `config.v3.js` 的 `SUPABASE`，重发一版（release.sh）。
+
+**遗留/已知取舍**
+- 旧 CloudBase 数据（ls_users/ls_chat/ls_save/ls_room 存量）未迁移，Supabase 是从零开的新库；历史排行榜分数不会带过来。
+- `game.js:6444` 的 `CLOUD_HOST` 仍指向 CloudBase 静态托管做版本检查——静态托管还在用，暂时不用改；数据库版本文案由 Supabase ls_meta 提供。
+- Supabase 免费版项目 1 周不活跃会 pause，需要手动 restore；上线后如有玩家访问就不会触发。
