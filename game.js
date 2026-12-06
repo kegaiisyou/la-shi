@@ -1508,6 +1508,11 @@
   function itemPic(id, cls) {
     return '<img class="ii' + (cls ? ' ' + cls : '') + '" src="assets/art/' + id + '.webp" alt="" draggable="false" onerror="this.style.opacity=0">';
   }
+  /* 便便币：不在背包里单开一套货币，它就是「可用便便」的计价形态，1 币 = 1 坨 */
+  function coinIcon(cls) {
+    return '<img class="coin-ic' + (cls ? ' ' + cls : '') + '" src="assets/art/poopcoin.webp" alt="便便币" draggable="false">';
+  }
+  function coinAmt(n) { return '<span class="coin-amt">' + coinIcon() + '<b>' + fmt(n) + '</b></span>'; }
   var BAG_ITEMS = [
     { id: 'poop', name: '便便', icon: itemPic('poop'), tip: '冲水后自动入袋，可用于制作' },
     { id: 'compressed', name: '压缩便便', icon: itemPic('compressed'), tip: '由便便压缩而成，制作材料' },
@@ -1805,7 +1810,7 @@
     if (!it) return;
     var got = npcData.bought[id] || 0;
     if (got >= it.limit) return toast('今天这份已经卖完了');
-    if (rawPoop < it.price) return toast('便便不够 · 需要 ' + fmt(it.price));
+    if (rawPoop < it.price) return toast('便便币不够 · 需要 ' + fmt(it.price));
     rawPoop -= it.price; addItem(it.id, it.n);
     npcData.bought[id] = got + 1;
     persist(); renderBagPanel(); renderTowerPanel();
@@ -1850,7 +1855,7 @@
         '<span class="npc-item">' + (d ? d.icon : '') + '<b>' + (d ? d.name : it.id) + '</b><i>×' + it.n + '</i></span>' +
         '<span class="npc-lim">' + got + '/' + it.limit + '</span>' +
         '<button type="button" class="sm' + (out ? ' ghost' : '') + '" data-buy="' + it.id + '"' + (out ? ' disabled' : '') + '>' +
-          (out ? '售罄' : fmt(it.price) + ' 坨') + '</button>' +
+          (out ? '售罄' : coinIcon('xs') + fmt(it.price)) + '</button>' +
         '</div>';
     }).join('');
     return '<div class="npc-card">' +
@@ -3041,7 +3046,7 @@
     npcRollover();
     var k = npcId + '|' + itemId, got = npcData.bought[k] || 0;
     if (got >= 3) return toast('今天这份已经卖完了');
-    if (rawPoop < goods.price) return toast('便便不够 · 需要 ' + fmt(goods.price));
+    if (rawPoop < goods.price) return toast('便便币不够 · 需要 ' + fmt(goods.price));
     takeRaw(goods.price);
     if (equipItemDef(itemId)) grantEquip(itemId, goods.n, 'NPC');
     else addItem(itemId, goods.n);
@@ -5588,7 +5593,7 @@
       '<span>' + curV.icon + ' ' + curV.name + '（' + fmt(curV.cap) + ' 坨）→ ' +
       targetV.icon + ' ' + targetV.name + '（' + fmt(targetV.cap) + ' 坨）</span>' +
       '</div>' +
-      '<button type="button" class="tech-btn ' + (reason ? 'pay' : 'primary') + '" data-tech="' + next.id + '"' + (reason ? ' disabled' : '') + '><span class="pay-ic">' + ICONS.heap + '</span>' + fmt(next.cost || 0) + '</button></div>';
+      '<button type="button" class="tech-btn ' + (reason ? 'pay' : 'primary') + '" data-tech="' + next.id + '"' + (reason ? ' disabled' : '') + ' title="消耗 ' + fmt(next.cost || 0) + ' 便便币"><span class="tb-cost">' + coinIcon() + '<b>' + fmt(next.cost || 0) + '</b></span><i class="tech-time">' + fmtSec(researchDur(next)) + '</i></button></div>';
   }
 
   /* 挂机升级也是单链垂直升级：只显示当前档位和下一级 */
@@ -5608,7 +5613,7 @@
       '<span class="tech-ico">' + next.icon + '</span>' +
       '<div class="tech-info"><b>' + next.name + '</b><span>' + next.desc + '</span></div>' +
       '<button type="button" class="tech-btn ' + (reason ? 'pay' : 'primary') + '" data-tech="' + next.id + '"' +
-      (reason ? ' disabled' : '') + '><span class="pay-ic">' + ICONS.heap + '</span>' + fmt(next.cost || 0) + '</button></div>';
+      (reason ? ' disabled' : '') + ' title="消耗 ' + fmt(next.cost || 0) + ' 便便币"><span class="tb-cost">' + coinIcon() + '<b>' + fmt(next.cost || 0) + '</b></span><i class="tech-time">' + fmtSec(researchDur(next)) + '</i></button></div>';
   }
 
   function techCardHtml(t) {
@@ -5619,7 +5624,7 @@
       q >= 0 ? '<span class="tech-tag q">队列 ' + (q + 1) + '</span>' :
         '<button type="button" class="tech-btn ' + (reason ? 'pay' : 'primary') +
         '" data-tech="' + t.id + '"' + (reason ? ' disabled' : '') +
-        '><span class="pay-ic">' + ICONS.heap + '</span>' + fmt(t.cost || 0) +
+        ' title="消耗 ' + fmt(t.cost || 0) + ' 便便币"><span class="tb-cost">' + coinIcon() + '<b>' + fmt(t.cost || 0) + '</b></span>' +
         '<i class="tech-time">' + fmtSec(researchDur(t)) + '</i></button>';
     return '<div class="tech-card' + (done ? ' done' : ' locked') + (cur ? ' running' : '') + '">' +
       '<span class="tech-ico">' + t.icon + '</span>' +
@@ -5676,7 +5681,7 @@
     }).join('') + '</div>';
 
     var head = map + '<div class="tech-overview">' + ov + '</div>' +
-      '<div class="tech-sum"><span>可用便便 <b>' + fmt(rawPoop) + '</b> 坨</span>' +
+      '<div class="tech-sum"><span>可用便便币 ' + coinIcon('xs') + ' <b>' + fmt(rawPoop) + '</b></span>' +
       '<span>研究效率 <b>−' + (rspdLv() * 10) + '%</b></span></div>' +
       researchConsoleHtml();
 
@@ -5887,7 +5892,7 @@
           }).join('') +
           '<em>→</em><span>' + outDef.icon + ' ×' + fmt(r.out) + '</span>';
         var own = (r.lvNeed ? '<span class="craft-lv' + (lv < r.lvNeed ? ' lock' : '') + '">需 Lv.' + r.lvNeed + '</span>' : '') +
-          '可用便便 <b>' + fmt(rawPoop) + '</b> 坨';
+          '可用便便币 ' + coinIcon('xs') + ' <b>' + fmt(rawPoop) + '</b>';
         Object.keys(mats).forEach(function (id) {
           var d = bagItemDef(id);
           own += ' · ' + d.icon + ' ' + fmt(bagCount(id)) + ' / ' + fmt(mats[id]);

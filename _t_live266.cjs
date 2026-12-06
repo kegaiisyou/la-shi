@@ -1,0 +1,20 @@
+const { chromium } = require('playwright');
+(async()=>{
+ const b=await chromium.launch({executablePath:'/opt/browser/chrome',args:['--no-sandbox','--disable-gpu']});
+ const p=await b.newPage({viewport:{width:400,height:860}});
+ const errs=[]; p.on('pageerror',e=>errs.push(String(e)));
+ await p.goto('https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/?cb='+Date.now(),{waitUntil:'domcontentloaded',timeout:60000});
+ await p.waitForTimeout(2500);
+ await p.evaluate(()=>localStorage.clear()); await p.reload({waitUntil:'domcontentloaded'}); await p.waitForTimeout(3000);
+ const f=p.frameLocator('iframe');
+ await f.locator('[data-gd-skip]').click().catch(()=>{});
+ await f.locator('.side-rail button').filter({hasText:'更多'}).click().catch(()=>{});
+ await p.waitForTimeout(300);
+ await f.locator('.menu-rail button').filter({hasText:'制作'}).click().catch(()=>{});
+ await p.waitForTimeout(500);
+ const before=await f.locator('.craft-card').count();
+ const lock=await f.locator('.craft-card').filter({hasText:'压缩便便'}).count();
+ console.log(JSON.stringify({ver:await p.evaluate(()=>window.__LS_VER),before,compressedVisible:lock,errs}));
+ await p.screenshot({path:'_s276_live266.png'});
+ await b.close();
+})();
