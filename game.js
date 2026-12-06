@@ -893,6 +893,30 @@
     itemSpent[id] = clampInt((itemSpent[id] || 0) + n, 0, RES_MAX);
     if (!bagItems[id]) delete bagItems[id];
   }
+  function flavorIdOf(id) { return 'fp_' + id; }
+  function flavorOwnedSkins() {
+    return SKINS.filter(function (sk) { return bagCount(flavorIdOf(sk.id)) > 0; });
+  }
+  /* 按冲水批次分给对应便灵；总量取本次产出的 5%，不会盖过便便币 */
+  function grantFlavorPoop(batches, paid) {
+    var total = 0;
+    batches.forEach(function (b) { total += b.n * b.w; });
+    if (!total) return;
+    var pool = Math.max(1, Math.floor(paid * 0.05)), given = 0;
+    batches.forEach(function (b, i) {
+      if (!b.s) return;
+      var n = i === batches.length - 1 ? pool - given : Math.floor(pool * (b.n * b.w) / total);
+      if (n > 0) { addItem(flavorIdOf(b.s), n); given += n; }
+    });
+  }
+  function convertFlavorPoop(id) {
+    var fid = flavorIdOf(id), n = bagCount(fid);
+    if (n <= 0) return toast('这种风味便便还没攒到');
+    takeItem(fid, n);
+    addRaw(n);
+    persist(); renderBagPanel(); renderTechPanel(); renderStatPanel();
+    toast(itemName(fid) + ' ×' + fmt(n) + ' → 便便币 ×' + fmt(n));
+  }
   function loadResCounters(o) {
     resEarned = 0; resSpent = 0; itemEarned = {}; itemSpent = {};
     var r = (o && o.res && typeof o.res === 'object') ? o.res : {};
@@ -1480,7 +1504,8 @@
     { id: 't_helm',   name: '面巾纸兜帽', icon: itemPic('t_helm'),   out: 1, equip: true, cost: 40, mat: { tissue: 3 }, tech: 'tissue1', lvNeed: 8,  desc: '面巾纸 ×3 + 便便 ×40 缝成兜帽' },
     { id: 't_gloves', name: '面巾纸护手', icon: itemPic('t_gloves'), out: 1, equip: true, cost: 50, mat: { tissue: 4 }, tech: 'tissue1', lvNeed: 9,  desc: '面巾纸 ×4 + 便便 ×50 缠成护手' },
     { id: 't_robe',   name: '面巾纸长袍', icon: itemPic('t_robe'),   out: 1, equip: true, cost: 70, mat: { tissue: 5 }, tech: 'tissue1', lvNeed: 10, desc: '面巾纸 ×5 + 便便 ×70 缝成长袍' },
-    { id: 't_tome',   name: '面巾纸圣典', icon: itemPic('t_tome'),   out: 1, equip: true, cost: 90, mat: { tissue: 6 }, tech: 'tissue1', lvNeed: 12, desc: '面巾纸 ×6 + 便便 ×90 装订成册' }
+    { id: 't_tome',   name: '面巾纸圣典', icon: itemPic('t_tome'),   out: 1, equip: true, cost: 90, mat: { tissue: 6 }, tech: 'tissue1', lvNeed: 12, desc: '面巾纸 ×6 + 便便 ×90 装订成册' },
+    { id: 'f_amulet', name: '风味护符', icon: itemPic('e_amulet'), out: 1, equip: true, cost: 120, mat: { fp_classic: 12 }, tech: 'ferment1', lvNeed: 12, desc: '经典味便便 ×12 + 便便 ×120 编成护符' }
   ];
   var tech = {};
   var recipeFlags = {};   /* 非研究的配方解锁，例如守塔人任务给的挑战塔门票 */
@@ -1540,6 +1565,16 @@
     { id: 'flush', name: '通便冲剂', icon: itemPic('flush'), tip: '一包下去立刻畅通 · 用掉后药理冲刺冷却归零', use: 'flush' },
     { id: 'wishcoin', name: '结伴符', icon: itemPic('wishcoin'), tip: '刻着便便纹的金符 · 用掉后免费结伴一次，必出史诗以上', use: 'wishcoin' }
   ];
+  /* 风味便便：每种便灵独有的材料。可 1:1 换成便便币，也是该便灵升阶的指定材料。 */
+  SKINS.forEach(function (sk) {
+    BAG_ITEMS.push({
+      id: 'fp_' + sk.id,
+      name: sk.name.replace(/屎$/, '') + '味便便',
+      icon: '<span class="fp-ico fp-' + sk.id + '" style="--fp:' + sk.body + '">' + itemPic('poop') + '</span>',
+      tip: '「' + sk.name + '」产出的风味便便 · 1:1 换便便币，升阶也要用',
+      hidden: true, flavor: sk.id
+    });
+  });
   var ITEM_USE_BTN = { flush: '立即冲开', wishcoin: '凭符结伴' };
   var bagItems = {};
   function bagCount(id) { return id === 'poop' ? rawPoop : (id === 'brilliant' ? brilliant : (bagItems[id] || 0)); }
@@ -1609,9 +1644,11 @@
 
   /* 数值压缩：角色初始回到个位数，普通怪与挑战塔同步缩小，比例关系不变 */
   TOWER_FLOORS.forEach(function (m) {
-    m.hp = Math.max(2, Math.round(m.hp / 10));
-    m.atk = Math.max(1, Math.round(m.atk / 10));
-    m.def = Math.max(0, Math.round(m.def / 10));
+    var a = m.arena || 0;
+    var hpK = 1 + a * 0.08, atkK = 1 + a * 0.25, defK = 1 + a * 0.25;
+    m.hp = Math.max(2, Math.round(m.hp / 10 * hpK));
+    m.atk = Math.max(1, Math.round(m.atk / 10 * atkK));
+    m.def = Math.max(0, Math.round(m.def / 10 * defK));
   });
 
   /* ---- 挑战塔专属楼层：只爬塔，不做探索。每层都是精英，一场地三层（第三层是守卫） ---- */
@@ -2056,28 +2093,32 @@
       note:'黑暗深处偶尔传来水声' },
     { id:'ruins',  name:'遗忘神殿', sub:'被时间掩埋的古殿，供奉着最初的便便之神',
       needBag:1000000, need:[{id:'diamond',n:5}],
-      arena:6, monsters:[15,35], boss:15, gatherW:[[6000,12000,32],[4,6,30],[3,5,26],[1,2,12]],
+      arena:6, monsters:[15,35,17], boss:17, gatherW:[[6000,12000,32],[4,6,30],[3,5,26],[1,2,12]],
       gather:['poop','essence','shards','crystal'],
       note:'墙壁上刻满了古老的排泄符文' },
     { id:'drain',  name:'骷髅排水渠', sub:'锈穿的旧管线，爬满了会动的东西',
       needBag:2400000, need:[{id:'diamond',n:8}],
       art:'rg_sewer', filt:'hue-rotate(200deg) saturate(.5) brightness(.85)',
-      arena:7, monsters:[18,19,36], boss:19, gatherW:[[9000,18000,30],[6,9,26],[4,6,22],[1,2,10],[2,4,16]],
+      arena:7, monsters:[18,19,36,20], boss:20, gatherW:[[9000,18000,30],[6,9,26],[4,6,22],[1,2,10],[2,4,16]],
       gather:['poop','diamond','shards','crystal','tissue'],
       note:'管壁上全是抓痕，不知道是谁留下的' },
     { id:'cloud',  name:'云端马桶', sub:'浮在云层上的白瓷马桶，冲水声像打雷',
       needBag:5000000, need:[{id:'diamond',n:14},{id:'gold',n:10}],
       art:'rg_orbit', filt:'hue-rotate(-18deg) brightness(1.12) saturate(.7)',
-      arena:8, monsters:[20,21,37], boss:21, gatherW:[[20000,40000,28],[10,16,26],[6,10,22],[2,3,12],[3,6,18]],
+      arena:8, monsters:[20,21,37,23], boss:23, gatherW:[[20000,40000,28],[10,16,26],[6,10,22],[2,3,12],[3,6,18]],
       gather:['poop','diamond','essence','crystal','tissue'],
       note:'云上飘着一圈看不见的马桶圈' },
     { id:'voidend',name:'虚空尽头', sub:'什么都没有，连颜色都被吸走了',
       needBag:12000000, need:[{id:'diamond',n:30},{id:'essence',n:40}],
       art:'rg_abyss', filt:'hue-rotate(255deg) saturate(1.3) brightness(.75)',
-      arena:9, monsters:[22,23,38], boss:23, gatherW:[[40000,80000,30],[14,22,30],[8,14,26],[2,4,14]],
+      arena:9, monsters:[24,25,38,26], boss:26, gatherW:[[40000,80000,30],[14,22,30],[8,14,26],[2,4,14]],
       gather:['poop','diamond','essence','crystal'],
       note:'走到这里的人，回来都说没走到过' }
   ];
+
+  /* 地图战力参考：不锁门，只告诉玩家大概要练到什么程度 */
+  var REGION_REC_LV = [5, 10, 20, 30, 40, 55, 70, 82, 92, 100];
+  function regionRecLv(id) { return REGION_REC_LV[regionIndex(id)] || 5; }
 
   /* 固定驻扎在每张地图上的 NPC：卖装备/材料的、给便灵出主意的、强化装备的 */
   var REGION_NPCS = {
@@ -2338,9 +2379,9 @@
     var lvNow = spiritLv(id), next = lvNow + 1;
     var c = { poop: Math.round(160 * Math.pow(lvNow, 1.45)), item: null, n: 0, gate: '' };
     if (lvNow >= 3) { c.item = 'essence'; c.n = 1 + Math.floor(lvNow / 6); }
-    if (next === 10) { c.item = 'shards'; c.n = 6; c.gate = '一阶'; }
-    if (next === 20) { c.item = 'ore'; c.n = 10; c.gate = '二阶'; }
-    if (next === 30) { c.item = 'diamond'; c.n = 4; c.gate = '三阶'; }
+    if (next === 10) { c.item = 'shards'; c.n = 6; c.gate = '一阶'; c.flavor = flavorIdOf(id); c.flavorN = 10; }
+    if (next === 20) { c.item = 'ore'; c.n = 10; c.gate = '二阶'; c.flavor = flavorIdOf(id); c.flavorN = 30; }
+    if (next === 30) { c.item = 'diamond'; c.n = 4; c.gate = '三阶'; c.flavor = flavorIdOf(id); c.flavorN = 80; }
     return c;
   }
   /* 便灵技能：每只一个，真的进战斗结算 */
@@ -2406,8 +2447,12 @@
       var d = bagItemDef(c.item);
       return toast((d ? d.name : c.item) + '不够 · 需要 ' + c.n);
     }
+    if (c.flavor && bagCount(c.flavor) < c.flavorN) {
+      return toast(itemName(c.flavor) + '不够 · 需要 ' + c.flavorN);
+    }
     takeRaw(c.poop);
     if (c.item) takeItem(c.item, c.n);
+    if (c.flavor) takeItem(c.flavor, c.flavorN);
     spiritSetLv(id, spiritLv(id) + 1);
     persist(); renderSpiritPanel(); renderEquipPanel(); renderStatPanel();
     sfxUnlock();
@@ -2907,7 +2952,7 @@
         '<div class="rc-body">' +
           '<div class="rc-top"><b>' + r.name + '</b><span class="rc-arrow">›</span></div>' +
           '<div class="rc-sub">' + r.sub + '</div>' +
-          '<div class="rc-meta"><span>采集 ' + fmt(gathered) + '</span><span>击败 ' + kills + '</span><span>进度 ' + Math.round(prog) + '%</span></div>' +
+          '<div class="rc-meta"><span>建议 Lv.' + regionRecLv(r.id) + '</span><span>采集 ' + fmt(gathered) + '</span><span>击败 ' + kills + '</span><span>进度 ' + Math.round(prog) + '%</span></div>' +
         '</div></div>';
     });
     html += '</div>';
@@ -2957,7 +3002,7 @@
         '<span><b>' + Math.round(exploreData.progress[r.id] || 0) + '%</b>进度</span>' +
         '<span><b>' + (bossDone ? '已清' : '待挑战') + '</b>Boss</span>' +
       '</div>';
-      html += '<div class="rv-loots">这一带能捡到：' + r.gather.map(itemName).join(' · ') + '</div>';
+      html += '<div class="rv-loots">建议 Lv.' + regionRecLv(r.id) + ' · 这一带能捡到：' + r.gather.map(itemName).join(' · ') + '</div>';
       if (!open) {
         html += '<div class="rv-locked"><b>还没解锁</b><span>' + regionNeedText(r).join(' · ') + '</span></div>';
       } else {
@@ -3244,6 +3289,7 @@
     { id: 'wings',   slot: 'feet',    name: '疾风之翼', icon: itemPic('e_wings'), need: 780,  atk: 9,  hp: 30,  def: 5 },
     { id: 'amulet',  slot: 'trinket', name: '便灵吊坠', icon: itemPic('e_amulet'), need: 1200, atk: 6,  hp: 130, def: 5 },
     /* 基础装备：只能用材料制作，数值低于同槽位的探索/商店装备，胜在便宜好入手 */
+    { id: 'f_amulet', slot: 'trinket', name: '风味护符', icon: itemPic('e_amulet'), need: 0, atk: 3, hp: 40, def: 2, craftOnly: true },
     { id: 'c_sword',  slot: 'weapon',  name: '压缩剑',     icon: itemPic('c_sword'), need: 0, atk: 5,  hp: 0,   def: 0, craftOnly: true },
     { id: 'c_armor',  slot: 'body',    name: '压缩铠甲',   icon: itemPic('c_armor'), need: 0, atk: 0,  hp: 50,  def: 2, craftOnly: true },
     { id: 'c_boots',  slot: 'feet',    name: '压缩靴',     icon: itemPic('c_boots'), need: 0, atk: 0,  hp: 10,  def: 2, craftOnly: true },
@@ -4820,6 +4866,7 @@
     if (pileEl) pileEl.classList.add('flushing');
     setTimeout(function () { clearLanded(); if (pileEl) pileEl.classList.remove('flushing'); }, 460);
     var mixTxt = toiletMixText();
+    grantFlavorPoop(toiletBatches, paid);
     toiletReset();
     settleAuto();                 /* 满容器暂停过就顺延倒计时，不重新计时 */
     var oldBag = bag;
@@ -5291,7 +5338,9 @@
     var lv = spiritLv(id), r = skinRarity(id), skl = spiritSkill(id);
     var c = spiritCost(id), maxed = lv >= SPIRIT_MAX;
     var cd = c.item ? bagItemDef(c.item) : null;
+    var cf = c.flavor ? bagItemDef(c.flavor) : null;
     var havePoop = rawPoop >= c.poop, haveItem = !c.item || bagCount(c.item) >= c.n;
+    var haveFlavor = !c.flavor || bagCount(c.flavor) >= c.flavorN;
     var hp = spiritStat('hp', id), atk = spiritStat('atk', id), def = spiritStat('def', id);
     var html = '<button type="button" class="equip-back" data-spback="1">‹ 返回便灵</button>' +
       (gearLocked() ? '<div class="eq-lock">' + ICONS.lock + ' <span>' + gearLockWhy() + ' · 便灵已锁定，停下探索后可以喂养和换出战</span></div>' : '') +
@@ -5328,8 +5377,9 @@
         '<div class="spd-cost">' +
           '<span class="' + (havePoop ? '' : 'lack') + '">' + itemPic('poop') + ' 需 ' + fmt(c.poop) + ' · 有 ' + fmt(rawPoop) + '</span>' +
           (c.item ? '<span class="' + (haveItem ? '' : 'lack') + '">' + (cd ? cd.icon : '') + ' 需 ' + c.n + ' · 有 ' + bagCount(c.item) + '</span>' : '') +
+          (c.flavor ? '<span class="' + (haveFlavor ? '' : 'lack') + '" title="' + itemName(c.flavor) + '">' + (cf ? cf.icon : itemPic('poop')) + ' ' + (cf ? cf.name.replace('味便便', '味') : '') + ' 需 ' + c.flavorN + ' · 有 ' + bagCount(c.flavor) + '</span>' : '') +
         '</div>' +
-        '<button type="button" class="sm primary" data-sup="' + id + '"' + (havePoop && haveItem && !gearLocked() ? '' : ' disabled') + '>' + (gearLocked() ? '锁定中' : '喂养升级') + '</button>';
+        '<button type="button" class="sm primary" data-sup="' + id + '"' + (havePoop && haveItem && haveFlavor && !gearLocked() ? '' : ' disabled') + '>' + (gearLocked() ? '锁定中' : '喂养升级') + '</button>';
     }
     html += '</div>';
     if (sk.id !== curSkin) html += '<button type="button" class="sm spd-switch" data-sset="' + id + '"' + (gearLocked() ? ' disabled' : '') + '>装备出战</button>';
@@ -5458,7 +5508,7 @@
      ============================================================ */
   var bagDetailId = null;
   function bagDefs() {
-    return BAG_ITEMS.concat(EQUIP_ITEMS.map(function (it) {
+    return BAG_ITEMS.filter(function (d) { return !d.hidden; }).concat(EQUIP_ITEMS.map(function (it) {
       return { id: it.id, name: it.name, icon: it.icon,
         tip: '装备 · ' + (slotDef(it.slot) ? slotDef(it.slot).name : it.slot) + '槽位 · ' + statText(it),
         equip: true, slot: it.slot };
@@ -5520,11 +5570,25 @@
         });
         for (var i = stacks.length; i < 12; i++) html += '<div class="bag-slot empty" aria-hidden="true"></div>';
         html += '</div><div class="bag-tip">已经穿上的装备不在背包里</div>';
-      } else {
+      } else if (!flavorOwnedSkins().length) {
         html += '<div class="empty-state"><span class="em">' + itemPic('poop') + '</span>背包还空着</div>';
+      }
+      var ownedFlavors = flavorOwnedSkins();
+      if (ownedFlavors.length) {
+        html += '<div class="flavor-sec"><div class="flavor-head"><b>风味便便</b><span>1:1 换便便币 · 升阶也要用</span></div><div class="flavor-list">';
+        ownedFlavors.forEach(function (sk) {
+          var fid = flavorIdOf(sk.id), n = bagCount(fid), d = bagItemDef(fid);
+          html += '<div class="flavor-row"><span class="flavor-ico">' + (d ? d.icon : itemPic('poop')) + '</span>' +
+            '<b>' + (d ? d.name : fid) + '</b><em>×' + fmt(n) + '</em>' +
+            '<button type="button" data-fpconv="' + sk.id + '">换币</button></div>';
+        });
+        html += '</div></div>';
       }
     }
     $('bagBody').innerHTML = html;
+    Array.prototype.forEach.call(document.querySelectorAll('#bagBody [data-fpconv]'), function (el) {
+      el.onclick = function () { convertFlavorPoop(el.getAttribute('data-fpconv')); };
+    });
   }
   function renderStatPanel() {
     var box = $('statBody'); if (!box) return;
