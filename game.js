@@ -1150,7 +1150,7 @@
   function burstMult() { var l = burstLv(); return l ? BURST_MULT[l] : 1; }
   function doBurst() {
     var lv = burstLv();
-    if (!lv) { toast('药理冲刺还没解锁，去科技树看看'); return; }
+    if (!lv) { toast('药理冲刺未解锁'); return; }
     var now = Date.now();
     if (now < burstReadyAt) {
       toast('还在冷却，' + Math.ceil((burstReadyAt - now) / 1000) + ' 秒后再来');
@@ -2479,7 +2479,7 @@
   /* ---- 探索/战斗中锁装备与便灵：中途改数值会让战斗结算错乱 ---- */
   function gearLocked() { return !!(towerBattle || exploreView); }
   function gearLockWhy() { return towerBattle ? '战斗进行中' : (exploreView ? '探索进行中' : ''); }
-  function gearBlock() { toast(gearLockWhy() + ' · 先停下探索或打完这场再换'); return true; }
+  function gearBlock() { toast(gearLockWhy() + ' · 无法更换'); return true; }
 
   /* 4 回合内击破所需的最低便量（玩家攻击 = 10 + bag/500） */
   function towerRecBag(fl) {
@@ -2791,7 +2791,7 @@
     if (q.recipe) {
       recipeFlags.towerkey1 = true;
       refreshRail();
-      toast('学会了挑战塔门票配方 · 去制作面板看看');
+      toast('学会配方 · 挑战塔门票');
     } else {
       toast('守塔人奖励：挑战塔门票 ×' + q.tickets);
     }
@@ -2828,12 +2828,12 @@
     var tickets = bagCount('towerkey');
     var html = '<button type="button" class="equip-back" data-tback="1">‹ 返回地图</button>';
     html += '<div class="tw-head" style="background-image:url(assets/art/rg_tower.webp)">' +
-      '<div class="tw-head-txt"><b>挑战塔</b><span>全 ' + total + ' 层精英 · 打赢一层才开下一层</span></div>' +
+      '<div class="tw-head-txt"><b>挑战塔</b><span>全 ' + total + ' 层精英</span></div>' +
       '<div class="tw-head-stat"><b>' + done + '</b><i>/ ' + total + '</i></div>' +
       '</div>';
     html += '<div class="tw-bar"><i style="width:' + (total ? (done / total * 100).toFixed(1) : 0) + '%"></i></div>';
     html += towerNpcHtml();
-    html += '<div class="tw-tip">挑战塔门票 ' + tickets + ' 张 · 每 4 层贵 1 张 · 下一层要 ' + getTowerTicketCost(nextF < total ? nextF : total - 1) + ' 张</div>';
+    html += '<div class="tw-tip">门票 ' + tickets + ' 张 · 本层 ' + getTowerTicketCost(nextF < total ? nextF : total - 1) + ' 张</div>';
     html += '<div class="tw-list">';
     TOWER_CLIMB.forEach(function (fl, i) {
       var cleared = !!towerCleared[i];
@@ -2857,7 +2857,6 @@
         '</div></div>';
     });
     html += '</div>';
-    if (done < total) html += '<div class="tw-tip">打赢这一层，下一层才会出现</div>';
     b.innerHTML = html;
     var ng = b.querySelector('[data-tower-gift]');
     if (ng) ng.onclick = towerNpcGift;
@@ -2889,7 +2888,7 @@
           '<span class="tw-c-next">' + (done >= total ? '已登顶' : '下一层 · 第 ' + (nextF + 1) + ' 层') + '</span></div>' +
         '<div class="tw-c-bar"><i style="width:' + (total ? (done / total * 100).toFixed(1) : 0) + '%"></i></div>' +
       '</div></div>';
-    html += '<p class="panel-note">下面是可以探索的地图，进出都要点一次确认。</p><div class="region-list">';
+    html += '<div class="region-list">';
     REGIONS.forEach(function (r) {
       var open = regionUnlocked(r);
       var prog = exploreData.progress[r.id] || 0;
@@ -2980,12 +2979,12 @@
             '<button type="button" class="ex-q-del" data-qdel="' + qid + '" aria-label="移出队列">×</button></div>';
         }).join('');
         html += '<div class="ex-q"><div class="ex-q-head"><b>探索队列</b><span>' + exploreQueue.length + ' / ' + exploreSlots() + ' 格</span></div>' +
-          (qRows || '<p class="ex-q-empty">队列还空着 · 点上面的按钮排一张图</p>') +
-          '<p class="ex-q-note">每张图跑完一轮自动换下一张，格子靠科技树加</p></div>';
+          (qRows || '<p class="ex-q-empty">队列还空着</p>') +
+          '<p class="ex-q-note">跑完自动接下一张</p></div>';
       }
       html += '<div class="ex-boss-line' + (bossDone ? ' done' : '') + '">' +
         '<b>区域 Boss · ' + boss.name + '</b>' +
-        '<span>' + (bossDone ? '已击败 · 下一张地图已给线索' : (kills >= 1 ? 'HP ' + fmt(boss.hp) + ' · 可以挑战了' : '先在这片区域打赢 1 只怪')) + '</span>' +
+        '<span>' + (bossDone ? '已击败 · 下一张地图已给线索' : (kills >= 1 ? 'HP ' + fmt(boss.hp) : '未解锁')) + '</span>' +
       '</div>' +
       (bossDone || !open ? '' : '<button type="button" class="sm ex-boss-btn" data-boss="1"' + (kills >= 1 ? '' : ' disabled') + '>挑战 ' + boss.name + '</button>');
       if (exploring) {
@@ -5226,8 +5225,8 @@
     if (!box) return;
     if (spiritDetail) return renderSpiritDetail(box, spiritDetail);
     var owned = SKINS.filter(unlocked);
-    var html = (gearLocked() ? '<div class="eq-lock">' + ICONS.lock + ' <span>' + gearLockWhy() + ' · 便灵已锁定，停下探索后可以喂养和换出战</span></div>' : '') +
-      '<p class="panel-note">已收集 ' + owned.length + ' / ' + SKINS.length + ' 只 · 点一只看属性、技能。</p>';
+    var html = (gearLocked() ? '<div class="eq-lock">' + ICONS.lock + ' <span>' + gearLockWhy() + ' · 便灵锁定</span></div>' : '') +
+      '<p class="panel-note">已收集 ' + owned.length + ' / ' + SKINS.length + ' 只</p>';
     html += '<div id="gachaBox"></div>';
     html += '<div class="spirit-grid">';
     owned.forEach(function (sk) {
@@ -5427,7 +5426,7 @@
     function renderRows(rows) {
       /* 只把真玩过的人上榜，避免一堆 0 分新号占位 */
       rows = (rows || []).filter(function (r) { return Number(r.best || 0) > 0; });
-      if (!rows.length) { $('rankList').innerHTML = '<div class="rank-empty">暂无云端记录 · 登录后点击即可上榜</div>'; return; }
+      if (!rows.length) { $('rankList').innerHTML = '<div class="rank-empty">暂无云端记录</div>'; return; }
       var tip = me ? '' : '<div class="rank-tip">未登录，你的背包不会上榜（点右上角登录）</div>';
       $('rankList').innerHTML = tip + rows.map(function (r, i) {
         var cls = 'rank-row' + (i === 0 ? ' top1' : '') + ((me && r.user === me.user) ? ' me' : '');
@@ -5499,7 +5498,7 @@
           '<div class="bag-detail-head"><span class="bag-detail-ico">' + d.icon + '</span>' +
           '<div><b>' + d.name + '</b><small>持有 ×' + fmt(n) + '</small></div></div>' +
           '<p class="bag-detail-desc">' + d.tip + '</p>' +
-          (d.equip ? '<p class="panel-note">适配槽位：' + (slotDef(d.slot) ? slotDef(d.slot).name : d.slot) + '。获得后到装备栏选它穿上。</p>' +
+          (d.equip ? '<p class="panel-note">适配槽位：' + (slotDef(d.slot) ? slotDef(d.slot).name : d.slot) + '</p>' +
             '<button type="button" class="primary" data-bag-equip="' + d.slot + '">去装备栏</button>' :
             (d.use ? '<button type="button" class="primary" data-bag-use="' + d.id + '">' + (ITEM_USE_BTN[d.id] || '使用') + '</button>' : '')) +
           '</div>';
@@ -5516,9 +5515,9 @@
             '<span class="bag-count' + (t.length > 3 ? ' long' : '') + '">' + t + '</span></div>';
         });
         for (var i = stacks.length; i < 12; i++) html += '<div class="bag-slot empty" aria-hidden="true"></div>';
-        html += '</div><div class="bag-tip">点格子看详情 · 已经穿上的装备不在背包里</div>';
+        html += '</div><div class="bag-tip">已经穿上的装备不在背包里</div>';
       } else {
-        html += '<div class="empty-state"><span class="em">' + itemPic('poop') + '</span>背包还是空的<br>按住主角开始憋便便吧</div>';
+        html += '<div class="empty-state"><span class="em">' + itemPic('poop') + '</span>背包还空着</div>';
       }
     }
     $('bagBody').innerHTML = html;
@@ -5547,7 +5546,7 @@
     var el = $('equipBody');
     if (spiritPick) {
       var dSp = '<button type="button" class="equip-back" data-back="1">‹ 返回装备栏</button>' +
-        '<p class="panel-note">便灵决定出战形态和挂机产出，卸下后会休息。</p><div class="equip-list">';
+        '<div class="equip-list">';
       SKINS.forEach(function (sk) {
         if (!unlocked(sk)) return;
         var on = sk.id === curSkin && spiritOn;
@@ -5566,9 +5565,9 @@
       var s0 = slotDef(equipSlot);
       var list = EQUIP_ITEMS.filter(function (it) { return it.slot === equipSlot && equipUnlocked(it); });
       var d = '<button type="button" class="equip-back" data-back="1">‹ 返回装备栏</button>' +
-        (gearLocked() ? '<div class="eq-lock">' + ICONS.lock + ' <span>' + gearLockWhy() + ' · 装备已锁定，停下探索后可以换</span></div>' : '') +
-        '<p class="panel-note">' + s0.icon + ' ' + s0.name + ' · 只显示已经拿到的装备</p><div class="equip-list">';
-      if (!list.length) d += '<div class="empty-state"><span class="em">' + s0.icon + '</span>这个部位还没有装备<br>探索或制作后才会出现</div>';
+        (gearLocked() ? '<div class="eq-lock">' + ICONS.lock + ' <span>' + gearLockWhy() + ' · 装备锁定</span></div>' : '') +
+        '<p class="panel-note">' + s0.icon + ' ' + s0.name + '</p><div class="equip-list">';
+      if (!list.length) d += '<div class="empty-state"><span class="em">' + s0.icon + '</span>这个部位还没有装备</div>';
       list.forEach(function (it) {
         var on = equipped[equipSlot] === it.id;
         d += '<button type="button" class="equip-item' + (on ? ' on' : '') + '" data-equip="' + it.id + '">' +
@@ -5749,14 +5748,14 @@
         '<div class="rs-main"><b>' + t.name + '</b><i class="rs-bar"><b id="rsBar" style="width:' + pct.toFixed(1) + '%"></b></i></div>' +
         '<span class="rs-left" id="rsLeft">' + fmtSec(researchLeft()) + '</span></div>'
       : (craftJobs.length ? '<div class="rs-idle">制作中 · ' + (recipeById(craftJobs[0].rid) || {}).name + ' 完成后自动接研究</div>'
-        : (exploreView ? '<div class="rs-idle">探索中 · 停下探索后自动接队列</div>'
-        : '<div class="rs-idle">工作队列空闲 · 点科技卡片开始研究</div>'));
+        : (exploreView ? '<div class="rs-idle">探索中</div>'
+        : '<div class="rs-idle">队列空闲</div>'));
     var pending = actionQueue.length
       ? '<div class="rs-queue"><span>队列 ' + actionQueue.length + '</span>' + actionQueue.slice(0, 4).map(function (a, i) {
           return '<em>' + (i + 1) + '. ' + actionLabel(a) + '</em>';
         }).join('') + '</div>'
       : '';
-    return '<div class="rs-console"><div class="rs-head"><b>研究台</b><span>与制作共用一条队列 · 一次只做一件事</span></div>' + row + pending + '</div>';
+    return '<div class="rs-console"><div class="rs-head"><b>研究台</b><span>单队列</span></div>' + row + pending + '</div>';
   }
 
   function techGroupVisible(gid) {
@@ -5985,7 +5984,7 @@
     if (!list.length) {
       $('craftBody').innerHTML = craftQueueHtml() + tabs +
         '<div class="empty-state"><span class="em">' + ICONS.craft + '</span>' +
-        (all.length ? '这一类还没有解锁的配方，切回「全部」看看' : '暂无已解锁配方，去科技树看看') + '</div>';
+        (all.length ? '这一类暂无配方' : '暂无已解锁配方') + '</div>';
       return;
     }
     $('craftBody').innerHTML = craftQueueHtml() + tabs +
@@ -6149,7 +6148,6 @@
             '<span>进行中</span>') + '</div></div>';
       });
     } else {
-      html += '<p class="panel-note">达成条件后要回来点「领取」才会发奖，别忘了领。</p>';
       QUEST_DEFS.filter(function (t) { return t.cat === taskCat; }).forEach(function (t) {
         var p = Math.min(questProgress(t), t.goal), done = p >= t.goal, claimed = !!questClaimed[t.id];
         var ready = done && !claimed;
@@ -6364,13 +6362,12 @@
     }, 0);
     var box = $('coopBody'); if (!box) return;
     if (!coopCloudOn()) {
-      box.innerHTML = '<p class="panel-note">联机组队需要云端组件，等网络恢复后再试。</p>';
+      box.innerHTML = '<p class="panel-note">联机组件未连接</p>';
       return;
     }
     if (!coopLogged()) {
       box.innerHTML = '<div class="coop-login">' +
         '<b>先登录再联机</b>' +
-        '<p class="panel-note">联机组队要用账号身份，进度也才会同步。</p>' +
         '<button class="sm primary" id="coopToLogin">去登录</button></div>';
       var b = box.querySelector('#coopToLogin');
       if (b) b.onclick = function () { openMenu('set'); };
@@ -6387,13 +6384,12 @@
   }
 
   function renderCoopHome(box) {
-    var html = '<p class="panel-note">和好友一起打挑战塔。房主开房，队友输入房间码加入；聊天用聊天页的「组队大厅」。</p>' +
-      '<div class="coop-acts"><button class="sm primary" id="coopNew">创建房间</button></div>' +
+    var html = '<div class="coop-acts"><button class="sm primary" id="coopNew">创建房间</button></div>' +
       '<div class="coop-join"><input id="coopCodeIn" maxlength="5" placeholder="输入 5 位房间码" value="' + esc(coopJoinCode) + '">' +
       '<button class="sm" id="coopCodeGo">加入</button></div>';
     if (coopErr) html += '<p class="coop-err">' + esc(coopErr) + '</p>';
     html += '<div class="coop-list-title">公开房间</div><div class="coop-list">';
-    if (!coopList.length) html += '<p class="panel-note">暂时没有开着的房间，自己开一个吧。</p>';
+    if (!coopList.length) html += '<p class="panel-note">暂时没有开着的房间。</p>';
     coopList.forEach(function (r) {
       var n = (r.members || []).length;
       html += '<div class="coop-line"><div><b>' + esc(r.hostName) + ' 的房间</b>' +
@@ -6459,7 +6455,7 @@
       html += '<button class="sm ghost" id="coopLeave">离开房间</button>';
     }
     html += '</div>';
-    if (!allReady) html += '<p class="panel-note">' + (mem.length < 2 ? '至少 2 人才能开打，把房间码发给队友。' : '等队友点准备。') + '</p>';
+    if (!allReady) html += '<p class="panel-note">' + (mem.length < 2 ? '至少 2 人才能开打' : '等待队友准备') + '</p>';
     box.innerHTML = html;
 
     var cp = box.querySelector('#coopCopy');
@@ -6518,7 +6514,7 @@
         (s.reward ? ' 每人 +' + s.reward.rr + ' 便便' : '') + '</div>';
       html += '<div class="coop-acts"><button class="sm primary" id="coopBack">返回房间</button></div>';
     } else {
-      html += '<p class="panel-note">自动战斗中，房主结算，队友实时同步。</p>' +
+      html += '<p class="panel-note">自动战斗中</p>' +
         '<div class="coop-acts"><button class="sm ghost" id="coopLeaveFight">退出战斗</button></div>';
     }
     box.innerHTML = html;
@@ -7820,7 +7816,7 @@
     var inRoom = !!(coopRoom && coopRoom.members.some(function (m) { return m.uid === pcUid; }));
     html += '<div class="pc-acts"><button type="button" class="sm" id="pcDm">私聊</button>' +
       '<button type="button" class="sm primary" id="pcInvite"' + (inRoom ? ' disabled' : '') + '>' + (inRoom ? '已在队伍' : '邀请组队') + '</button></div>';
-    if (!has) html += '<p class="panel-note" style="margin:8px 2px 0">对方还没在云端留下资料，可能很久没上线。</p>';
+    if (!has) html += '<p class="panel-note" style="margin:8px 2px 0">对方没有云端资料。</p>';
     box.innerHTML = html;
     var cl = box.querySelector('#pcClose'); if (cl) cl.onclick = closePlayerCard;
     var dm = box.querySelector('#pcDm'); if (dm) dm.onclick = function () { closePlayerCard(); chatTab = 'dm'; startDm(pcUid, pcName); };
@@ -7954,8 +7950,7 @@
     if (!box) return;
     pullChatInbox(function (changed) { if (changed && chatTab === 'dm' && !chatPeer) renderDmList(); });
     var peers = chatPeers();
-    box.innerHTML = '<div class="chat-note">点世界/组队里别人的头像就能开私聊。' +
-      '对方未登录时换设备可能收不到。</div>' + (peers.length ? '<div class="dm-list">' + peers.map(function (p) {
+    box.innerHTML = '<div class="chat-note">私聊记录</div>' + (peers.length ? '<div class="dm-list">' + peers.map(function (p) {
         return '<div class="dm-item" data-dm="' + esc(p.uid) + '" data-nm="' + esc(p.name) + '">' +
           chatAv(p.name) + '<b>' + esc(p.name) + '</b><span style="color:#A8763E">进入 ›</span></div>';
       }).join('') + '</div>' : '');
@@ -8007,7 +8002,7 @@
     if (!room) {
       if (chatTab === 'room') {
         var rb = $('chatList');
-        if (rb) rb.innerHTML = '<div class="chat-note">队伍频道只对同一队伍的人开放。先去「组队」建个房间，或输入房间码加入，再回来这里聊。</div>';
+        if (rb) rb.innerHTML = '<div class="chat-note">队伍频道仅队内可见</div>';
         return;
       }
       renderDmList(); return;       /* 私聊还没选人：先列会话 */
