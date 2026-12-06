@@ -2572,6 +2572,7 @@
         if (towerBattle !== b) return;
         towerBattle = null; battlePeek = false; persist(); updBattleMini();
         renderTowerPanel();
+        if (researchPending) { exploreView = null; exploreTimerStop(); startNextResearch(); return; }
         if (exploreView) exploreTimerStart();
       }, 1700);
       return;
@@ -2580,6 +2581,7 @@
     banner(isTop ? '登顶！' : '攻克第 ' + (fi+1) + ' 层！');
     sfxFlush(Math.min(4, Math.floor(fi / 2)));
     updBattleMini();
+    if (researchPending) { towerBattle = null; towerEndTimerClear(); persist(); renderTowerPanel(); startNextResearch(); return; }
     towerEndTimerSet(isTop ? -1 : fi + 1);
   }
 
@@ -2634,6 +2636,7 @@
         if (towerBattle !== b) return;
         towerBattle = null; battlePeek = false; persist(); updBattleMini();
         renderTowerPanel();
+        if (researchPending) { exploreView = null; exploreTimerStop(); startNextResearch(); return; }
         if (exploreView) exploreTimerStart();
       }, 1700);
       return;
