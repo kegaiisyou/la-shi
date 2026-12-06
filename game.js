@@ -1004,6 +1004,7 @@
     { id: 'unclog1', name: '疏通技术', icon: ICONS.plunger, desc: '冲水更顺：堵点概率 手动 ' + Math.round(cfgNum(CLOG.FULL_CHANCE, 0.4, 0, 1) * 100) + '%→' + Math.round(cfgNum(CLOG.FULL_CHANCE_UNCLOG, 0.12, 0, 1) * 100) + '% / 自动 ' + Math.round(cfgNum(CLOG.AUTO_CHANCE, 0.08, 0, 1) * 100) + '%→' + Math.round(cfgNum(CLOG.AUTO_CHANCE_UNCLOG, 0.02, 0, 1) * 100) + '%', cost: 30, group: 'vessel' },
     { id: 'autoflush1', name: '自动冲水', icon: ICONS.faucet, desc: '容器满了自动转入背包，后勤便灵不再停工', cost: 600, group: 'flush', autoFlush: true },
 
+    { id: 'compress1', name: '压缩成型技术', icon: itemPic('compressed'), desc: '解锁压缩便便、高压压缩和整套压缩系装备', cost: 45, group: 'craft' },
     { id: 'dry1', name: '余热烘干技术', icon: ICONS.sun, desc: '把压缩便便烘干成耐储存的干粪砖', cost: 50, group: 'craft' },
     { id: 'recycle1', name: '残渣回收技术', icon: itemPic('poop'), desc: '多余压缩便便可回收成可用便便（有损耗）', cost: 80, group: 'craft' },
     { id: 'ferment1', name: '腐熟发酵技术', icon: ICONS.flask, desc: '干粪砖发酵成有机肥，是高级制作材料', cost: 100, group: 'craft' },
@@ -1276,6 +1277,7 @@
   /* 科技树前置：不满足就只能看到锁，不能越级研究 */
   var TECH_REQ = {
     multi3:'multi2', multi4:'multi3',
+    dry1:'compress1', recycle1:'compress1',
     ferment1:'dry1', gold1:'ferment1', goldboost:'gold1',
     unclog2:'unclog1',
     qslot3:'qslot2',
@@ -1455,18 +1457,18 @@
 
 
   var RECIPES = [
-    { id: 'compressed', name: '压缩便便', icon: itemPic('compressed'), out: 1, cost: 10, mat: {}, tech: null, desc: '10 坨便便压成 1 块' },
-    { id: 'compressed3', name: '高压压缩', icon: itemPic('compressed'), out: 3, cost: 20, outItem: 'compressed', mat: {}, tech: null, desc: '20 坨便便一次压成 3 块' },
+    { id: 'compressed', name: '压缩便便', icon: itemPic('compressed'), out: 1, cost: 10, mat: {}, tech: 'compress1', desc: '10 坨便便压成 1 块' },
+    { id: 'compressed3', name: '高压压缩', icon: itemPic('compressed'), out: 3, cost: 20, outItem: 'compressed', mat: {}, tech: 'compress1', desc: '20 坨便便一次压成 3 块' },
     { id: 'dry', name: '干粪砖', icon: itemPic('dry'), out: 1, cost: 10, mat: { compressed: 3 }, tech: 'dry1', desc: '压缩便便 ×3 + 便便 ×10 烘干成 1 块' },
     { id: 'fertilizer', name: '有机肥', icon: itemPic('fertilizer'), out: 1, cost: 20, mat: { dry: 2 }, tech: 'ferment1', desc: '干粪砖 ×2 + 便便 ×20 发酵成 1 袋' },
     { id: 'towerkey', name: '挑战塔门票', icon: itemPic('towerkey'), out: 1, cost: 60, mat: { shards: 3 }, tech: null, lvNeed: 5, desc: '塔碎片 ×3 + 便便 ×60 印成 1 张门票' },
     { id: 'recycle', name: '残渣回收', icon: itemPic('poop'), out: 50, cost: 0, outItem: 'poop', mat: { compressed: 10 }, tech: 'recycle1', desc: '压缩便便 ×10 回收成 50 坨便便' },
     { id: 'gold', name: '黄金便便', icon: itemPic('goldpoop'), out: 1, cost: 50, mat: { fertilizer: 1 }, tech: 'gold1', desc: '有机肥 ×1 + 便便 ×50 固化成 1 块' },
     /* ---- 基础装备：压缩系 ---- */
-    { id: 'c_sword',  name: '压缩剑',   icon: itemPic('c_sword'),  out: 1, equip: true, cost: 60,  mat: { compressed: 3 }, tech: null, lvNeed: 3,  desc: '压缩便便 ×3 + 便便 ×60 压成一把粗剑' },
-    { id: 'c_boots',  name: '压缩靴',   icon: itemPic('c_boots'),  out: 1, equip: true, cost: 50,  mat: { compressed: 2 }, tech: null, lvNeed: 4,  desc: '压缩便便 ×2 + 便便 ×50 压成一双短靴' },
-    { id: 'c_armor',  name: '压缩铠甲', icon: itemPic('c_armor'),  out: 1, equip: true, cost: 90,  mat: { compressed: 5 }, tech: null, lvNeed: 6,  desc: '压缩便便 ×5 + 便便 ×90 压成胸甲' },
-    { id: 'c_shield', name: '压缩盾',   icon: itemPic('c_shield'), out: 1, equip: true, cost: 80,  mat: { compressed: 4 }, tech: null, lvNeed: 7,  desc: '压缩便便 ×4 + 便便 ×80 压成圆盾' },
+    { id: 'c_sword',  name: '压缩剑',   icon: itemPic('c_sword'),  out: 1, equip: true, cost: 60,  mat: { compressed: 3 }, tech: 'compress1', lvNeed: 3,  desc: '压缩便便 ×3 + 便便 ×60 压成一把粗剑' },
+    { id: 'c_boots',  name: '压缩靴',   icon: itemPic('c_boots'),  out: 1, equip: true, cost: 50,  mat: { compressed: 2 }, tech: 'compress1', lvNeed: 4,  desc: '压缩便便 ×2 + 便便 ×50 压成一双短靴' },
+    { id: 'c_armor',  name: '压缩铠甲', icon: itemPic('c_armor'),  out: 1, equip: true, cost: 90,  mat: { compressed: 5 }, tech: 'compress1', lvNeed: 6,  desc: '压缩便便 ×5 + 便便 ×90 压成胸甲' },
+    { id: 'c_shield', name: '压缩盾',   icon: itemPic('c_shield'), out: 1, equip: true, cost: 80,  mat: { compressed: 4 }, tech: 'compress1', lvNeed: 7,  desc: '压缩便便 ×4 + 便便 ×80 压成圆盾' },
     /* ---- 基础装备：面巾纸系 ---- */
     { id: 't_helm',   name: '面巾纸兜帽', icon: itemPic('t_helm'),   out: 1, equip: true, cost: 40, mat: { tissue: 3 }, tech: 'tissue1', lvNeed: 8,  desc: '面巾纸 ×3 + 便便 ×40 缝成兜帽' },
     { id: 't_gloves', name: '面巾纸护手', icon: itemPic('t_gloves'), out: 1, equip: true, cost: 50, mat: { tissue: 4 }, tech: 'tissue1', lvNeed: 9,  desc: '面巾纸 ×4 + 便便 ×50 缠成护手' },
