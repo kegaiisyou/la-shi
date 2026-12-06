@@ -960,6 +960,7 @@
 
   /* 任务中心：新手/主线自动发奖；每日沿用协作者现有循环目标 */
   var QUEST_DEFS = [
+    { id:'n_login', cat:'novice', name:'新手 · 绑定账号', desc:'登录或注册，进度不再只存本机', goal:1, target:'login', reward:{ raw:50, items:{ towerkey:1 } }, tip:'50 坨便便 + 1 张挑战塔门票' },
     { id:'n_lv5',   cat:'novice', name:'新手 · 五级大便侠',   desc:'累计便便达到 5 级',        goal:5,     target:'lv',    reward:{ skin:'shades' }, tip:'赠送 墨镜屎' },
     { id:'n_lv10',  cat:'novice', name:'新手 · 十级厕所达人', desc:'累计便便达到 10 级',       goal:10,    target:'lv',    reward:{ skin:'lava' },   tip:'赠送 岩浆屎' },
     { id:'n_sewer', cat:'novice', name:'新手 · 探索下水道',   desc:'击败探索地图「下水道」Boss', goal:1, target:'sewer', reward:{ brilliant:5 }, tip:'赠送 5 璀璨便便' },
@@ -971,6 +972,7 @@
   var questClaimed = {};
   var questsChecking = false;
   function questProgress(t) {
+    if (t.target === 'login') return (window.CloudAuth && CloudAuth.me && CloudAuth.me()) ? 1 : 0;
     if (t.target === 'lv') return lv;
     if (t.target === 'bag') return bag;
     if (t.target === 'tech') return TECH_NODES.filter(function (n) { return tech[n.id]; }).length;
@@ -990,6 +992,10 @@
     }
     if (r.brilliant) { addItem('brilliant', r.brilliant); toast('获得 ' + r.brilliant + ' 璀璨便便'); }
     if (r.raw) { addRaw(r.raw); toast('获得 ' + fmt(r.raw) + ' 坨便便'); }
+    if (r.items) Object.keys(r.items).forEach(function (k) {
+      addItem(k, r.items[k]);
+      var d = bagItemDef(k); toast('获得 ' + (d ? d.name : k) + ' ×' + r.items[k]);
+    });
     persist(); renderSkins(); renderBagPanel(); renderTaskPanel(); renderStatPanel();
     return true;
   }
@@ -5397,7 +5403,7 @@
       if (!res.ok) return;
       if (authMode === 'reg') { setAuthMode('login'); return; }
       $('authOverlay').classList.remove('show');
-      refreshUser();
+      refreshUser(); renderTaskPanel();
       toast(res.bound === false ? '登录成功 · 设备绑定失败' : '欢迎回来，' + (res.me ? res.me.nickname : ''));
       setTimeout(function () { profileSoon(true); }, 400);
       if (res.me && cloudOn) {
@@ -6125,7 +6131,14 @@
     var r = t.reward;
     if (r.skin) return '赠送 ' + charName(r.skin);
     if (r.brilliant) return ICONS.star + ' ' + r.brilliant + ' 璀璨便便';
-    if (r.raw) return itemPic('poop') + ' ' + fmt(r.raw);
+    if (r.raw || r.items) {
+      var parts = [];
+      if (r.raw) parts.push(itemPic('poop') + ' ' + fmt(r.raw));
+      if (r.items) Object.keys(r.items).forEach(function (k) {
+        var d = bagItemDef(k); parts.push((d ? d.icon : '') + ' ' + r.items[k]);
+      });
+      return parts.join(' + ');
+    }
     return '奖励';
   }
   function renderTaskPanel() {
@@ -6157,13 +6170,17 @@
           (ready ? '<span class="task-ready-tag">可领取</span>' : '') + '</div>' +
           '<div class="task-bar"><i style="width:' + Math.min(100, p / t.goal * 100).toFixed(1) + '%"></i></div>' +
           '<div class="task-foot"><span>' + fmt(p) + ' / ' + fmt(t.goal) + ' · ' + taskRewardLabel(t) + '</span>' +
-          (claimed ? '<span class="task-tag">已领取</span>' : (done ? '<button type="button" class="primary" data-quest="' + t.id + '">领取奖励</button>' : '<span>进行中</span>')) +
+          (claimed ? '<span class="task-tag">已领取</span>' :
+            done ? '<button type="button" class="primary" data-quest="' + t.id + '">领取奖励</button>' :
+            (t.target === 'login' ? '<button type="button" class="primary" data-login-go="1">去登录</button>' : '<span>进行中</span>')) +
           '</div></div>';
       });
     }
     $('taskBody').innerHTML = html;
   }
   $('taskBody').addEventListener('click', function (e) {
+    var lg = e.target.closest ? e.target.closest('[data-login-go]') : null;
+    if (lg) { openAuth(); return; }
     var cat = e.target.closest ? e.target.closest('[data-task-cat]') : null;
     if (cat) { taskCat = cat.getAttribute('data-task-cat'); renderTaskPanel(); return; }
     var qb = e.target.closest ? e.target.closest('[data-quest]') : null;

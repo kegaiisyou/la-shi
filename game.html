@@ -1409,6 +1409,7 @@
   }
   button.forget:active { transform: none; filter: none; }
   .card-msg { min-height: 17px; font-size: 11.5px; color: #B05252; text-align: center; margin: 4px 0 8px; }
+  .auth-gift { font-size: 11.5px; color: #8A5A2B; background: #FBF3E6; border: 1px solid #E8D9BC; border-radius: 9px; padding: 6px 10px; margin: 0 0 10px; text-align: center; }
   .card .primary { width: 100%; margin-top: 2px; padding: 13px; }
   .card .close { width: 100%; margin-top: 12px; background: transparent; color: #96734E; box-shadow: none; font-size: 12.5px; }
   .card .close:active { box-shadow: none; transform: scale(.98); }
@@ -3607,7 +3608,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.6.12</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.6.13</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -3656,6 +3657,7 @@ try {
       <button id="tabLogin" class="on">登录</button>
       <button id="tabReg">注册</button>
     </div>
+    <div class="auth-gift">绑定账号 · 领 50 坨 + 1 张挑战塔门票</div>
     <div class="field"><label>用户名（2-20 字符）</label><input id="au" autocomplete="username" placeholder="用户名"></div>
     <div class="field"><label>密码（6-32 位）</label><input id="ap" type="password" autocomplete="current-password" placeholder="密码"></div>
     <label class="remember"><input type="checkbox" id="authRemember" checked> 记住账号密码（两个入口共享，刷新后自动登录）</label>
@@ -3700,9 +3702,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.6.12.js"></script>
-<script src="cloud.2026.12.6.12.js"></script>
-<script src="game.2026.12.6.12.js"></script>
+<script src="config.2026.12.6.13.js"></script>
+<script src="cloud.2026.12.6.13.js"></script>
+<script src="game.2026.12.6.13.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {
