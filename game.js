@@ -1256,6 +1256,14 @@
     { id: 'unclog2',   name: '高压疏通',     icon: ICONS.water, desc: '满容器冲水的堵点概率再降到 5%', cost: 1200, group: 'vessel' },
     { id: 'goldboost', name: '黄金回炉',     icon: ICONS.rank, desc: '把黄金工艺回炉进产线：永久 +12% 挤压速度', cost: 8000, group: 'craft' },
   ];
+  /* 工作队列扩容：初始只能排 1 项，靠科技逐步加到 7 项 */
+  var QUEUE_SLOT_COSTS = [60, 250, 1200, 5000, 20000, 80000];
+  var QUEUE_TECH_NODES = QUEUE_SLOT_COSTS.map(function (c, i) {
+    var cap = i + 2;
+    return { id: 'wq_' + cap, name: '工作队列 · ' + cap, icon: ICONS.clock,
+      desc: '工作队列可多排 1 项（共 ' + cap + ' 项）',
+      cost: c, group: 'queue', queueCap: cap };
+  });
   /* 研究速度：缩短科技研究时间，最高 −50% */
   var RESEARCH_SPEED_COSTS = [150, 600, 2000, 8000, 30000];
   var RESEARCH_SPEED_TECH_NODES = RESEARCH_SPEED_COSTS.map(function (c, i) {
@@ -1264,7 +1272,7 @@
       desc: '科技研究时间 −10%（累计 −' + (lv * 10) + '%）',
       cost: c, group: 'research', rspdLv: lv };
   });
-  var TECH_NODES = BASE_TECH_NODES.concat(SQUEEZE_TECH_NODES, MULTI_MORE_TECH_NODES, PACE_TECH_NODES, COMBO_TECH_NODES, BURST_TECH_NODES, AUTO_SPEED_TECH_NODES, HELPER_CNT_TECH_NODES, HELPER_YIELD_TECH_NODES, SCOOP_TECH_NODES, IDLE_TECH_NODES, VESSEL_TECH_NODES, EXTRA_TECH_NODES, RESEARCH_SPEED_TECH_NODES);
+  var TECH_NODES = BASE_TECH_NODES.concat(SQUEEZE_TECH_NODES, MULTI_MORE_TECH_NODES, PACE_TECH_NODES, COMBO_TECH_NODES, BURST_TECH_NODES, AUTO_SPEED_TECH_NODES, HELPER_CNT_TECH_NODES, HELPER_YIELD_TECH_NODES, SCOOP_TECH_NODES, IDLE_TECH_NODES, VESSEL_TECH_NODES, EXTRA_TECH_NODES, RESEARCH_SPEED_TECH_NODES, QUEUE_TECH_NODES);
   /* 科技树前置：不满足就只能看到锁，不能越级研究 */
   var TECH_REQ = {
     multi3:'multi2', multi4:'multi3',
@@ -1276,6 +1284,7 @@
   for (var pri = 1; pri < VESSEL_TECH_NODES.length; pri++) TECH_REQ['vessel_' + (pri + 1)] = 'vessel_' + pri;
   for (var pj = 1; pj < PACE_COSTS.length; pj++) TECH_REQ['pace_' + (pj + 1)] = 'pace_' + pj;
   for (var pk = 1; pk < AUTO_SPEED_COSTS.length; pk++) TECH_REQ['aspeed_' + (pk + 1)] = 'aspeed_' + pk;
+  for (var pq = 2; pq < QUEUE_TECH_NODES.length + 1; pq++) TECH_REQ['wq_' + (pq + 1)] = 'wq_' + pq;
   TECH_NODES.forEach(function (n) { if (TECH_REQ[n.id]) n.req = TECH_REQ[n.id]; });
 
   var TECH_GROUPS = [
@@ -1285,6 +1294,7 @@
     { id: 'burst', name: '<img class="ii" src="assets/art/t_burst.webp" alt=""> 药理冲刺' },
     { id: 'vessel', name: '<img class="ii" src="assets/art/t_vessel.webp" alt=""> 容器与冲水' },
     { id: 'craft', name: '<img class="ii" src="assets/art/t_craft.webp" alt=""> 制作与稀有' },
+    { id: 'queue', name: '<img class="ii" src="assets/art/t_pace.webp" alt=""> 工作队列' },
     { id: 'research', name: '<img class="ii" src="assets/art/t_pace.webp" alt=""> 研究效率' },
   ];
 
@@ -1423,7 +1433,7 @@
       toast('研究台运转中 · ' + fmtSec(techResearch.dur));
       return;
     }
-    if (actionQueue.length >= ACTION_Q_MAX) { toast('工作队列已满'); return; }
+    if (actionQueue.length >= queueCap()) { toast('工作队列已满'); return; }
     if (t.cost) takeRaw(t.cost);
     actionQueue.push({ k: 'research', id: t.id });
     persist(); pumpActions(); renderTechPanel(); renderBagPanel();
@@ -2153,7 +2163,7 @@
     var r = regionById(id);
     if (!r) return;
     if (!fromQueue && (busyNow() || actionQueue.length)) {
-      if (actionQueue.length >= ACTION_Q_MAX) { toast('工作队列已满'); return; }
+      if (actionQueue.length >= queueCap()) { toast('工作队列已满'); return; }
       actionQueue.push({ k: 'explore', id: id });
       persist(); renderCraftPanel(); renderTechPanel(); renderLive();
       toast('已排队 · 探索 ' + r.name + ' · 第 ' + queuePos() + ' 位');
@@ -2465,7 +2475,7 @@
     towerEndTimerClear();
     var silent = !!(opts && opts.silent);
     if (!fromQueue && (busyNow() || actionQueue.length)) {
-      if (actionQueue.length >= ACTION_Q_MAX) { toast('工作队列已满'); return false; }
+      if (actionQueue.length >= queueCap()) { toast('工作队列已满'); return false; }
       actionQueue.push({ k: 'tower', fIdx: fIdx, opts: opts || {} });
       persist(); renderCraftPanel(); renderTechPanel(); renderLive();
       toast('已排队 · 挑战第 ' + (fIdx + 1) + ' 层 · 第 ' + queuePos() + ' 位');
@@ -3306,7 +3316,7 @@
         researchPending = !!o.rp;
         actionQueue = [];
         if (Array.isArray(o.aq)) o.aq.forEach(function (a) {
-          if (!a || !a.k || actionQueue.length >= ACTION_Q_MAX) return;
+          if (!a || !a.k || actionQueue.length >= queueCap()) return;
           if (a.k === 'craft' && recipeById(a.rid)) actionQueue.push({ k: 'craft', rid: a.rid, n: Math.max(1, numOf(a.n)), dur: Math.max(2, numOf(a.dur)) });
           if (a.k === 'research' && techById(a.id) && !tech[a.id]) actionQueue.push({ k: 'research', id: a.id });
           if (a.k === 'explore' && regionById(a.id)) actionQueue.push({ k: 'explore', id: a.id });
@@ -5702,7 +5712,11 @@
   var craftJobs = [];
   /* 统一工作队列：制作 / 研究 / 探索 / 战斗共用，一次只能跑一件事 */
   var actionQueue = [];
-  var ACTION_Q_MAX = 8;
+  function queueCap() {
+    var n = 1;
+    for (var i = 2; i <= 7; i++) if (tech['wq_' + i]) n = i;
+    return n;
+  }
   function busyNow() {
     return !!(craftJobs.length || techResearch || towerBattle || exploreView || (typeof btOpen !== 'undefined' && btOpen));
   }
@@ -5776,7 +5790,7 @@
         '<span class="cq-main"><span class="cq-name">' + actionLabel(a) + '</span>' +
         '<span class="cq-sub">排队中 · 第 ' + (i + 1) + ' 位</span></span></div>';
     }).join('');
-    return '<div class="cq-block"><div class="cq-head"><b>工作队列</b><span>' + (craftJobs.length + actionQueue.length) + ' / ' + (ACTION_Q_MAX + 1) + '</span></div>' + rows + pending + '</div>';
+    return '<div class="cq-block"><div class="cq-head"><b>工作队列</b><span>' + '排队 ' + actionQueue.length + ' / ' + queueCap() + (craftJobs.length ? ' · 进行 1' : '') + '</span></div>' + rows + pending + '</div>';
   }
   function craftJobPaint() {
     var box = $('craftBody');
@@ -5908,7 +5922,7 @@
       if (act === 'now') {
         startResearch(t, true);
       } else if (act === 'queue') {
-        if (actionQueue.length >= ACTION_Q_MAX) { toast('工作队列已满'); return; }
+        if (actionQueue.length >= queueCap()) { toast('工作队列已满'); return; }
         var tt = techById(id);
         if (tt && tt.cost) takeRaw(tt.cost);
         actionQueue.push({ k: 'research', id: id });
@@ -5971,7 +5985,7 @@
     var lack = false;
     Object.keys(mats).forEach(function (id) { if (bagCount(id) < mats[id] * n) lack = true; });
     if (lack) return;
-    if (actionQueue.length >= ACTION_Q_MAX) return toast('工作队列已满 · 等前面的做完再来');
+    if (actionQueue.length >= queueCap()) return toast('工作队列已满 · 等前面的做完再来');
     if (r.cost) takeRaw(r.cost * n);
     Object.keys(mats).forEach(function (id) { takeItem(id, mats[id] * n); });
     actionQueue.push({ k: 'craft', rid: r.id, n: n, dur: craftDur(r, n) });
@@ -7217,7 +7231,7 @@
     researchPending = !!d.rp;
     actionQueue = [];
     if (Array.isArray(d.aq)) d.aq.forEach(function (a) {
-      if (!a || !a.k || actionQueue.length >= ACTION_Q_MAX) return;
+      if (!a || !a.k || actionQueue.length >= queueCap()) return;
       if (a.k === 'craft' && recipeById(a.rid)) actionQueue.push({ k: 'craft', rid: a.rid, n: Math.max(1, numOf(a.n)), dur: Math.max(2, numOf(a.dur)) });
       if (a.k === 'research' && techById(a.id) && !tech[a.id]) actionQueue.push({ k: 'research', id: a.id });
       if (a.k === 'explore' && regionById(a.id)) actionQueue.push({ k: 'explore', id: a.id });
