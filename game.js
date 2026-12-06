@@ -909,13 +909,26 @@
       if (n > 0) { addItem(flavorIdOf(b.s), n); given += n; }
     });
   }
-  function convertFlavorPoop(id) {
-    var fid = flavorIdOf(id), n = bagCount(fid);
-    if (n <= 0) return toast('这种风味便便还没攒到');
-    takeItem(fid, n);
-    addRaw(n);
-    persist(); renderBagPanel(); renderTechPanel(); renderStatPanel();
-    toast(itemName(fid) + ' ×' + fmt(n) + ' → 便便币 ×' + fmt(n));
+  var FLAVOR_BUY = 2, FLAVOR_SELL = 1;
+  function flavorBuy(id, n) {
+    var fid = flavorIdOf(id), cost = FLAVOR_BUY * n;
+    if (rawPoop < cost) return toast('便便币不够 · 需要 ' + fmt(cost));
+    takeRaw(cost); addItem(fid, n);
+    persist(); renderBagPanel(); renderCraftPanel(); renderStatPanel();
+    toast('买入 ' + itemName(fid) + ' ×' + fmt(n) + ' · 花 ' + fmt(cost) + ' 便便币');
+  }
+  function flavorSell(id, n) {
+    var fid = flavorIdOf(id), have = bagCount(fid);
+    if (have <= 0) return toast('这种风味便便还没攒到');
+    n = Math.min(n === 'all' ? have : n, have);
+    takeItem(fid, n); addRaw(n * FLAVOR_SELL);
+    persist(); renderBagPanel(); renderCraftPanel(); renderStatPanel();
+    toast('卖出 ' + itemName(fid) + ' ×' + fmt(n) + ' · 得 ' + fmt(n * FLAVOR_SELL) + ' 便便币');
+  }
+  function marketValue() {
+    var v = rawPoop;
+    SKINS.forEach(function (sk) { v += bagCount(flavorIdOf(sk.id)) * FLAVOR_SELL; });
+    return v;
   }
   function loadResCounters(o) {
     resEarned = 0; resSpent = 0; itemEarned = {}; itemSpent = {};
@@ -1548,6 +1561,7 @@
   }
   function coinAmt(n) { return '<span class="coin-amt">' + coinIcon() + '<b>' + fmt(n) + '</b></span>'; }
   var BAG_ITEMS = [
+    { id: 'coin', name: '便便币', icon: coinIcon('md'), tip: '基础货币 · 所有制作、科技与交易都用它', coin: true },
     { id: 'poop', name: '便便', icon: itemPic('poop'), tip: '冲水后自动入袋，可用于制作' },
     { id: 'compressed', name: '压缩便便', icon: itemPic('compressed'), tip: '由便便压缩而成，制作材料' },
     { id: 'dry', name: '干粪砖', icon: itemPic('dry'), tip: '烘干后的压缩便便，发酵材料' },
@@ -1571,13 +1585,13 @@
       id: 'fp_' + sk.id,
       name: sk.name.replace(/屎$/, '') + '味便便',
       icon: '<span class="fp-ico fp-' + sk.id + '" style="--fp:' + sk.body + '">' + itemPic('poop') + '</span>',
-      tip: '「' + sk.name + '」产出的风味便便 · 1:1 换便便币，升阶也要用',
-      hidden: true, flavor: sk.id
+      tip: '「' + sk.name + '」产出的风味便便 · 可在交易页买入/卖出，升阶也要用',
+      flavor: sk.id
     });
   });
   var ITEM_USE_BTN = { flush: '立即冲开', wishcoin: '凭符结伴' };
   var bagItems = {};
-  function bagCount(id) { return id === 'poop' ? rawPoop : (id === 'brilliant' ? brilliant : (bagItems[id] || 0)); }
+  function bagCount(id) { return id === 'poop' ? rawPoop : (id === 'coin' ? rawPoop : (id === 'brilliant' ? brilliant : (bagItems[id] || 0))); }
 
   /* ===== 挑战塔数据与战斗核心 ===== */
   var ARENAS = [
@@ -1642,13 +1656,41 @@
     { arena:9, art:'eye',      name:'虚无之眼',   hp:13000,atk:275, def:90, reward:{items:[{id:'diamond',n:7},{id:'essence',n:9}]}, rr:4900, stars:5 }
   ];
 
-  /* 数值压缩：角色初始回到个位数，普通怪与挑战塔同步缩小，比例关系不变 */
-  TOWER_FLOORS.forEach(function (m) {
-    var a = m.arena || 0;
-    var hpK = 1 + a * 0.08, atkK = 1 + a * 0.25, defK = 1 + a * 0.25;
-    m.hp = Math.max(2, Math.round(m.hp / 10 * hpK));
-    m.atk = Math.max(1, Math.round(m.atk / 10 * atkK));
-    m.def = Math.max(0, Math.round(m.def / 10 * defK));
+  /* 野区梯度：按区域平滑放大，最终图按 Lv.100 满配战力校准 */
+  var REGION_SCALE = [
+    { hp: 1.00, atk: 1.00, def: 1.00 },
+    { hp: 1.05, atk: 1.12, def: 1.12 },
+    { hp: 1.14, atk: 1.30, def: 1.30 },
+    { hp: 1.26, atk: 1.55, def: 1.55 },
+    { hp: 1.42, atk: 1.86, def: 1.86 },
+    { hp: 1.62, atk: 2.25, def: 2.25 },
+    { hp: 1.86, atk: 2.72, def: 2.72 },
+    { hp: 2.12, atk: 3.30, def: 3.30 },
+    { hp: 2.46, atk: 4.00, def: 4.00 },
+    { hp: 3.10, atk: 4.65, def: 4.65 }
+  ];
+  var MON_SKILLS = [
+    { n: '蛮力重击', t: 'burst', d: '首击 ×1.6' },
+    { n: '硬壳防御', t: 'guard', d: '减伤 20%' },
+    { n: '汲取', t: 'leech', d: '受伤后回血 25%' },
+    { n: '毒雾', t: 'poison', d: '攻击附带 3 回合中毒' },
+    { n: '连抓', t: 'double', d: '每 3 回合连击' },
+    { n: '破甲', t: 'splash', d: '无视 30% 防御' }
+  ];
+  var BOSS_SKILLS = [
+    { n: '虚空侵蚀', t: 'leech', d: '受伤后回血 25%' },
+    { n: '碾压', t: 'burst', d: '首击 ×1.6' },
+    { n: '毒潮', t: 'poison', d: '攻击附带 3 回合中毒' }
+  ];
+  TOWER_FLOORS.forEach(function (m, i) {
+    var a = m.arena || 0, k = REGION_SCALE[a] || REGION_SCALE[0];
+    m.hp = Math.max(2, Math.round(m.hp / 10 * k.hp));
+    m.atk = Math.max(1, Math.round(m.atk / 10 * k.atk));
+    m.def = Math.max(0, Math.round(m.def / 10 * k.def));
+    /* 最终图单独再抬一档：满配 Lv.100 也必須认真打，不能无伤刷 */
+    if (a === 9) m.atk = Math.round(m.atk * 1.25);
+    if (a === 9 && m.boss) { m.hp = Math.round(m.hp * 0.97); m.atk = Math.round(m.atk * 0.90); }
+    m.skill = m.boss ? BOSS_SKILLS[i % BOSS_SKILLS.length] : MON_SKILLS[(i + a) % MON_SKILLS.length];
   });
 
   /* ---- 挑战塔专属楼层：只爬塔，不做探索。每层都是精英，一场地三层（第三层是守卫） ---- */
@@ -2319,7 +2361,8 @@
     var bossDone = regionBossDone(r.id);
     /* 遇敌 52%（其中精英 15%、Boss 5% 但全区域只出一次）/ 采集 43% / 空手 5% */
     if (roll < 52) {
-      var pool = r.monsters;
+      var pool = r.monsters.filter(function (mi) { return mi !== r.boss; });
+      if (!pool.length) pool = [r.boss];
       var idx = pool[Math.floor(Math.random() * pool.length)];
       var isBoss = false, isElite = false;
       if (!bossDone && roll < 5) { idx = r.boss; isBoss = true; }
@@ -2334,8 +2377,9 @@
         });
         idx = best;
       }
-      exploreLogPush('前方有动静… 遇上 ' + (isBoss ? '区域 Boss ' : (isElite ? '精英 ' : '')) + TOWER_FLOORS[idx].name);
-      startEncounter(idx, { region: r.id, elite: isElite, boss: isBoss });
+      var groupN = (!isBoss && !isElite && Math.random() < 0.35) ? (2 + (Math.random() < 0.5 ? 0 : 1)) : 1;
+      exploreLogPush('前方有动静… 遇上 ' + (isBoss ? '区域 Boss ' : (isElite ? '精英 ' : (groupN > 1 ? '一群 ' + groupN + ' 只 ' : ''))) + TOWER_FLOORS[idx].name);
+      startEncounter(idx, { region: r.id, elite: isElite, boss: isBoss, groupN: groupN });
       return;
     }
     if (roll < 95) {
@@ -2472,21 +2516,65 @@
     if (k === 'spd') return cs.spd;
     return 0;
   }
+  function makeFieldEnemy(mi, opts) {
+    var m = TOWER_FLOORS[mi]; if (!m) return null;
+    opts = opts || {};
+    var scale = opts.scale || 1;
+    var variant = opts.variant || 'normal';
+    if (variant === 'strong') scale *= 1.2;
+    if (variant === 'weak') scale *= 0.78;
+    var name = (variant === 'strong' ? '强·' : variant === 'weak' ? '弱·' : '') + m.name;
+    return {
+      mi: mi, name: name, art: m.art, tint: m.tint, tag: opts.tag || '',
+      maxHp: Math.max(1, Math.round(m.hp * scale)), hp: Math.max(1, Math.round(m.hp * scale)),
+      atk: Math.max(1, Math.round(m.atk * scale)), def: Math.max(0, Math.round(m.def * scale)),
+      skill: opts.skill || m.skill, usedBurst: false, variant: variant
+    };
+  }
+  function buildFieldEnemies(fIdx, opts) {
+    var r = regionById(opts.region || exploreView) || null;
+    var pool = r ? r.monsters.filter(function (x) { return x !== r.boss; }) : [];
+    var out = [];
+    if (opts.boss) {
+      out.push(makeFieldEnemy(fIdx, { tag: 'BOSS', scale: 1 }));
+      var e1 = pool.filter(function (x) { return x !== fIdx; })[0];
+      var e2 = pool.filter(function (x) { return x !== fIdx && x !== e1; })[0];
+      if (e1 !== undefined) out.push(makeFieldEnemy(e1, { tag: '精英', scale: r && r.id === 'voidend' ? 0.35 : 0.55 }));
+      if (e2 !== undefined) out.push(makeFieldEnemy(e2, { tag: '小怪', scale: r && r.id === 'voidend' ? 0.18 : 0.30 }));
+      return out;
+    }
+    if (opts.groupN > 1) {
+      for (var i = 0; i < opts.groupN; i++) {
+        var mi = i === 0 ? fIdx : (pool.length ? pool[Math.floor(Math.random() * pool.length)] : fIdx);
+        out.push(makeFieldEnemy(mi, { tag: '群', scale: Math.max(0.5, 0.78 - opts.groupN * 0.06),
+          variant: Math.random() < 0.25 ? 'strong' : (Math.random() < 0.25 ? 'weak' : 'normal') }));
+      }
+      return out;
+    }
+    out.push(makeFieldEnemy(fIdx, { tag: opts.elite ? '精英' : '',
+      scale: opts.elite ? 1.35 : 1,
+      variant: opts.elite ? 'strong' : (Math.random() < 0.22 ? 'weak' : (Math.random() < 0.3 ? 'strong' : 'normal')) }));
+    return out;
+  }
   function startEncounter(fIdx, opts) {
     opts = opts || {};
     var fl = TOWER_FLOORS[fIdx];
     if (!fl) return;
     exploreFightFrom = opts.region || exploreView;
-    var hp = fl.hp, atk = fl.atk, def = fl.def, rr = fl.rr, stars = fl.stars;
-    if (opts.elite) { hp = Math.round(hp * 1.3); atk = Math.round(atk * 1.15); rr = Math.round(rr * 1.4); }
+    var enemies = buildFieldEnemies(fIdx, opts);
+    if (!enemies.length) return;
+    var totalHp = 0, maxHp = 0;
+    enemies.forEach(function (e) { totalHp += e.hp; maxHp += e.maxHp; });
+    var title = opts.boss ? 'Boss 关 · ' + fl.name :
+      (enemies.length > 1 ? '群怪 · ' + enemies.length + '只' : enemies[0].name);
     towerBattle = {
       floor: fIdx, floorObj: fl, explore: true, region: opts.region || exploreView,
-      isBoss: !!opts.boss, elite: !!opts.elite,
-      name: (opts.boss ? 'Boss · ' : (opts.elite ? '精英 · ' : '')) + fl.name,
-      maxHp: hp, hp: hp, atk: atk, def: def,
+      isBoss: !!opts.boss, elite: !!opts.elite, killCount: enemies.length,
+      enemies: enemies,
+      name: title, maxHp: maxHp, hp: totalHp, atk: enemies[0].atk, def: enemies[0].def,
       boss: !!fl.boss || !!opts.boss,
-      reward: fl.reward, rr: rr, stars: stars, skill: spiritSkill(curSkin),
-      log: ['遭遇 · ' + fl.name],
+      reward: fl.reward, rr: fl.rr * (opts.elite ? 1.4 : 1), stars: fl.stars, skill: spiritSkill(curSkin),
+      log: ['遭遇 · ' + title],
       playerHp: playerStat('hp'), playerMaxHp: playerStat('hp'),
       playerAtk: playerStat('atk'), playerDef: playerStat('def'),
       playerCrit: playerStat('crit'), playerSpd: playerStat('spd'), turn: 0
@@ -2591,9 +2679,65 @@
     if (towerTimer) { clearInterval(towerTimer); towerTimer = null; }
   }
 
+  function groupAlive(b) { return (b.enemies || []).filter(function (e) { return e.hp > 0; }); }
+  function groupHp(b) { var v = 0; (b.enemies || []).forEach(function (e) { v += Math.max(0, e.hp); }); return v; }
+  function battleGroupTick(b) {
+    b.turn++;
+    var alive = groupAlive(b);
+    if (!alive.length) { b.hp = 0; battleWin(); return; }
+    var e = alive[0];
+    var sk = b.skill || null;
+    var crit = Math.random() * 100 < numOf(b.playerCrit);
+    var pDmg = Math.max(1, b.playerAtk - e.def + Math.floor(Math.random() * 3));
+    if (sk && sk.t === 'burst') { pDmg = Math.round(pDmg * sk.v); b.log.push('【' + sk.n + '】爆发！'); }
+    if (sk && sk.t === 'crit' && Math.random() < sk.v) crit = true;
+    if (crit) pDmg *= 2;
+    if (e.skill && e.skill.t === 'guard') pDmg = Math.round(pDmg * 0.8);
+    e.hp -= pDmg;
+    b.log.push((crit ? '暴击 · ' : '') + '你 → ' + e.name + ' ' + pDmg + '点伤害');
+    if (sk && sk.t === 'leech') {
+      var heal = Math.round(pDmg * sk.v);
+      if (heal > 0) { b.playerHp = Math.min(b.playerMaxHp, b.playerHp + heal); b.log.push('【' + sk.n + '】回复 ' + heal); }
+    }
+    if (e.hp <= 0) b.log.push(e.name + ' 倒下了');
+    if (!groupAlive(b).length) { b.hp = 0; battleWin(); return; }
+
+    var alive2 = groupAlive(b);
+    for (var i = 0; i < alive2.length; i++) {
+      var en = alive2[i], es = en.skill || {};
+      var eAtk = en.atk;
+      if (es.t === 'burst' && !en.usedBurst) { eAtk = Math.round(eAtk * 1.6); en.usedBurst = true; }
+      var eDef = b.playerDef;
+      if (es.t === 'splash') eDef = Math.round(eDef * 0.7);
+      var hits = (es.t === 'double' && b.turn % 3 === 0) ? 2 : 1;
+      for (var h = 0; h < hits; h++) {
+        var eDmg = Math.max(1, eAtk - eDef + Math.floor(Math.random() * 2));
+        b.playerHp -= eDmg;
+        b.log.push(en.name + ' → 你 ' + eDmg + '点伤害');
+        if (es.t === 'leech') {
+          var back = Math.round(eDmg * 0.25);
+          en.hp = Math.min(en.maxHp, en.hp + back);
+          if (back > 0) b.log.push(en.name + ' 汲取 ' + back);
+        }
+        if (es.t === 'poison') b.poison = 3;
+        if (b.playerHp <= 0) { battleLose(); return; }
+      }
+    }
+    if (b.poison > 0) {
+      var poison = Math.max(1, Math.round(b.playerMaxHp * 0.02));
+      b.playerHp -= poison; b.poison--;
+      b.log.push('中毒 → 你 ' + poison + '点伤害');
+      if (b.playerHp <= 0) { battleLose(); return; }
+    }
+    b.hp = groupHp(b);
+    if (!battlePeek) renderTowerPanel();
+    updBattleMini();
+    if (b.turn % 5 === 0) persist();
+  }
   function battleTick() {
     if (!towerBattle || towerBattle.ended) return;
     var b = towerBattle;
+    if (b.enemies) return battleGroupTick(b);
     b.turn++;
     var sk = b.skill || null;
     // Player attacks
@@ -2630,7 +2774,7 @@
     towerTickStop();
     var b = towerBattle;
     var fi = b.floor;
-    if (typeof fi === 'number' && fi >= 0) {
+    if (!b.explore && typeof fi === 'number' && fi >= 0) {
       towerCleared[fi] = true;
       if (fi + 1 > towerBest) towerBest = fi + 1;
     }
@@ -2650,7 +2794,7 @@
     renderTowerPanel();
     toast('打赢了！+' + b.rr + ' 便便');
     if (b.explore) {
-      if (b.region) exploreData.kills[b.region] = regionKills(b.region) + 1;
+      if (b.region) exploreData.kills[b.region] = regionKills(b.region) + (b.killCount || 1);
       if (Math.random() < 0.12) { addItem('towerkey', 1); exploreLogPush('捡到 挑战塔门票 ×1'); }
       banner('击退 ' + b.name);
       if (b.isBoss && b.region) {
@@ -2733,9 +2877,64 @@
     openMenu(curPanel || 'tech');
   }
   /* 战斗中面板渲染：敌人血条 / 我方血条 / 最近几条战斗日志 */
+  function renderGroupBattle(t) {
+    var box = $('towerBody'); if (!box) return;
+    var fl = t.floorObj || towerFloorAt(t.floor);
+    var arena = ARENAS[fl.arena] || ARENAS[0];
+    var alive = groupAlive(t), totalHp = groupHp(t);
+    var pPct = Math.max(0, Math.min(100, t.playerHp / t.playerMaxHp * 100));
+    var bar = function (pct, color) {
+      return '<div class="g-bar"><i style="width:' + pct.toFixed(1) + '%;background:' + color + '"></i></div>';
+    };
+    var rows = t.enemies.map(function (e) {
+      var pct = Math.max(0, Math.min(100, e.hp / e.maxHp * 100));
+      return '<div class="g-enemy' + (e.hp <= 0 ? ' dead' : '') + '">' +
+        '<div class="g-head"><b>' + esc(e.name) + '</b>' +
+          (e.tag ? '<span class="g-tag ' + (e.tag === 'BOSS' ? 'boss' : '') + '">' + e.tag + '</span>' : '') +
+          '<span class="g-hp">HP ' + Math.max(0, Math.round(e.hp)) + ' / ' + e.maxHp + '</span></div>' +
+        bar(pct, e.tag === 'BOSS' ? 'linear-gradient(90deg,#D9542A,#8B1F1F)' : 'linear-gradient(90deg,#F0A64B,#D9542A)') +
+        '<div class="g-meta">攻 ' + e.atk + ' · 防 ' + e.def + ' · 技能「' + ((e.skill && e.skill.n) || '无') + '」</div>' +
+      '</div>';
+    }).join('');
+    var logs = t.log.slice(-6).map(function (x) { return '<div class="set-sub" style="margin:2px 0">' + esc(x) + '</div>'; }).join('');
+    box.innerHTML =
+      '<div class="mb-stage" style="--abg:' + arena.bg + '">' +
+        '<div class="mb-art">' + monsterArt(fl.art, fl.tint) + '</div>' +
+        '<div class="mb-arena">' + arena.name + '</div>' +
+      '</div>' +
+      '<div class="set-row" style="display:block;border-color:#E3CBA6">' +
+        '<div style="display:flex;align-items:baseline;gap:6px"><b>' + esc(t.name) + '</b>' +
+          '<span class="b-tag" style="font-size:10px">群怪</span>' +
+          '<span class="set-sub" style="margin-left:auto">回合 ' + t.turn + '</span></div>' +
+        '<span class="set-sub">总 HP ' + Math.max(0, Math.round(totalHp)) + ' / ' + t.maxHp + ' · 敌人 ' + alive.length + ' / ' + t.enemies.length + '</span>' +
+      '</div>' +
+      '<div class="g-list">' + rows + '</div>' +
+      '<div class="set-row" style="display:block;border-color:#E3CBA6">' +
+        '<div style="display:flex;align-items:baseline;gap:6px"><b>你的便灵</b>' +
+          '<span class="set-sub" style="margin-left:auto">' + skinById(curSkin).name + ' · Lv.' + spiritLv(curSkin) + '</span></div>' +
+        bar(pPct, 'linear-gradient(90deg,#8FD08A,#2E9B55)') +
+        '<span class="set-sub">HP ' + Math.max(0, Math.round(t.playerHp)) + ' / ' + t.playerMaxHp +
+          (t.poison ? ' · 中毒 ' + t.poison : '') + '</span>' +
+      '</div>' +
+      '<div class="cap-note" style="max-height:132px;overflow:auto">' + logs + '</div>' +
+      '<div class="mb-skill">技能 · 「' + (t.skill || spiritSkill(curSkin)).n + '」</div>' +
+      '<div style="display:flex;gap:8px;margin-top:10px">' +
+        (t.ended
+          ? '<button class="sm" id="tpBack" style="flex:1">返回战场</button>'
+          : '<button class="ghost sm" id="tpRetreat" style="flex:1">撤退</button>' +
+            '<button class="ghost sm" id="tpPeek" style="flex:1">查看地图</button>') +
+      '</div>';
+    var rb = document.getElementById('tpRetreat');
+    if (rb) rb.onclick = function () { towerEndTimerClear(); towerTickStop(); towerBattle = null; persist(); pumpActions(); toast('已撤退'); renderTowerPanel(); if (exploreView) exploreTimerStart(); };
+    var pk = document.getElementById('tpPeek');
+    if (pk) pk.onclick = function () { battlePeek = true; regionViewId = exploreFightFrom || exploreView; regionTab = 'over'; renderTowerPanel(); };
+    var bk = document.getElementById('tpBack');
+    if (bk) bk.onclick = function () { towerEndTimerClear(); towerTickStop(); towerBattle = null; persist(); pumpActions(); renderTowerPanel(); };
+  }
   function renderTowerBattle() {
     var box = $('towerBody'); if (!box) return;
     var t = towerBattle, fl = t.floorObj || towerFloorAt(t.floor);
+    if (t.enemies) return renderGroupBattle(t);
     var ePct = Math.max(0, Math.min(100, t.hp / t.maxHp * 100));
     var pPct = Math.max(0, Math.min(100, t.playerHp / t.playerMaxHp * 100));
     var bar = function (pct, color) {
@@ -3048,6 +3247,7 @@
           '<b>' + m.name + '</b>' +
           '<span class="rv-mon-tag">' + (isBoss ? 'BOSS' : '普通') + '</span>' +
           '<div class="rv-mon-stats"><span>HP ' + fmt(m.hp) + '</span><span>攻 ' + fmt(m.atk) + '</span><span>防 ' + fmt(m.def) + '</span></div>' +
+          '<div class="rv-mon-skill">技能「' + ((m.skill && m.skill.n) || '无') + '」</div>' +
           '<div class="rv-mon-drop">掉落 ' + m.reward.items.map(function (x) {
             return itemName(x.id) + '×' + x.n;
           }).join('、') + '</div>' +
@@ -5506,9 +5706,9 @@
      12.2 统一面板：左侧导航 + 右侧内容
      新增分区只需往 PANELS 加一项：id / 图标 / 标题 / 渲染函数
      ============================================================ */
-  var bagDetailId = null;
+  var bagDetailId = null, bagTrade = false;
   function bagDefs() {
-    return BAG_ITEMS.filter(function (d) { return !d.hidden; }).concat(EQUIP_ITEMS.map(function (it) {
+    return BAG_ITEMS.concat(EQUIP_ITEMS.map(function (it) {
       return { id: it.id, name: it.name, icon: it.icon,
         tip: '装备 · ' + (slotDef(it.slot) ? slotDef(it.slot).name : it.slot) + '槽位 · ' + statText(it),
         equip: true, slot: it.slot };
@@ -5543,6 +5743,22 @@
       return;
     }
   }
+  function bagTradeHtml() {
+    var rows = SKINS.filter(unlocked).map(function (sk) {
+      var fid = flavorIdOf(sk.id), n = bagCount(fid), d = bagItemDef(fid);
+      return '<div class="flavor-row market-row">' +
+        '<span class="flavor-ico">' + (d ? d.icon : itemPic('poop')) + '</span>' +
+        '<b>' + (d ? d.name : fid) + '</b><em>×' + fmt(n) + '</em>' +
+        '<span class="market-btns">' +
+          '<button type="button" data-fpbuy="' + sk.id + '"' + (rawPoop < FLAVOR_BUY * 10 ? ' disabled' : '') + '>买10</button>' +
+          '<button type="button" data-fpsell="' + sk.id + '"' + (n <= 0 ? ' disabled' : '') + '>卖出</button>' +
+        '</span></div>';
+    }).join('');
+    return '<div class="bag-top"><div><b>交易</b><span>总市值 ' + coinIcon('xs') + ' ' + fmt(marketValue()) + '</span></div>' +
+      '<button type="button" class="sm ghost" data-bagtrade="0">返回库存</button></div>' +
+      '<p class="bag-tip" style="text-align:left;margin:0 0 8px">风味便便 · 买入 ' + FLAVOR_BUY + ' 币 / 卖出 ' + FLAVOR_SELL + ' 币</p>' +
+      '<div class="flavor-list">' + (rows || '<div class="empty-state"><span class="em">' + itemPic('poop') + '</span>还没有可交易的便灵</div>') + '</div>';
+  }
   function renderBagPanel() {
     var html = '';
     if (bagDetailId) {
@@ -5552,43 +5768,47 @@
           '<div class="bag-detail-head"><span class="bag-detail-ico">' + d.icon + '</span>' +
           '<div><b>' + d.name + '</b><small>持有 ×' + fmt(n) + '</small></div></div>' +
           '<p class="bag-detail-desc">' + d.tip + '</p>' +
-          (d.equip ? '<p class="panel-note">适配槽位：' + (slotDef(d.slot) ? slotDef(d.slot).name : d.slot) + '</p>' +
-            '<button type="button" class="primary" data-bag-equip="' + d.slot + '">去装备栏</button>' :
-            (d.use ? '<button type="button" class="primary" data-bag-use="' + d.id + '">' + (ITEM_USE_BTN[d.id] || '使用') + '</button>' : '')) +
+          (d.coin ? '<p class="panel-note">基础货币 · 全部制作、科技与交易通用</p>' :
+            (d.equip ? '<p class="panel-note">适配槽位：' + (slotDef(d.slot) ? slotDef(d.slot).name : d.slot) + '</p>' +
+              '<button type="button" class="primary" data-bag-equip="' + d.slot + '">去装备栏</button>' :
+              (d.use ? '<button type="button" class="primary" data-bag-use="' + d.id + '">' + (ITEM_USE_BTN[d.id] || '使用') + '</button>' :
+                (d.flavor ? '<div class="bag-mkt">市价 ' + FLAVOR_BUY + ' 币 / 卖出 ' + FLAVOR_SELL + ' 币</div>' +
+                  '<button type="button" class="primary" data-bag-fsell="' + d.flavor + '">卖出全部</button>' : '')))) +
           '</div>';
       } else { bagDetailId = null; }
     }
     if (!bagDetailId) {
-      var stacks = bagDefs().filter(function (d) { return (d.equip ? bagShowCount(d.id) : bagCount(d.id)) > 0; });
-      if (stacks.length) {
-        html += '<div class="bag-grid">';
-        stacks.forEach(function (d) {
-          var t = fmt(d.equip ? bagShowCount(d.id) : bagCount(d.id));
-          html += '<div class="bag-slot" data-item="' + d.id + '" role="button" tabindex="0" aria-label="' + d.name + ' ' + t + '">' +
-            '<span>' + d.icon + '</span>' +
-            '<span class="bag-count' + (t.length > 3 ? ' long' : '') + '">' + t + '</span></div>';
-        });
-        for (var i = stacks.length; i < 12; i++) html += '<div class="bag-slot empty" aria-hidden="true"></div>';
-        html += '</div><div class="bag-tip">已经穿上的装备不在背包里</div>';
-      } else if (!flavorOwnedSkins().length) {
-        html += '<div class="empty-state"><span class="em">' + itemPic('poop') + '</span>背包还空着</div>';
-      }
-      var ownedFlavors = flavorOwnedSkins();
-      if (ownedFlavors.length) {
-        html += '<div class="flavor-sec"><div class="flavor-head"><b>风味便便</b><span>1:1 换便便币 · 升阶也要用</span></div><div class="flavor-list">';
-        ownedFlavors.forEach(function (sk) {
-          var fid = flavorIdOf(sk.id), n = bagCount(fid), d = bagItemDef(fid);
-          html += '<div class="flavor-row"><span class="flavor-ico">' + (d ? d.icon : itemPic('poop')) + '</span>' +
-            '<b>' + (d ? d.name : fid) + '</b><em>×' + fmt(n) + '</em>' +
-            '<button type="button" data-fpconv="' + sk.id + '">换币</button></div>';
-        });
-        html += '</div></div>';
+      if (bagTrade) {
+        html = bagTradeHtml();
+      } else {
+        html = '<div class="bag-top"><div><b>背包</b><span>总市值 ' + coinIcon('xs') + ' ' + fmt(marketValue()) + '</span></div>' +
+          '<button type="button" class="sm ghost" data-bagtrade="1">交易</button></div>';
+        var stacks = bagDefs().filter(function (d) { return (d.equip ? bagShowCount(d.id) : bagCount(d.id)) > 0; });
+        if (stacks.length) {
+          html += '<div class="bag-grid">';
+          stacks.forEach(function (d) {
+            var t = fmt(d.equip ? bagShowCount(d.id) : bagCount(d.id));
+            html += '<div class="bag-slot" data-item="' + d.id + '" role="button" tabindex="0" aria-label="' + d.name + ' ' + t + '">' +
+              '<span>' + d.icon + '</span>' +
+              '<span class="bag-count' + (t.length > 3 ? ' long' : '') + '">' + t + '</span></div>';
+          });
+          for (var i = stacks.length; i < 12; i++) html += '<div class="bag-slot empty" aria-hidden="true"></div>';
+          html += '</div><div class="bag-tip">已经穿上的装备不在背包里</div>';
+        } else {
+          html += '<div class="empty-state"><span class="em">' + itemPic('poop') + '</span>背包还空着</div>';
+        }
       }
     }
     $('bagBody').innerHTML = html;
-    Array.prototype.forEach.call(document.querySelectorAll('#bagBody [data-fpconv]'), function (el) {
-      el.onclick = function () { convertFlavorPoop(el.getAttribute('data-fpconv')); };
-    });
+    var bind = function (sel, fn) {
+      Array.prototype.forEach.call(document.querySelectorAll('#bagBody ' + sel), function (el) {
+        el.onclick = function () { fn(el); };
+      });
+    };
+    bind('[data-fpbuy]', function (el) { flavorBuy(el.getAttribute('data-fpbuy'), 10); });
+    bind('[data-fpsell]', function (el) { flavorSell(el.getAttribute('data-fpsell'), 'all'); });
+    bind('[data-bag-fsell]', function (el) { flavorSell(el.getAttribute('data-bag-fsell'), 'all'); });
+    bind('[data-bagtrade]', function (el) { bagTrade = el.getAttribute('data-bagtrade') === '1'; bagDetailId = null; renderBagPanel(); });
   }
   function renderStatPanel() {
     var box = $('statBody'); if (!box) return;
