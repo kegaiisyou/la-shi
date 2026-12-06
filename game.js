@@ -985,6 +985,7 @@
     if (r.skin) {
       if (!skinGranted) skinGranted = {};
       skinGranted[r.skin] = true;
+      if (!sysSeen.spirit) { sysSeen.spirit = 1; setTimeout(refreshRail, 0); }
       toast('获得便便 · ' + charName(r.skin));
     }
     if (r.brilliant) { addItem('brilliant', r.brilliant); toast('获得 ' + r.brilliant + ' 璀璨便便'); }
@@ -1401,7 +1402,7 @@
     if (!t) return;
     tech[t.id] = true;
     applyTechUnlock(t);
-    persist(); buildRail(); renderTechPanel(); renderBagPanel();
+    persist(); refreshRail(); renderTechPanel(); renderBagPanel();
     banner('研究完成 · ' + t.name); sfxUnlock(); confetti(anchor().x, anchor().y, 26);
     toast(t.vesselLevel ? '容器升级 · ' + currentVessel().name :
       t.autoFlush ? '满桶自动冲水已开启' :
@@ -1477,6 +1478,7 @@
   ];
   var tech = {};
   var recipeFlags = {};   /* 非研究的配方解锁，例如守塔人任务给的挑战塔门票 */
+  var sysSeen = { tech: 0, craft: 0, spirit: 0 };   /* 系统渐进解锁：没到时机不显示入口 */
   function techUnlocked(id) { return !id || !!tech[id] || !!recipeFlags[id]; }
   /* 一次蓄满能挤几坨：由「双份 / 三份挤压」两个科技叠加决定 */
   function holdMult() {
@@ -2788,6 +2790,7 @@
     if (q.tickets) addItem('towerkey', q.tickets);
     if (q.recipe) {
       recipeFlags.towerkey1 = true;
+      refreshRail();
       toast('学会了挑战塔门票配方 · 去制作面板看看');
     } else {
       toast('守塔人奖励：挑战塔门票 ×' + q.tickets);
@@ -2835,6 +2838,7 @@
     TOWER_CLIMB.forEach(function (fl, i) {
       var cleared = !!towerCleared[i];
       var open = towerFloorOpen(i);
+      if (!open && !cleared) return;   /* 没打到的层先不显示，留一点探索感 */
       var cost = getTowerTicketCost(i);
       var cls = 'tw-row' + (cleared ? ' done' : '') + (open ? '' : ' lock') + (fl.boss ? ' boss' : '');
       html += '<div class="' + cls + '" data-tf="' + i + '">' +
@@ -2853,6 +2857,7 @@
         '</div></div>';
     });
     html += '</div>';
+    if (done < total) html += '<div class="tw-tip">打赢这一层，下一层才会出现</div>';
     b.innerHTML = html;
     var ng = b.querySelector('[data-tower-gift]');
     if (ng) ng.onclick = towerNpcGift;
@@ -3370,6 +3375,13 @@
           TECH_NODES.forEach(function (t) { if (o.tech[t.id]) tech[t.id] = true; });
         }
         recipeFlags = {};
+        sysSeen = { tech: 0, craft: 0, spirit: 0 };
+        if (o.ss && typeof o.ss === 'object') {
+          sysSeen.tech = o.ss.tech ? 1 : 0; sysSeen.craft = o.ss.craft ? 1 : 0; sysSeen.spirit = o.ss.spirit ? 1 : 0;
+        } else {
+          /* 更新前的老档：系统早已开放，不要突然藏起来 */
+          sysSeen = { tech: 1, craft: 1, spirit: 1 };
+        }
         if (o.rf && typeof o.rf === 'object') Object.keys(o.rf).forEach(function (k) { if (o.rf[k]) recipeFlags[k] = true; });
         towerNpc = { gift: 0, stage: 0, claimed: {} };
         if (o.tn && typeof o.tn === 'object') {
@@ -3573,7 +3585,8 @@
       items: bagItems, equipped: equipped, equipLv: equipLv, spiritLv: spiritLvMap, constel: constelMap,
       skin: curSkin, skinOn: spiritOn ? 1 : 0,
       unlockV2: true, tutDone: tutDone ? 1 : 0, tutStep: tutStep, rawPoop: rawPoop, tech: tech,
-      rf: recipeFlags, tn: { gift: towerNpc.gift ? 1 : 0, stage: towerNpc.stage, claimed: towerNpc.claimed }, daily: daily,
+      rf: recipeFlags, tn: { gift: towerNpc.gift ? 1 : 0, stage: towerNpc.stage, claimed: towerNpc.claimed },
+      ss: { tech: sysSeen.tech ? 1 : 0, craft: sysSeen.craft ? 1 : 0, spirit: sysSeen.spirit ? 1 : 0 }, daily: daily,
       brilliant: brilliant, acquired: skinGranted, quests: questClaimed,
       towerClimb: true, towerBest: towerBest, towerStars: towerStars, towerCleared: towerCleared, towerFight: towerFightSnap(),
       explore: { pro: exploreData.progress, kills: exploreData.kills, boss: exploreData.boss, gather: exploreData.gather,
@@ -4739,6 +4752,7 @@
     bag = 0; toiletReset(); lv = 1; best = 0; vesselLevel = 0; bagItems = {}; equipped = {};
     rawPoop = 0; resEarned = 0; resSpent = 0; itemEarned = {}; itemSpent = {}; saveRev = 0; saveAt = 0; tech = {}; recipeFlags = {};
     towerNpc = { gift: 0, stage: 0, claimed: {} };
+    sysSeen = { tech: 0, craft: 0, spirit: 0 };
     daily = freshDaily();
     combo = 0; comboBest = 0; curSkin = 'classic';
     comboBuffUntil = 0; comboBuffLv = 0; updateComboBuffHud();
@@ -4813,6 +4827,11 @@
     bag += paid; best = bag; addRaw(paid);   /* 累计分数和可制作存量都增加，铲屎加成同步进账 */
     ensureDaily();
     if (wasFull) daily.fullFlush += 1;
+    if (!sysSeen.tech) {
+      sysSeen.tech = 1;
+      refreshRail();
+      setTimeout(function () { toast('新系统 · 科技树已解锁'); }, 650);
+    }
     persist(); syncBagToCloud();          /* 冲水立刻同步，不等 1.5s 防抖 */
     var rc = oldVessel.fx === 'cosmic' ? 'rgba(195,155,255,.95)' :
              oldVessel.fx === 'abyss' ? 'rgba(110,170,255,.95)' :
@@ -5138,6 +5157,7 @@
     } else {
       if (!skinGranted) skinGranted = {};
       skinGranted[pick.id] = true;
+      if (!sysSeen.spirit) { sysSeen.spirit = 1; setTimeout(refreshRail, 0); }
       toast('结伴成功 · ' + charName(pick.id));
     }
     persist(); renderSkins(); renderBagPanel(); renderStatPanel(); renderTaskPanel();
@@ -5205,11 +5225,12 @@
     var box = $('spiritBody');
     if (!box) return;
     if (spiritDetail) return renderSpiritDetail(box, spiritDetail);
+    var owned = SKINS.filter(unlocked);
     var html = (gearLocked() ? '<div class="eq-lock">' + ICONS.lock + ' <span>' + gearLockWhy() + ' · 便灵已锁定，停下探索后可以喂养和换出战</span></div>' : '') +
-      '<p class="panel-note">点一只便灵进去看属性、技能，喂材料升它的级。</p>';
+      '<p class="panel-note">已收集 ' + owned.length + ' / ' + SKINS.length + ' 只 · 点一只看属性、技能。</p>';
     html += '<div id="gachaBox"></div>';
     html += '<div class="spirit-grid">';
-    SKINS.forEach(function (sk) {
+    owned.forEach(function (sk) {
       var ok = unlocked(sk), on = sk.id === curSkin, lv = spiritLv(sk.id), r = skinRarity(sk.id);
       var c = constelOf(sk.id), on2 = on && spiritOn;
       html += '<div class="spirit-card r' + r + (on2 ? ' on' : '') + (ok ? '' : ' locked') + '" data-spd="' + sk.id + '" role="button" tabindex="0">' +
@@ -5543,17 +5564,18 @@
     }
     if (equipSlot) {
       var s0 = slotDef(equipSlot);
-      var list = EQUIP_ITEMS.filter(function (it) { return it.slot === equipSlot; });
+      var list = EQUIP_ITEMS.filter(function (it) { return it.slot === equipSlot && equipUnlocked(it); });
       var d = '<button type="button" class="equip-back" data-back="1">‹ 返回装备栏</button>' +
         (gearLocked() ? '<div class="eq-lock">' + ICONS.lock + ' <span>' + gearLockWhy() + ' · 装备已锁定，停下探索后可以换</span></div>' : '') +
-        '<p class="panel-note">' + s0.icon + ' ' + s0.name + ' · 先在背包里获得这件装备，才能在这里穿戴</p><div class="equip-list">';
+        '<p class="panel-note">' + s0.icon + ' ' + s0.name + ' · 只显示已经拿到的装备</p><div class="equip-list">';
+      if (!list.length) d += '<div class="empty-state"><span class="em">' + s0.icon + '</span>这个部位还没有装备<br>探索或制作后才会出现</div>';
       list.forEach(function (it) {
-        var ok = equipUnlocked(it), on = equipped[equipSlot] === it.id;
-        d += '<button type="button" class="equip-item' + (on ? ' on' : '') + (ok ? '' : ' locked') + '" data-equip="' + it.id + '">' +
+        var on = equipped[equipSlot] === it.id;
+        d += '<button type="button" class="equip-item' + (on ? ' on' : '') + '" data-equip="' + it.id + '">' +
           '<span class="ei-ico">' + it.icon + '</span>' +
           '<span class="ei-main"><span class="ei-name">' + it.name + '</span>' +
             '<span class="ei-stat">' + statText(it) + '</span></span>' +
-          '<span class="ei-cond">' + (on ? '已装备' : (ok ? (gearLocked() ? '锁定' : '可装备') : '未获得')) + '</span></button>';
+          '<span class="ei-cond">' + (on ? '已装备' : (gearLocked() ? '锁定' : '可装备')) + '</span></button>';
       });
       d += '</div>';
       if (equipped[equipSlot]) d += '<button type="button" class="equip-unequip ghost" data-unequip="1">卸下当前装备</button>';
@@ -5737,11 +5759,23 @@
     return '<div class="rs-console"><div class="rs-head"><b>研究台</b><span>与制作共用一条队列 · 一次只做一件事</span></div>' + row + pending + '</div>';
   }
 
+  function techGroupVisible(gid) {
+    if (gid === 'squeeze' || gid === 'vessel' || gid === 'craft') return true;
+    if (gid === 'combo') return bag >= 100 || techUnlocked('combo_1');
+    if (gid === 'pace') return bag >= 50 || techUnlocked('pace_1');
+    if (gid === 'burst') return lv >= 5 || techUnlocked('burst_1');
+    if (gid === 'queue') return techUnlocked('compress1') || techUnlocked('dry1') || techUnlocked('qslot2');
+    if (gid === 'research') return Object.keys(tech).length >= 2 || techUnlocked('rspd_1');
+    return true;
+  }
+
   function renderTechPanel() {
-    var ov = TECH_NODES.map(function (t) {
+    var visGroups = TECH_GROUPS.filter(function (g) { return techGroupVisible(g.id); });
+    var visNodes = TECH_NODES.filter(function (t) { return visGroups.some(function (g) { return g.id === t.group; }); });
+    var ov = visNodes.map(function (t) {
       return '<i class="' + (techUnlocked(t.id) ? 'on' : (techLockReason(t) ? '' : 'next')) + '"></i>';
     }).join('');
-    var map = '<div class="tech-map">' + TECH_GROUPS.map(function (g, i) {
+    var map = '<div class="tech-map">' + visGroups.map(function (g, i) {
       var all = TECH_NODES.filter(function (t) { return t.group === g.id; });
       var done = all.filter(function (t) { return techUnlocked(t.id); }).length;
       var state = done === all.length ? 'done' : (done ? 'part' : '');
@@ -5757,7 +5791,7 @@
       '<span>研究效率 <b>−' + (rspdLv() * 10) + '%</b></span></div>' +
       researchConsoleHtml();
 
-    var html = head + TECH_GROUPS.map(function (g) {
+    var html = head + visGroups.map(function (g) {
       var collapsed = !!techCollapsed[g.id];
       var all = TECH_NODES.filter(function (t) { return t.group === g.id; });
       var done = all.filter(function (t) { return techUnlocked(t.id); }).length;
@@ -6993,7 +7027,14 @@
     var m = window.CloudAuth && CloudAuth.me ? CloudAuth.me() : null;
     return !!(m && m.user && String(m.user).toLowerCase() === '管理猿');
   }
+  function techSystemVisible() { return !!(sysSeen.tech || Object.keys(tech).length || techResearch); }
+  function craftSystemVisible() { return RECIPES.some(function (r) { return techUnlocked(r.tech); }); }
+  function spiritSystemVisible() { return !!(sysSeen.spirit || (skinGranted && Object.keys(skinGranted).length)); }
   function panelAllowed(p) {
+    if (p.id === 'tech' && !techSystemVisible()) return false;
+    if (p.id === 'craft' && !craftSystemVisible()) return false;
+    if (p.id === 'skin' && !spiritSystemVisible()) return false;
+    if (p.id === 'wish' && !spiritSystemVisible()) return false;
     if (!p.need) return true;
     if (typeof p.need === 'function') return !!p.need();
     return techUnlocked(p.need);
@@ -7273,6 +7314,8 @@
     out.rawPoop = clampInt(out.res.earned - out.res.spent, 0, RES_MAX);
     out.tech = mergeMap(local.tech, remote.tech);
     out.rf = mergeMap(local.rf, remote.rf);
+    var ssa = (local && local.ss) || {}, ssb = (remote && remote.ss) || {};
+    out.ss = { tech: (ssa.tech || ssb.tech) ? 1 : 0, craft: (ssa.craft || ssb.craft) ? 1 : 0, spirit: (ssa.spirit || ssb.spirit) ? 1 : 0 };
     function tnOf(o) { return (o && o.tn && typeof o.tn === 'object') ? o.tn : {}; }
     var tna = tnOf(local), tnb = tnOf(remote);
     out.tn = { gift: (tna.gift || tnb.gift) ? 1 : 0,
@@ -7349,6 +7392,12 @@
     }
     rawPoop = numOf(d.rawPoop) || bag; loadResCounters(d); tech = d.tech || {};
     recipeFlags = {};
+    sysSeen = { tech: 0, craft: 0, spirit: 0 };
+    if (d.ss && typeof d.ss === 'object') {
+      sysSeen.tech = d.ss.tech ? 1 : 0; sysSeen.craft = d.ss.craft ? 1 : 0; sysSeen.spirit = d.ss.spirit ? 1 : 0;
+    } else {
+      sysSeen = { tech: 1, craft: 1, spirit: 1 };
+    }
     if (d.rf && typeof d.rf === 'object') Object.keys(d.rf).forEach(function (k) { if (d.rf[k]) recipeFlags[k] = true; });
     towerNpc = { gift: 0, stage: 0, claimed: {} };
     if (d.tn && typeof d.tn === 'object') {
@@ -7416,7 +7465,7 @@
   var saveExtras = {};   /* 云端档里有、当前逻辑还不认识的字段，原样留着重推回去 */
   var SAVE_KNOWN_KEYS = ['v','rev','updatedAt','bag','toilet','vesselLevel','autoOn','lastAutoAt',
     'autoOfflineMs','holdSince','items','equipped','rawPoop','tech','daily','brilliant','acquired','quests',
-    'towerBest','towerStars','towerCleared','towerFight','res','healed','explore','npc','wish','skin','skinOn','rf','tn'];
+    'towerBest','towerStars','towerCleared','towerFight','res','healed','explore','npc','wish','skin','skinOn','rf','tn','ss'];
 
   /* 版本迁移：按 v 逐级补默认值，只补不删 */
   function migrateSave(d) {
