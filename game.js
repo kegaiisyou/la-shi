@@ -5519,7 +5519,11 @@
         '<span class="spirit-arrow">›</span>' +
       '</button>' +
     '</div>' +
-      '';
+      '<div class="eq-set">' +
+        '<div class="eq-set-top"><span>套装加成</span><b>' + eb.slots + ' / ' + EQUIP_SLOTS.length + '</b></div>' +
+        '<div class="eq-set-bar"><i style="width:' + Math.round(eb.slots / EQUIP_SLOTS.length * 100) + '%"></i></div>' +
+        '<div class="eq-set-tip">' + (eb.slots >= EQUIP_SLOTS.length ? '已集齐，攻击 +10% 生效中' : '集齐 9 件装备，攻击 +10%') + '</div>' +
+      '</div>';
     el.innerHTML = html;
   }
   $('equipBody').addEventListener('click', function (e) {
@@ -5857,13 +5861,20 @@
     el.classList.add('show');
   }
 
+  var craftTab = 'all';
+  function craftCat(r) { return r.equip ? 'equip' : (r.id === 'towerkey' ? 'key' : 'mat'); }
   function renderCraftPanel() {
-    var list = RECIPES.filter(function (r) { return techUnlocked(r.tech); });
+    var all = RECIPES.filter(function (r) { return techUnlocked(r.tech); });
+    var list = all.filter(function (r) { return craftTab === 'all' || craftCat(r) === craftTab; });
+    var tabs = '<div class="craft-tabs">' + [['all','全部'],['mat','材料'],['equip','装备'],['key','门票']].map(function (x) {
+      return '<button type="button" class="craft-tab' + (craftTab === x[0] ? ' on' : '') + '" data-craft-tab="' + x[0] + '">' + x[1] + '</button>';
+    }).join('') + '</div>';
     if (!list.length) {
       $('craftBody').innerHTML = '<div class="empty-state"><span class="em">' + ICONS.craft + '</span>暂无已解锁配方，去科技树看看</div>';
       return;
     }
-    $('craftBody').innerHTML = craftQueueHtml() +
+    if (!list.length) { $('craftBody').innerHTML = craftQueueHtml() + tabs + '<div class="empty-state"><span class="em">' + ICONS.craft + '</span>这一类还没有解锁的配方</div>'; return; }
+    $('craftBody').innerHTML = craftQueueHtml() + tabs +
       list.map(function (r) {
         var mats = r.mat || {}, times = craftTimes(r), can = times >= 1;
         var outDef = bagItemDef(r.outItem || r.id);
@@ -5975,6 +5986,8 @@
   if ($('spiritBody')) $('spiritBody').addEventListener('click', onTechClick);
 
   $('craftBody').addEventListener('click', function (e) {
+    var tab = e.target.closest ? e.target.closest('[data-craft-tab]') : null;
+    if (tab) { craftTab = tab.getAttribute('data-craft-tab'); renderCraftPanel(); return; }
     var btn = e.target.closest ? e.target.closest('[data-craft]') : null;
     if (!btn) return;
     var r = null;
@@ -6945,7 +6958,7 @@
     var el = $('tabbar');
     if (!el) return;
     var html = '';
-    var bare = el.classList.contains('side-rail');   /* 侧边栏只留图标，靠 toast 报名字 */
+    var bare = false;   /* 侧边栏也显示文字标签，不再让玩家猜图标 */
     var list = PANELS.filter(function (p) { return panelAllowed(p) && RAIL_IDS.indexOf(p.id) >= 0; });
     list.forEach(function (p) {
       html += '<button type="button" data-tab="' + p.id + '" aria-label="' + p.label + '" title="' + p.label +
