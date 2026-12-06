@@ -2434,8 +2434,6 @@
       playerCrit: playerStat('crit'), playerSpd: playerStat('spd'), turn: 0
     };
     exploreTimerStop();
-    var ov = $('menuOverlay');
-    if (!(ov && ov.classList.contains('show')) || curPanel !== 'tower') { openMenu('tower'); }
     renderTowerPanel();
     towerTickStart();
     persist();
@@ -2519,7 +2517,6 @@
       playerAtk: playerStat('atk'), playerDef: playerStat('def'),
       playerCrit: playerStat('crit'), playerSpd: playerStat('spd'), turn: 0
     };
-    if (!silent) openMenu('tower');
     renderTowerPanel();
     towerTickStart();
     persist();
@@ -2642,17 +2639,8 @@
 
   /* 离开战斗面板时的悬浮战况：只显示双方血条，点一下回到战斗 */
   function updBattleMini() {
-    var el = $('battleMini');
-    if (!el) return;
-    var b = towerBattle;
-    var panelOpen = $('menuOverlay') && $('menuOverlay').classList.contains('show');
-    var show = !!(b && !panelOpen);
-    el.classList.toggle('show', show);
-    if (!show) return;
-    if ($('bmName')) $('bmName').textContent = b.name;
-    if ($('bmTurn')) $('bmTurn').textContent = b.ended ? (b.ended === 'win' ? '✔' : '✖') : 'R' + b.turn;
-    if ($('bmE')) $('bmE').style.width = Math.max(0, Math.min(100, b.hp / b.maxHp * 100)).toFixed(1) + '%';
-    if ($('bmP')) $('bmP').style.width = Math.max(0, Math.min(100, b.playerHp / b.playerMaxHp * 100)).toFixed(1) + '%';
+    if ($('battleMini')) $('battleMini').classList.remove('show');
+    renderLive();
   }
 
   function battleLose() {
@@ -4847,9 +4835,12 @@
            (bonus ? ' 铲屎 +' + fmt(bonus) : ''));
     var newLv = levelFrom(bag);
     if (newLv > lv) {
+      var crossedRank = (lv < 10 && newLv >= 10);
       lv = newLv;
+      refreshRail();
       setTimeout(function () {
         banner('LEVEL UP · Lv.' + lv); sfxLevel();
+        if (crossedRank) setTimeout(function () { toast('排行榜已开放'); }, 500);
         confetti(c.x, c.y + 6, 40);
         ring(c.x, c.y + 20, 20, 'rgba(255,220,150,.95)', 9, 420, 1);
         pulse(14);
@@ -5370,6 +5361,7 @@
     $('authForget').style.display = c ? '' : 'none';
     $('authMsg').textContent = c ? '已记住账号，刷新后自动登录；点下方按钮可彻底清除' : '未记住账号，勾选后刷新自动登录';
     $('authOverlay').classList.add('show');
+    renderLive();
     setTimeout(function(){ if (!c) $('au').focus(); }, 120);
   }
   $('authForget').onclick = function () {
@@ -5385,8 +5377,8 @@
     if (c) { $('au').value = c.u; $('ap').value = c.p; }
   };
   $('tabReg').onclick = function () { setAuthMode('reg'); $('au').value = ''; $('ap').value = ''; };
-  $('authClose').onclick = function () { $('authOverlay').classList.remove('show'); };
-  $('authOverlay').addEventListener('click', function (e) { if (e.target === this) this.classList.remove('show'); });
+  $('authClose').onclick = function () { $('authOverlay').classList.remove('show'); renderLive(); };
+  $('authOverlay').addEventListener('click', function (e) { if (e.target === this) { this.classList.remove('show'); renderLive(); } });
 
   $('authSubmit').onclick = function () {
     var u = $('au').value, p = $('ap').value;
@@ -5403,7 +5395,7 @@
       setTimeout(function () { profileSoon(true); }, 400);
       if (res.me && cloudOn) {
         window.CloudAuth.pullBest(res.me.user).then(function (b) {
-          if (b > bag) { var add = b - bag; bag = b; best = bag; addRaw(add); lv = levelFrom(bag); persist(); render(); renderSkins(); renderBagPanel(); }
+          if (b > bag) { var add = b - bag; bag = b; best = bag; addRaw(add); lv = levelFrom(bag); refreshRail(); persist(); render(); renderSkins(); renderBagPanel(); }
           else if (b < bag) scheduleSave();
         });
       }
@@ -5840,11 +5832,46 @@
   function queuePos() { return actionQueue.length + (busyNow() ? 1 : 0); }
   function actionLabel(a) {
     if (!a) return '';
-    if (a.k === 'craft') { var r = recipeById(a.rid); return (r ? r.name : a.rid) + ' ×' + a.n; }
+    if (a.k === 'craft') { var r = recipeById(a.rid); return '制作 · ' + (r ? r.name : a.rid) + ' ×' + a.n; }
     if (a.k === 'research') { var t = techById(a.id); return '研究 · ' + (t ? t.name : a.id); }
     if (a.k === 'explore') { var rg = regionById(a.id); return '探索 · ' + (rg ? rg.name : a.id); }
     if (a.k === 'tower') { var fl = towerFloorAt ? towerFloorAt(a.fIdx) : null; return '挑战 · ' + (fl ? fl.name : ('第 ' + (a.fIdx + 1) + ' 层')); }
     return '';
+  }
+  /* 统一队列：制作 / 研究 / 探索 / 战斗 / 待执行，全部用这一份数据渲染 */
+  function queueRows() {
+    var rows = [];
+    craftJobs.forEach(function (j) {
+      var r = recipeById(j.rid);
+      rows.push({ kind:'craft', icon:(r ? r.icon : ICONS.craft), label:'制作 · ' + (r ? r.name : j.rid) + ' ×' + j.n,
+        pct:Math.min(100, craftJobRun(j) / j.dur * 100), time:Math.ceil(craftJobLeft(j)) + 's', target:'craft', pending:false });
+    });
+    if (techResearch) {
+      var t = techById(techResearch.id);
+      rows.push({ kind:'research', icon:(t ? t.icon : ICONS.tech), label:'研究 · ' + (t ? t.name : techResearch.id),
+        pct:Math.min(100, (techResearch.dur - researchLeft()) / techResearch.dur * 100), time:fmtSec(researchLeft()), target:'tech', pending:false });
+    }
+    if (exploreView && !towerBattle) {
+      var rg = regionById(exploreView);
+      rows.push({ kind:'explore', icon:ICONS.map, label:'探索 · ' + (rg ? rg.name : exploreView),
+        pct:Math.min(100, exploreProgress), time:Math.round(exploreProgress) + '%', target:'tower', pending:false });
+    }
+    if (towerBattle) {
+      var b = towerBattle;
+      rows.push({ kind:'battle', icon:ICONS.bolt, label:'战斗 · ' + b.name,
+        pct:Math.max(0, Math.min(100, b.hp / b.maxHp * 100)),
+        time:(b.ended ? (b.ended === 'win' ? '胜' : '败') : 'R' + b.turn), target:'tower', pending:false });
+    }
+    actionQueue.forEach(function (a, i) {
+      var tgt = a.k === 'craft' ? 'craft' : (a.k === 'research' ? 'tech' : 'tower');
+      rows.push({ kind:'queued', icon:ICONS.clock, label:actionLabel(a), pct:null,
+        time:'排队 ' + (i + 1), target:tgt, pending:true, pi:i });
+    });
+    return rows;
+  }
+  function queueActiveCount() { return (craftJobs.length ? 1 : 0) + (techResearch ? 1 : 0) + ((exploreView && !towerBattle) ? 1 : 0) + (towerBattle ? 1 : 0); }
+  function queueStatusText() {
+    return '排队 ' + actionQueue.length + ' / ' + queueCap() + (queueActiveCount() ? ' · 进行 ' + queueActiveCount() : '');
   }
   function executeAction(a) {
     if (!a) return;
@@ -5893,29 +5920,34 @@
     if (r.equip) sfxUnlock();
     persist(); renderBagPanel(); renderEquipPanel(); renderCraftPanel(); renderLive();
   }
-  function craftQueueHtml() {
-    if (!craftJobs.length && !actionQueue.length) return '';
-    var rows = craftJobs.map(function (j, i) {
-      var r = recipeById(j.rid);
-      return '<div class="cq-row"><span class="cq-ico">' + (r ? r.icon : ICONS.craft) + '</span>' +
-        '<span class="cq-main"><span class="cq-name">' + (r ? r.name : j.rid) + ' ×' + j.n + '</span>' +
-        '<i class="cq-bar"><b id="cqb' + i + '" style="width:' + (Math.min(100, craftJobRun(j) / j.dur * 100)).toFixed(0) + '%"></b></i></span>' +
-        '<span class="cq-time" id="cqt' + i + '">' + Math.ceil(craftJobLeft(j)) + 's</span></div>';
-    }).join('');
-    var pending = actionQueue.map(function (a, i) {
-      return '<div class="cq-row queued"><span class="cq-ico">' + ICONS.clock + '</span>' +
-        '<span class="cq-main"><span class="cq-name">' + actionLabel(a) + '</span>' +
-        '<span class="cq-sub">排队中 · 第 ' + (i + 1) + ' 位</span></span></div>';
-    }).join('');
-    return '<div class="cq-block"><div class="cq-head"><b>工作队列</b><span>' + '排队 ' + actionQueue.length + ' / ' + queueCap() + (craftJobs.length ? ' · 进行 1' : '') + '</span></div>' + rows + pending + '</div>';
+  function queueRowHtml(r, i, prefix, cls) {
+    var bar = r.pending ? '<span class="cq-sub">' + r.time + '</span>' :
+      '<i class="cq-bar"><b id="' + prefix + 'bar' + i + '" style="width:' + (r.pct || 0).toFixed(1) + '%"></b></i>';
+    var tail = r.pending
+      ? (prefix === 'qd' ? '<button type="button" class="qd-del" data-qcancel="' + r.pi + '" aria-label="取消">×</button>' : '')
+      : '<span class="cq-time" id="' + prefix + 'time' + i + '">' + r.time + '</span>';
+    return '<div class="' + (cls || 'cq-row') + (r.pending ? ' queued' : '') + '"' +
+      (prefix === 'qd' ? ' data-qgo="' + r.target + '"' : '') + '>' +
+      '<span class="cq-ico">' + (r.pending ? ICONS.clock : r.icon) + '</span>' +
+      '<span class="cq-main"><span class="cq-name">' + r.label + '</span>' + bar + '</span>' + tail +
+      '</div>';
   }
-  function craftJobPaint() {
-    var box = $('craftBody');
-    if (!box || !box.querySelector('.cq-block')) return;
-    craftJobs.forEach(function (j, i) {
-      var bar = document.getElementById('cqb' + i), tm = document.getElementById('cqt' + i);
-      if (bar) bar.style.width = (Math.min(100, craftJobRun(j) / j.dur * 100)).toFixed(0) + '%';
-      if (tm) tm.textContent = Math.ceil(craftJobLeft(j)) + 's';
+  function craftQueueHtml() {
+    var rows = queueRows();
+    if (!rows.length) return '';
+    return '<div class="cq-block"><div class="cq-head"><b>行动队列</b><span>' + queueStatusText() + '</span></div>' +
+      rows.map(function (r, i) { return queueRowHtml(r, i, 'cq'); }).join('') + '</div>';
+  }
+  function craftJobPaint() { paintQueueVisuals(); }
+  function paintQueueVisuals() {
+    var rows = queueRows();
+    rows.forEach(function (r, i) {
+      ['cq', 'qd'].forEach(function (prefix) {
+        var bar = document.getElementById(prefix + 'bar' + i);
+        var tm = document.getElementById(prefix + 'time' + i);
+        if (bar && r.pct != null) bar.style.width = (r.pct || 0).toFixed(1) + '%';
+        if (tm) tm.textContent = r.time;
+      });
     });
   }
   function craftTick() {
@@ -5927,53 +5959,69 @@
     renderLive();
   }
 
-  /* ---- 首页「进行中」：探索进度 + 制作队列，钉在 HUD 下面 ---- */
-  var liveCardEl = null;
-  function liveAny() { return !!(exploreView || craftJobs.length); }
-  function liveRowsHtml() {
-    var rows = '';
-    if (exploreView) {
-      var r = regionById(exploreView);
-      if (r) rows += '<div class="lv-row" data-lvgo="tower"><span class="lv-ico">' + ICONS.map + '</span>' +
-        '<span class="lv-main"><span class="lv-name">探索 · ' + r.name +
-          (exploreQueue.length > 1 ? '（队列 ' + exploreQueue.length + '/' + exploreSlots() + '）' : '') + '</span>' +
-        '<i class="lv-bar"><b id="lvexBar" style="width:' + Math.min(100, exploreProgress).toFixed(0) + '%"></b></i></span>' +
-        '<span class="lv-pct" id="lvexPct">' + Math.round(exploreProgress) + '%</span></div>';
+  /* ---- 统一队列浮标：屏幕边缘一个小圆，点开看完整队列 ---- */
+  var queueDockEl = null, queueDockSig = '';
+  function queueSignature() {
+    return queueRows().map(function (r) { return r.kind + '|' + r.label + '|' + r.target + '|' + (r.pending ? 1 : 0); }).join('#');
+  }
+  function queueDockBlocked() {
+    if (typeof btOpen !== 'undefined' && btOpen) return true;
+    if (towerBattle && curPanel === 'tower' && $('menuOverlay') && $('menuOverlay').classList.contains('show')) return true;
+    var ovs = document.querySelectorAll('.overlay.show');
+    for (var i = 0; i < ovs.length; i++) if (ovs[i].id !== 'menuOverlay') return true;
+    return false;
+  }
+  function _mkQueueDock() {
+    if (queueDockEl) return queueDockEl;
+    queueDockEl = document.createElement('div');
+    queueDockEl.id = 'queueDock';
+    queueDockEl.className = 'queue-dock';
+    queueDockEl.addEventListener('click', function (e) {
+      var tg = e.target.closest ? e.target.closest('[data-qdock-toggle]') : null;
+      if (tg) { queueDockEl.classList.toggle('open'); return; }
+      var cc = e.target.closest ? e.target.closest('[data-qcancel]') : null;
+      if (cc) {
+        var pi = +cc.getAttribute('data-qcancel');
+        if (pi >= 0 && pi < actionQueue.length) actionQueue.splice(pi, 1);
+        queueDockSig = ''; persist(); renderCraftPanel(); renderTechPanel(); renderLive();
+        return;
+      }
+      if (e.target.closest && e.target.closest('[data-qclear]')) {
+        actionQueue = []; queueDockSig = ''; persist(); renderCraftPanel(); renderTechPanel(); renderLive();
+        return;
+      }
+      var go = e.target.closest ? e.target.closest('[data-qgo]') : null;
+      if (!go) return;
+      queueDockEl.classList.remove('open');
+      openMenu(go.getAttribute('data-qgo'));
+    });
+    document.addEventListener('click', function (e) {
+      if (queueDockEl && queueDockEl.classList.contains('open') && !queueDockEl.contains(e.target)) queueDockEl.classList.remove('open');
+    }, true);
+    document.body.appendChild(queueDockEl);
+    return queueDockEl;
+  }
+  function renderQueueDock() {
+    var rows = queueRows();
+    if (!rows.length || queueDockBlocked()) { if (queueDockEl) queueDockEl.classList.remove('show', 'open'); return; }
+    var el = _mkQueueDock();
+    var sig = queueSignature();
+    if (sig !== queueDockSig || !el.querySelector('.qd-panel')) {
+      queueDockSig = sig;
+      el.innerHTML = '<button type="button" class="qd-pill" data-qdock-toggle aria-label="行动队列">' +
+        '<span class="qd-ico">' + ICONS.clock + '</span><b class="qd-n" id="qdCount">' + rows.length + '</b></button>' +
+        '<div class="qd-panel"><div class="qd-head"><b>行动队列</b><span id="qdStatus">' + queueStatusText() + '</span></div>' +
+        rows.map(function (r, i) { return queueRowHtml(r, i, 'qd', 'qd-row'); }).join('') +
+        (actionQueue.length ? '<div class="qd-foot"><button type="button" class="qd-clear" data-qclear="1">清空排队</button></div>' : '') +
+        '</div>';
+    } else {
+      if ($('qdCount')) $('qdCount').textContent = rows.length;
+      if ($('qdStatus')) $('qdStatus').textContent = queueStatusText();
     }
-    craftJobs.forEach(function (j, i) {
-      var r2 = recipeById(j.rid);
-      rows += '<div class="lv-row" data-lvgo="craft"><span class="lv-ico">' + (r2 ? r2.icon : ICONS.craft) + '</span>' +
-        '<span class="lv-main"><span class="lv-name">制作 · ' + (r2 ? r2.name : j.rid) + ' ×' + j.n + '</span>' +
-        '<i class="lv-bar"><b id="lvcBar' + i + '" style="width:' + (Math.min(100, craftJobRun(j) / j.dur * 100)).toFixed(0) + '%"></b></i></span>' +
-        '<span class="lv-pct" id="lvcTime' + i + '">' + Math.ceil(craftJobLeft(j)) + 's</span></div>';
-    });
-    return rows;
-  }
-  function _mkLive() {
-    if (liveCardEl) return liveCardEl;
-    liveCardEl = document.createElement('div');
-    liveCardEl.id = 'liveCard';
-    liveCardEl.className = 'live-card';
-    liveCardEl.addEventListener('click', function (e) {
-      var go = e.target.closest ? e.target.closest('[data-lvgo]') : null;
-      if (go) openMenu(go.getAttribute('data-lvgo'));
-    });
-    var hud = document.querySelector('.hud');
-    var top = hud ? Math.round(hud.getBoundingClientRect().bottom + 4) : 92;
-    liveCardEl.style.top = Math.max(60, top) + 'px';
-    document.body.appendChild(liveCardEl);
-    return liveCardEl;
-  }
-  function renderLive() {
-    if (typeof document === 'undefined') return;
-    if (!liveAny()) { if (liveCardEl) liveCardEl.classList.remove('show'); return; }
-    var ov = $('menuOverlay');
-    if (towerBattle || (ov && ov.classList.contains('show'))) { if (liveCardEl) liveCardEl.classList.remove('show'); return; }
-    var el = _mkLive();
-    el.innerHTML = '<div class="lv-head"><b>进行中</b><span>' + (exploreView ? '探索自动跑' : '制作排队') + '</span></div>' + liveRowsHtml();
     el.classList.add('show');
+    paintQueueVisuals();
   }
-
+  function renderLive() { if (typeof document !== 'undefined') renderQueueDock(); }
   var craftTab = 'all';
   function craftCat(r) { return r.equip ? 'equip' : (r.id === 'towerkey' ? 'key' : 'mat'); }
   function renderCraftPanel() {
@@ -6733,7 +6781,7 @@
     { id: 'tower',  icon: ICONS.map,  label: '探索', title: '探索地图',    render: renderTowerPanel },
     { id: 'wish',   icon: ICONS.wish, label: '结伴', title: '结伴',     render: renderWishPanel },
     { id: 'coop',   icon: ICONS.coop, label: '组队', title: '联机组队', render: renderCoop },
-    { id: 'rank',   icon: ICONS.rank, label: '排行', title: '排行榜',   render: renderRank },
+    { id: 'rank',   icon: ICONS.rank, label: '排行', title: '排行榜',   render: renderRank, need: function () { return lv >= 10; } },
     { id: 'set',    icon: ICONS.set, label: '设置', title: '设置',     render: renderDiag },
     { id: 'dev',    icon: ICONS.dev, label: '调试', title: '调试台', render: renderDev, need: function () { return isAdmin(); } }
   ];
@@ -7062,7 +7110,9 @@
   }
   function openMenu(id) {
     var p = panelById(id || curPanel);
-    /* 离开战斗面板不再中断：战斗在后台继续，主界面用浮窗显示双方血条 */
+    if (!panelAllowed(p)) p = panelById('bag');
+    if (queueDockEl) queueDockEl.classList.remove('open');
+    /* 离开战斗面板不再中断：战斗在后台继续，队列浮标显示战况 */
 
     curPanel = p.id;
     if (p.id === 'equip') equipSlot = null;
