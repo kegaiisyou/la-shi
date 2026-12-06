@@ -1358,7 +1358,8 @@
   function researchActive() { return !!techResearch; }
   function researchQueued(id) {
     if (techResearch && techResearch.id === id) return true;
-    return techQueue.indexOf(id) >= 0;
+    for (var i = 0; i < actionQueue.length; i++) if (actionQueue[i].k === 'research' && actionQueue[i].id === id) return true;
+    return false;
   }
   function fmtSec(sec) {
     sec = Math.max(0, Math.round(sec));
@@ -1400,17 +1401,8 @@
     startNextResearch();
   }
   function startNextResearch() {
-    if (techResearch || !techQueue.length) return;
-    if (researchPending && researchBusy()) return;
     researchPending = false;
-    var id = techQueue.shift();
-    var t = techById(id);
-    if (!t || techUnlocked(t.id)) { startNextResearch(); return; }
-    if (techLockReason(t)) { toast('研究条件未达成：' + techLockReason(t)); startNextResearch(); return; }
-    if (t.cost) takeRaw(t.cost);
-    techResearch = { id: t.id, t0: Date.now(), dur: researchDur(t) };
-    persist(); renderTechPanel();
-    toast('开始研究 · ' + t.name + ' · ' + fmtSec(techResearch.dur));
+    pumpActions();
   }
   function abortActivityForResearch() {
     if (towerBattle) { towerBattle = null; battlePeek = false; towerTickStop && towerTickStop(); }
@@ -1422,27 +1414,23 @@
   function startResearch(t, interrupt) {
     if (!t || techUnlocked(t.id) || researchQueued(t.id)) return;
     if (techLockReason(t)) { toast('研究条件未达成：' + techLockReason(t)); return; }
-    if (techResearch || techQueue.length >= RESEARCH_Q_MAX) {
-      if (!techResearch) { startNextResearch(); return; }
-      if (techQueue.length >= RESEARCH_Q_MAX) { toast('研究队列已满'); return; }
-      techQueue.push(t.id);
-      persist(); renderTechPanel();
-      toast('已加入研究队列 · 第 ' + techQueue.length + ' 位');
+    if (interrupt) {
+      abortActivityForResearch();
+      if (t.cost) takeRaw(t.cost);
+      techResearch = { id: t.id, t0: Date.now(), dur: researchDur(t) };
+      persist(); renderTechPanel(); renderBagPanel();
+      banner('开始研究 · ' + t.name);
+      toast('研究台运转中 · ' + fmtSec(techResearch.dur));
       return;
     }
-    if (researchBusy() && !interrupt) return;   /* 交给弹窗选择 */
-    if (interrupt) abortActivityForResearch();
+    if (actionQueue.length >= ACTION_Q_MAX) { toast('工作队列已满'); return; }
     if (t.cost) takeRaw(t.cost);
-    techResearch = { id: t.id, t0: Date.now(), dur: researchDur(t) };
-    persist(); renderTechPanel(); renderBagPanel();
-    banner('开始研究 · ' + t.name);
-    toast('研究台运转中 · ' + fmtSec(techResearch.dur));
+    actionQueue.push({ k: 'research', id: t.id });
+    persist(); pumpActions(); renderTechPanel(); renderBagPanel();
+    if (!techResearch) toast('已排队 · 研究 ' + t.name + ' · 第 ' + queuePos() + ' 位');
   }
   function tickResearch() {
-    if (!techResearch) {
-      if (researchPending && !researchBusy()) startNextResearch();
-      return;
-    }
+    if (!techResearch) { pumpActions(); return; }
     if (researchLeft() <= 0) finishResearch();
   }
   var lastResearchPaint = 0;
@@ -2161,9 +2149,16 @@
     exploreLog.push(t);
     if (exploreLog.length > 12) exploreLog.shift();
   }
-  function exploreEnter(id) {
+  function exploreEnter(id, fromQueue) {
     var r = regionById(id);
     if (!r) return;
+    if (!fromQueue && (busyNow() || actionQueue.length)) {
+      if (actionQueue.length >= ACTION_Q_MAX) { toast('工作队列已满'); return; }
+      actionQueue.push({ k: 'explore', id: id });
+      persist(); renderCraftPanel(); renderTechPanel(); renderLive();
+      toast('已排队 · 探索 ' + r.name + ' · 第 ' + queuePos() + ' 位');
+      return;
+    }
     if (!spiritOn) { toast('先在便灵面板装备一只便灵再出发'); openMenu('skin'); return; }
     if (!regionUnlocked(r)) return toast('还差 ' + fmt(Math.max(0, r.needBag - bag)) + ' 坨便便才解锁这片区域');
     if (exploreQueue.indexOf(id) < 0) {
@@ -2190,6 +2185,7 @@
     exploreView = '';
     renderTowerPanel();
     renderLive();
+    pumpActions();
   }
   function exploreTimerStart() {
     exploreTimerStop();
@@ -2465,9 +2461,16 @@
   }
   function getTowerTicketCost(fIdx) { return 1 + Math.floor(fIdx / 4); }
 
-  function towerEnter(fIdx, opts) {
+  function towerEnter(fIdx, opts, fromQueue) {
     towerEndTimerClear();
     var silent = !!(opts && opts.silent);
+    if (!fromQueue && (busyNow() || actionQueue.length)) {
+      if (actionQueue.length >= ACTION_Q_MAX) { toast('工作队列已满'); return false; }
+      actionQueue.push({ k: 'tower', fIdx: fIdx, opts: opts || {} });
+      persist(); renderCraftPanel(); renderTechPanel(); renderLive();
+      toast('已排队 · 挑战第 ' + (fIdx + 1) + ' 层 · 第 ' + queuePos() + ' 位');
+      return true;
+    }
     if (fIdx < 0 || fIdx >= TOWER_CLIMB.length) return false;
     if (!spiritOn) { toast('先在装备栏装备一只便灵再爬塔'); openMenu('equip'); return false; }
     if (!towerFloorOpen(fIdx)) return toast('先攻克第 ' + fIdx + ' 层');
@@ -2696,14 +2699,14 @@
             (t.explore ? '<button class="ghost sm" id="tpPeek" style="flex:1">查看地图</button>' : '')) +
       '</div>';
     var rb = document.getElementById('tpRetreat');
-    if (rb) rb.onclick = function () { towerEndTimerClear(); towerTickStop(); towerBattle = null; persist(); toast('已撤退'); renderTowerPanel(); if (exploreView) exploreTimerStart(); };
+    if (rb) rb.onclick = function () { towerEndTimerClear(); towerTickStop(); towerBattle = null; persist(); pumpActions(); toast('已撤退'); renderTowerPanel(); if (exploreView) exploreTimerStart(); };
     var pk = document.getElementById('tpPeek');
     if (pk) pk.onclick = function () {
       battlePeek = true; regionViewId = exploreFightFrom || exploreView; regionTab = 'over';
       renderTowerPanel();
     };
     var bk = document.getElementById('tpBack');
-    if (bk) bk.onclick = function () { towerEndTimerClear(); towerTickStop(); towerBattle = null; persist(); renderTowerPanel(); };
+    if (bk) bk.onclick = function () { towerEndTimerClear(); towerTickStop(); towerBattle = null; persist(); pumpActions(); renderTowerPanel(); };
   }
 
   /* 塔：一层一层往上，上一层过了才开下一层 */
@@ -3301,6 +3304,14 @@
           if (techQueue.length < RESEARCH_Q_MAX && techById(id) && !tech[id] && id !== (techResearch && techResearch.id)) techQueue.push(id);
         });
         researchPending = !!o.rp;
+        actionQueue = [];
+        if (Array.isArray(o.aq)) o.aq.forEach(function (a) {
+          if (!a || !a.k || actionQueue.length >= ACTION_Q_MAX) return;
+          if (a.k === 'craft' && recipeById(a.rid)) actionQueue.push({ k: 'craft', rid: a.rid, n: Math.max(1, numOf(a.n)), dur: Math.max(2, numOf(a.dur)) });
+          if (a.k === 'research' && techById(a.id) && !tech[a.id]) actionQueue.push({ k: 'research', id: a.id });
+          if (a.k === 'explore' && regionById(a.id)) actionQueue.push({ k: 'explore', id: a.id });
+          if (a.k === 'tower' && typeof a.fIdx === 'number') actionQueue.push({ k: 'tower', fIdx: a.fIdx, opts: a.opts || {} });
+        });
         bagItems = {};
         if (o.items && typeof o.items === 'object') {
           Object.keys(o.items).forEach(function (k) {
@@ -3437,7 +3448,7 @@
             exploreQueue = (o.explore.queue || []).filter(function (id) { return !!regionById(id); }).slice(0, 3);
           }
           if (o.jobs && o.jobs.length) {
-            craftJobs = o.jobs.filter(function (j) { return j && recipeById(j.r); }).slice(0, CRAFT_Q_MAX).map(function (j) {
+            craftJobs = o.jobs.filter(function (j) { return j && recipeById(j.r); }).slice(0, 1).map(function (j) {
               return { rid: j.r, n: clampInt(j.n, 1, 999), dur: cfgNum(j.d, 4, 1, 300), t0: clampInt(j.t || 0, 0, Date.now()) };
             });
           }
@@ -3482,6 +3493,7 @@
       npc: npcData,
       research: techResearch ? { id: techResearch.id, t0: techResearch.t0, dur: techResearch.dur } : null,
       rq: techQueue.slice(), rp: researchPending ? 1 : 0,
+      aq: actionQueue.map(function (a) { return a.k === 'craft' ? { k: a.k, rid: a.rid, n: a.n, dur: a.dur } : a.k === 'research' ? { k: a.k, id: a.id } : a.k === 'explore' ? { k: a.k, id: a.id } : { k: 'tower', fIdx: a.fIdx, opts: a.opts }; }),
       wish: { pity: wishPity, total: wishTotal },
       res: { earned: resEarned, spent: resSpent, itemEarned: itemEarned, itemSpent: itemSpent } };
   }
@@ -4846,6 +4858,7 @@
     $('battle').classList.remove('show');
     $('bResult').classList.remove('show');
     $('battle').classList.remove('fin');
+    pumpActions();
   }
   var btStage = $('bStage');
   if (btStage) {
@@ -4860,7 +4873,7 @@
 
   try { window.__clogChance = clogChance; } catch (e) {}
   try {
-    window.__lsTech = { start: function (id) { startResearch(techById(id), true); }, state: function () { return { r: techResearch, q: techQueue.slice(), pending: researchPending, tech: tech }; }, speed: rspdLv, dur: function (id) { return researchDur(techById(id)); }, choice: function (id) { openResearchChoice(id); } };
+    window.__lsTech = { start: function (id) { startResearch(techById(id), true); }, state: function () { return { r: techResearch, q: techQueue.slice(), pending: researchPending, tech: tech }; }, speed: rspdLv, dur: function (id) { return researchDur(techById(id)); }, choice: function (id) { openResearchChoice(id); }, queue: function () { return { actions: actionQueue.slice(), busy: busyNow(), explore: exploreView, craft: craftJobs.length, research: techResearch && techResearch.id }; }, qstart: function (id) { startResearch(techById(id), false); }, startExplore: function (id) { exploreEnter(id); }, leave: function () { exploreLeave(); }, craft: function (rid, n) { var r = recipeById(rid); actionQueue.push({k:'craft',rid:rid,n:n||1,dur:craftDur(r,n||1)}); pumpActions(); }, pump: pumpActions };
     window.__lsOpenMenu = function (p) { try { openMenu(p); } catch (e) {} };
     window.__lsGive = function (n) { addRaw(n); render(); renderTechPanel(); persist(); };
     window.__lsToilet = function (s, n) { addToilet(n, s); render(); persist(); };
@@ -5620,14 +5633,15 @@
       ? '<div class="rs-now"><span class="rs-ico">' + t.icon + '</span>' +
         '<div class="rs-main"><b>' + t.name + '</b><i class="rs-bar"><b id="rsBar" style="width:' + pct.toFixed(1) + '%"></b></i></div>' +
         '<span class="rs-left" id="rsLeft">' + fmtSec(researchLeft()) + '</span></div>'
-      : '<div class="rs-idle">' + (researchPending ? '等待探索/战斗结束后开始' : '研究台空闲 · 点科技卡片开始研究') + '</div>';
-    var q = techQueue.length
-      ? '<div class="rs-queue"><span>队列</span>' + techQueue.map(function (id, i) {
-          var n = techById(id);
-          return '<em>' + (i + 1) + '. ' + (n ? n.name : id) + '</em>';
+      : (craftJobs.length ? '<div class="rs-idle">制作中 · ' + (recipeById(craftJobs[0].rid) || {}).name + ' 完成后自动接研究</div>'
+        : (exploreView ? '<div class="rs-idle">探索中 · 停下探索后自动接队列</div>'
+        : '<div class="rs-idle">工作队列空闲 · 点科技卡片开始研究</div>'));
+    var pending = actionQueue.length
+      ? '<div class="rs-queue"><span>队列 ' + actionQueue.length + '</span>' + actionQueue.slice(0, 4).map(function (a, i) {
+          return '<em>' + (i + 1) + '. ' + actionLabel(a) + '</em>';
         }).join('') + '</div>'
       : '';
-    return '<div class="rs-console"><div class="rs-head"><b>研究台</b><span>同时只研究 1 项 · 队列 ' + techQueue.length + '/' + RESEARCH_Q_MAX + '</span></div>' + row + q + '</div>';
+    return '<div class="rs-console"><div class="rs-head"><b>研究台</b><span>与制作共用一条队列 · 一次只做一件事</span></div>' + row + pending + '</div>';
   }
 
   function renderTechPanel() {
@@ -5684,8 +5698,52 @@
   }
 
   /* ---- 制作队列：点制作先排队，到点才做出来 ---- */
-  var CRAFT_Q_MAX = 3;
+  var CRAFT_Q_MAX = 1;
   var craftJobs = [];
+  /* 统一工作队列：制作 / 研究 / 探索 / 战斗共用，一次只能跑一件事 */
+  var actionQueue = [];
+  var ACTION_Q_MAX = 8;
+  function busyNow() {
+    return !!(craftJobs.length || techResearch || towerBattle || exploreView || (typeof btOpen !== 'undefined' && btOpen));
+  }
+  function queuePos() { return actionQueue.length + (busyNow() ? 1 : 0); }
+  function actionLabel(a) {
+    if (!a) return '';
+    if (a.k === 'craft') { var r = recipeById(a.rid); return (r ? r.name : a.rid) + ' ×' + a.n; }
+    if (a.k === 'research') { var t = techById(a.id); return '研究 · ' + (t ? t.name : a.id); }
+    if (a.k === 'explore') { var rg = regionById(a.id); return '探索 · ' + (rg ? rg.name : a.id); }
+    if (a.k === 'tower') { var fl = towerFloorAt ? towerFloorAt(a.fIdx) : null; return '挑战 · ' + (fl ? fl.name : ('第 ' + (a.fIdx + 1) + ' 层')); }
+    return '';
+  }
+  function executeAction(a) {
+    if (!a) return;
+    if (a.k === 'craft') {
+      var r = recipeById(a.rid); if (!r) { toast('队列里的制作已失效'); return; }
+      craftJobs.push({ rid: a.rid, n: a.n, dur: a.dur || craftDur(r, a.n), t0: Date.now() });
+      persist(); renderCraftPanel(); renderLive(); renderBagPanel();
+      toast('开始制作 · ' + r.name + ' ×' + a.n);
+      return;
+    }
+    if (a.k === 'research') {
+      var t = techById(a.id); if (!t || techUnlocked(t.id)) return;
+      techResearch = { id: t.id, t0: Date.now(), dur: researchDur(t) };
+      persist(); renderTechPanel(); renderBagPanel();
+      banner('开始研究 · ' + t.name);
+      toast('研究台运转中 · ' + fmtSec(researchDur(t)));
+      return;
+    }
+    if (a.k === 'explore') { exploreEnter(a.id, true); return; }
+    if (a.k === 'tower') { towerEnter(a.fIdx, a.opts, true); return; }
+  }
+  function pumpActions() {
+    if (busyNow()) return;
+    var guard = 0;
+    while (!busyNow() && actionQueue.length && guard++ < 20) {
+      var a = actionQueue.shift();
+      executeAction(a);
+    }
+    persist(); renderCraftPanel && renderCraftPanel(); renderTechPanel && renderTechPanel(); renderLive && renderLive();
+  }
   function recipeById(id) { var r = null; RECIPES.forEach(function (x) { if (x.id === id) r = x; }); return r; }
   function craftDur(r, n) {
     var per = r.equip ? 18 : (r.id === 'recycle' ? 8 : ((r.cost || 0) >= 50 ? 7 : 4));
@@ -5705,15 +5763,20 @@
     persist(); renderBagPanel(); renderEquipPanel(); renderCraftPanel(); renderLive();
   }
   function craftQueueHtml() {
-    if (!craftJobs.length) return '';
-    return '<div class="cq-block"><div class="cq-head"><b>制作队列</b><span>' + craftJobs.length + ' / ' + CRAFT_Q_MAX + '</span></div>' +
-      craftJobs.map(function (j, i) {
-        var r = recipeById(j.rid);
-        return '<div class="cq-row"><span class="cq-ico">' + (r ? r.icon : ICONS.craft) + '</span>' +
-          '<span class="cq-main"><span class="cq-name">' + (r ? r.name : j.rid) + ' ×' + j.n + '</span>' +
-          '<i class="cq-bar"><b id="cqb' + i + '" style="width:' + (Math.min(100, craftJobRun(j) / j.dur * 100)).toFixed(0) + '%"></b></i></span>' +
-          '<span class="cq-time" id="cqt' + i + '">' + Math.ceil(craftJobLeft(j)) + 's</span></div>';
-      }).join('') + '</div>';
+    if (!craftJobs.length && !actionQueue.length) return '';
+    var rows = craftJobs.map(function (j, i) {
+      var r = recipeById(j.rid);
+      return '<div class="cq-row"><span class="cq-ico">' + (r ? r.icon : ICONS.craft) + '</span>' +
+        '<span class="cq-main"><span class="cq-name">' + (r ? r.name : j.rid) + ' ×' + j.n + '</span>' +
+        '<i class="cq-bar"><b id="cqb' + i + '" style="width:' + (Math.min(100, craftJobRun(j) / j.dur * 100)).toFixed(0) + '%"></b></i></span>' +
+        '<span class="cq-time" id="cqt' + i + '">' + Math.ceil(craftJobLeft(j)) + 's</span></div>';
+    }).join('');
+    var pending = actionQueue.map(function (a, i) {
+      return '<div class="cq-row queued"><span class="cq-ico">' + ICONS.clock + '</span>' +
+        '<span class="cq-main"><span class="cq-name">' + actionLabel(a) + '</span>' +
+        '<span class="cq-sub">排队中 · 第 ' + (i + 1) + ' 位</span></span></div>';
+    }).join('');
+    return '<div class="cq-block"><div class="cq-head"><b>工作队列</b><span>' + (craftJobs.length + actionQueue.length) + ' / ' + (ACTION_Q_MAX + 1) + '</span></div>' + rows + pending + '</div>';
   }
   function craftJobPaint() {
     var box = $('craftBody');
@@ -5728,7 +5791,7 @@
     if (!craftJobs.length) return;
     var done = [];
     for (var i = craftJobs.length - 1; i >= 0; i--) if (craftJobLeft(craftJobs[i]) <= 0) done.unshift(craftJobs.splice(i, 1)[0]);
-    if (done.length) done.forEach(craftJobDone);
+    if (done.length) { done.forEach(craftJobDone); pumpActions(); }
     else craftJobPaint();
     renderLive();
   }
@@ -5845,8 +5908,11 @@
       if (act === 'now') {
         startResearch(t, true);
       } else if (act === 'queue') {
-        if (techQueue.length >= RESEARCH_Q_MAX) { toast('研究队列已满'); return; }
-        if (techResearch) techQueue.push(id); else { techQueue.push(id); researchPending = true; }
+        if (actionQueue.length >= ACTION_Q_MAX) { toast('工作队列已满'); return; }
+        var tt = techById(id);
+        if (tt && tt.cost) takeRaw(tt.cost);
+        actionQueue.push({ k: 'research', id: id });
+        researchPending = true;
         persist(); renderTechPanel();
         toast('已排队 · 等当前探索/战斗结束后开始');
       }
@@ -5905,12 +5971,12 @@
     var lack = false;
     Object.keys(mats).forEach(function (id) { if (bagCount(id) < mats[id] * n) lack = true; });
     if (lack) return;
-    if (craftJobs.length >= CRAFT_Q_MAX) return toast('队列满了 · 等前面的做完再来');
+    if (actionQueue.length >= ACTION_Q_MAX) return toast('工作队列已满 · 等前面的做完再来');
     if (r.cost) takeRaw(r.cost * n);
     Object.keys(mats).forEach(function (id) { takeItem(id, mats[id] * n); });
-    craftJobs.push({ rid: r.id, n: n, dur: craftDur(r, n), t0: Date.now() });
-    persist(); renderCraftPanel(); renderBagPanel(); renderLive();
-    toast('已排队 · ' + r.name + ' ×' + n + ' · ' + Math.round(craftDur(r, n)) + ' 秒');
+    actionQueue.push({ k: 'craft', rid: r.id, n: n, dur: craftDur(r, n) });
+    persist(); pumpActions(); renderCraftPanel(); renderBagPanel(); renderLive();
+    if (!craftJobs.length) toast('已排队 · ' + r.name + ' ×' + n + ' · ' + Math.round(craftDur(r, n)) + ' 秒');
   });
 
   var taskCat = 'novice';
@@ -7149,6 +7215,14 @@
       if (techQueue.length < RESEARCH_Q_MAX && techById(id) && !tech[id] && id !== (techResearch && techResearch.id)) techQueue.push(id);
     });
     researchPending = !!d.rp;
+    actionQueue = [];
+    if (Array.isArray(d.aq)) d.aq.forEach(function (a) {
+      if (!a || !a.k || actionQueue.length >= ACTION_Q_MAX) return;
+      if (a.k === 'craft' && recipeById(a.rid)) actionQueue.push({ k: 'craft', rid: a.rid, n: Math.max(1, numOf(a.n)), dur: Math.max(2, numOf(a.dur)) });
+      if (a.k === 'research' && techById(a.id) && !tech[a.id]) actionQueue.push({ k: 'research', id: a.id });
+      if (a.k === 'explore' && regionById(a.id)) actionQueue.push({ k: 'explore', id: a.id });
+      if (a.k === 'tower' && typeof a.fIdx === 'number') actionQueue.push({ k: 'tower', fIdx: a.fIdx, opts: a.opts || {} });
+    });
     brilliant = clampInt(numOf(d.brilliant), 0, RES_MAX);
     delete bagItems.brilliant;
     skinGranted = null;
