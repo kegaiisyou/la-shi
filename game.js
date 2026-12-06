@@ -137,9 +137,9 @@
     var s = skinById(id || curSkin), r = skinRarity(s.id), w = Math.max(1, numOf(s.worth) || 1);
     var k = (w - 1) * 0.32;
     return {
-      atk: Math.round(2 + r * 4 + k),
-      def: Math.round(1 + r * 2 + k * 0.55),
-      hp: Math.round(20 + r * 42 + k * 8),
+      atk: Math.round(1 + r * 0.9 + k * 0.1),
+      def: Math.round(r * 0.4 + k * 0.05),
+      hp: Math.round(2 + r * 1.2 + k * 0.5),
       spd: Math.round(1 + r * 2 + k * 0.35),
       crit: +((0.5 + r * 0.9 + k * 0.12).toFixed(1))
     };
@@ -1607,6 +1607,13 @@
     { arena:9, art:'eye',      name:'虚无之眼',   hp:13000,atk:275, def:90, reward:{items:[{id:'diamond',n:7},{id:'essence',n:9}]}, rr:4900, stars:5 }
   ];
 
+  /* 数值压缩：角色初始回到个位数，普通怪与挑战塔同步缩小，比例关系不变 */
+  TOWER_FLOORS.forEach(function (m) {
+    m.hp = Math.max(2, Math.round(m.hp / 10));
+    m.atk = Math.max(1, Math.round(m.atk / 10));
+    m.def = Math.max(0, Math.round(m.def / 10));
+  });
+
   /* ---- 挑战塔专属楼层：只爬塔，不做探索。每层都是精英，一场地三层（第三层是守卫） ---- */
   var TOWER_CLIMB = (function () {
     var out = [];
@@ -2306,7 +2313,7 @@
   /* ---- 便灵：出战的便便就是战斗基座 ----
      三围用统一模板，稀有度只改成长系数（1.00 / 1.08 / 1.16 / 1.25），
      等级按 Lv1~20、每级 +6%，避免不同皮肤之间白值差几十倍 */
-  var SPIRIT_BASE = { hp: 900, atk: 90, def: 40 };
+  var SPIRIT_BASE = { hp: 5, atk: 2, def: 1 };
   var SPIRIT_MAX = 30;
   var spiritLvMap = {};                 /* 每只便灵自己的等级，靠材料喂，跟玩家等级脱钩 */
   function spiritCoef(id) {
@@ -2333,7 +2340,7 @@
   /* 便灵技能：每只一个，真的进战斗结算 */
   var SPIRIT_SKILLS = {
     classic: { n: '粪力冲撞', t: 'burst', v: 1.9, d: '第 1 回合伤害 ×1.9' },
-    gold:    { n: '黄金壁垒', t: 'def',   v: 34,  d: '战斗防御 +34' },
+    gold:    { n: '黄金壁垒', t: 'def',   v: 2,   d: '战斗防御 +2' },
     jade:    { n: '翡翠回春', t: 'leech', v: 0.16, d: '每次攻击回复 16% 伤害' },
     ice:     { n: '霜冻迟缓', t: 'atkdn', v: 0.15, d: '敌方攻击 -15%' },
     grape:   { n: '紫晶暴击', t: 'crit',  v: 0.22, d: '22% 概率暴击 ×2' },
@@ -2344,7 +2351,7 @@
     candy:   { n: '糖果甜蜜', t: 'leech', v: 0.12, d: '每次攻击回复 12% 伤害' },
     neon:    { n: '霓虹闪光', t: 'crit',  v: 0.34, d: '34% 概率暴击 ×2' },
     galaxy:  { n: '星轨吸附', t: 'hp',    v: 0.2,  d: '生命 +20%' },
-    diamond: { n: '钻石坚硬', t: 'def',   v: 52,  d: '战斗防御 +52' },
+    diamond: { n: '钻石坚硬', t: 'def',   v: 4,   d: '战斗防御 +4' },
     mecha:   { n: '机甲过载', t: 'burst', v: 2.5,  d: '第 1 回合伤害 ×2.5' },
     dragon:  { n: '龙息灼烧', t: 'atkdn', v: 0.24, d: '敌方攻击 -24%' },
     ghost:   { n: '幽灵汲取', t: 'leech', v: 0.2,  d: '每次攻击回复 20% 伤害' },
@@ -5295,9 +5302,9 @@
         '</div>' +
       '</div>' +
       '<div class="spd-stats">' +
-        '<div><label>生命</label><b>' + fmt(hp) + '</b><i>基础 900</i></div>' +
-        '<div><label>攻击</label><b>' + fmt(atk) + '</b><i>基础 90</i></div>' +
-        '<div><label>防御</label><b>' + fmt(def) + '</b><i>基础 40</i></div>' +
+        '<div><label>生命</label><b>' + fmt(hp) + '</b><i>基础 ' + SPIRIT_BASE.hp + '</i></div>' +
+        '<div><label>攻击</label><b>' + fmt(atk) + '</b><i>基础 ' + SPIRIT_BASE.atk + '</i></div>' +
+        '<div><label>防御</label><b>' + fmt(def) + '</b><i>基础 ' + SPIRIT_BASE.def + '</i></div>' +
       '</div>' +
       '<div class="spd-mod"><span>稀有度系数 <b>×' + spiritCoef(id).toFixed(2) + '</b></span>' +
         '<span>等级系数 <b>×' + spiritGrowth(id).toFixed(2) + '</b></span>' +
