@@ -5983,10 +5983,11 @@
       return '<button type="button" class="craft-tab' + (craftTab === x[0] ? ' on' : '') + '" data-craft-tab="' + x[0] + '">' + x[1] + '</button>';
     }).join('') + '</div>';
     if (!list.length) {
-      $('craftBody').innerHTML = '<div class="empty-state"><span class="em">' + ICONS.craft + '</span>暂无已解锁配方，去科技树看看</div>';
+      $('craftBody').innerHTML = craftQueueHtml() + tabs +
+        '<div class="empty-state"><span class="em">' + ICONS.craft + '</span>' +
+        (all.length ? '这一类还没有解锁的配方，切回「全部」看看' : '暂无已解锁配方，去科技树看看') + '</div>';
       return;
     }
-    if (!list.length) { $('craftBody').innerHTML = craftQueueHtml() + tabs + '<div class="empty-state"><span class="em">' + ICONS.craft + '</span>这一类还没有解锁的配方</div>'; return; }
     $('craftBody').innerHTML = craftQueueHtml() + tabs +
       list.map(function (r) {
         var mats = r.mat || {}, times = craftTimes(r), can = times >= 1;

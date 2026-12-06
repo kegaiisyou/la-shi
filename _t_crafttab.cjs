@@ -1,0 +1,20 @@
+const { chromium } = require('playwright');
+(async()=>{
+ const b=await chromium.launch({executablePath:'/opt/browser/chrome',args:['--no-sandbox','--disable-gpu']});
+ const p=await b.newPage({viewport:{width:400,height:860}});
+ const errs=[];p.on('pageerror',e=>errs.push(e.message));
+ await p.goto('http://localhost:8899/_prev.html',{waitUntil:'domcontentloaded'}); await p.waitForTimeout(1000);
+ await p.evaluate(()=>{try{document.querySelector('[data-gd-skip]').click()}catch(e){}}); await p.waitForTimeout(300);
+ await p.evaluate(()=>{var k='ls_save_v1';var s=JSON.parse(localStorage.getItem(k)||'{}');s.bag=100;s.rawPoop=100;s.rf={towerkey1:true};s.tn={gift:1,stage:3,claimed:{5:true}};localStorage.setItem(k,JSON.stringify(s));});
+ await p.reload({waitUntil:'domcontentloaded'}); await p.waitForTimeout(1200);
+ console.log('tabs',await p.evaluate(()=>Array.from(document.querySelectorAll('#menuRail button')).map(x=>x.textContent.trim())));
+ await p.evaluate(()=>window.__lsOpenMenu('craft')); await p.waitForTimeout(300);
+ console.log('craft-top',await p.evaluate(()=>Array.from(document.querySelectorAll('#craftBody .craft-tab')).map(x=>x.textContent.trim())));
+ await p.evaluate(()=>{var b=document.querySelector('#craftBody [data-craft-tab="mat"]'); if(b)b.click();}); await p.waitForTimeout(300);
+ console.log('after-mat',await p.evaluate(()=>({tabs:Array.from(document.querySelectorAll('#craftBody .craft-tab')).map(x=>x.textContent.trim()),empty:document.querySelector('#craftBody .empty-state')?.textContent.trim()})));
+ await p.screenshot({path:'_prog_craftmat.png'});
+ await p.evaluate(()=>{var b=document.querySelector('#craftBody [data-craft-tab="all"]'); if(b)b.click();}); await p.waitForTimeout(300);
+ console.log('back-all',await p.evaluate(()=>Array.from(document.querySelectorAll('#craftBody .craft-tab')).map(x=>x.textContent.trim())));
+ console.log('errs',errs);
+ await b.close();
+})();
