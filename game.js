@@ -2456,10 +2456,9 @@
     if (Math.random() < 0.12) { addItem('wishcoin', 1); got.push('结伴符 ×1'); }
     exploreLogPush('击败区域 Boss，掉落 ' + got.join('、'));
     toast('BOSS 掉落：' + got.join('、'));
-    if (next) {
-      var openNext = regionUnlocked(next);
-      banner((openNext ? '新地图已开放：' : '新地图线索：') + next.name);
-      exploreLogPush('解锁线索 · ' + next.name + (openNext ? '' : '（需要 ' + regionNeedText(next).join(' · ') + '）'));
+    if (next && regionUnlocked(next)) {
+      banner('新地图已开放：' + next.name);
+      exploreLogPush('新地图已开放 · ' + next.name);
     }
     persist(); renderBagPanel();
   }
@@ -2895,26 +2894,21 @@
         '<div class="tw-c-bar"><i style="width:' + (total ? (done / total * 100).toFixed(1) : 0) + '%"></i></div>' +
       '</div></div>';
     html += '<div class="region-list">';
-    REGIONS.forEach(function (r) {
-      var open = regionUnlocked(r);
+    REGIONS.filter(regionUnlocked).forEach(function (r) {
       var prog = exploreData.progress[r.id] || 0;
       var kills = regionKills(r.id), gathered = exploreData.gather[r.id] || 0;
       var style = 'background-image:url(' + regionArtUrl(r) + ');background-position:50% ' +
         ({abyss:'74%',lava:'52%',ruins:'44%',orbit:'40%',drain:'58%',cloud:'40%',voidend:'70%'}[r.id] || '45%') + ';';
       if (r.filt) style += 'filter:' + r.filt + ';';
-      var need = regionNeedText(r);
-      html += '<div class="region-card' + (open ? '' : ' locked') + '" data-rv="' + r.id + '" role="button" tabindex="0">' +
+      html += '<div class="region-card" data-rv="' + r.id + '" role="button" tabindex="0">' +
         '<div class="rc-art" style="' + style + '">' +
-          (open ? '' : '<span class="rc-lock">' + ICONS.lock + '条件未达成</span>') +
           (regionBossDone(r.id) ? '<span class="rc-boss">' + ICONS.check + 'Boss 已清</span>' : '') +
           (exploreView === r.id ? '<span class="rc-live">探索中</span>' : '') +
         '</div>' +
         '<div class="rc-body">' +
           '<div class="rc-top"><b>' + r.name + '</b><span class="rc-arrow">›</span></div>' +
           '<div class="rc-sub">' + r.sub + '</div>' +
-          (open
-            ? '<div class="rc-meta"><span>采集 ' + fmt(gathered) + '</span><span>击败 ' + kills + '</span><span>进度 ' + Math.round(prog) + '%</span></div>'
-            : '<div class="rc-need">解锁需要：' + need.join(' · ') + '</div>') +
+          '<div class="rc-meta"><span>采集 ' + fmt(gathered) + '</span><span>击败 ' + kills + '</span><span>进度 ' + Math.round(prog) + '%</span></div>' +
         '</div></div>';
     });
     html += '</div>';
@@ -2937,6 +2931,7 @@
     var r = regionById(regionViewId);
     if (!r) { regionViewId = ''; towerViewOpen = false; return renderRegionList(); }
     var open = regionUnlocked(r);
+    if (!open) { regionViewId = ''; towerViewOpen = false; return renderRegionList(); }
     var exploring = exploreView === r.id;
     var bossDone = regionBossDone(r.id), kills = regionKills(r.id);
     var boss = TOWER_FLOORS[r.boss];
