@@ -2560,6 +2560,12 @@
     opts = opts || {};
     var fl = TOWER_FLOORS[fIdx];
     if (!fl) return;
+    var er = regionById(opts.region || exploreView);
+    var erBoss = er && TOWER_FLOORS[er.boss];
+    if (erBoss) {
+      fl = Object.assign({}, fl, { name: erBoss.name, art: erBoss.art, tint: erBoss.tint,
+        arena: Math.min(regionIndex(er.id), 6), reward: erBoss.reward, rr: erBoss.rr, stars: erBoss.stars, boss: true });
+    }
     exploreFightFrom = opts.region || exploreView;
     var enemies = buildFieldEnemies(fIdx, opts);
     if (!enemies.length) return;

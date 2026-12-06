@@ -979,7 +979,7 @@
   .g-enemy { padding: 6px 8px; border: 1px solid #E7D2B2; border-radius: 9px; background: rgba(255,251,242,.9); }
   .g-enemy.dead { opacity: .45; }
   .g-head { display: flex; align-items: baseline; gap: 5px; font-size: 11px; color: var(--ink); }
-  .g-head b { font-size: 12px; }
+  .g-head b { font-size: 12px; background: transparent; color: inherit; text-shadow: none; }
   .g-tag { font-size: 9px; line-height: 1.4; padding: 0 4px; border-radius: 4px; background: #F2E4CB; color: #7A4A1C; }
   .g-tag.boss { background: #D9542A; color: #FFF8EC; }
   .g-hp { margin-left: auto; font-size: 9px; color: var(--ink2); }
@@ -3706,7 +3706,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.6.21</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.6.22</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -3800,9 +3800,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.6.21.js"></script>
-<script src="cloud.2026.12.6.21.js"></script>
-<script src="game.2026.12.6.21.js"></script>
+<script src="config.2026.12.6.22.js"></script>
+<script src="cloud.2026.12.6.22.js"></script>
+<script src="game.2026.12.6.22.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {
