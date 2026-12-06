@@ -185,8 +185,13 @@
     if (r === 3) list.push({ n:'老练', d:'挤压速度 +8% · 挂机 +8%', k:'squeeze', v:0.08, k2:'idle', v2:0.08 });
     if (r === 4) list.push({ n:'传说体格', d:'挤压 +12% · 挂机 +12%', k:'squeeze', v:0.12, k2:'idle', v2:0.12 },
                            { n:'深渊亲和', d:'采集 +20%', k:'harvest', v:0.20 });
+    /* 容器专属后勤：自动化系同化、贪吃系杂食、传说系两者兼有 */
+    var arch = SPIRIT_ARCH[id] || 'balance';
+    if (arch === 'auto') list.push({ n:'污染同化', d:'每分钟把 1 坨异种便便同化成当前便灵的价值，越高阶越快', k:'assimilate', v:1 });
+    if (arch === 'gourmet') list.push({ n:'杂食胃', d:'容器里每多一种便便，冲水收益 +6%（最多 +18%）', k:'variety', v:0.06 });
+    if (id === 'void') list.push({ n:'虚空同化', d:'同化更快，且杂食加成 +4%', k:'assimilate', v:2, k2:'variety', v2:0.04 });
     var lv = spiritLv(id), k = 1 + Math.max(0, lv - 1) * 0.01;   /* 每级 +1% 技能强度 */
-    var eff = { squeeze:0, idle:0, harvest:0, offline:0, autoflush:0, steal:0 };
+    var eff = { squeeze:0, idle:0, harvest:0, offline:0, autoflush:0, steal:0, assimilate:0, variety:0 };
     list.forEach(function (sk) {
       if (eff[sk.k] !== undefined) eff[sk.k] += sk.v * k;
       if (sk.k2 && eff[sk.k2] !== undefined) eff[sk.k2] += sk.v2 * k;
@@ -196,10 +201,12 @@
 
   function charProduction(id) {
     var s = skinById(id || curSkin), r = skinRarity(s.id), w = Math.max(1, numOf(s.worth) || 1);
+    /* 产量与价值解耦：稀有度只给很小的底子，速度主要靠技能与科技。
+       高价值便灵不再同时高产，才有「快产低值 / 慢产高值」的分工。 */
     var out = {
-      squeeze: +(1 + r * 0.03 + w * 0.012).toFixed(3),
-      harvest: w,
-      idle: +(1 + r * 0.04 + w * 0.018).toFixed(3)
+      squeeze: +(1 + r * 0.04).toFixed(3),
+      harvest: +(1 + (w - 1) * 0.08).toFixed(3),
+      idle: +(1 + r * 0.05).toFixed(3)
     };
     var bl = backlineOf(id).eff;
     out.squeeze = +(out.squeeze * (1 + bl.squeeze)).toFixed(3);
@@ -636,7 +643,7 @@
         addItem('shards', 1);
         helperPop('偷偷吃掉一口，吐出 1 枚塔碎片');
       }
-      toilet += made;
+      addToilet(made, curSkin);
       /* 被容量截断：不保留零散进度，冲水/扩容后重新计时 */
       lastAutoAt = made < n ? now : now - (elapsed % step);
       persist();
@@ -789,6 +796,8 @@
     try { localStorage.setItem(TECH_COLLAPSE_KEY, JSON.stringify(techCollapsed)); } catch (e) {}
   }
   var bag = 0, toilet = 0, lv = 1, best = 0, cloudOn = false, saveTimer = null;
+  /* 容器批次：每批记录产出时的便灵与单坨价值，换灵不会改写旧批 */
+  var toiletBatches = [];
   var vesselLevel = 0;   /* 手动升级的容器档位，默认蹲坑 */
   /* rawPoop = 背包里可用于制作的便便；bag 是累计入袋数（分数/皮肤/等级依据），两者分开，压缩不扣分数 */
   var rawPoop = 0;
@@ -802,6 +811,57 @@
   var GACHA_COST = 5;
   var CHAR_ALIAS = { shades: '墨镜屎', lava: '岩浆屎' };
   function charName(id) { return CHAR_ALIAS[id] || skinById(id).name; }
+
+  function toiletMix() { return toiletBatches; }
+  function toiletReset() { toiletBatches = []; toilet = 0; }
+  function addToilet(n, skinId) {
+    n = clampInt(n, 0, RES_MAX); if (n <= 0) return;
+    var sid = skinId || curSkin, w = skinWorth(sid);
+    var last = toiletBatches[toiletBatches.length - 1];
+    if (last && last.s === sid && Math.abs(last.w - w) < 1e-9) last.n += n;
+    else toiletBatches.push({ s: sid, n: n, w: w });
+    if (toiletBatches.length > 8) {
+      /* 超过 8 批就把最旧的同值批合并，保持存档短小 */
+      var a = toiletBatches.shift(), b = toiletBatches.find(function (x) { return Math.abs(x.w - a.w) < 1e-9; });
+      if (b) b.n += a.n; else toiletBatches.unshift(a);
+    }
+    toilet += n;
+  }
+  function toiletWorth() {
+    if (!toilet) return 1;
+    var sum = 0;
+    toiletBatches.forEach(function (b) { sum += b.n * b.w; });
+    return sum / toilet;
+  }
+  function toiletMixText() {
+    if (!toiletBatches.length) return '';
+    var names = [];
+    toiletBatches.forEach(function (b) {
+      var nm = skinById(b.s).name;
+      var hit = names.filter(function (x) { return x.s === b.s; })[0];
+      if (hit) hit.n += b.n;
+      else names.push({ s: b.s, n: b.n, name: nm });
+    });
+    if (names.length <= 1) return '';
+    return names.map(function (x) { return x.name + ' ' + x.n; }).join(' · ');
+  }
+  function trimToiletBatches() {
+    var sum = 0;
+    toiletBatches.forEach(function (b) { sum += b.n; });
+    while (sum > toilet && toiletBatches.length) {
+      var last = toiletBatches[toiletBatches.length - 1];
+      var cut = Math.min(last.n, sum - toilet);
+      last.n -= cut; sum -= cut;
+      if (last.n <= 0) toiletBatches.pop();
+    }
+    if (toiletBatches.length === 0 && toilet > 0) toiletBatches.push({ s: curSkin, n: toilet, w: skinWorth(curSkin) });
+  }
+  function toiletTypes() {
+    var set = {};
+    toiletBatches.forEach(function (b) { if (b.n > 0) set[b.s] = 1; });
+    return Object.keys(set).length;
+  }
+
   function addRaw(n) {
     n = clampInt(n, 0, RES_MAX);
     rawPoop = clampInt(rawPoop + n, 0, RES_MAX);
@@ -1196,7 +1256,28 @@
     { id: 'unclog2',   name: '高压疏通',     icon: ICONS.water, desc: '满容器冲水的堵点概率再降到 5%', cost: 1200, group: 'vessel' },
     { id: 'goldboost', name: '黄金回炉',     icon: ICONS.rank, desc: '把黄金工艺回炉进产线：永久 +12% 挤压速度', cost: 8000, group: 'craft' },
   ];
-  var TECH_NODES = BASE_TECH_NODES.concat(SQUEEZE_TECH_NODES, MULTI_MORE_TECH_NODES, PACE_TECH_NODES, COMBO_TECH_NODES, BURST_TECH_NODES, AUTO_SPEED_TECH_NODES, HELPER_CNT_TECH_NODES, HELPER_YIELD_TECH_NODES, SCOOP_TECH_NODES, IDLE_TECH_NODES, VESSEL_TECH_NODES, EXTRA_TECH_NODES);
+  /* 研究速度：缩短科技研究时间，最高 −50% */
+  var RESEARCH_SPEED_COSTS = [150, 600, 2000, 8000, 30000];
+  var RESEARCH_SPEED_TECH_NODES = RESEARCH_SPEED_COSTS.map(function (c, i) {
+    var lv = i + 1;
+    return { id: 'rspd_' + lv, name: '研究效率 · Lv.' + lv, icon: ICONS.clock,
+      desc: '科技研究时间 −10%（累计 −' + (lv * 10) + '%）',
+      cost: c, group: 'research', rspdLv: lv };
+  });
+  var TECH_NODES = BASE_TECH_NODES.concat(SQUEEZE_TECH_NODES, MULTI_MORE_TECH_NODES, PACE_TECH_NODES, COMBO_TECH_NODES, BURST_TECH_NODES, AUTO_SPEED_TECH_NODES, HELPER_CNT_TECH_NODES, HELPER_YIELD_TECH_NODES, SCOOP_TECH_NODES, IDLE_TECH_NODES, VESSEL_TECH_NODES, EXTRA_TECH_NODES, RESEARCH_SPEED_TECH_NODES);
+  /* 科技树前置：不满足就只能看到锁，不能越级研究 */
+  var TECH_REQ = {
+    multi3:'multi2', multi4:'multi3',
+    ferment1:'dry1', gold1:'ferment1', goldboost:'gold1',
+    unclog2:'unclog1',
+    qslot3:'qslot2',
+    'rspd_2':'rspd_1', 'rspd_3':'rspd_2', 'rspd_4':'rspd_3', 'rspd_5':'rspd_4'
+  };
+  for (var pri = 1; pri < VESSEL_TECH_NODES.length; pri++) TECH_REQ['vessel_' + (pri + 1)] = 'vessel_' + pri;
+  for (var pj = 1; pj < PACE_COSTS.length; pj++) TECH_REQ['pace_' + (pj + 1)] = 'pace_' + pj;
+  for (var pk = 1; pk < AUTO_SPEED_COSTS.length; pk++) TECH_REQ['aspeed_' + (pk + 1)] = 'aspeed_' + pk;
+  TECH_NODES.forEach(function (n) { if (TECH_REQ[n.id]) n.req = TECH_REQ[n.id]; });
+
   var TECH_GROUPS = [
     { id: 'squeeze', name: '<img class="ii" src="assets/art/t_squeeze.webp" alt=""> 💥 挤压产出' },
     { id: 'combo', name: '<img class="ii" src="assets/art/t_combo.webp" alt=""> 🔥 连击' },
@@ -1204,6 +1285,7 @@
     { id: 'burst', name: '<img class="ii" src="assets/art/t_burst.webp" alt=""> 药理冲刺' },
     { id: 'vessel', name: '<img class="ii" src="assets/art/t_vessel.webp" alt=""> 容器与冲水' },
     { id: 'craft', name: '<img class="ii" src="assets/art/t_craft.webp" alt=""> 制作与稀有' },
+    { id: 'research', name: '<img class="ii" src="assets/art/t_pace.webp" alt=""> 研究效率' },
   ];
 
   var TECH_PIC = {};
@@ -1213,6 +1295,166 @@
     g.head = g.name.replace(/^<img[^>]*>\s*/, '').replace(/^[^\u4e00-\u9fa5A-Za-z0-9]+/, '');
   });
   TECH_NODES.forEach(function (n) { if (TECH_PIC[n.group]) n.icon = TECH_PIC[n.group]; });
+
+  /* ===== 科技研究：不再点一下就解锁，要占研究台跑进度 ===== */
+
+  var assimNextAt = 0;
+  function assimInterval() {
+    var lv = spiritLv(curSkin);
+    return Math.max(18, 60 - (lv - 1) * 2);
+  }
+  function tickAssimilate() {
+    if (!spiritOn || toilet <= 0) return;
+    var eff = backlineOf(curSkin).eff;
+    if (!eff.assimilate) return;
+    if (Date.now() < assimNextAt) return;
+    var target = skinById(curSkin), tw = skinWorth(curSkin);
+    var idx = -1;
+    for (var i = 0; i < toiletBatches.length; i++) {
+      if (toiletBatches[i].n > 0 && toiletBatches[i].s !== curSkin && !toiletBatches[i].conv) { idx = i; break; }
+    }
+    if (idx < 0) return;
+    assimNextAt = Date.now() + assimInterval() * 1000;
+    var b = toiletBatches[idx];
+    var conv = Math.max(b.w, tw * Math.min(0.6, 0.3 + 0.06 * spiritLv(curSkin)));
+    b.n -= 1;
+    var nxt = null;
+    for (var j = 0; j < toiletBatches.length; j++) {
+      if (toiletBatches[j].s === curSkin && Math.abs(toiletBatches[j].w - conv) < 1e-9) { nxt = toiletBatches[j]; break; }
+    }
+    if (nxt) nxt.n += 1; else toiletBatches.push({ s: curSkin, n: 1, w: conv, conv: true });
+    if (b.n <= 0) toiletBatches.splice(idx, 1);
+    if (!toiletBatches.length) toilet = 0;
+    persist(); render(); renderBagPanel();
+  }
+
+  var techResearch = null;        /* { id, t0, dur } */
+  var techQueue = [];             /* 排队研究的科技 id，最多 3 个 */
+  var researchPending = false;    /* 等探索/战斗结束后自动开研究 */
+  var RESEARCH_Q_MAX = 3;
+  function rspdLv() {
+    var n = 0;
+    for (var i = 1; i <= RESEARCH_SPEED_COSTS.length; i++) if (tech['rspd_' + i]) n = i;
+    return n;
+  }
+  function researchFactor() { return Math.max(0.5, 1 - 0.1 * rspdLv()); }
+  function researchBaseDur(t) {
+    var c = t.cost || 0;
+    if (c <= 30) return 25;
+    if (c <= 100) return 70;
+    if (c <= 300) return 200;
+    if (c <= 1000) return 600;
+    if (c <= 5000) return 1800;
+    if (c <= 20000) return 3600;
+    return 7200;
+  }
+  function researchDur(t) { return Math.max(5, Math.round(researchBaseDur(t) * researchFactor())); }
+  function techById(id) { var r = null; TECH_NODES.forEach(function (n) { if (n.id === id) r = n; }); return r; }
+  function researchLeft() {
+    if (!techResearch) return 0;
+    return Math.max(0, techResearch.dur - (Date.now() - techResearch.t0) / 1000);
+  }
+  function researchBusy() { return !!(towerBattle || exploreView); }
+  function researchActive() { return !!techResearch; }
+  function researchQueued(id) {
+    if (techResearch && techResearch.id === id) return true;
+    return techQueue.indexOf(id) >= 0;
+  }
+  function fmtSec(sec) {
+    sec = Math.max(0, Math.round(sec));
+    if (sec < 60) return sec + 's';
+    if (sec < 3600) return Math.floor(sec / 60) + 'm' + (sec % 60 ? (sec % 60) + 's' : '');
+    return Math.floor(sec / 3600) + 'h' + (Math.floor(sec / 60) % 60 ? (Math.floor(sec / 60) % 60) + 'm' : '');
+  }
+  function applyTechUnlock(t) {
+    if (typeof t.offlineMs === 'number') {
+      autoOfflineMs = cfgNum(t.offlineMs, autoOfflineMs, 0, 604800000);
+      if (lastOfflineRes) renderOfflineCard();
+    }
+    if (typeof t.vesselLevel === 'number') {
+      vesselLevel = clampInt(t.vesselLevel, 0, VESSELS.length - 1);
+      settleAuto();
+      render();
+    }
+    if (t.autoFlush) maybeAutoFlush();
+    if (t.id === 'rspd_1' || t.id === 'rspd_2' || t.id === 'rspd_3' || t.id === 'rspd_4' || t.id === 'rspd_5') {
+      if (techResearch) techResearch.dur = Math.max(5, Math.round(techResearch.dur * 0.9));
+    }
+  }
+  function finishResearch(silent) {
+    if (!techResearch) return;
+    var t = techById(techResearch.id);
+    techResearch = null;
+    if (!t) return;
+    tech[t.id] = true;
+    applyTechUnlock(t);
+    persist(); buildRail(); renderTechPanel(); renderBagPanel();
+    banner('研究完成 · ' + t.name); sfxUnlock(); confetti(anchor().x, anchor().y, 26);
+    toast(t.vesselLevel ? '容器升级 · ' + currentVessel().name :
+      t.autoFlush ? '满桶自动冲水已开启' :
+      t.offlineMs ? '挂机时长 · ' + fmtCap(t.offlineMs) :
+      (t.id === 'multi2' || t.id === 'multi3')
+        ? '已解锁 · 一次蓄满挤 ' + (t.id === 'multi3' ? '3' : '2') + ' 坨'
+        : '研究完成 · ' + t.name);
+    if (spiritDetail) renderSkins();
+    startNextResearch();
+  }
+  function startNextResearch() {
+    if (techResearch || !techQueue.length) return;
+    if (researchPending && researchBusy()) return;
+    researchPending = false;
+    var id = techQueue.shift();
+    var t = techById(id);
+    if (!t || techUnlocked(t.id)) { startNextResearch(); return; }
+    if (techLockReason(t)) { toast('研究条件未达成：' + techLockReason(t)); startNextResearch(); return; }
+    if (t.cost) takeRaw(t.cost);
+    techResearch = { id: t.id, t0: Date.now(), dur: researchDur(t) };
+    persist(); renderTechPanel();
+    toast('开始研究 · ' + t.name + ' · ' + fmtSec(techResearch.dur));
+  }
+  function abortActivityForResearch() {
+    if (towerBattle) { towerBattle = null; battlePeek = false; towerTickStop && towerTickStop(); }
+    try { renderTowerPanel(); updBattleMini(); } catch (e) {}
+    if (exploreView) { exploreView = null; exploreTimerStop(); exploreData.region = null; }
+    researchPending = false;
+    persist();
+  }
+  function startResearch(t, interrupt) {
+    if (!t || techUnlocked(t.id) || researchQueued(t.id)) return;
+    if (techLockReason(t)) { toast('研究条件未达成：' + techLockReason(t)); return; }
+    if (techResearch || techQueue.length >= RESEARCH_Q_MAX) {
+      if (!techResearch) { startNextResearch(); return; }
+      if (techQueue.length >= RESEARCH_Q_MAX) { toast('研究队列已满'); return; }
+      techQueue.push(t.id);
+      persist(); renderTechPanel();
+      toast('已加入研究队列 · 第 ' + techQueue.length + ' 位');
+      return;
+    }
+    if (researchBusy() && !interrupt) return;   /* 交给弹窗选择 */
+    if (interrupt) abortActivityForResearch();
+    if (t.cost) takeRaw(t.cost);
+    techResearch = { id: t.id, t0: Date.now(), dur: researchDur(t) };
+    persist(); renderTechPanel(); renderBagPanel();
+    banner('开始研究 · ' + t.name);
+    toast('研究台运转中 · ' + fmtSec(techResearch.dur));
+  }
+  function tickResearch() {
+    if (!techResearch) {
+      if (researchPending && !researchBusy()) startNextResearch();
+      return;
+    }
+    if (researchLeft() <= 0) finishResearch();
+  }
+  var lastResearchPaint = 0;
+  function paintResearch() {
+    if (!techResearch) return;
+    var bar = $('rsBar'), left = $('rsLeft');
+    if (!bar) return;
+    var pct = Math.min(100, (techResearch.dur - researchLeft()) / techResearch.dur * 100);
+    bar.style.width = pct.toFixed(1) + '%';
+    if (left) left.textContent = fmtSec(researchLeft());
+  }
+
 
   var RECIPES = [
     { id: 'compressed', name: '压缩便便', icon: itemPic('compressed'), out: 1, cost: 10, mat: {}, tech: null, desc: '10 坨便便压成 1 块' },
@@ -1243,6 +1485,10 @@
   }
   /* 解锁只看花费：可用便便够就能点，不再检查累计/前置/材料 */
   function techLockReason(t) {
+    if (t.req && !techUnlocked(t.req)) {
+      var rq = techById(t.req);
+      return '需先研究「' + (rq ? rq.name : t.req) + '」';
+    }
     return rawPoop < (t.cost || 0) ? '可用便便不足' : '';
   }
   function clogChance(auto) {
@@ -1986,6 +2232,10 @@
     updateExploreProgress();
   }
   function exploreResolveEvent(r) {
+    if (researchPending) {
+      exploreView = null; exploreTimerStop(); startNextResearch();
+      return;
+    }
     exploreData.events = exploreData.events || {};
     exploreData.events[r.id] = (exploreData.events[r.id] || 0) + 1;
     var roll = Math.random() * 100;
@@ -2396,6 +2646,7 @@
     if (towerRafId) { cancelAnimationFrame(towerRafId); towerRafId = null; }
     towerTickStop();
     towerBattle = null;
+    if (researchPending) { exploreView = null; exploreTimerStop(); startNextResearch(); }
     persist();
     openMenu(curPanel || 'tech');
   }
@@ -3013,6 +3264,15 @@
       if (o) {
         bag = clampInt(o.bag, 0, 1000000000000000);
         toilet = clampInt(o.toilet, 0, 1000000000000000);
+        toiletBatches = [];
+        if (Array.isArray(o.tb)) o.tb.forEach(function (b) {
+          if (!b || !b.n || b.n <= 0) return;
+          var sid = typeof b.s === 'string' && skinById(b.s).id === b.s ? b.s : 'classic';
+          toiletBatches.push({ s: sid, n: clampInt(b.n, 1, RES_MAX), w: Math.max(1, numOf(b.w) || skinWorth(sid)) });
+        });
+        if (toilet > 0 && !toiletBatches.length) toiletBatches.push({ s: curSkin, n: toilet, w: skinWorth(curSkin) });
+    trimToiletBatches();
+        trimToiletBatches();
         if (typeof o.skin === 'string' && skinById(o.skin).id === o.skin) {
           curSkin = o.skin;
           try { localStorage.setItem('ls_skin', curSkin); } catch (e) {}
@@ -3027,6 +3287,17 @@
         if (o.tech && typeof o.tech === 'object') {
           TECH_NODES.forEach(function (t) { if (o.tech[t.id]) tech[t.id] = true; });
         }
+        techResearch = null; techQueue = []; researchPending = false;
+        if (o.research && typeof o.research === 'object' && o.research.id) {
+          var rt = null; TECH_NODES.forEach(function (n) { if (n.id === o.research.id) rt = n; });
+          if (rt && !tech[rt.id]) {
+            techResearch = { id: rt.id, t0: numOf(o.research.t0) || Date.now(), dur: Math.max(5, numOf(o.research.dur) || researchDur(rt)) };
+          }
+        }
+        if (Array.isArray(o.rq)) o.rq.forEach(function (id) {
+          if (techQueue.length < RESEARCH_Q_MAX && techById(id) && !tech[id] && id !== (techResearch && techResearch.id)) techQueue.push(id);
+        });
+        researchPending = !!o.rp;
         bagItems = {};
         if (o.items && typeof o.items === 'object') {
           Object.keys(o.items).forEach(function (k) {
@@ -3195,7 +3466,8 @@
   }
   function buildSaveObj() {
     return { v: 4, rev: saveRev, updatedAt: saveAt, bag: bag, toilet: toilet, vesselLevel: vesselLevel,
-      autoOn: autoOn, lastAutoAt: lastAutoAt, autoOfflineMs: autoOfflineMs, holdSince: holdSince,
+      autoOn: autoOn, lastAutoAt: lastAutoAt,
+      tb: toiletBatches.map(function (b) { return { s: b.s, n: b.n, w: b.w }; }), autoOfflineMs: autoOfflineMs, holdSince: holdSince,
       jobs: craftJobs.map(function (j) { return { r: j.rid, n: j.n, d: j.dur, t: j.t0 }; }),
       items: bagItems, equipped: equipped, equipLv: equipLv, spiritLv: spiritLvMap, constel: constelMap,
       skin: curSkin, skinOn: spiritOn ? 1 : 0,
@@ -3205,6 +3477,8 @@
       explore: { pro: exploreData.progress, kills: exploreData.kills, boss: exploreData.boss, gather: exploreData.gather,
         events: exploreData.events || {}, region: exploreData.region, queue: exploreQueue.slice() },
       npc: npcData,
+      research: techResearch ? { id: techResearch.id, t0: techResearch.t0, dur: techResearch.dur } : null,
+      rq: techQueue.slice(), rp: researchPending ? 1 : 0,
       wish: { pity: wishPity, total: wishTotal },
       res: { earned: resEarned, spent: resSpent, itemEarned: itemEarned, itemSpent: itemSpent } };
   }
@@ -4289,7 +4563,7 @@
     }
 
     /* 便池：先存着，冲水后才进背包 */
-    toilet += mult;
+    addToilet(mult, curSkin);
     persist();
     maybeAutoFlush();
     if (ADS.INTERSTITIAL && ADS.INTERSTITIAL.EVERY > 0) {
@@ -4359,7 +4633,7 @@
     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
     syncing = false;
     var epoch = resetEpoch;
-    bag = 0; toilet = 0; lv = 1; best = 0; vesselLevel = 0; bagItems = {}; equipped = {};
+    bag = 0; toiletReset(); lv = 1; best = 0; vesselLevel = 0; bagItems = {}; equipped = {};
     rawPoop = 0; resEarned = 0; resSpent = 0; itemEarned = {}; itemSpent = {}; saveRev = 0; saveAt = 0; tech = {};
     daily = freshDaily();
     combo = 0; comboBest = 0; curSkin = 'classic';
@@ -4419,14 +4693,17 @@
     }
     var n = toilet, pileEl = $('poopPile'), c = anchor();
     var bonus = Math.floor(n * 0.08 * scoopLv());   /* 铲屎效率：额外铲出来的部分 */
-    var worth = skinWorth();                        /* 皮肤倍率：稀有皮肤一坨顶好几坨 */
-    var paid = Math.floor(n * worth * (loss === undefined ? 1 : Math.max(0.4, loss))) + bonus;
+    var worth = toiletWorth();                      /* 按批次加权，不按当前皮肤结算 */
+    var types = toiletTypes(), vbonus = 0;
+    if (types > 1) vbonus = Math.min(0.18, (types - 1) * (backlineOf(curSkin).eff.variety || 0));
+    var paid = Math.floor(n * worth * (1 + vbonus) * (loss === undefined ? 1 : Math.max(0.4, loss))) + bonus;
     var oldVessel = currentVessel(), vi = vesselIndex(oldVessel);
     var wasFull = n >= oldVessel.cap;   /* 只有满容器冲水才可能堵 */
     landed.slice().forEach(function (el) { el.classList.add('flushed'); });
     if (pileEl) pileEl.classList.add('flushing');
     setTimeout(function () { clearLanded(); if (pileEl) pileEl.classList.remove('flushing'); }, 460);
-    toilet = 0;
+    var mixTxt = toiletMixText();
+    toiletReset();
     settleAuto();                 /* 满容器暂停过就顺延倒计时，不重新计时 */
     var oldBag = bag;
     bag += paid; best = bag; addRaw(paid);   /* 累计分数和可制作存量都增加，铲屎加成同步进账 */
@@ -4441,7 +4718,9 @@
     sfxFlush(vi); pulse(11 + Math.min(vi, 10));
     if (navigator.vibrate) navigator.vibrate([24, 40, 18]);
     banner((auto ? '便灵代冲 · ' : oldVessel.label + '！') + '+' + fmt(paid) + ' 入袋' +
-           (worth > 1 ? '（' + skinById(curSkin).name + ' ×' + worth + '）' : '') +
+           (worth > 1 ? '（均值 ×' + (Math.round(worth * 10) / 10) + '）' : '') +
+           (vbonus ? ' 杂食 +' + Math.round(vbonus * 100) + '%' : '') +
+           (mixTxt ? ' · ' + mixTxt : '') +
            (bonus ? ' 铲屎 +' + fmt(bonus) : ''));
     var newLv = levelFrom(bag);
     if (newLv > lv) {
@@ -4577,6 +4856,16 @@
   try { window.__openBattle = openBattle; } catch (e) {}
 
   try { window.__clogChance = clogChance; } catch (e) {}
+  try {
+    window.__lsTech = { start: function (id) { startResearch(techById(id), true); }, state: function () { return { r: techResearch, q: techQueue.slice(), pending: researchPending, tech: tech }; }, speed: rspdLv, dur: function (id) { return researchDur(techById(id)); }, choice: function (id) { openResearchChoice(id); } };
+    window.__lsOpenMenu = function (p) { try { openMenu(p); } catch (e) {} };
+    window.__lsGive = function (n) { addRaw(n); render(); renderTechPanel(); persist(); };
+    window.__lsToilet = function (s, n) { addToilet(n, s); render(); persist(); };
+    window.__lsFlush = function () { flushToilet(); };
+    window.__lsMix = function () { return { toilet: toilet, mix: toiletBatches.slice(), worth: toiletWorth(), text: toiletMixText() }; };
+    window.__lsAssim = function () { tickAssimilate(); return toiletBatches.slice(); };
+    window.__lsSkin = function (id) { curSkin = id; spiritOn = true; applySkin(false); persist(); };
+  } catch (e) {}
   try { window.__mergeSaveLocalRemote = mergeSave; } catch (e) {}
   try { window.towerEnter = towerEnter; } catch (e) {}
   $('reset').addEventListener('click', function () {
@@ -4596,6 +4885,8 @@
 
   function render() {
     checkQuests();
+    tickResearch();
+    if (techResearch && Date.now() - lastResearchPaint > 250) { lastResearchPaint = Date.now(); paintResearch(); }
     var v = currentVessel(), cap = v.cap, compact = cap > 8;
     $('score').textContent = fmt(bag);
     $('barLv').textContent = 'Lv.' + lv;
@@ -4605,6 +4896,13 @@
     if ($('best')) $('best').textContent = fmt(bag);
     $('vesselName').innerHTML = '<span class="vic">' + ICONS.pot + '</span>' + v.name;
     $('toiletPct').textContent = fmt(toilet) + ' / ' + fmt(cap);
+    var mixEl = $('toiletMix');
+    if (mixEl) {
+      var mtxt = toilet > 0 ? toiletMixText() : '';
+      var beff = backlineOf(curSkin).eff;
+      if (beff.assimilate && toilet > 0) mtxt = (mtxt ? mtxt + ' · ' : '') + '同化 ' + fmtSec(assimInterval()) + '/坨';
+      mixEl.textContent = mtxt;
+    }
     $('toiletSlots').style.display = compact ? 'none' : 'flex';
     var slots = $('toiletSlots').children;
     for (var i = 0; i < slots.length; i++) slots[i].classList.toggle('on', !compact && i < toilet);
@@ -5283,13 +5581,17 @@
 
   function techCardHtml(t) {
     var done = techUnlocked(t.id), reason = done ? '' : techLockReason(t);
-    return '<div class="tech-card' + (done ? ' done' : ' locked') + '">' +
-      '<span class="tech-ico">' + t.icon + '</span>' +
-      '<div class="tech-info"><b>' + t.name + '</b><span>' + t.desc + '</span></div>' +
-      (done ? '<span class="tech-tag">✓</span>' :
+    var cur = !!(techResearch && techResearch.id === t.id), q = techQueue.indexOf(t.id);
+    var tag = done ? '<span class="tech-tag">✓</span>' :
+      cur ? '<span class="tech-tag run">研究中</span>' :
+      q >= 0 ? '<span class="tech-tag q">队列 ' + (q + 1) + '</span>' :
         '<button type="button" class="tech-btn ' + (reason ? 'pay' : 'primary') +
         '" data-tech="' + t.id + '"' + (reason ? ' disabled' : '') +
-        '><span class="pay-ic">' + ICONS.heap + '</span>' + fmt(t.cost || 0) + '</button>') +
+        '><span class="pay-ic">' + ICONS.heap + '</span>' + fmt(t.cost || 0) +
+        '<i class="tech-time">' + fmtSec(researchDur(t)) + '</i></button>';
+    return '<div class="tech-card' + (done ? ' done' : ' locked') + (cur ? ' running' : '') + '">' +
+      '<span class="tech-ico">' + t.icon + '</span>' +
+      '<div class="tech-info"><b>' + t.name + '</b><span>' + t.desc + '</span></div>' + tag +
       '</div>';
   }
 
@@ -5308,12 +5610,42 @@
     return html || '<div class="tech-empty">暂无科技</div>';
   }
 
+  function researchConsoleHtml() {
+    var t = techResearch ? techById(techResearch.id) : null;
+    var pct = t ? Math.min(100, (techResearch.dur - researchLeft()) / techResearch.dur * 100) : 0;
+    var row = t
+      ? '<div class="rs-now"><span class="rs-ico">' + t.icon + '</span>' +
+        '<div class="rs-main"><b>' + t.name + '</b><i class="rs-bar"><b id="rsBar" style="width:' + pct.toFixed(1) + '%"></b></i></div>' +
+        '<span class="rs-left" id="rsLeft">' + fmtSec(researchLeft()) + '</span></div>'
+      : '<div class="rs-idle">' + (researchPending ? '等待探索/战斗结束后开始' : '研究台空闲 · 点科技卡片开始研究') + '</div>';
+    var q = techQueue.length
+      ? '<div class="rs-queue"><span>队列</span>' + techQueue.map(function (id, i) {
+          var n = techById(id);
+          return '<em>' + (i + 1) + '. ' + (n ? n.name : id) + '</em>';
+        }).join('') + '</div>'
+      : '';
+    return '<div class="rs-console"><div class="rs-head"><b>研究台</b><span>同时只研究 1 项 · 队列 ' + techQueue.length + '/' + RESEARCH_Q_MAX + '</span></div>' + row + q + '</div>';
+  }
+
   function renderTechPanel() {
     var ov = TECH_NODES.map(function (t) {
       return '<i class="' + (techUnlocked(t.id) ? 'on' : (techLockReason(t) ? '' : 'next')) + '"></i>';
     }).join('');
-    var head = '<div class="tech-overview">' + ov + '</div>' +
-      '<div class="tech-sum"><span>可用便便 <b>' + fmt(rawPoop) + '</b> 坨</span></div>';
+    var map = '<div class="tech-map">' + TECH_GROUPS.map(function (g, i) {
+      var all = TECH_NODES.filter(function (t) { return t.group === g.id; });
+      var done = all.filter(function (t) { return techUnlocked(t.id); }).length;
+      var state = done === all.length ? 'done' : (done ? 'part' : '');
+      return (i ? '<i class="tm-link"></i>' : '') +
+        '<button type="button" class="tm-node ' + state + '" data-tree-jump="' + g.id + '">' +
+        '<span class="tm-ico">' + (TECH_PIC[g.id] || '') + '</span>' +
+        '<span class="tm-name">' + g.head.replace(/^[^\u4e00-\u9fa5A-Za-z0-9]+/, '').slice(0, 4) + '</span>' +
+        '<span class="tm-lv">' + done + '/' + all.length + '</span></button>';
+    }).join('') + '</div>';
+
+    var head = map + '<div class="tech-overview">' + ov + '</div>' +
+      '<div class="tech-sum"><span>可用便便 <b>' + fmt(rawPoop) + '</b> 坨</span>' +
+      '<span>研究效率 <b>−' + (rspdLv() * 10) + '%</b></span></div>' +
+      researchConsoleHtml();
 
     var html = head + TECH_GROUPS.map(function (g) {
       var collapsed = !!techCollapsed[g.id];
@@ -5481,7 +5813,55 @@
       }).join('');
   }
 
+  var researchChoiceId = null;
+  function openResearchChoice(id) {
+    researchChoiceId = id;
+    var t = techById(id);
+    var ov = $('researchOverlay');
+    if (!t || !ov) { startResearch(t, true); return; }
+    $('rsChoiceName').textContent = t.name;
+    $('rsChoiceDur').textContent = fmtSec(researchDur(t));
+    ov.classList.add('show');
+  }
+  function closeResearchChoice() {
+    researchChoiceId = null;
+    var ov = $('researchOverlay');
+    if (ov) ov.classList.remove('show');
+  }
+  function bindResearchChoice() {
+    var ov = $('researchOverlay');
+    if (!ov) return;
+    ov.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('[data-rs]') : null;
+      if (!b) { if (e.target === ov) closeResearchChoice(); return; }
+      var act = b.getAttribute('data-rs'), id = researchChoiceId;
+      closeResearchChoice();
+      if (!id) return;
+      var t = techById(id);
+      if (!t) return;
+      if (act === 'now') {
+        startResearch(t, true);
+      } else if (act === 'queue') {
+        if (techQueue.length >= RESEARCH_Q_MAX) { toast('研究队列已满'); return; }
+        if (techResearch) techQueue.push(id); else { techQueue.push(id); researchPending = true; }
+        persist(); renderTechPanel();
+        toast('已排队 · 等当前探索/战斗结束后开始');
+      }
+    });
+  }
+  setTimeout(bindResearchChoice, 0);
+
   function onTechClick(e) {
+    var jump = e.target.closest ? e.target.closest('[data-tree-jump]') : null;
+    if (jump) {
+      var jg = jump.getAttribute('data-tree-jump');
+      techCollapsed[jg] = false;
+      persistTechCollapsed();
+      renderTechPanel();
+      var gEl = $('techBody').querySelector('.tech-group-title[data-group="' + jg + '"]');
+      if (gEl && gEl.scrollIntoView) gEl.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      return;
+    }
     var head = e.target.closest ? e.target.closest('.tech-group-title[data-group]') : null;
     if (head) {
       var gid = head.getAttribute('data-group');
@@ -5501,31 +5881,12 @@
     if (!btn) return;
     var t = null;
     TECH_NODES.forEach(function (n) { if (n.id === btn.getAttribute('data-tech')) t = n; });
-    if (!t || techUnlocked(t.id)) return;
+    if (!t || techUnlocked(t.id) || researchQueued(t.id)) return;
     var reason = techLockReason(t);
-    if (reason) { toast('解锁条件未达成：' + reason); return; }
-    tech[t.id] = true;
-    if (t.cost) takeRaw(t.cost);
-    if (typeof t.offlineMs === 'number') {
-      autoOfflineMs = cfgNum(t.offlineMs, autoOfflineMs, 0, 604800000);
-      if (lastOfflineRes) renderOfflineCard();
-    }
-    if (typeof t.vesselLevel === 'number') {
-      vesselLevel = clampInt(t.vesselLevel, 0, VESSELS.length - 1);
-      settleAuto();
-      render();
-    }
-    if (t.autoFlush) maybeAutoFlush();
-    persist(); buildRail(); renderTechPanel(); renderBagPanel();
-    banner('解锁 · ' + t.name); sfxUnlock(); confetti(anchor().x, anchor().y, 26);
-    toast(t.vesselLevel ? '容器升级 · ' + currentVessel().name :
-      t.autoFlush ? '满桶自动冲水已开启' :
-      t.offlineMs ? '挂机时长 · ' + fmtCap(t.offlineMs) :
-
-      (t.id === 'multi2' || t.id === 'multi3')
-        ? '已解锁 · 一次蓄满挤 ' + (t.id === 'multi3' ? '3' : '2') + ' 坨'
-        : '已解锁 · ' + t.name);
-    if (spiritDetail) renderSkins();
+    if (reason) { toast('研究条件未达成：' + reason); return; }
+    if (techResearch || techQueue.length >= RESEARCH_Q_MAX) { startResearch(t, false); return; }
+    if (researchBusy()) { openResearchChoice(t.id); return; }
+    startResearch(t, false);
   }
   if ($('techBody')) $('techBody').addEventListener('click', onTechClick);
   if ($('spiritBody')) $('spiritBody').addEventListener('click', onTechClick);
@@ -6189,7 +6550,7 @@
       case 'add10000': devGive(10000); break;
       case 'addN': devGive(Number($('devNum').value)); break;
       case 'fill':
-        toilet = currentVessel().cap; persist(); render(); renderBagPanel(); renderDev(); toast('容器已装满'); break;
+        toiletReset(); addToilet(currentVessel().cap, curSkin); persist(); render(); renderBagPanel(); renderDev(); toast('容器已装满'); break;
       case 'flush':
         try { $('flush').click(); } catch (e) {} break;
       case 'techAll':
@@ -6681,6 +7042,7 @@
     out.rev = Math.max(numOf(local.rev), numOf(remote.rev));
     out.updatedAt = Date.now();
     out.toilet = Math.max(numOf(local.toilet), numOf(remote.toilet));
+    out.tb = (local && Array.isArray(local.tb) && local.tb.length) ? local.tb : ((remote && Array.isArray(remote.tb)) ? remote.tb : []);
     out.vesselLevel = Math.max(numOf(local.vesselLevel), numOf(remote.vesselLevel));
     var other = (w === local) ? remote : local;
     function pickNum(primary, secondary, k) {
@@ -6705,6 +7067,9 @@
     };
     out.rawPoop = clampInt(out.res.earned - out.res.spent, 0, RES_MAX);
     out.tech = mergeMap(local.tech, remote.tech);
+    out.research = (local && local.research && local.research.id) ? local.research : ((remote && remote.research && remote.research.id) ? remote.research : null);
+    out.rq = (local && Array.isArray(local.rq)) ? local.rq : ((remote && Array.isArray(remote.rq)) ? remote.rq : []);
+    out.rp = (local && local.rp) ? 1 : 0;
     /* 物品同样按累计产出/消耗合并，避免旧本地档把已花掉的材料带回来 */
     function mapOf(o, key) { return (o && o[key] && typeof o[key] === 'object') ? o[key] : {}; }
     var il = mapOf(local, 'items'), ir = mapOf(remote, 'items');
@@ -6753,6 +7118,13 @@
     if (!d) return;
     bag = numOf(d.bag); vesselLevel = numOf(d.vesselLevel);
     toilet = Math.min(numOf(d.toilet), currentVessel().cap);
+    toiletBatches = [];
+    if (Array.isArray(d.tb)) d.tb.forEach(function (b) {
+      if (!b || !b.n || b.n <= 0) return;
+      var sid = typeof b.s === 'string' && skinById(b.s).id === b.s ? b.s : 'classic';
+      toiletBatches.push({ s: sid, n: clampInt(b.n, 1, RES_MAX), w: Math.max(1, numOf(b.w) || skinWorth(sid)) });
+    });
+    if (toilet > 0 && !toiletBatches.length) toiletBatches.push({ s: curSkin, n: toilet, w: skinWorth(curSkin) });
     autoOn = d.autoOn !== false; lastAutoAt = numOf(d.lastAutoAt) || Date.now();
     autoOfflineMs = numOf(d.autoOfflineMs) || autoOfflineMs; holdSince = numOf(d.holdSince);
     bagItems = d.items || {}; equipped = d.equipped || {};
@@ -6765,6 +7137,15 @@
       try { localStorage.setItem('ls_skin_on', spiritOn ? '1' : '0'); } catch (e) {}
     }
     rawPoop = numOf(d.rawPoop) || bag; loadResCounters(d); tech = d.tech || {};
+    techResearch = null; techQueue = []; researchPending = false;
+    if (d.research && typeof d.research === 'object' && d.research.id) {
+      var rt2 = techById(d.research.id);
+      if (rt2 && !tech[rt2.id]) techResearch = { id: rt2.id, t0: numOf(d.research.t0) || Date.now(), dur: Math.max(5, numOf(d.research.dur) || researchDur(rt2)) };
+    }
+    if (Array.isArray(d.rq)) d.rq.forEach(function (id) {
+      if (techQueue.length < RESEARCH_Q_MAX && techById(id) && !tech[id] && id !== (techResearch && techResearch.id)) techQueue.push(id);
+    });
+    researchPending = !!d.rp;
     brilliant = clampInt(numOf(d.brilliant), 0, RES_MAX);
     delete bagItems.brilliant;
     skinGranted = null;
@@ -6929,6 +7310,13 @@
     cloudSaveTimer = setTimeout(function () { cloudSaveTimer = 0; cloudPush(false); }, 8000);
   }
   /* 推失败（断网等）后每 30 秒补一次，联网就自动补上 */
+  /* 研究台独立计时：打开面板时主循环不一定在渲染，不能靠 render 驱动 */
+  setInterval(function () {
+    tickResearch();
+    if (techResearch) paintResearch();
+    tickAssimilate();
+  }, 1000);
+
   setInterval(function () {
     if (saveDirty && !pushingSave && cloudUser()) cloudPush(false);
   }, 30000);

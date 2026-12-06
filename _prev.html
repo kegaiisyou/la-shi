@@ -1833,6 +1833,46 @@
   .npc-item b { font-size: 11px; }
   .npc-item i { font-style: normal; color: #A2855F; }
 .set-row .nowrap, #verBtn{white-space:nowrap;}
+
+  /* 研究台 */
+  .rs-console { margin: 8px 0 10px; padding: 10px 11px; border: 1.5px solid #D8B27C; border-radius: 12px; background: linear-gradient(180deg,#FFF9EC,#FBEBCF); }
+  .rs-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
+  .rs-head b { font-size: 12.5px; }
+  .rs-head span { font-size: 9.5px; color: #9A7444; }
+  .rs-now { display: flex; align-items: center; gap: 8px; }
+  .rs-ico { width: 26px; height: 26px; flex: 0 0 26px; display: grid; place-items: center; }
+  .rs-ico .ii, .rs-ico svg, .rs-ico img { width: 22px; height: 22px; }
+  .rs-main { flex: 1; min-width: 0; }
+  .rs-main b { display: block; font-size: 11.5px; margin-bottom: 4px; }
+  .rs-bar { display: block; height: 8px; border-radius: 6px; background: #E7D3AE; overflow: hidden; }
+  .rs-bar b { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg,#F2B24C,#E07B2E); transition: width .25s linear; }
+  .rs-left { font-size: 10px; font-weight: 800; color: #8A5A28; white-space: nowrap; }
+  .rs-idle { font-size: 10.5px; color: #9A7444; padding: 4px 0; }
+  .rs-queue { display: flex; flex-wrap: wrap; gap: 5px 8px; margin-top: 7px; padding-top: 7px; border-top: 1px dashed #E0C69E; }
+  .rs-queue span { font-size: 9.5px; color: #9A7444; }
+  .rs-queue em { font-style: normal; font-size: 9.5px; padding: 2px 6px; border-radius: 6px; background: #F3E3C4; color: #7C5326; }
+  .tech-tag.run { font-size: 9px; padding: 3px 6px; border-radius: 6px; background: #FCE3BB; color: #9A5A18; font-weight: 800; }
+  .tech-tag.q { font-size: 9px; padding: 3px 6px; border-radius: 6px; background: #E8E1F2; color: #6B5A8C; font-weight: 800; }
+  .tech-card.running { border-color: #E0A24E; box-shadow: 0 0 0 2px rgba(224,162,78,.18) inset; }
+  .tech-btn .tech-time { display: block; font-size: 8px; font-weight: 600; opacity: .7; font-style: normal; margin-top: 2px; }
+  .rs-choice .support-note { margin: 8px 0 12px; line-height: 1.6; }
+  .rs-choice-btns { display: grid; gap: 8px; }
+  .rs-choice-btns .ghost { margin-top: 0; }
+
+  /* 科技树总览：横向节点 + 连接线，点节点跳到对应分组 */
+  .tech-map { display: flex; align-items: stretch; gap: 0; overflow-x: auto; padding: 2px 0 9px; scrollbar-width: none; }
+  .tech-map::-webkit-scrollbar { display: none; }
+  .tm-node { flex: 0 0 auto; width: 62px; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 7px 4px 6px; border: 1.5px solid #E2C79E; border-radius: 10px; background: #FFFAF0; color: #7C5326; }
+  .tm-node .tm-ico { width: 22px; height: 22px; display: grid; place-items: center; }
+  .tm-node .tm-ico .ii, .tm-node .tm-ico img, .tm-node .tm-ico svg { width: 20px; height: 20px; }
+  .tm-node .tm-name { font-size: 9px; font-weight: 800; white-space: nowrap; }
+  .tm-node .tm-lv { font-size: 8px; color: #A97B45; font-weight: 700; }
+  .tm-node.part { border-color: #E8B05E; background: #FFF2D6; }
+  .tm-node.done { border-color: #7FB98A; background: #EFF8EB; }
+  .tm-node.done .tm-lv { color: #4E8A5A; }
+  .tm-link { flex: 0 0 10px; align-self: center; height: 2px; background: #DCC19A; margin: 0 -1px; }
+  .toilet-mix { font-size: 8.5px; color: #9A7444; text-align: right; min-height: 11px; margin-top: -2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>
 <style id="v143">
   /* ================================================================
@@ -3291,6 +3331,7 @@ try {
     <div class="pod" id="toiletRow">
       <div class="pod-l">
         <div class="pod-head"><span id="vesselName">夜壶</span><b id="toiletPct">0 / 5</b></div>
+        <div class="toilet-mix" id="toiletMix"></div>
         <div class="toilet-bar" id="toiletBar" aria-hidden="true"><i id="toiletBarFill"></i></div>
         <div class="toilet-slots" id="toiletSlots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       </div>
@@ -3487,7 +3528,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.5.24</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.5.25</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -3559,6 +3600,17 @@ try {
 </div>
 
 <!-- 重置账号 -->
+<div class="overlay" id="researchOverlay">
+  <div class="card rs-choice">
+    <h2>研究台忙碌</h2>
+    <div class="support-note">正在探索或战斗。<b id="rsChoiceName"></b> 需要 <b id="rsChoiceDur"></b>。</div>
+    <div class="rs-choice-btns">
+      <button class="primary" data-rs="now">立即研究 · 中断当前</button>
+      <button class="ghost" data-rs="queue">排队 · 结束后开始</button>
+      <button class="close" data-rs="cancel">取消</button>
+    </div>
+  </div>
+</div>
 <div class="overlay" id="resetOverlay">
   <div class="card">
     <h2>重置账号</h2>
@@ -3569,7 +3621,7 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.5.24.js"></script>
+<script src="config.2026.12.5.25.js"></script>
 <script src="cloud.js"></script>
 <script src="game.js"></script>
 <script>
