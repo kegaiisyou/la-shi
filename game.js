@@ -2574,7 +2574,7 @@
     var title = opts.boss ? 'Boss 关 · ' + fl.name :
       (enemies.length > 1 ? '群怪 · ' + enemies.length + '只' : enemies[0].name);
     towerBattle = {
-      floor: fIdx, floorObj: fl, explore: true, region: opts.region || exploreView,
+      floor: fIdx, floorObj: fl, explore: true, region: opts.region || exploreView, arenaName: er ? er.name : null,
       isBoss: !!opts.boss, elite: !!opts.elite, killCount: enemies.length,
       enemies: enemies,
       name: title, maxHp: maxHp, hp: totalHp, atk: enemies[0].atk, def: enemies[0].def,
@@ -2906,7 +2906,7 @@
     box.innerHTML =
       '<div class="mb-stage" style="--abg:' + arena.bg + '">' +
         '<div class="mb-art">' + monsterArt(fl.art, fl.tint) + '</div>' +
-        '<div class="mb-arena">' + arena.name + '</div>' +
+        '<div class="mb-arena">' + esc(t.arenaName || arena.name) + '</div>' +
       '</div>' +
       '<div class="set-row" style="display:block;border-color:#E3CBA6">' +
         '<div style="display:flex;align-items:baseline;gap:6px"><b>' + esc(t.name) + '</b>' +
