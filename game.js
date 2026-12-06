@@ -1649,8 +1649,6 @@
     fl.atk = Math.round(1 + 0.09 * i * i);
     fl.def = Math.round(0.55 * i);
   });
-  /* 每层要的账号等级：第 1 层 Lv.1，之后每层 +2 级，第 30 层 Lv.59 */
-  function towerReqLv(i) { return 1 + Math.max(0, i) * 2; }
   function towerFloorAt(i) { return TOWER_CLIMB[i] || TOWER_CLIMB[0]; }
   /* ===== 怪物立绘：同一套圆润可爱的手绘风，用形状区分种类 ===== */
   /* 怪物立绘：统一画风（同一套描边/高光/投影/眼睛），每只一个标志物 */
@@ -2517,10 +2515,6 @@
     }
     if (fIdx < 0 || fIdx >= TOWER_CLIMB.length) return false;
     if (!spiritOn) { toast('先在装备栏装备一只便灵再爬塔'); openMenu('equip'); return false; }
-    if (!towerFloorOpen(fIdx)) {
-      if (lv < towerReqLv(fIdx)) return toast('等级不够 · 第 ' + (fIdx + 1) + ' 层需要 Lv.' + towerReqLv(fIdx));
-      return toast('先攻克第 ' + fIdx + ' 层');
-    }
     var cost = getTowerTicketCost(fIdx);
     if (bagCount('towerkey') < cost) return toast('需要 ' + cost + ' 张挑战塔门票');
     takeItem('towerkey', cost);
@@ -2747,7 +2741,7 @@
   }
 
   /* 塔：一层一层往上，上一层过了才开下一层 */
-  function towerFloorOpen(i) { return i === 0 || (!!towerCleared[i - 1] && lv >= towerReqLv(i)); }
+  function towerFloorOpen(i) { return i >= 0 && i < TOWER_CLIMB.length; }
   function towerClearedCount() { return TOWER_CLIMB.filter(function (_, i) { return towerCleared[i]; }).length; }
   function towerNextFloor() {
     for (var i = 0; i < TOWER_CLIMB.length; i++) if (!towerCleared[i]) return i;
@@ -2849,9 +2843,7 @@
     TOWER_CLIMB.forEach(function (fl, i) {
       var cleared = !!towerCleared[i];
       var open = towerFloorOpen(i);
-      if (!open && !cleared && i > nextF) return;   /* 只露到下一层，后面的先藏住 */
       var cost = getTowerTicketCost(i);
-      var lvShort = lv < towerReqLv(i);
       var cls = 'tw-row' + (cleared ? ' done' : '') + (open ? '' : ' lock') + (fl.boss ? ' boss' : '');
       html += '<div class="' + cls + '" data-tf="' + i + '">' +
         '<span class="tw-n">' + (i + 1) + '</span>' +
@@ -2863,10 +2855,9 @@
           '<div class="tw-drop">掉落 ' + fl.reward.items.map(function (x) { return itemName(x.id) + '×' + x.n; }).join('、') + '</div>' +
         '</div>' +
         '<div class="tw-act">' +
-          (cleared ? '<span class="tw-state">已攻克</span>'
+          (cleared ? '<span class="tw-state">已攻克</span><span class="tw-go">再战</span>'
             : open ? '<span class="tw-cost">' + cost + ' 张</span><span class="tw-go">挑战</span>'
-              : lvShort ? '<span class="tw-state lock">需 Lv.' + towerReqLv(i) + '</span>'
-                : '<span class="tw-state lock">先过上一层</span>') +
+              : '<span class="tw-state lock">未开放</span>') +
         '</div></div>';
     });
     html += '</div>';
