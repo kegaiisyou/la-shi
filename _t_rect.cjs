@@ -1,0 +1,2 @@
+const { chromium } = require('playwright');
+(async()=>{const b=await chromium.launch({executablePath:'/opt/browser/chrome',args:['--no-sandbox']});const p=await b.newPage({viewport:{width:400,height:860}});await p.goto('http://localhost:8899/_prev.html',{waitUntil:'domcontentloaded'});await p.waitForTimeout(900);const r=await p.evaluate(()=>{const el=document.querySelector('#poop');const q=el.getBoundingClientRect();const cs=getComputedStyle(el);return {x:q.x,y:q.y,w:q.width,h:q.height,disp:cs.display,op:cs.opacity}});console.log(r);await b.close()})();

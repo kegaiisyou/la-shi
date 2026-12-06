@@ -1,0 +1,4 @@
+const { chromium } = require('playwright');
+(async()=>{const b=await chromium.launch({executablePath:'/opt/browser/chrome',args:['--no-sandbox']});const p=await b.newPage({viewport:{width:400,height:860}});await p.goto('http://localhost:8899/_prev.html',{waitUntil:'domcontentloaded'});await p.waitForTimeout(1000);await p.evaluate(()=>window.__lsToilet('classic',5)); await p.evaluate(()=>window.__lsFlush()); await p.waitForTimeout(3000);
+console.log(await p.evaluate(()=>{const s=document.querySelector('.tut-spot'),g=document.querySelector('#guideCard [data-gd-go]');const sr=s.getBoundingClientRect(),gr=g.getBoundingClientRect();return {spot:[sr.x,sr.y,sr.width,sr.height,s.style.display],go:[gr.x,gr.y,gr.width,gr.height],z:[getComputedStyle(s).zIndex,getComputedStyle(g).zIndex]}}));
+await b.close()})();

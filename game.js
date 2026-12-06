@@ -1461,7 +1461,7 @@
     { id: 'compressed3', name: '高压压缩', icon: itemPic('compressed'), out: 3, cost: 20, outItem: 'compressed', mat: {}, tech: 'compress1', desc: '20 坨便便一次压成 3 块' },
     { id: 'dry', name: '干粪砖', icon: itemPic('dry'), out: 1, cost: 10, mat: { compressed: 3 }, tech: 'dry1', desc: '压缩便便 ×3 + 便便 ×10 烘干成 1 块' },
     { id: 'fertilizer', name: '有机肥', icon: itemPic('fertilizer'), out: 1, cost: 20, mat: { dry: 2 }, tech: 'ferment1', desc: '干粪砖 ×2 + 便便 ×20 发酵成 1 袋' },
-    { id: 'towerkey', name: '挑战塔门票', icon: itemPic('towerkey'), out: 1, cost: 60, mat: { shards: 3 }, tech: null, lvNeed: 5, desc: '塔碎片 ×3 + 便便 ×60 印成 1 张门票' },
+    { id: 'towerkey', name: '挑战塔门票', icon: itemPic('towerkey'), out: 1, cost: 60, mat: { shards: 3 }, tech: 'towerkey1', desc: '塔碎片 ×3 + 便便 ×60 印成 1 张门票' },
     { id: 'recycle', name: '残渣回收', icon: itemPic('poop'), out: 50, cost: 0, outItem: 'poop', mat: { compressed: 10 }, tech: 'recycle1', desc: '压缩便便 ×10 回收成 50 坨便便' },
     { id: 'gold', name: '黄金便便', icon: itemPic('goldpoop'), out: 1, cost: 50, mat: { fertilizer: 1 }, tech: 'gold1', desc: '有机肥 ×1 + 便便 ×50 固化成 1 块' },
     /* ---- 基础装备：压缩系 ---- */
@@ -1476,7 +1476,8 @@
     { id: 't_tome',   name: '面巾纸圣典', icon: itemPic('t_tome'),   out: 1, equip: true, cost: 90, mat: { tissue: 6 }, tech: 'tissue1', lvNeed: 12, desc: '面巾纸 ×6 + 便便 ×90 装订成册' }
   ];
   var tech = {};
-  function techUnlocked(id) { return !id || !!tech[id]; }
+  var recipeFlags = {};   /* 非研究的配方解锁，例如守塔人任务给的挑战塔门票 */
+  function techUnlocked(id) { return !id || !!tech[id] || !!recipeFlags[id]; }
   /* 一次蓄满能挤几坨：由「双份 / 三份挤压」两个科技叠加决定 */
   function holdMult() {
     var n = 1;
@@ -1520,7 +1521,7 @@
     { id: 'fertilizer', name: '有机肥', icon: itemPic('fertilizer'), tip: '发酵完成的肥料，可固化成黄金便便' },
     { id: 'gold', name: '黄金便便', icon: itemPic('goldpoop'), tip: '稀有收藏品，可用作战斗终结技' },
     { id: 'shards', name: '塔碎片', icon: itemPic('shards'), tip: '挑战塔奖励材料，击败 Boss 的稀有产出' },
-    { id: 'towerkey', name: '挑战塔门票', icon: itemPic('towerkey'), tip: '爬塔凭证 · 每 4 层贵 1 张，Boss 会掉、杂货铺能买' },
+    { id: 'towerkey', name: '挑战塔门票', icon: itemPic('towerkey'), tip: '爬塔凭证 · 每 4 层贵 1 张，守塔人任务解锁配方' },
     { id: 'essence', name: '精华', icon: itemPic('essence'), tip: '击败 Boss 的稀有产出，用于制作终极配方' },
     { id: 'brilliant', name: '璀璨便便', icon: itemPic('brilliant'), tip: '极其稀有的特殊物品 · 可在结伴里当信物' },
     { id: 'moss', name: '便便苔', icon: itemPic('moss'), tip: '探索采集：草原上长出的便便植物' },
@@ -2459,6 +2460,12 @@
   /* ---- 挑战塔状态 ---- */
   var towerBest = 0;
   var towerStars = 0;
+  var towerNpc = { gift: 0, stage: 0, claimed: {} };
+  var TOWER_NPC_QUESTS = [
+    { need: 1, title: '先过第一层', desc: '打赢第 1 层，证明你站得住。', tickets: 2 },
+    { need: 3, title: '拿下第一个守卫', desc: '通关第 3 层，守塔人才认你。', tickets: 2 },
+    { need: 5, title: '再破一关', desc: '通关第 5 层，拿走门票配方。', tickets: 3, recipe: 1 }
+  ];
   var towerCleared = {};            /* { [floorIndex]: true } */
   var towerBattle = null;           /* 当前战斗状态，null=未开战 */
   var towerRafId = null;
@@ -2765,6 +2772,53 @@
   }
 
   /* ---- 挑战塔：楼层表，一层一层往上 ---- */
+  function towerNpcGift() {
+    if (towerNpc.gift) return;
+    towerNpc.gift = 1;
+    addItem('towerkey', 5);
+    persist(); renderTowerFloors(); renderCraftPanel();
+    toast('守塔人给了 5 张挑战塔门票');
+  }
+  function towerNpcClaim() {
+    var q = TOWER_NPC_QUESTS[towerNpc.stage];
+    if (!q) return;
+    if (towerClearedCount() < q.need) return toast('还没打到第 ' + q.need + ' 层');
+    towerNpc.stage++;
+    towerNpc.claimed[q.need] = true;
+    if (q.tickets) addItem('towerkey', q.tickets);
+    if (q.recipe) {
+      recipeFlags.towerkey1 = true;
+      toast('学会了挑战塔门票配方 · 去制作面板看看');
+    } else {
+      toast('守塔人奖励：挑战塔门票 ×' + q.tickets);
+    }
+    persist(); renderTowerFloors(); renderCraftPanel();
+  }
+  function towerNpcHtml() {
+    var cleared = towerClearedCount();
+    var q = TOWER_NPC_QUESTS[towerNpc.stage];
+    var body = '';
+    if (!towerNpc.gift) {
+      body = '<div class="tw-npc-line">新来的？门票不好找，先拿 5 张，省着用。</div>' +
+        '<button type="button" class="sm tw-npc-btn" data-tower-gift="1">领 5 张门票</button>';
+    } else if (!q) {
+      body = '<div class="tw-npc-line">你已经拿到我的配方了。剩下的路，自己印票去走。</div>' +
+        '<span class="tw-npc-done">配方已解锁</span>';
+    } else {
+      var ready = cleared >= q.need;
+      body = '<div class="tw-npc-line"><b>' + (towerNpc.stage + 1) + '/3 · ' + q.title + '</b>' +
+        '<span>' + q.desc + '</span></div>' +
+        '<div class="tw-npc-prog"><i style="width:' + Math.min(100, cleared / q.need * 100) + '%"></i></div>' +
+        '<div class="tw-npc-foot"><small>进度 ' + Math.min(cleared, q.need) + ' / ' + q.need + ' 层 · 奖励 ' +
+          (q.recipe ? '门票配方 + ' : '') + q.tickets + ' 张</small>' +
+          (ready ? '<button type="button" class="sm tw-npc-btn" data-tower-claim="1">领取</button>'
+                 : '<span class="tw-npc-wait">继续爬塔</span>') + '</div>';
+    }
+    return '<div class="tw-npc">' +
+      '<img class="tw-npc-ava" src="assets/art/beetle.webp" alt="守塔人">' +
+      '<div class="tw-npc-main"><div class="tw-npc-name">守塔人 · 老壳</div>' + body + '</div></div>';
+  }
+
   function renderTowerFloors() {
     var b = $('towerBody'); if (!b) return;
     var done = towerClearedCount(), total = TOWER_CLIMB.length, nextF = towerNextFloor();
@@ -2775,6 +2829,7 @@
       '<div class="tw-head-stat"><b>' + done + '</b><i>/ ' + total + '</i></div>' +
       '</div>';
     html += '<div class="tw-bar"><i style="width:' + (total ? (done / total * 100).toFixed(1) : 0) + '%"></i></div>';
+    html += towerNpcHtml();
     html += '<div class="tw-tip">挑战塔门票 ' + tickets + ' 张 · 每 4 层贵 1 张 · 下一层要 ' + getTowerTicketCost(nextF < total ? nextF : total - 1) + ' 张</div>';
     html += '<div class="tw-list">';
     TOWER_CLIMB.forEach(function (fl, i) {
@@ -2799,6 +2854,10 @@
     });
     html += '</div>';
     b.innerHTML = html;
+    var ng = b.querySelector('[data-tower-gift]');
+    if (ng) ng.onclick = towerNpcGift;
+    var nc = b.querySelector('[data-tower-claim]');
+    if (nc) nc.onclick = towerNpcClaim;
     var bk = b.querySelector('[data-tback]');
     if (bk) bk.onclick = function () { towerViewOpen = false; renderTowerPanel(); };
     Array.prototype.forEach.call(b.querySelectorAll('[data-tf]'), function (el) {
@@ -3310,6 +3369,17 @@
         if (o.tech && typeof o.tech === 'object') {
           TECH_NODES.forEach(function (t) { if (o.tech[t.id]) tech[t.id] = true; });
         }
+        recipeFlags = {};
+        if (o.rf && typeof o.rf === 'object') Object.keys(o.rf).forEach(function (k) { if (o.rf[k]) recipeFlags[k] = true; });
+        towerNpc = { gift: 0, stage: 0, claimed: {} };
+        if (o.tn && typeof o.tn === 'object') {
+          towerNpc.gift = o.tn.gift ? 1 : 0;
+          towerNpc.stage = clampInt(o.tn.stage, 0, TOWER_NPC_QUESTS.length);
+          if (o.tn.claimed && typeof o.tn.claimed === 'object') towerNpc.claimed = o.tn.claimed;
+        } else if (numOf(o.towerBest) >= 3) {
+          /* 老档已在爬塔：保留原有门票配方，不让改版把功能收走 */
+          recipeFlags.towerkey1 = true; towerNpc.gift = 1; towerNpc.stage = TOWER_NPC_QUESTS.length;
+        }
         techResearch = null; techQueue = []; researchPending = false;
         if (o.research && typeof o.research === 'object' && o.research.id) {
           var rt = null; TECH_NODES.forEach(function (n) { if (n.id === o.research.id) rt = n; });
@@ -3502,7 +3572,8 @@
       jobs: craftJobs.map(function (j) { return { r: j.rid, n: j.n, d: j.dur, t: j.t0 }; }),
       items: bagItems, equipped: equipped, equipLv: equipLv, spiritLv: spiritLvMap, constel: constelMap,
       skin: curSkin, skinOn: spiritOn ? 1 : 0,
-      unlockV2: true, tutDone: tutDone ? 1 : 0, tutStep: tutStep, rawPoop: rawPoop, tech: tech, daily: daily,
+      unlockV2: true, tutDone: tutDone ? 1 : 0, tutStep: tutStep, rawPoop: rawPoop, tech: tech,
+      rf: recipeFlags, tn: { gift: towerNpc.gift ? 1 : 0, stage: towerNpc.stage, claimed: towerNpc.claimed }, daily: daily,
       brilliant: brilliant, acquired: skinGranted, quests: questClaimed,
       towerClimb: true, towerBest: towerBest, towerStars: towerStars, towerCleared: towerCleared, towerFight: towerFightSnap(),
       explore: { pro: exploreData.progress, kills: exploreData.kills, boss: exploreData.boss, gather: exploreData.gather,
@@ -4666,7 +4737,8 @@
     syncing = false;
     var epoch = resetEpoch;
     bag = 0; toiletReset(); lv = 1; best = 0; vesselLevel = 0; bagItems = {}; equipped = {};
-    rawPoop = 0; resEarned = 0; resSpent = 0; itemEarned = {}; itemSpent = {}; saveRev = 0; saveAt = 0; tech = {};
+    rawPoop = 0; resEarned = 0; resSpent = 0; itemEarned = {}; itemSpent = {}; saveRev = 0; saveAt = 0; tech = {}; recipeFlags = {};
+    towerNpc = { gift: 0, stage: 0, claimed: {} };
     daily = freshDaily();
     combo = 0; comboBest = 0; curSkin = 'classic';
     comboBuffUntil = 0; comboBuffLv = 0; updateComboBuffHud();
@@ -6085,29 +6157,30 @@
      ============================================================ */
   var tutDone = false, tutStep = 0;
   var TUT_STEPS = [
-    { id: 'tap', title: '先挤一坨便便',
-      desc: '按住中间虚线圈里别松手，看到夜壶条涨起来再松手。',
+    { id: 'tap', title: '按住中间挤便便',
+      desc: '按住中间虚线圆圈，夜壶条涨满再松手。', target: '#poop', tip: '按住这里', round: true,
       check: function () { return toilet > 0 || bag > 0; } },
-    { id: 'flush', title: '把便便倒进袋子',
-      desc: '夜壶满了点「倒夜壶」，倒进袋子的才算能用的便便。',
+    { id: 'flush', title: '倒进袋子',
+      desc: '夜壶满了，点右下角「倒夜壶」。', target: '#flush', tip: '点这里',
       check: function () { return rawPoop > 0; } },
-    { id: 'tech', title: '便便还能升科技',
-      desc: '袋里的便便能当钱花：科技树先点「双份挤压」，一次挤得更多；容器、产出也都在这升。',
-      panel: 'tech', btn: '去科技树' },
-    { id: 'spirit', title: '记得领一只便灵',
-      desc: '便灵决定战斗三围和挂机产出。新手任务升到 5 级会直接送一只，别忘了去领。',
-      panel: 'task', btn: '去任务中心' },
+    { id: 'tech', title: '去科技树升一级',
+      desc: '点下面按钮，先研究「双份挤压」，一次能挤更多。',
+      panel: 'tech', btn: '去科技树', target: '#guideCard [data-gd-go]' },
+    { id: 'spirit', title: '领第一只便灵',
+      desc: '升到 5 级后，去任务中心领便灵；它决定挂机产出和战斗。',
+      panel: 'task', btn: '去任务中心', target: '#guideCard [data-gd-go]' },
     { id: 'done', title: '剩下的交给你',
-      desc: '便便攒够 10 坨就能压成压缩便便，之后做装备、刷地图、结伴抽便灵，慢慢玩。', last: true }
+      desc: '下一步：研究「压缩成型技术」，再攒 10 坨压成压缩便便，做装备、刷地图、结伴抽便灵。', last: true }
   ];
-  var tutEl = null;
+
+  var tutEl = null, tutSpotEl = null, tutArrowEl = null;
   function tutCurrent() { return TUT_STEPS[tutStep] || null; }
   function tutRender() {
     if (!tutEl) return;
-    if (window.__gdHide) { tutEl.classList.remove('on'); tutEl.innerHTML = ''; document.body.classList.remove('tut-on'); return; }
+    if (window.__gdHide) { tutEl.classList.remove('on'); tutEl.innerHTML = ''; document.body.classList.remove('tut-on'); tutSpot(); return; }
     if (tutDone || !tutCurrent()) {
       tutEl.classList.remove('on'); tutEl.innerHTML = '';
-      document.body.classList.remove('tut-on');
+      document.body.classList.remove('tut-on'); tutSpot();
       return;
     }
     document.body.classList.add('tut-on');
@@ -6122,10 +6195,10 @@
         ? '<button type="button" class="primary gd-btn" data-gd-end="1">开始玩</button>'
         : (st.panel ? '<button type="button" class="primary gd-btn" data-gd-go="' + st.panel + '">' + st.btn + '</button>' : '') +
           (st.check ? '<span class="gd-wait">' + ICONS.check + ' 做到就自动进入下一步</span>'
-                    : '<button type="button" class="ghost gd-btn" data-gd-next="1">知道了</button>')) +
+                    : (st.panel ? '' : '<button type="button" class="ghost gd-btn" data-gd-next="1">知道了</button>'))) +
       '</div>';
     tutEl.classList.add('on');
-    tutPlace();
+    tutPlace(); tutSpot();
   }
   /* 卡片贴在页脚上方：页脚高度随屏变化（夜壶条 / 世界频道），实时量 */
   function tutPlace() {
@@ -6134,6 +6207,31 @@
     /* 用页脚顶边算，别只用高度：页脚含安全区/蓄力条时会量少，卡片会压住夜壶条 */
     var gap = foot ? Math.round(window.innerHeight - foot.getBoundingClientRect().top + 8) : 128;
     tutEl.style.bottom = gap + 'px';
+  }
+  function tutSpot() {
+    if (!tutSpotEl) return;
+    var st = tutCurrent();
+    var hide = !tutEl || !tutEl.classList.contains('on') || tutDone || !st || !st.target;
+    var target = hide ? null : document.querySelector(st.target);
+    if (!target || !target.offsetParent || !target.getBoundingClientRect().width) {
+      tutSpotEl.style.display = 'none'; tutArrowEl.style.display = 'none'; return;
+    }
+    var r = target.getBoundingClientRect();
+    tutSpotEl.style.display = 'block';
+    tutSpotEl.style.left = (r.left - 5) + 'px';
+    tutSpotEl.style.top = (r.top - 5) + 'px';
+    tutSpotEl.style.width = (r.width + 10) + 'px';
+    tutSpotEl.style.height = (r.height + 10) + 'px';
+    tutSpotEl.style.borderRadius = st.round ? '999px' : '14px';
+    if (!st.tip) { tutArrowEl.style.display = 'none'; return; }
+    tutArrowEl.style.display = 'block';
+    tutArrowEl.textContent = st.tip;
+    var aw = tutArrowEl.offsetWidth || 68;
+    var left = Math.max(8, Math.min(window.innerWidth - aw - 8, r.left + r.width / 2 - aw / 2));
+    var above = r.top > 74;
+    tutArrowEl.style.left = left + 'px';
+    tutArrowEl.style.top = above ? (r.top - 28) + 'px' : (r.bottom + 8) + 'px';
+    tutArrowEl.classList.toggle('below', !above);
   }
   function tutAdvance() {
     var st = tutCurrent();
@@ -6150,7 +6248,7 @@
     if (tutDone) return;
     var st = tutCurrent();
     if (st && st.check && st.check()) { tutAdvance(); return; }
-    tutRender();
+    tutRender(); tutSpot();
   }
   function tutInit() {
     if (tutEl) return;
@@ -6158,6 +6256,9 @@
     tutEl.id = 'guideCard'; tutEl.className = 'guide-card';
     window.__gdHold = function (hide) { window.__gdHide = !!hide; tutRender(); };
     document.body.appendChild(tutEl);
+    tutSpotEl = document.createElement('div'); tutSpotEl.className = 'tut-spot'; tutSpotEl.style.display = 'none';
+    tutArrowEl = document.createElement('div'); tutArrowEl.className = 'tut-arrow'; tutArrowEl.style.display = 'none';
+    document.body.appendChild(tutSpotEl); document.body.appendChild(tutArrowEl);
     syncHelperVisible();
     tutEl.addEventListener('click', function (e) {
       var t = e.target;
@@ -6173,7 +6274,8 @@
       }
     });
     tutRender();
-    window.addEventListener('resize', tutPlace);
+    window.addEventListener('resize', function () { tutPlace(); tutSpot(); });
+    window.addEventListener('scroll', tutSpot, true);
     setInterval(tutTick, 900);
   }
 
@@ -7170,6 +7272,12 @@
     };
     out.rawPoop = clampInt(out.res.earned - out.res.spent, 0, RES_MAX);
     out.tech = mergeMap(local.tech, remote.tech);
+    out.rf = mergeMap(local.rf, remote.rf);
+    function tnOf(o) { return (o && o.tn && typeof o.tn === 'object') ? o.tn : {}; }
+    var tna = tnOf(local), tnb = tnOf(remote);
+    out.tn = { gift: (tna.gift || tnb.gift) ? 1 : 0,
+      stage: Math.max(numOf(tna.stage), numOf(tnb.stage)),
+      claimed: mergeMap(tna.claimed, tnb.claimed) };
     out.research = (local && local.research && local.research.id) ? local.research : ((remote && remote.research && remote.research.id) ? remote.research : null);
     out.rq = (local && Array.isArray(local.rq)) ? local.rq : ((remote && Array.isArray(remote.rq)) ? remote.rq : []);
     out.rp = (local && local.rp) ? 1 : 0;
@@ -7240,6 +7348,16 @@
       try { localStorage.setItem('ls_skin_on', spiritOn ? '1' : '0'); } catch (e) {}
     }
     rawPoop = numOf(d.rawPoop) || bag; loadResCounters(d); tech = d.tech || {};
+    recipeFlags = {};
+    if (d.rf && typeof d.rf === 'object') Object.keys(d.rf).forEach(function (k) { if (d.rf[k]) recipeFlags[k] = true; });
+    towerNpc = { gift: 0, stage: 0, claimed: {} };
+    if (d.tn && typeof d.tn === 'object') {
+      towerNpc.gift = d.tn.gift ? 1 : 0;
+      towerNpc.stage = clampInt(d.tn.stage, 0, TOWER_NPC_QUESTS.length);
+      if (d.tn.claimed && typeof d.tn.claimed === 'object') towerNpc.claimed = d.tn.claimed;
+    } else if (numOf(d.towerBest) >= 3) {
+      recipeFlags.towerkey1 = true; towerNpc.gift = 1; towerNpc.stage = TOWER_NPC_QUESTS.length;
+    }
     techResearch = null; techQueue = []; researchPending = false;
     if (d.research && typeof d.research === 'object' && d.research.id) {
       var rt2 = techById(d.research.id);
@@ -7298,7 +7416,7 @@
   var saveExtras = {};   /* 云端档里有、当前逻辑还不认识的字段，原样留着重推回去 */
   var SAVE_KNOWN_KEYS = ['v','rev','updatedAt','bag','toilet','vesselLevel','autoOn','lastAutoAt',
     'autoOfflineMs','holdSince','items','equipped','rawPoop','tech','daily','brilliant','acquired','quests',
-    'towerBest','towerStars','towerCleared','towerFight','res','healed','explore','npc','wish','skin','skinOn'];
+    'towerBest','towerStars','towerCleared','towerFight','res','healed','explore','npc','wish','skin','skinOn','rf','tn'];
 
   /* 版本迁移：按 v 逐级补默认值，只补不删 */
   function migrateSave(d) {
