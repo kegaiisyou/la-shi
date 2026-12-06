@@ -926,7 +926,7 @@
     toast('卖出 ' + itemName(fid) + ' ×' + fmt(n) + ' · 得 ' + fmt(n * FLAVOR_SELL) + ' 便便币');
   }
   function marketValue() {
-    var v = rawPoop;
+    var v = bag + rawPoop;
     SKINS.forEach(function (sk) { v += bagCount(flavorIdOf(sk.id)) * FLAVOR_SELL; });
     return v;
   }
