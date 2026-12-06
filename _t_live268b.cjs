@@ -1,0 +1,13 @@
+const { chromium } = require('playwright');
+(async()=>{const b=await chromium.launch({executablePath:'/opt/browser/chrome',args:['--no-sandbox']});const p=await b.newPage({viewport:{width:400,height:860}});const errs=[];p.on('pageerror',e=>errs.push(String(e)));
+await p.goto('https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/?cb='+Date.now(),{waitUntil:'domcontentloaded',timeout:60000});await p.waitForTimeout(2500);
+await p.evaluate(()=>localStorage.clear());await p.reload({waitUntil:'domcontentloaded'});await p.waitForTimeout(2800);
+const f=p.frameLocator('iframe'); await f.locator('[data-gd-skip]').click().catch(()=>{});
+await f.locator('.side-rail button').filter({hasText:'更多'}).click().catch(()=>{}); await p.waitForTimeout(300);
+await f.locator('.menu-rail button').filter({hasText:'探索'}).click().catch(()=>{}); await p.waitForTimeout(400);
+await f.locator('.tower-card').click(); await p.waitForTimeout(400);
+const before=await f.locator('.tw-npc').innerText(); const t0=await f.locator('.tw-tip').innerText();
+await f.locator('[data-tower-gift]').click(); await p.waitForTimeout(300);
+const after=await f.locator('.tw-npc').innerText(); const t1=await f.locator('.tw-tip').innerText();
+console.log(JSON.stringify({before:before.slice(0,50),t0,after:after.slice(0,40),t1,errs}));
+await p.screenshot({path:'_s279_live268_npc.png'}); await b.close()})();

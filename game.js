@@ -3376,8 +3376,8 @@
           towerNpc.gift = o.tn.gift ? 1 : 0;
           towerNpc.stage = clampInt(o.tn.stage, 0, TOWER_NPC_QUESTS.length);
           if (o.tn.claimed && typeof o.tn.claimed === 'object') towerNpc.claimed = o.tn.claimed;
-        } else if (numOf(o.towerBest) >= 3) {
-          /* 老档已在爬塔：保留原有门票配方，不让改版把功能收走 */
+        } else if (!o.rf && !o.tn) {
+          /* 改版前的老档：门票配方原本已开放，保留，不让更新把功能收走 */
           recipeFlags.towerkey1 = true; towerNpc.gift = 1; towerNpc.stage = TOWER_NPC_QUESTS.length;
         }
         techResearch = null; techQueue = []; researchPending = false;
@@ -7355,7 +7355,7 @@
       towerNpc.gift = d.tn.gift ? 1 : 0;
       towerNpc.stage = clampInt(d.tn.stage, 0, TOWER_NPC_QUESTS.length);
       if (d.tn.claimed && typeof d.tn.claimed === 'object') towerNpc.claimed = d.tn.claimed;
-    } else if (numOf(d.towerBest) >= 3) {
+    } else if (!d.rf && !d.tn) {
       recipeFlags.towerkey1 = true; towerNpc.gift = 1; towerNpc.stage = TOWER_NPC_QUESTS.length;
     }
     techResearch = null; techQueue = []; researchPending = false;
