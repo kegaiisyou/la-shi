@@ -826,6 +826,8 @@
       if (b) b.n += a.n; else toiletBatches.unshift(a);
     }
     toilet += n;
+    ensureDaily();
+    daily.variety = Math.max(daily.variety || 0, toiletTypes());
   }
   function toiletWorth() {
     return 1;
@@ -903,7 +905,14 @@
     batches.forEach(function (b, i) {
       if (!b.s) return;
       var n = i === batches.length - 1 ? pool - given : Math.floor(pool * (b.n * b.w) / total);
-      if (n > 0) { addItem(flavorIdOf(b.s), n); given += n; }
+      if (n > 0) {
+        addItem(flavorIdOf(b.s), n);
+        ensureDaily();
+        daily.flavor = (daily.flavor || 0) + n;
+        daily.flavorBy = daily.flavorBy || {};
+        daily.flavorBy[b.s] = (daily.flavorBy[b.s] || 0) + n;
+        given += n;
+      }
     });
   }
   /* 只许卖不许买；经典便便 1 币，其余按稀有度折算固定回收价 */
@@ -982,8 +991,87 @@
     var d = new Date();
     return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
   }
-  function freshDaily() { return { date: todayKey(), craft: 0, fullFlush: 0, combo: 0, autoFlush: 0, claimed: {} }; }
+  function freshDaily() {
+    return { date: todayKey(), craft: 0, fullFlush: 0, combo: 0, autoFlush: 0,
+      flavor: 0, flavorBy: {}, variety: 0, sell: 0,
+      plan: null, bonusClaimed: false, claimed: {} };
+  }
   var daily = freshDaily();
+  /* 每日任务按等级 + 当前便灵构成生成；当天不再重抽，避免反复刷新换任务 */
+  function dailyTier() {
+    if (lv < 10) return 0;
+    if (lv < 30) return 1;
+    if (lv < 60) return 2;
+    return 3;
+  }
+  function dailyOwnedSkins() {
+    return SKINS.filter(function (sk) { return sk.id === 'classic' || unlocked(sk); });
+  }
+  function buildDailyPlan() {
+    var tier = dailyTier(), owned = dailyOwnedSkins();
+    if (!owned.length) owned = [skinById('classic')];
+    var equipped = owned.filter(function (sk) { return sk.id === curSkin; })[0] || owned[owned.length - 1];
+    var flavorId = flavorIdOf(equipped.id);
+    var flavorName = equipped.name.replace(/屎$/, '') + '味便便';
+    var coins = [20, 35, 55, 80][tier];
+    var qty = [2, 3, 5, 8][tier];
+    var mats = [{ shards: 2 }, { ore: 2 }, { essence: 1 }, { crystal: 1 }][tier];
+    var plan = [];
+    plan.push({ id: 'fullFlush', kind: 'fullFlush', icon: itemPic('t_vessel'), name: '满桶冲水',
+      goal: [1, 1, 2, 2][tier], reward: { raw: coins + 5, items: mats } });
+    plan.push({ id: 'combo', kind: 'combo', icon: itemPic('t_combo'), name: '连击手感',
+      goal: [3, 5, 8, 12][tier], reward: { raw: coins, items: (function () { var o = {}; o[flavorId] = qty; return o; })() } });
+    plan.push({ id: 'flavor', kind: 'flavor', icon: itemPic('poop'), name: '收取 ' + flavorName,
+      goal: [5, 10, 18, 30][tier], skin: equipped.id,
+      reward: { raw: coins, items: (function () { var o = {}; o[flavorId] = qty; return o; })() } });
+    if (owned.length >= 3) {
+      var vGoal = Math.min(owned.length, [2, 3, 4, 5][tier]);
+      plan.push({ id: 'variety', kind: 'variety', icon: itemPic('t_combo'), name: '今日杂食',
+        goal: Math.max(2, vGoal), reward: { raw: coins + 15, items: mats } });
+    } else {
+      plan.push({ id: 'craft', kind: 'craft', icon: itemPic('t_craft'), name: '今日制作',
+        goal: [1, 2, 3, 4][tier], reward: { raw: coins + 10, items: mats } });
+    }
+    return plan;
+  }
+  function dailyPlan() {
+    ensureDaily();
+    if (!daily.plan || !Array.isArray(daily.plan) || !daily.plan.length) daily.plan = buildDailyPlan();
+    return daily.plan;
+  }
+  function dailyProgress(t) {
+    if (!t) return 0;
+    if (t.kind === 'flavor') return (daily.flavorBy && daily.flavorBy[t.skin]) || 0;
+    if (t.kind === 'variety') return daily.variety || 0;
+    return daily[t.id] || 0;
+  }
+  function grantDailyReward(r) {
+    if (typeof r === 'number') { addRaw(r); return; }
+    if (!r) return;
+    if (r.raw) addRaw(r.raw);
+    if (r.items) Object.keys(r.items).forEach(function (id) { addItem(id, r.items[id]); });
+    if (r.brilliant) addItem('brilliant', r.brilliant);
+  }
+  function claimDailyTask(id) {
+    var plan = dailyPlan(), t = null;
+    plan.forEach(function (x) { if (x.id === id) t = x; });
+    ensureDaily();
+    if (!t || daily.claimed[t.id] || dailyProgress(t) < t.goal) return;
+    daily.claimed[t.id] = true;
+    grantDailyReward(t.reward);
+    persist(); renderTaskPanel(); renderBagPanel(); renderTechPanel();
+    sfxUnlock(); toast('领取 · ' + taskRewardLabel(t));
+    if (plan.every(function (x) { return daily.claimed[x.id]; })) toast('每日全清 · 记得领额外璀璨便便');
+  }
+  function claimDailyBonus() {
+    var plan = dailyPlan();
+    if (daily.bonusClaimed) return;
+    if (!plan.every(function (t) { return daily.claimed[t.id]; })) return toast('还有每日任务没领');
+    daily.bonusClaimed = true;
+    addItem('brilliant', 1);
+    persist(); renderTaskPanel(); renderBagPanel(); renderTechPanel(); sfxUnlock();
+    toast('每日全清 · 获得 1 颗璀璨便便');
+  }
   function ensureDaily() {
     if (daily && daily.date === todayKey()) return;
     daily = freshDaily();
@@ -3747,16 +3835,19 @@
         holdSince = (typeof o.holdSince === 'number' && isFinite(o.holdSince) && o.holdSince > 0) ? o.holdSince : 0;
         if (o.daily && typeof o.daily === 'object' && o.daily.date === todayKey()) {
           var d = o.daily;
-          ['craft', 'fullFlush', 'combo', 'autoFlush'].forEach(function (k) {
-            daily[k] = clampInt(d[k], 0, k === 'combo' ? 1000000 : 1000000);
+          ['craft', 'fullFlush', 'combo', 'autoFlush', 'flavor', 'variety', 'sell'].forEach(function (k) {
+            daily[k] = clampInt(d[k], 0, 1000000);
           });
+          daily.flavorBy = (d.flavorBy && typeof d.flavorBy === 'object') ? d.flavorBy : {};
+          daily.plan = (d.plan && Array.isArray(d.plan) && d.plan.length) ? d.plan : null;
+          daily.bonusClaimed = !!d.bonusClaimed;
           /* 老档当天进度：旧「冲水」折算到「满桶冲水」，避免刷新后白做 */
           if (!daily.fullFlush && typeof d.flush === 'number') {
-            daily.fullFlush = Math.min(clampInt(d.flush, 0, 1000000), DAILY_DEFS[1].goal);
+            daily.fullFlush = Math.min(clampInt(d.flush, 0, 1000000), 2);
           }
           daily.claimed = {};
           if (d.claimed && typeof d.claimed === 'object') {
-            DAILY_DEFS.forEach(function (t) { daily.claimed[t.id] = !!d.claimed[t.id]; });
+            Object.keys(d.claimed).forEach(function (k) { daily.claimed[k] = !!d.claimed[k]; });
             if (d.claimed.flush) daily.claimed.fullFlush = true;
           }
         }
@@ -6483,19 +6574,32 @@
       return '<button type="button" data-task-cat="' + c.id + '"' + (taskCat === c.id ? ' class="on"' : '') + '>' + c.name + '</button>';
     }).join('') + '</div>';
     if (taskCat === 'daily') {
-      DAILY_DEFS.forEach(function (t) {
-        var p = Math.min(daily[t.id] || 0, t.goal);
+      var plan = dailyPlan(), claimedN = 0;
+      plan.forEach(function (t) { if (daily.claimed[t.id]) claimedN++; });
+      html += '<div class="daily-hero"><div><b>今日目标 · 难度 ' + (dailyTier() + 1) + '</b>' +
+        '<span>按 Lv.' + lv + ' 与 ' + dailyOwnedSkins().length + ' 只便灵生成</span></div>' +
+        '<span>' + claimedN + ' / ' + plan.length + '</span></div>';
+      plan.forEach(function (t) {
+        var p = Math.min(dailyProgress(t), t.goal);
         var done = p >= t.goal, claimed = !!daily.claimed[t.id];
         var pct = Math.min(100, p / t.goal * 100).toFixed(1);
         html += '<div class="task-card' + (claimed ? ' done' : '') + '">' +
           '<div class="task-head"><span class="task-ico">' + t.icon + '</span>' +
           '<div><b>' + t.name + '</b><span>' + fmt(p) + ' / ' + fmt(t.goal) + '</span></div></div>' +
           '<div class="task-bar"><i style="width:' + pct + '%"></i></div>' +
-          '<div class="task-foot"><span>奖励 ' + itemPic('poop') + ' ' + fmt(t.reward) + '</span>' +
+          '<div class="task-foot"><span>奖励 ' + taskRewardLabel(t) + '</span>' +
           (claimed ? '<span class="task-tag">已领取</span>' :
             done ? '<button type="button" class="primary" data-task="' + t.id + '">领取</button>' :
             '<span>进行中</span>') + '</div></div>';
       });
+      var allDone = plan.every(function (t) { return daily.claimed[t.id]; });
+      html += '<div class="task-card daily-bonus' + (daily.bonusClaimed ? ' done' : '') + '">' +
+        '<div class="task-head"><span class="task-ico">' + ICONS.star + '</span>' +
+        '<div><b>全清奖励</b><span>所有每日任务领完后，额外再给 1 颗璀璨便便</span></div></div>' +
+        '<div class="task-foot"><span>额外奖励 ' + ICONS.star + ' 1 璀璨便便</span>' +
+        (daily.bonusClaimed ? '<span class="task-tag">已领取</span>' :
+          allDone ? '<button type="button" class="primary" data-daily-bonus="1">领取</button>' :
+          '<span>还差 ' + (plan.length - claimedN) + ' 个任务</span>') + '</div></div>';
     } else {
       QUEST_DEFS.filter(function (t) { return t.cat === taskCat; }).forEach(function (t) {
         var p = Math.min(questProgress(t), t.goal), done = p >= t.goal, claimed = !!questClaimed[t.id];
@@ -6525,16 +6629,11 @@
       if (q && grantQuest(q)) { sfxUnlock(); toast('任务完成 · ' + q.tip); }
       return;
     }
+    var db = e.target.closest ? e.target.closest('[data-daily-bonus]') : null;
+    if (db) { claimDailyBonus(); return; }
     var btn = e.target.closest ? e.target.closest('[data-task]') : null;
     if (!btn) return;
-    var id = btn.getAttribute('data-task'), def = null;
-    DAILY_DEFS.forEach(function (t) { if (t.id === id) def = t; });
-    ensureDaily();
-    if (!def || daily.claimed[id] || (daily[id] || 0) < def.goal) return;
-    daily.claimed[id] = true;
-    addRaw(def.reward);
-    persist(); renderTaskPanel(); renderBagPanel(); renderTechPanel();
-    sfxUnlock(); toast('领取 · ' + fmt(def.reward) + ' 坨便便');
+    claimDailyTask(btn.getAttribute('data-task'));
   });
 
   /* ============================================================
@@ -7708,6 +7807,12 @@
       fullFlush: Math.max(dailyNum(da, 'fullFlush', 'flush'), dailyNum(db, 'fullFlush', 'flush')),
       combo: Math.max(dailyNum(da, 'combo'), dailyNum(db, 'combo')),
       autoFlush: Math.max(dailyNum(da, 'autoFlush'), dailyNum(db, 'autoFlush')),
+      flavor: Math.max(dailyNum(da, 'flavor'), dailyNum(db, 'flavor')),
+      variety: Math.max(dailyNum(da, 'variety'), dailyNum(db, 'variety')),
+      sell: Math.max(dailyNum(da, 'sell'), dailyNum(db, 'sell')),
+      flavorBy: (da.flavorBy || db.flavorBy || {}),
+      plan: (da.plan || db.plan || null),
+      bonusClaimed: !!(da.bonusClaimed || db.bonusClaimed),
       claimed: {} };
     [da, db].forEach(function (o) {
       if (o.claimed && typeof o.claimed === 'object') {
@@ -7791,12 +7896,15 @@
     }
     if (d.daily && d.daily.date === todayKey()) {
       daily = freshDaily();
-      ['craft', 'fullFlush', 'combo', 'autoFlush'].forEach(function (k) { daily[k] = clampInt(d.daily[k], 0, 1000000); });
+      ['craft', 'fullFlush', 'combo', 'autoFlush', 'flavor', 'variety', 'sell'].forEach(function (k) { daily[k] = clampInt(d.daily[k], 0, 1000000); });
+      daily.flavorBy = (d.daily.flavorBy && typeof d.daily.flavorBy === 'object') ? d.daily.flavorBy : {};
+      daily.plan = (d.daily.plan && Array.isArray(d.daily.plan) && d.daily.plan.length) ? d.daily.plan : null;
+      daily.bonusClaimed = !!d.daily.bonusClaimed;
       if (!daily.fullFlush && typeof d.daily.flush === 'number') {
-        daily.fullFlush = Math.min(clampInt(d.daily.flush, 0, 1000000), DAILY_DEFS[1].goal);
+        daily.fullFlush = Math.min(clampInt(d.daily.flush, 0, 1000000), 2);
       }
       if (d.daily.claimed && typeof d.daily.claimed === 'object') {
-        DAILY_DEFS.forEach(function (t) { daily.claimed[t.id] = !!d.daily.claimed[t.id]; });
+        Object.keys(d.daily.claimed).forEach(function (k) { daily.claimed[k] = !!d.daily.claimed[k]; });
         if (d.daily.claimed.flush) daily.claimed.fullFlush = true;
       }
     }
