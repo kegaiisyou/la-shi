@@ -53,8 +53,10 @@ test('装备栏只负责穿脱与属性对比，强化移到背包和制作台',
   assert.match(js, /强化 1 级/);
   assert.match(js, /function craftUpgradeHtml/);
   assert.match(js, /data-bagpop-up/);
-  assert.match(js, /eq-tile tone-/);
-  assert.match(html, /\.eq-grid-compact/);
+  assert.match(js, /eq-tile eq-pos-/);
+  assert.match(js, /tone-/);
+  assert.match(html, /\.eq-doll-map/);
+  assert.match(js, /eq-pos-/);
   assert.match(html, /\.eq-tile\.tone-atk/);
 });
 

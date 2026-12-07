@@ -3867,6 +3867,19 @@
   function slotGlyph(id) {
     return { weapon: ICONS.sword, armor: ICONS.equip, head: ICONS.helmet, shoes: ICONS.boot, amulet: ICONS.amulet }[id] || ICONS.equip;
   }
+  function slotBodyIcon(id) {
+    var hot = {
+      head: '<circle cx="12" cy="4.2" r="2.7"/>',
+      weapon: '<path d="M7.2 10.8 4.4 17.2"/>',
+      armor: '<rect x="8.7" y="8.4" width="6.6" height="10" rx="2.2"/>',
+      amulet: '<circle cx="12" cy="8.8" r="1.9"/>',
+      shoes: '<path d="M8.6 24.6h3.2M12.2 24.6h3.2"/>',
+      spirit: '<circle cx="12" cy="13.4" r="8.6" fill="none"/>'
+    }[id] || '';
+    return '<svg class="slot-body" viewBox="0 0 24 32" aria-hidden="true">' +
+      '<g class="sb-base"><circle cx="12" cy="4.2" r="2.7"/><path d="M12 6.9v9.8M12 9 7.4 14.2M12 9 16.6 14.2M12 16.7 8.8 25M12 16.7 15.2 25"/></g>' +
+      '<g class="sb-hot">' + hot + '</g></svg>';
+  }
   /* 五套装备：每套五件，共用五条槽位曲线；套装只改系数和效果 */
   var EQUIP_SETS = [
     { id: 'starter', name: '新手套', core: 'shards', coreName: '新手徽章',
@@ -6732,21 +6745,25 @@
         }).join('');
         return chips ? '<div class="eq-sets eq-sets-scroll">' + chips + '</div>' : '';
       })() +
-      '<div class="eq-grid-compact">';
+      '<div class="eq-doll-map">' +
+        '<svg class="eq-body-ghost" viewBox="0 0 80 200" aria-hidden="true">' +
+          '<circle cx="40" cy="20" r="13"/><rect x="26" y="38" width="28" height="72" rx="13"/>' +
+          '<path d="M27 54 14 98M53 54 66 98M32 108 23 148M48 108 57 148M23 148l-2 22M57 148l2 22"/>' +
+        '</svg>';
     EQUIP_SLOTS.forEach(function (sl) {
       var it = equipItemDef(equipped[sl.id]);
       var ok = it && equipUnlocked(it);
       var meta = slotMeta(sl.id);
-      html += '<button type="button" class="eq-tile tone-' + meta.tone + (ok ? '' : ' empty') + '" data-slot="' + sl.id + '" aria-label="' + sl.name + '">' +
-        '<span class="eq-tile-tag">' + sl.name + ' · ' + meta.role + '</span>' +
+      html += '<button type="button" class="eq-tile eq-pos-' + sl.id + ' tone-' + meta.tone + (ok ? '' : ' empty') + '" data-slot="' + sl.id + '" aria-label="' + sl.name + '">' +
+        '<span class="eq-tile-tag">' + slotBodyIcon(sl.id) + '<b>' + sl.name + ' · ' + meta.role + '</b></span>' +
         '<span class="eq-tile-ico">' + (ok ? it.icon : slotGlyph(sl.id)) + '</span>' +
         '<span class="eq-tile-name">' + (ok ? it.name : '未装备') + '</span>' +
         '<span class="eq-tile-lv">' + (ok ? 'Lv.' + equipLvOf(it.id) : '') + '</span>' +
         '</button>';
     });
     var out = skinById(curSkin);
-    html += '<button type="button" class="eq-tile eq-tile-spirit' + (spiritOn ? '' : ' empty') + '" data-spirit="1" aria-label="出战便灵">' +
-        '<span class="eq-tile-tag">便灵 · 协同</span>' +
+    html += '<button type="button" class="eq-tile eq-pos-spirit eq-tile-spirit' + (spiritOn ? '' : ' empty') + '" data-spirit="1" aria-label="出战便灵">' +
+        '<span class="eq-tile-tag">' + slotBodyIcon('spirit') + '<b>便灵 · 协同</b></span>' +
         '<span class="eq-tile-ico spirit-ico">' + (spiritOn ? skinIcon(out) : ICONS.skin) + '</span>' +
         '<span class="eq-tile-name">' + (spiritOn ? out.name : '未出战') + '</span>' +
         '<span class="eq-tile-lv">' + (spiritOn ? 'Lv.' + spiritLv() : '') + '</span>' +

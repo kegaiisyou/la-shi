@@ -139,9 +139,10 @@ test('主界面侧栏改为图标栏并显示更多入口', () => {
   assert.match(html, /\.side-rail button \{\s*width: 36px; height: 36px;/);
 });
 
-test('面板顶部导航改成两行网格，所有页签可见', () => {
-  assert.match(html, /grid-template-columns: repeat\(5, minmax\(0, 1fr\)\)/);
-  assert.doesNotMatch(html.split('v12.6.39 界面重排')[1] || '', /overflow-x: auto/);
+test('面板顶部导航改成单行横向滑动，调试项再多也不换行', () => {
+  assert.doesNotMatch(html, /grid-template-columns: repeat\(5, minmax\(0, 1fr\)\)/);
+  assert.match(html, /\.menu-rail \{[^}]*display: flex; flex-wrap: nowrap;/s);
+  assert.match(html, /\.menu-rail \{[^}]*overflow: auto hidden;/s);
 });
 
 test('浮窗避开底栏并在面板打开时收起', () => {
