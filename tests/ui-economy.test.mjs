@@ -36,3 +36,15 @@ test('重置后存在旧云档/旧云榜回灌护栏', () => {
   assert.match(code, /RESET_CLOUD_GUARD_KEY/);
   assert.match(code, /savePush\(buildSaveObj\(\), \{ force: true \}\)/);
 });
+
+test('行动队列只保留右下悬浮窗，不再内联到制作/探索/研究面板', () => {
+  assert.doesNotMatch(code, /craftQueueHtml\(/);
+  assert.doesNotMatch(code, /class="rs-queue"/);
+  assert.match(html, /\.qd-row \.cq-sub \{[^}]*font-size: 9px;/);
+});
+
+test('排队与队列满都有明确提示，不会点了没反应', () => {
+  assert.match(code, /排队已满 · 等前面的做完再来/);
+  assert.match(code, /已排队 · .{0,30}第 ' \+ queuePos\(\) \+ ' 位/);
+  assert.match(code, /这项研究已在排队 · 不用重复点/);
+});
