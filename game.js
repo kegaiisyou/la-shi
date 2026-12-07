@@ -1036,7 +1036,13 @@
   }
   function dailyPlan() {
     ensureDaily();
-    if (!daily.plan || !Array.isArray(daily.plan) || !daily.plan.length) daily.plan = buildDailyPlan();
+    if (!daily.plan || !Array.isArray(daily.plan) || !daily.plan.length) {
+      daily.plan = buildDailyPlan();
+      /* 旧版每日任务没有 plan 字段但会留下 claimed；新计划和旧任务 id 有重叠，
+         不能把旧领取记录直接套到新任务上，否则新任务一开局就是「已领取」。 */
+      daily.claimed = {};
+      daily.bonusClaimed = false;
+    }
     return daily.plan;
   }
   function dailyProgress(t) {
@@ -1053,6 +1059,7 @@
     if (r.brilliant) addItem('brilliant', r.brilliant);
   }
   function claimDailyTask(id) {
+    ensureDaily();
     var plan = dailyPlan(), t = null;
     plan.forEach(function (x) { if (x.id === id) t = x; });
     ensureDaily();
@@ -1064,6 +1071,7 @@
     if (plan.every(function (x) { return daily.claimed[x.id]; })) toast('每日全清 · 记得领额外璀璨便便');
   }
   function claimDailyBonus() {
+    ensureDaily();
     var plan = dailyPlan();
     if (daily.bonusClaimed) return;
     if (!plan.every(function (t) { return daily.claimed[t.id]; })) return toast('还有每日任务没领');
@@ -3693,7 +3701,6 @@
           toiletBatches.push({ s: sid, n: clampInt(b.n, 1, RES_MAX), w: Math.max(1, numOf(b.w) || skinWorth(sid)) });
         });
         if (toilet > 0 && !toiletBatches.length) toiletBatches.push({ s: curSkin, n: toilet, w: skinWorth(curSkin) });
-    trimToiletBatches();
         trimToiletBatches();
         if (typeof o.skin === 'string' && skinById(o.skin).id === o.skin) {
           curSkin = o.skin;
@@ -3704,7 +3711,8 @@
           try { localStorage.setItem('ls_skin_on', spiritOn ? '1' : '0'); } catch (e) {}
         }
         /* 老档没有 rawPoop：把当前累计便便作为可制作存量，不丢材料 */
-        rawPoop = (typeof o.rawPoop === 'number') ? clampInt(o.rawPoop, 0, 1000000000000000) : bag;
+        rawPoop = (o.rawPoop === undefined || o.rawPoop === null || o.rawPoop === '')
+          ? bag : clampInt(numOf(o.rawPoop), 0, 1000000000000000);
         tech = {};
         if (o.tech && typeof o.tech === 'object') {
           TECH_NODES.forEach(function (t) { if (o.tech[t.id]) tech[t.id] = true; });
@@ -5092,6 +5100,17 @@
     towerNpc = { gift: 0, stage: 0, claimed: {} };
     sysSeen = { tech: 0, craft: 0, spirit: 0 };
     daily = freshDaily();
+    /* 这些进度不在 bag/toilet 里，之前重置会漏掉；重载后又被 persist 写回云端 */
+    skinGranted = null; brilliant = 0; questClaimed = {};
+    tutDone = false; tutStep = 0;
+    spiritLvMap = {}; constelMap = {}; equipLv = {};
+    exploreData = { region:'', progress:{}, kills:{}, boss:{}, gather:{}, enteredAt:0, events:{} };
+    exploreQueue = []; actionQueue = []; craftJobs = [];
+    techResearch = null; techQueue = []; researchPending = false;
+    npcData = { date:'', bought:{}, done:{} };
+    wishPity = 0; wishTotal = 0;
+    towerPendingResume = false; towerAutoChain = true; lastSpiritFlush = 0;
+    saveExtras = {};
     combo = 0; comboBest = 0; curSkin = 'classic';
     comboBuffUntil = 0; comboBuffLv = 0; updateComboBuffHud();
     autoOn = AUTO.ENABLED !== false;
@@ -7847,7 +7866,9 @@
       spiritOn = d.skinOn !== 0;
       try { localStorage.setItem('ls_skin_on', spiritOn ? '1' : '0'); } catch (e) {}
     }
-    rawPoop = numOf(d.rawPoop) || bag; loadResCounters(d); tech = d.tech || {};
+    rawPoop = (d.rawPoop === undefined || d.rawPoop === null || d.rawPoop === '')
+      ? bag : clampInt(numOf(d.rawPoop), 0, 1000000000000000);
+    loadResCounters(d); tech = d.tech || {};
     recipeFlags = {};
     sysSeen = { tech: 0, craft: 0, spirit: 0 };
     if (d.ss && typeof d.ss === 'object') {
@@ -7935,7 +7956,7 @@
     for (k in o) if (SAVE_KNOWN_KEYS.indexOf(k) < 0) saveExtras[k] = o[k];
     var v = numOf(o.v);
     if (v < 4) {
-      o.rawPoop = numOf(o.rawPoop) || numOf(o.bag);
+      if (o.rawPoop === undefined || o.rawPoop === null || o.rawPoop === '') o.rawPoop = numOf(o.bag);
       o.tech = o.tech || {}; o.items = o.items || {}; o.equipped = o.equipped || {};
       o.daily = o.daily || null; o.v = 4;
     }
