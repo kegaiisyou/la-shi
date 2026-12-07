@@ -133,10 +133,10 @@ test('组队收进探索小面板，不再单独占导航', () => {
   assert.match(html, /\.coop-widget/);
 });
 
-test('主界面侧栏改为图标栏并显示更多入口', () => {
+test('主界面侧栏改为图标加标签，入口不再需要先点一次', () => {
   assert.match(code, /var RAIL_IDS = \['bag', 'equip', 'skin', 'tech', 'task', 'craft', 'tower', 'wish', 'rank'\]/);
-  assert.match(code, /var bare = true;/);
-  assert.match(html, /\.side-rail button \{\s*width: 36px; height: 36px;/);
+  assert.match(code, /var bare = false;/);
+  assert.match(html, /\.side-rail button \{\s*width: 44px; height: 46px;/);
 });
 
 test('面板顶部导航改成单行横向滑动，调试项再多也不换行', () => {
@@ -187,11 +187,13 @@ test('签到与生涯计数进存档、进云合并、进重置', () => {
   assert.match(code, /signin = \{ last: '', days: 0 \};/);
 });
 
-test('任务入口有可领红点，签到卡有领取按钮', () => {
+test('任务入口有可领红点与页签提示，签到仍在签到页领取', () => {
   assert.match(code, /function taskDotOn\(\)/);
+  assert.match(code, /function taskReadyCount\(\)/);
   assert.match(code, /class="tb-dot"/);
+  assert.match(code, /task-tab-dot/);
   assert.match(code, /data-signin="1"/);
-  assert.match(code, /data-goto-signin="1"/);
+  assert.doesNotMatch(code, /data-goto-signin="1"/);
   assert.match(html, /\.signin-grid \{ display: grid/);
 });
 
@@ -300,4 +302,38 @@ test('管理员调试台可以一键开全图鉴、全装备和满级', () => {
   assert.match(code, /case 'allEquip':/);
   assert.match(code, /case 'maxLevel':/);
   assert.match(code, /全图鉴 \+ 全便灵 Lv90/);
+});
+
+test('任务中心支持一键领取，并同步顶部任务徽标', () => {
+  assert.match(code, /function taskReadyCount\(\)/);
+  assert.match(code, /function claimAllTasks\(cat\)/);
+  assert.match(code, /data-claim-all=/);
+  assert.match(code, /function updateRailTaskCount\(\)/);
+  assert.match(code, /updateRailTaskCount\(\)/);
+});
+
+test('套装卡同时展示 2 件与 4 件效果', () => {
+  assert.match(code, /function equipTierShort\(setId, t\)/);
+  assert.match(code, /onSet\.tiers\.map/);
+  assert.match(code, /eqi-tier/);
+  assert.match(code, /攻\+15% 暴\+8%/);
+});
+
+test('制作台显示批量数量并在全部前二次确认', () => {
+  assert.match(code, /var allLabel = '全部'/);
+  assert.match(code, /data-n="all"/);
+  assert.match(code, /window\.confirm\(/);
+});
+
+test('便灵图鉴有全部/已获得筛选', () => {
+  assert.match(code, /var spiritFilter = 'all'/);
+  assert.match(code, /data-spirit-filter="all"/);
+  assert.match(code, /data-spirit-filter="owned"/);
+});
+
+test('面板返回支持浏览器返回键与下滑收起', () => {
+  assert.match(code, /history\.pushState\(\{ lsMenu: 1 \}/);
+  assert.match(code, /addEventListener\('popstate'/);
+  assert.match(code, /closeMenuInternal\(true\)/);
+  assert.match(code, /bindMenuSwipe/);
 });
