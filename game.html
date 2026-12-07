@@ -2971,8 +2971,9 @@
   .rv-npcs { display: flex; flex-direction: column; gap: 9px; }
   .rv-npc { padding: 11px 12px; border-radius: 14px; background: #FFFBF2; border: 1px solid var(--line); box-shadow: var(--shA); }
   .rv-npc-head { display: flex; align-items: center; gap: 9px; }
-  .rv-npc-head .rv-npc-ava { display: flex; width: 34px; height: 34px; overflow: hidden; flex: 0 0 34px; border-radius: 50%; display: flex; align-items: center;
-    justify-content: center; font-size: 14px; color: #FFF6E8; background: linear-gradient(160deg,#D89A4E,#A9611C); }
+  .rv-npc-head .rv-npc-ava { display: flex; width: 38px; height: 38px; overflow: hidden; flex: 0 0 38px; border-radius: 50%; align-items: center;
+    justify-content: center; background: radial-gradient(circle at 50% 42%,#FFF7E8 0%,#F5DFC2 60%,#E9C89F 100%); border: 1px solid #E4C79E; }
+  .rv-npc-ava img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .rv-npc-head b { display: block; font-size: 12.5px; color: #6B4222; }
   .rv-npc-head > div span { display: block; font-size: 9px; color: var(--ink3); }
   .rv-npc-talk { margin: 7px 0 8px; font-size: 10px; color: var(--ink2); line-height: 1.5; }
@@ -3931,7 +3932,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.6.46</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.6.47</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -4025,9 +4026,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.6.46.js"></script>
-<script src="cloud.2026.12.6.46.js"></script>
-<script src="game.2026.12.6.46.js"></script>
+<script src="config.2026.12.6.47.js"></script>
+<script src="cloud.2026.12.6.47.js"></script>
+<script src="game.2026.12.6.47.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {

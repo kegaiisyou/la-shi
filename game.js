@@ -2138,7 +2138,7 @@
     }).join('');
     return '<div class="npc-card">' +
       '<div class="npc-head">' +
-        '<img class="npc-ava" src="assets/art/beetle.webp" alt="">' +
+        '<img class="npc-ava" src="assets/art/npc_se_shop.webp" alt="">' +
         '<div class="npc-say"><b>屎壳郎 · 老壳</b>' +
           '<span>“我这儿的货都是自己一车一车推来的，童叟无欺。”</span></div>' +
       '</div>' +
@@ -2354,6 +2354,15 @@
   var REGION_REC_LV = [5, 10, 20, 30, 40, 55, 70, 82, 92, 100];
   function regionRecLv(id) { return REGION_REC_LV[regionIndex(id)] || 5; }
 
+  /* 每个区域 NPC 的专属立绘；没有单独配置时退回老壳的屎壳郎形象 */
+  var NPC_ART = {
+    se_shop:'npc_se_shop', se_scrap:'npc_se_scrap', ma_moss:'npc_ma_moss', ma_hunt:'npc_ma_hunt',
+    or_qm:'npc_or_qm', or_spirit:'npc_or_spirit', te_forge:'npc_te_forge', te_pray:'npc_te_pray',
+    la_forge:'npc_la_forge', la_ore:'npc_la_ore', ab_black:'npc_ab_black', ab_forge:'npc_ab_forge',
+    ru_pray:'npc_ru_pray', dr_iron:'npc_dr_iron', dr_body:'npc_dr_body', cl_maid:'npc_cl_maid',
+    cl_spirit:'npc_cl_spirit', vo_walk:'npc_vo_walk'
+  };
+  function npcArt(n) { return (n && (n.art || NPC_ART[n.id])) || 'beetle'; }
   /* 固定驻扎在每张地图上的 NPC：卖装备/材料的、给便灵出主意的、强化装备的 */
   var REGION_NPCS = {
     sewer: [
@@ -3358,7 +3367,7 @@
                  : '<span class="tw-npc-wait">继续爬塔</span>') + '</div>';
     }
     return '<div class="tw-npc">' +
-      '<img class="tw-npc-ava" src="assets/art/beetle.webp" alt="守塔人">' +
+      '<img class="tw-npc-ava" src="assets/art/npc_tower.webp" alt="守塔人">' +
       '<div class="tw-npc-main"><div class="tw-npc-name">守塔人 · 老壳</div>' + body + '</div></div>';
   }
 
@@ -3566,7 +3575,7 @@
       var npcs = REGION_NPCS[r.id] || [];
       if (!npcs.length) html += '<p class="panel-note">这片区域还没有人愿意定居。</p>';
       html += '<div class="rv-npcs">' + npcs.map(function (n) {
-        var h = '<div class="rv-npc"><div class="rv-npc-head"><span class="rv-npc-ava">' + n.name.slice(-1) + '</span>' +
+        var h = '<div class="rv-npc"><div class="rv-npc-head"><span class="rv-npc-ava"><img src="assets/art/' + npcArt(n) + '.webp" alt=""></span>' +
           '<div><b>' + n.name + '</b><span>' + n.job + '</span></div></div>' +
           '<p class="rv-npc-talk">「' + n.talk + '」</p>';
         if (n.service === 'forge') h += renderForgeBlock();
