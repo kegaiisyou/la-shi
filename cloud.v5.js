@@ -299,14 +299,27 @@
     if (!cloud || !u) return Promise.resolve(false);
     /* 走服务端函数：RLS 的更新策略是「只能改自己绑定的那行」，
        一旦设备匿名身份变了（iframe 存储被隔离）就会整片失败，所以交给 SECURITY DEFINER 的 RPC 处理 */
-    return ensureAuth().then(function () {
-      return send(db.rpc('ls_set_best', { p_username: u, p_best: v }));
-    }).then(function (res) {
-      if (res && res.data === true) return true;
-      return send(db.from(CFG.TABLE).select('best').eq('username', u)).then(function (check) {
-        return !!(check.data && check.data[0] && Number(check.data[0].best) === v);
+    function write() {
+      return ensureAuth().then(function () {
+        return send(db.rpc('ls_set_best', { p_username: u, p_best: v }));
+      }).then(function (res) {
+        if (res && res.data === true) return true;
+        return send(db.from(CFG.TABLE).select('best').eq('username', u)).then(function (check) {
+          return !!(check.data && check.data[0] && Number(check.data[0].best) === v);
+        });
+      }).catch(function () { return false; });
+    }
+    return write().then(function (ok) {
+      if (ok) return true;
+      /* RPC 失败最常见原因：当前设备的匿名身份已变，旧账号行不再属于自己。
+         有记住的账号密码时先静默重绑，再重写一次；没有凭据就交给上层提示重新登录。 */
+      var cred = savedCred && savedCred();
+      if (!cred || !cred.u || !cred.p || sanitize(cred.u) !== u) return false;
+      return claimDevice(u, cred.p).then(function (bound) {
+        if (!bound) return false;
+        return write();
       });
-    }).catch(function () { return false; });
+    });
   }
   function pushBest(username, best) { return setBest(username, best); }
 

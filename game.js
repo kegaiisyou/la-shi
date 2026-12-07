@@ -5540,6 +5540,13 @@
   function syncBagToCloud() {
     var me = window.CloudAuth.me(), epoch = resetEpoch;
     if (!cloudOn || !me) return;
+    /* 重置还没真正清完云榜/云档时，不要拿旧榜分数去写 0，否则 setBest 会一直失败 */
+    try {
+      if (localStorage.getItem(RESET_GUARD_KEY) || localStorage.getItem(RESET_CLOUD_GUARD_KEY)) {
+        syncing = false;
+        return;
+      }
+    } catch (e) {}
     if (syncing) { scheduleSave(); return; }   /* 同步中又冲水：排一次补同步 */
     syncing = true;
     function fail() {
@@ -5547,12 +5554,21 @@
       var t = performance.now();
       if (t - syncFailTip > 3000) {
         syncFailTip = t;
-        toast('云端同步失败，请退出后重新登录绑定设备');
+        toast('云端同步失败 · 请重新登录一次');
       }
     }
     window.CloudAuth.pullBest(me.user).then(function (b) {
       if (epoch !== resetEpoch) { syncing = false; return; }  /* 重置后丢弃在途结果 */
-      if (Number(b) === bag) { syncing = false; return; }
+      var cloudBest = Number(b) || 0;
+      if (cloudBest === bag) { syncing = false; return; }
+      /* 云端榜比本机高：先把差额补回本机，再把两边对齐；不要直接把本机写低 */
+      if (cloudBest > bag) {
+        var add = cloudBest - bag;
+        bag = cloudBest; best = bag; rawPoop += add; lv = levelFrom(bag);
+        persist(); render(); renderSkins(); renderBagPanel();
+        syncing = false;
+        return;
+      }
       window.CloudAuth.setBest(me.user, bag).then(function (ok) {
         if (epoch === resetEpoch && !ok) fail(); else syncing = false;
       }).catch(fail);
@@ -7647,7 +7663,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.6.35';
+  var LS_VER = '2026.12.6.36';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -8481,7 +8497,7 @@
     });
     var t = $('chatTitle');
     if (t) {
-      var label = chatTab === 'world' ? '世界频道' : chatTab === 'team' ? '组队大厅' :
+      var label = chatTab === 'world' ? '世界频道' : chatTab === 'team' ? '招募' :
         chatTab === 'room' ? ('队伍频道' + (coopRoom ? ' · ' + coopRoom.code : '')) :
         (chatPeer ? '私聊 · ' + chatPeer.name : '私聊会话');
       var lead = t.querySelector('svg');

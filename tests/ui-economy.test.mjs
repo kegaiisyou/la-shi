@@ -84,3 +84,21 @@ test('推送冲突也按时间裁决，云端写入时间更新时返回冲突',
   assert.match(cloud, /timeAhead\) && !opt\.force/);
   assert.match(code, /var choice = chooseNewerSave\(now, remote\);/);
 });
+
+test('云端榜同步失败会自动重绑设备并重试', () => {
+  const cloud = readFileSync(path.join(root, 'cloud.v5.js'), 'utf8');
+  assert.match(cloud, /function setBest\(username, value\)/);
+  assert.match(cloud, /var cred = savedCred && savedCred\(\);/);
+  assert.match(cloud, /return claimDevice\(u, cred\.p\).*then\(function \(bound\)/s);
+});
+
+test('重置期间不拿旧云榜写 0，云端榜更高时先补回本机', () => {
+  assert.match(code, /RESET_GUARD_KEY\) \|\| localStorage\.getItem\(RESET_CLOUD_GUARD_KEY\)/);
+  assert.match(code, /if \(cloudBest > bag\) \{/);
+  assert.match(code, /var add = cloudBest - bag;/);
+});
+
+test('聊天面板大厅改名为招募', () => {
+  assert.match(html, /data-ctab="team">招募<\/button>/);
+  assert.match(code, /chatTab === 'team' \? '招募' :/);
+});
