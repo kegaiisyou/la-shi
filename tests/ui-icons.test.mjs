@@ -1,0 +1,35 @@
+import fs from 'node:fs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+const js = fs.readFileSync(new URL('../game.js', import.meta.url), 'utf8');
+const html = fs.readFileSync(new URL('../game.html', import.meta.url), 'utf8');
+
+test('技能、任务、后勤统一使用图形徽章', () => {
+  assert.match(js, /function uiBadge\(/);
+  assert.match(js, /function skillBadge\(/);
+  assert.match(js, /function taskBadge\(/);
+  assert.match(js, /function backlineBadge\(/);
+  assert.match(js, /'<div class="spd-skill">' \+ skillBadge/);
+  assert.match(js, /'<div class="task-head">' \+ taskBadge/);
+});
+
+test('任务不再依赖零散的物品位图或星形兜底作为图标', () => {
+  assert.doesNotMatch(js, /class="task-ico">' \+ t\.icon/);
+  assert.doesNotMatch(js, /class="task-ico">' \+ \(t\.icon \|\| ICONS\.star\)/);
+});
+
+test('装备空槽也有部位图形，不再是纯文字格子', () => {
+  assert.match(js, /weapon: ICONS\.sword/);
+  assert.match(js, /head: ICONS\.helmet/);
+  assert.match(js, /shoes: ICONS\.boot/);
+  assert.match(js, /amulet: ICONS\.amulet/);
+});
+
+test('新手引导整卡居中、箭头尾巴可对准目标中心，且不压行动队列', () => {
+  assert.match(html, /\.guide-card \{[^}]*left: 50%/s);
+  assert.match(html, /\.guide-card\.on \{ transform: translate\(-50%, 0\)/);
+  assert.match(html, /--tail/);
+  assert.match(html, /body\.tut-on \.queue-dock/);
+  assert.match(html, /\.ui-badge\.tone-/);
+});

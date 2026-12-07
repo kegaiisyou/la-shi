@@ -65,9 +65,67 @@
                '<path d="M12 6V3"/>'),
     water: ico('<path d="M12 3.6c3.2 4.2 5 7 5 9.4a5 5 0 0 1-10 0c0-2.4 1.8-5.2 5-9.4Z"/>'),
     link:  ico('<path d="M9.6 14.4l4.8-4.8"/><path d="M13 7.6l1.6-1.6a3.4 3.4 0 0 1 4.8 4.8L17.8 12.4"/>' +
-               '<path d="M11 16.4l-1.6 1.6a3.4 3.4 0 0 1-4.8-4.8L6.2 11.6"/>')
+               '<path d="M11 16.4l-1.6 1.6a3.4 3.4 0 0 1-4.8-4.8L6.2 11.6"/>'),
+    sword: ico('<path d="M14.8 4.6l4.6 4.6-8.4 8.4-4.6-4.6 8.4-8.4Z"/><path d="M6.4 17.6l-2 2M4.4 19.6l1.8-1.8M16.6 7.2l-1.8 1.8"/>'),
+    arrowDown: ico('<path d="M12 4.2v15.6"/><path d="M6.8 14.2L12 19.4l5.2-5.2"/>'),
+    spark: ico('<path d="M12 3.4l1.5 5.1 5.1 1.5-5.1 1.5-1.5 5.1-1.5-5.1-5.1-1.5 5.1-1.5L12 3.4Z"/><path d="M18.4 16.4l.7 2.3 2.3.7-2.3.7-.7 2.3-2.3-.7Z"/>'),
+    helmet: ico('<path d="M4.8 12.2a7.2 7.2 0 0 1 14.4 0v4.2H4.8v-4.2Z"/><path d="M4.8 12.2h14.4M8.2 12.2v4.2M15.8 12.2v4.2"/><path d="M6 16.4v2.8M18 16.4v2.8"/>'),
+    boot: ico('<path d="M8.2 4.8v8.6l-3.2 3.6a2.4 2.4 0 0 0 1.8 4h8.4a2.2 2.2 0 0 0 2.2-2.2v-2.8l-3-1.8-1.2-3.4V4.8H8.2Z"/><path d="M8.2 8.2h5"/>'),
+    amulet: ico('<path d="M7.2 4.4c1.6 2.4 3.2 3.6 4.8 3.6s3.2-1.2 4.8-3.6"/><path d="M12 8v3.2"/><circle cx="12" cy="15.2" r="3.9"/><path d="M12 13.6v1.4l1.2.8"/>')
   };
 
+
+  /* ===================== 统一图形徽章：技能 / 任务 / 后勤 =====================
+     所有图形都套同一个圆角方底，避免有的图标大、有的图标小、有的干脆只有文字。 */
+  var SKILL_STYLE = {
+    burst:  { i: 'bolt',      tone: 'atk' },
+    magic:  { i: 'spark',     tone: 'magic' },
+    def:    { i: 'equip',     tone: 'def' },
+    guard:  { i: 'equip',     tone: 'def' },
+    leech:  { i: 'water',     tone: 'leech' },
+    atkdn:  { i: 'arrowDown', tone: 'ice' },
+    crit:   { i: 'star',      tone: 'gold' },
+    hp:     { i: 'heart',     tone: 'hp' },
+    thorns: { i: 'link',      tone: 'violet' },
+    poison: { i: 'flask',     tone: 'poison' },
+    double: { i: 'sword',     tone: 'atk' },
+    splash: { i: 'boom',      tone: 'atk' }
+  };
+  var BACKLINE_STYLE = {
+    squeeze: { i: 'bolt', tone: 'atk' }, idle: { i: 'clock', tone: 'gold' },
+    harvest: { i: 'broom', tone: 'leech' }, offline: { i: 'timer', tone: 'ice' },
+    autoflush: { i: 'faucet', tone: 'def' }, steal: { i: 'wish', tone: 'violet' },
+    assimilate: { i: 'whirl', tone: 'magic' }, variety: { i: 'star', tone: 'gold' }
+  };
+  var TASK_STYLE = {
+    login: { i: 'cloud', tone: 'blue' }, craft: { i: 'craft', tone: 'amber' },
+    tech: { i: 'tech', tone: 'violet' }, battle: { i: 'sword', tone: 'red' },
+    lv: { i: 'heap', tone: 'gold' }, explore: { i: 'map', tone: 'green' },
+    types: { i: 'skin', tone: 'pink' }, sewer: { i: 'map', tone: 'green' },
+    bag: { i: 'bag', tone: 'brown' }, tower: { i: 'tower', tone: 'slate' }
+  };
+  function uiBadge(glyph, tone, cls) {
+    return '<span class="ui-badge tone-' + (tone || 'brown') + (cls ? ' ' + cls : '') + '">' + glyph + '</span>';
+  }
+  function skillBadge(sk, cls) {
+    var st = SKILL_STYLE[(sk && sk.magic) ? 'magic' : (sk && sk.t)] || SKILL_STYLE.burst;
+    return uiBadge(ICONS[st.i] || ICONS.spark, st.tone, (cls || '') + ' skill-badge');
+  }
+  function backlineBadge(k, cls) {
+    var st = BACKLINE_STYLE[k] || BACKLINE_STYLE.squeeze;
+    return uiBadge(ICONS[st.i] || ICONS.bolt, st.tone, (cls || '') + ' skill-badge');
+  }
+  function taskBadge(t, daily, cls) {
+    var key = daily ? ({ craft:'craft', fullFlush:'def', combo:'battle', autoFlush:'tech',
+                         flavor:'types', variety:'bag' }[t.id] || 'bag') : (t.target || 'bag');
+    var st = TASK_STYLE[key] || TASK_STYLE.bag;
+    return uiBadge(ICONS[st.i] || ICONS.task, st.tone, (cls || '') + ' task-badge');
+  }
+  function taskTabBadge(id) {
+    var st = { signin:{i:'star',tone:'gold'}, novice:{i:'chick',tone:'green'},
+               main:{i:'tower',tone:'slate'}, daily:{i:'task',tone:'amber'} }[id] || {i:'task',tone:'amber'};
+    return uiBadge(ICONS[st.i], st.tone, 'tab-badge');
+  }
 
   /* ============================================================
      1. 皮肤：手工调色板（同一个矢量角色，换配色而不是滤镜）
@@ -3213,7 +3271,7 @@
           (t.poison ? ' · 中毒 ' + t.poison : '') + '</span>' +
       '</div>' +
       '<div class="cap-note" style="max-height:132px;overflow:auto">' + logs + '</div>' +
-      '<div class="mb-skill">技能 · 「' + (t.skill || spiritSkill(curSkin)).n + '」</div>' +
+      '<div class="mb-skill">' + skillBadge(t.skill || spiritSkill(curSkin), 'sm') + '<span>战斗技能 · 「' + (t.skill || spiritSkill(curSkin)).n + '」</span></div>' +
       '<div style="display:flex;gap:8px;margin-top:10px">' +
         (t.ended
           ? '<button class="sm" id="tpBack" style="flex:1">返回战场</button>'
@@ -3266,7 +3324,7 @@
           (t.ended ? '' : ' · 还能挨 ' + Math.max(0, Math.ceil(t.playerHp / Math.max(1, t.atk))) + ' 下') + '</span>' +
       '</div>' +
       '<div class="cap-note" style="max-height:132px;overflow:auto">' + logs + '</div>' +
-      '<div class="mb-skill">技能 · 「' + (t.skill || spiritSkill(curSkin)).n + '」</div>' +
+      '<div class="mb-skill">' + skillBadge(t.skill || spiritSkill(curSkin), 'sm') + '<span>战斗技能 · 「' + (t.skill || spiritSkill(curSkin)).n + '」</span></div>' +
       '<div style="display:flex;gap:8px;margin-top:10px">' +
         (t.ended
           ? '<button class="sm" id="tpBack" style="flex:1">' + (t.explore ? '返回战场' : '返回塔楼') + '</button>'
@@ -3507,7 +3565,9 @@
       ['over', 'mons', 'npcs'].map(function (k) {
         var nm = { over: '概览', mons: '怪物', npcs: '居民' }[k];
         var cnt = k === 'mons' ? regionMonList(r).length : (k === 'npcs' ? (REGION_NPCS[r.id] || []).length : 0);
-        return '<button type="button" data-rtab="' + k + '"' + (regionTab === k ? ' class="on"' : '') + '>' + nm + (cnt ? '<i>' + cnt + '</i>' : '') + '</button>';
+        return '<button type="button" data-rtab="' + k + '"' + (regionTab === k ? ' class="on"' : '') + '>' +
+          '<span class="rv-tab-ico">' + ({ over: ICONS.map, mons: ICONS.tower, npcs: ICONS.coop }[k]) + '</span>' +
+          nm + (cnt ? '<i>' + cnt + '</i>' : '') + '</button>';
       }).join('') + '</div>';
 
     if (regionTab === 'over') {
@@ -3563,7 +3623,7 @@
           '<b>' + m.name + '</b>' +
           '<span class="rv-mon-tag">' + (isBoss ? 'BOSS' : '普通') + '</span>' +
           '<div class="rv-mon-stats"><span>HP ' + fmt(m.hp) + '</span><span>攻 ' + fmt(m.atk) + '</span><span>防 ' + fmt(m.def) + '</span></div>' +
-          '<div class="rv-mon-skill">技能「' + ((m.skill && m.skill.n) || '无') + '」</div>' +
+          '<div class="rv-mon-skill">' + (m.skill ? skillBadge(m.skill, 'sm') : '') + '<span>技能「' + ((m.skill && m.skill.n) || '无') + '」</span></div>' +
           '<div class="rv-mon-drop">掉落 ' + m.reward.items.map(function (x) {
             return itemName(x.id) + '×' + x.n;
           }).join('、') + '</div>' +
@@ -6072,7 +6132,7 @@
   function spiritBacklineHtml(id) {
     var bl = backlineOf(id), prod = charProduction(id);
     var rows = bl.skills.map(function (sk) {
-      return '<div class="spd-bskill"><b>' + sk.n + '</b><span>' + sk.d + '</span></div>';
+      return '<div class="spd-bskill">' + backlineBadge(sk.k, 'sm') + '<div class="spd-bskill-txt"><b>' + sk.n + '</b><span>' + sk.d + '</span></div></div>';
     }).join('');
     return '<div class="spd-back">' +
       '<div class="spd-back-head"><b>后勤技能</b><span>' + bl.skills.length + ' 个 · 随等级增强</span></div>' +
@@ -6111,7 +6171,7 @@
         '<span>等级系数 <b>×' + spiritGrowth(id).toFixed(2) + '</b></span>' +
         '<span>共鸣系数 <b>×' + constelMul(id).toFixed(2) + '</b></span></div>' +
       renderConstelBlock(id) +
-      '<div class="spd-skill"><span class="spd-skill-tag">技能</span><b>' + skl.n + '</b><p>' + skl.d + '</p></div>' +
+      '<div class="spd-skill">' + skillBadge(skl, 'lg') + '<div class="spd-skill-main"><span class="spd-skill-tag">战斗技能</span><b>' + skl.n + '</b><p>' + skl.d + '</p></div></div>' +
       spiritBacklineHtml(id) +
       '<div class="spd-lore"><p>' + ((SKIN_LORE[id] && SKIN_LORE[id].desc) || '便灵图鉴中的一位伙伴。') + '</p>' +
         '<button type="button" class="sm ghost" data-voice="' + id + '">听它说一句</button></div>';
@@ -6569,7 +6629,7 @@
         'style="grid-area:' + (LAYER[sl.id] || 't') + '" aria-label="' + sl.name + '">' +
         (ok
           ? '<span class="equip-pic">' + it.icon + '</span><span class="equip-tag">Lv.' + equipLvOf(it.id) + '</span>'
-          : '<span class="equip-label">' + sl.name + '</span>') +
+          : '<span class="equip-ico">' + ({ weapon: ICONS.sword, armor: ICONS.equip, head: ICONS.helmet, shoes: ICONS.boot, amulet: ICONS.amulet }[sl.id] || ICONS.equip) + '</span><span class="equip-label">' + sl.name + '</span>') +
         '</button>';
     });
     var out = skinById(curSkin);
@@ -7249,7 +7309,7 @@
   function renderTaskPanel() {
     ensureDaily();
     var html = '<div class="set-tabs task-tabs">' + TASK_CATS.map(function (c) {
-      return '<button type="button" data-task-cat="' + c.id + '"' + (taskCat === c.id ? ' class="on"' : '') + '>' + c.name + '</button>';
+      return '<button type="button" data-task-cat="' + c.id + '"' + (taskCat === c.id ? ' class="on"' : '') + '>' + taskTabBadge(c.id) + '<span>' + c.name + '</span></button>';
     }).join('') + '</div>';
     if (taskCat === 'signin') {
       var cur = signinDay(), ready = signinReady();
@@ -7284,7 +7344,7 @@
         var done = p >= t.goal, claimed = !!daily.claimed[t.id];
         var pct = Math.min(100, p / t.goal * 100).toFixed(1);
         html += '<div class="task-card' + (claimed ? ' done' : '') + '">' +
-          '<div class="task-head"><span class="task-ico">' + t.icon + '</span>' +
+          '<div class="task-head">' + taskBadge(t, true) +
           '<div><b>' + t.name + '</b><span>' + fmt(p) + ' / ' + fmt(t.goal) + '</span></div></div>' +
           '<div class="task-bar"><i style="width:' + pct + '%"></i></div>' +
           '<div class="task-foot"><span>奖励 ' + taskRewardLabel(t) + '</span>' +
@@ -7294,7 +7354,7 @@
       });
       var allDone = plan.every(function (t) { return daily.claimed[t.id]; });
       html += '<div class="task-card daily-bonus' + (daily.bonusClaimed ? ' done' : '') + '">' +
-        '<div class="task-head"><span class="task-ico">' + ICONS.star + '</span>' +
+        '<div class="task-head">' + uiBadge(ICONS.star, 'gold', 'task-badge') +
         '<div><b>全清奖励</b><span>所有每日任务领完后，额外再给 1 颗璀璨便便</span></div></div>' +
         '<div class="task-foot"><span>额外奖励 ' + ICONS.star + ' 1 璀璨便便</span>' +
         (daily.bonusClaimed ? '<span class="task-tag">已领取</span>' :
@@ -7312,7 +7372,7 @@
         var p = Math.min(questProgress(t), t.goal), done = p >= t.goal, claimed = !!questClaimed[t.id];
         var ready = done && !claimed;
         html += '<div class="task-card' + (claimed ? ' done' : (ready ? ' ready' : '')) + '">' +
-          '<div class="task-head"><span class="task-ico">' + (t.icon || ICONS.star) + '</span>' +
+          '<div class="task-head">' + taskBadge(t, false) +
           '<div><b>' + t.name + '</b><span>' + t.desc + '</span></div>' +
           (ready ? '<span class="task-ready-tag">可领取</span>' : '') + '</div>' +
           '<div class="task-bar"><i style="width:' + Math.min(100, p / t.goal * 100).toFixed(1) + '%"></i></div>' +
@@ -7386,7 +7446,9 @@
     document.body.classList.add('tut-on');
     var st = tutCurrent(), total = TUT_STEPS.length - 1, idx = Math.min(tutStep, total);
     var pct = Math.round(idx / total * 100);
-    tutEl.innerHTML = '<div class="gd-head"><b>新手引导</b><span>' + (st.last ? '就这些' : (idx + 1) + ' / ' + total) + '</span>' +
+    var gdIcon = { tap: ICONS.heap, flush: ICONS.pot, gear: ICONS.sword, tech: ICONS.tech, spirit: ICONS.skin, done: ICONS.rocket }[st.id] || ICONS.idea;
+    tutEl.innerHTML = '<div class="gd-head">' + uiBadge(gdIcon, 'amber', 'gd-sig') +
+      '<div class="gd-head-txt"><b>新手引导</b><span>' + (st.last ? '就这些' : '第 ' + (idx + 1) + ' 步 · 共 ' + total + ' 步') + '</span></div>' +
       '<button type="button" class="gd-skip" data-gd-skip="1">跳过</button></div>' +
       '<div class="gd-bar"><i style="width:' + (st.last ? 100 : pct) + '%"></i></div>' +
       '<div class="gd-body"><b>' + st.title + '</b><span>' + st.desc + '</span></div>' +
@@ -7429,10 +7491,13 @@
     tutArrowEl.style.display = 'block';
     tutArrowEl.textContent = st.tip;
     var aw = tutArrowEl.offsetWidth || 68;
-    var left = Math.max(8, Math.min(window.innerWidth - aw - 8, r.left + r.width / 2 - aw / 2));
+    var center = r.left + r.width / 2;
+    var left = Math.max(8, Math.min(window.innerWidth - aw - 8, center - aw / 2));
+    var tail = Math.max(12, Math.min(aw - 12, center - left));
     var above = r.top > 74;
     tutArrowEl.style.left = left + 'px';
-    tutArrowEl.style.top = above ? (r.top - 28) + 'px' : (r.bottom + 8) + 'px';
+    tutArrowEl.style.top = above ? (r.top - 30) + 'px' : (r.bottom + 10) + 'px';
+    tutArrowEl.style.setProperty('--tail', tail + 'px');
     tutArrowEl.classList.toggle('below', !above);
   }
   function tutAdvance() {
