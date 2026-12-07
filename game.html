@@ -24,21 +24,56 @@
     --line: #E3CBA6;
   }
 
+  @property --sc-bg1 { syntax: '<color>'; inherits: true; initial-value: #FCF4E4; }
+  @property --sc-bg2 { syntax: '<color>'; inherits: true; initial-value: #F4E2C4; }
+  @property --sc-bg3 { syntax: '<color>'; inherits: true; initial-value: #E9CBA1; }
+  @property --sc-bg4 { syntax: '<color>'; inherits: true; initial-value: #E0BE8E; }
   #game {
+    --sc-bg1: #FCF4E4; --sc-bg2: #F4E2C4; --sc-bg3: #E9CBA1; --sc-bg4: #E0BE8E;
+    --sc-line: rgba(150,110,70,.085); --sc-floor: rgba(198,152,104,.5);
+    --sc-floor2: rgba(178,130,84,.42); --sc-vig: rgba(120,76,34,.17);
+    --sc-glow: rgba(255,240,205,.62); --sc-dots: none;
     position: relative;
     width: min(100vw, 480px); height: min(100vh, 820px);
     display: flex; flex-direction: column;
     overflow: hidden;
-    background: linear-gradient(178deg, #FCF4E4 0%, #F4E2C4 40%, #E9CBA1 78%, #E0BE8E 100%);
+    background: linear-gradient(178deg, var(--sc-bg1) 0%, var(--sc-bg2) 40%, var(--sc-bg3) 78%, var(--sc-bg4) 100%);
     box-shadow: 0 26px 70px rgba(90, 55, 20, .26);
+    transition: --sc-bg1 .55s ease, --sc-bg2 .55s ease, --sc-bg3 .55s ease, --sc-bg4 .55s ease;
   }
+  /* 容器阶段氛围：只改底层空气，不碰羊皮纸卡片 */
+  #game.scene-0 { --sc-bg1:#FCF4E4; --sc-bg2:#F4E2C4; --sc-bg3:#E9CBA1; --sc-bg4:#E0BE8E;
+    --sc-line:rgba(150,110,70,.085); --sc-floor:rgba(198,152,104,.5); --sc-floor2:rgba(178,130,84,.42);
+    --sc-vig:rgba(120,76,34,.17); --sc-glow:rgba(255,240,205,.62); --sc-dots:none; }
+  #game.scene-1 { --sc-bg1:#F3FBF7; --sc-bg2:#E2F1EB; --sc-bg3:#CBE3DE; --sc-bg4:#B2D0CA;
+    --sc-line:rgba(55,115,105,.10); --sc-floor:rgba(145,195,187,.46); --sc-floor2:rgba(116,170,162,.40);
+    --sc-vig:rgba(32,86,80,.15); --sc-glow:rgba(225,255,248,.58); --sc-dots:none; }
+  #game.scene-2 { --sc-bg1:#EFFBFE; --sc-bg2:#D9F1F8; --sc-bg3:#B9DFEA; --sc-bg4:#95CBD9;
+    --sc-line:rgba(42,110,135,.10); --sc-floor:rgba(120,190,210,.44); --sc-floor2:rgba(83,155,180,.40);
+    --sc-vig:rgba(24,80,104,.16); --sc-glow:rgba(226,250,255,.62);
+    --sc-dots:radial-gradient(ellipse at 50% 88%, rgba(255,255,255,.34) 0 8%, transparent 38%); }
+  #game.scene-3 { --sc-bg1:#DDEBF0; --sc-bg2:#C2D8E0; --sc-bg3:#98B6C2; --sc-bg4:#718F9D;
+    --sc-line:rgba(20,70,90,.12); --sc-floor:rgba(85,140,158,.44); --sc-floor2:rgba(45,95,115,.40);
+    --sc-vig:rgba(12,48,66,.22); --sc-glow:rgba(210,244,255,.48);
+    --sc-dots:radial-gradient(circle at 18% 64%, rgba(255,255,255,.42) 0 2px, transparent 3px),
+             radial-gradient(circle at 76% 38%, rgba(255,255,255,.30) 0 2.5px, transparent 3.5px),
+             radial-gradient(circle at 62% 78%, rgba(255,255,255,.22) 0 1.5px, transparent 2.5px); }
+  #game.scene-4 { --sc-bg1:#F0EBFB; --sc-bg2:#DDD5F3; --sc-bg3:#C2B7E6; --sc-bg4:#A195D3;
+    --sc-line:rgba(80,60,125,.12); --sc-floor:rgba(150,130,200,.42); --sc-floor2:rgba(110,92,165,.40);
+    --sc-vig:rgba(58,38,100,.18); --sc-glow:rgba(240,228,255,.56);
+    --sc-dots:radial-gradient(circle at 14% 24%, rgba(255,255,255,.86) 0 1.4px, transparent 2px),
+             radial-gradient(circle at 38% 16%, rgba(255,255,255,.60) 0 1px, transparent 1.8px),
+             radial-gradient(circle at 68% 30%, rgba(255,255,255,.78) 0 1.5px, transparent 2.2px),
+             radial-gradient(circle at 86% 62%, rgba(255,255,255,.55) 0 1px, transparent 1.8px),
+             radial-gradient(circle at 22% 74%, rgba(255,255,255,.48) 0 1.2px, transparent 2px),
+             radial-gradient(circle at 58% 88%, rgba(255,255,255,.66) 0 1px, transparent 1.8px); }
 
   /* ---------- 场景：墙砖 + 地面 + 暗角 ---------- */
   .wall {
     position: absolute; inset: 0; pointer-events: none;
     background-image:
-      linear-gradient(rgba(150, 110, 70, .085) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(150, 110, 70, .085) 1px, transparent 1px);
+      linear-gradient(var(--sc-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--sc-line) 1px, transparent 1px);
     background-size: 76px 76px;
     background-position: 50% 0;
     -webkit-mask-image: radial-gradient(90% 70% at 50% 22%, #000 0%, rgba(0,0,0,.55) 55%, transparent 100%);
@@ -46,11 +81,17 @@
   }
   .floor {
     position: absolute; left: 0; right: 0; bottom: 0; height: 34%; pointer-events: none;
-    background: linear-gradient(180deg, rgba(206,164,116,0) 0%, rgba(198,152,104,.5) 55%, rgba(178,130,84,.42) 100%);
+    background: linear-gradient(180deg, transparent 0%, var(--sc-floor) 55%, var(--sc-floor2) 100%);
   }
   .vig {
     position: absolute; inset: 0; pointer-events: none;
-    box-shadow: inset 0 0 110px 30px rgba(120, 76, 34, .17);
+    box-shadow: inset 0 0 110px 30px var(--sc-vig);
+  }
+  .scene-glow {
+    position: absolute; inset: 0; pointer-events: none;
+    background-image: var(--sc-dots), radial-gradient(ellipse at 50% 42%, var(--sc-glow) 0%, transparent 64%);
+    background-repeat: no-repeat;
+    opacity: .95;
   }
   .bgfx { position: absolute; inset: 0; pointer-events: none; opacity: .8; }
 
@@ -3751,6 +3792,7 @@ try {
 <div id="game">
   <div class="wall" aria-hidden="true"></div>
   <div class="floor" aria-hidden="true"></div>
+  <div class="scene-glow" aria-hidden="true"></div>
   <canvas id="bgfx" class="bgfx" aria-hidden="true"></canvas>
 
   <header class="hud">
@@ -4018,7 +4060,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.6.48</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.6.49</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -4112,9 +4154,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.6.48.js"></script>
-<script src="cloud.2026.12.6.48.js"></script>
-<script src="game.2026.12.6.48.js"></script>
+<script src="config.2026.12.6.49.js"></script>
+<script src="cloud.2026.12.6.49.js"></script>
+<script src="game.2026.12.6.49.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {

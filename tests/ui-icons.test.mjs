@@ -33,3 +33,14 @@ test('新手引导整卡居中、箭头尾巴可对准目标中心，且不压�
   assert.match(html, /body\.tut-on \.queue-dock/);
   assert.match(html, /\.ui-badge\.tone-/);
 });
+
+
+test('容器按五个阶段切换场景氛围，且不改 UI 卡片', () => {
+  assert.match(js, /function sceneForVessel\(i\)/);
+  assert.match(js, /function applyScene\(force\)/);
+  assert.match(js, /applyScene\(\);/);
+  assert.match(html, /#game\.scene-0/);
+  assert.match(html, /#game\.scene-4/);
+  assert.match(html, /\.scene-glow/);
+  assert.match(html, /--sc-glow/);
+});

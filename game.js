@@ -4114,6 +4114,18 @@
     return VESSELS[Math.max(0, Math.min(VESSELS.length - 1, vesselLevel))];
   }
   function vesselIndex(v) { var i = VESSELS.indexOf(v); return i < 0 ? 0 : i; }
+  /* 容器阶段 → 场景氛围：陶器 / 卫浴 / 水域 / 深海 / 宇宙 */
+  function sceneForVessel(i) { return i <= 2 ? 0 : i <= 7 ? 1 : i <= 12 ? 2 : i <= 16 ? 3 : 4; }
+  var sceneTier = -1;
+  function applyScene(force) {
+    var t = sceneForVessel(clampInt(vesselLevel, 0, VESSELS.length - 1));
+    if (!force && t === sceneTier) return;
+    sceneTier = t;
+    var g = $('game');
+    if (!g) return;
+    for (var i = 0; i < 5; i++) g.classList.remove('scene-' + i);
+    g.classList.add('scene-' + t);
+  }
   function visualCap(v) { return Math.min((v || currentVessel()).cap, 8); }
   function trimZeros(s) { return s.indexOf('.') < 0 ? s : s.replace(/\.?0+$/, ''); }
   function fmt(n) {
@@ -5842,6 +5854,7 @@
   function setLocalBest(v) { try { localStorage.setItem('ls_best', v); } catch (e) {} }
 
   function render() {
+    applyScene();
     checkQuests();
     tickResearch();
     if (techResearch && Date.now() - lastResearchPaint > 250) { lastResearchPaint = Date.now(); paintResearch(); }
