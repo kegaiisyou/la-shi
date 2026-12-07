@@ -56,7 +56,11 @@ test('装备栏只负责穿脱与属性对比，强化移到背包和制作台',
   assert.match(js, /eq-tile eq-pos-/);
   assert.match(js, /tone-/);
   assert.match(html, /\.eq-doll-map/);
+  assert.match(html, /\.eq-info/);
   assert.match(js, /eq-pos-/);
+  assert.match(js, /eq-pos-sets/);
+  assert.match(js, /eq-pos-boost/);
+  assert.match(js, /eq-pos-skill/);
   assert.match(html, /\.eq-tile\.tone-atk/);
 });
 

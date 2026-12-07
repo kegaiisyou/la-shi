@@ -3880,6 +3880,19 @@
       '<g class="sb-base"><circle cx="12" cy="4.2" r="2.7"/><path d="M12 6.9v9.8M12 9 7.4 14.2M12 9 16.6 14.2M12 16.7 8.8 25M12 16.7 15.2 25"/></g>' +
       '<g class="sb-hot">' + hot + '</g></svg>';
   }
+  /* 便灵协同技能：压成格子能放下的一行短效果 */
+  function spiritSkillBrief(sk) {
+    if (!sk) return '';
+    var v = sk.v || 0;
+    if (sk.t === 'def') return '防御 +' + v;
+    if (sk.t === 'crit') return '暴击 ' + Math.round(v * 100) + '%';
+    if (sk.t === 'hp') return '生命 +' + Math.round(v * 100) + '%';
+    if (sk.t === 'leech') return '吸血 ' + Math.round(v * 100) + '%';
+    if (sk.t === 'burst') return '首回合 ×' + v;
+    if (sk.t === 'atkdn') return '敌攻 -' + Math.round(v * 100) + '%';
+    if (sk.t === 'thorns') return '反伤 ' + Math.round(v * 100) + '%';
+    return '';
+  }
   /* 五套装备：每套五件，共用五条槽位曲线；套装只改系数和效果 */
   var EQUIP_SETS = [
     { id: 'starter', name: '新手套', core: 'shards', coreName: '新手徽章',
@@ -6736,16 +6749,27 @@
         return '<div class="eq-strip-item"><label>' + x[0] + '</label><b>' + x[1] + '</b></div>';
       }).join('') + '</div>' +
       (function () {
-        var chips = EQUIP_SETS.map(function (set) {
-          var n = equipSetCount(set);
-          if (!n) return '';
-          var hit = set.tiers.filter(function (t) { return n >= t.n; }).pop();
-          return '<span class="eq-set-chip' + (hit ? ' on' : '') + '">' + set.name + ' ' + n + '/5' +
-            (hit ? ' · ' + hit.desc : '') + '</span>';
-        }).join('');
-        return chips ? '<div class="eq-sets eq-sets-scroll">' + chips + '</div>' : '';
+        var onSet = null;
+        (eb.sets || []).forEach(function (st) {
+          if (st.count && (!onSet || st.count > onSet.count)) onSet = st;
+        });
+        var hit = onSet ? onSet.tiers.filter(function (t) { return onSet.count >= t.n; }).pop() : null;
+        var tag = onSet ? '套装 ' + onSet.count + '/5' : '套装';
+        var name = onSet ? onSet.name.replace(/套装$/, '') : '散件混搭';
+        var line = hit ? hit.desc.replace(/\s+/g, '').replace(/，/g, '·').replace('暴击率', '暴击') : (onSet ? '差 ' + (onSet.tiers[0].n - onSet.count) + ' 件激活' : '无套装效果');
+        var lvs = EQUIP_SLOTS.map(function (sl) { return equipped[sl.id] ? equipLvOf(equipped[sl.id]) : 0; }).filter(function (n) { return n > 0; });
+        var minLv = lvs.length ? Math.min.apply(null, lvs) : 0;
+        var sk = spiritOn ? spiritSkill(curSkin) : null;
+        return '<div class="eq-doll-map"><div class="eq-info eq-pos-sets"><span class="eqi-tag">' + tag + '</span>' +
+            '<b>' + name + '</b><span class="eqi-line">' + line + '</span></div>' +
+          '<div class="eq-info eq-pos-boost"><span class="eqi-tag">强化</span>' +
+            '<b>' + (lvs.length ? lvs.length + ' 件' : '未装备') + '</b>' +
+            '<span class="eqi-line">' + (lvs.length ? '最低 Lv.' + minLv : '0 件') + '</span></div>' +
+          '<button type="button" class="eq-info eq-pos-skill' + (sk ? '' : ' is-off') + '" data-spirit="1">' +
+            '<span class="eqi-tag">协同技能</span>' +
+            '<b>' + (sk ? sk.n : '未出战') + '</b>' +
+            '<span class="eqi-line">' + (sk ? spiritSkillBrief(sk) : '点击选择便灵') + '</span></button>';
       })() +
-      '<div class="eq-doll-map">' +
         '<svg class="eq-body-ghost" viewBox="0 0 80 200" aria-hidden="true">' +
           '<circle cx="40" cy="20" r="13"/><rect x="26" y="38" width="28" height="72" rx="13"/>' +
           '<path d="M27 54 14 98M53 54 66 98M32 108 23 148M48 108 57 148M23 148l-2 22M57 148l2 22"/>' +
