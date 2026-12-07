@@ -901,6 +901,12 @@
   .tabbar button .ic { display: flex; line-height: 1; }
   .tabbar button .ic svg { width: 21px; height: 21px; }
   .tabbar button:active { background: rgba(180,130,70,.12); }
+  .tabbar button { position: relative; }
+  .tabbar button .tb-dot {
+    position: absolute; top: 5px; left: 50%; margin-left: 6px;
+    width: 7px; height: 7px; border-radius: 50%; background: #D9452D;
+    box-shadow: 0 0 0 2px #FFFDF6;
+  }
   .tabbar button.on { color: #7A441A; }
   .tabbar button.on .ic { color: #B0701F; }
 
@@ -1173,6 +1179,48 @@
   .daily-bonus { border-color: #D6A45E; background: linear-gradient(180deg,#FFF8E8,#FAEACB); }
 
   .task-tag { font-size: 10px; font-weight: 800; color: #2E8B4F; }
+  /* ---------- 七日签到 ---------- */
+  .signin-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 2px 0 9px; }
+  .signin-day {
+    display: flex; flex-direction: column; gap: 4px; padding: 9px 10px;
+    border-radius: 12px; background: #FFFBF2; border: 1px solid #E9D5B3;
+  }
+  .signin-day.rare { border-color: #E9B34C; background: linear-gradient(180deg,#FFF6DF,#FBE7BE); }
+  .signin-day.today { border-color: #E9A33C; box-shadow: 0 0 0 2px rgba(233,163,60,.26); }
+  .signin-day.got { opacity: .7; background: #F7F1E4; }
+  .sd-top { display: flex; align-items: center; justify-content: space-between; }
+  .sd-n { font-size: 10px; font-weight: 800; color: #8A5A2B; font-variant-numeric: tabular-nums; }
+  .sd-st { font-size: 9px; color: #A2855F; }
+  .signin-day.today .sd-st { color: #C2762A; font-weight: 800; }
+  .signin-day.got .sd-st { color: #2E8B4F; font-weight: 800; }
+  .sd-t { font-size: 12px; color: #6B4222; }
+  .sd-r { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; font-size: 9.5px; line-height: 1.55; color: #8A6A4A; }
+  .sd-r .ii, .sd-r img { width: 13px; height: 13px; margin-right: 1px; }
+  .sd-r .sd-it { display: inline-flex; align-items: center; white-space: nowrap; }
+  .sd-r .sd-skin { display: inline-block; width: 100%; color: #A9601C; font-weight: 700; }
+  .signin-day:nth-child(7) {
+    grid-column: 1 / -1;
+    background: linear-gradient(180deg,#FFF3D2,#F9DFA8); border-color: #E0A63F;
+    box-shadow: inset 0 1px 0 #FFF8E6;
+  }
+  .signin-day:nth-child(7) .sd-top { justify-content: flex-start; gap: 8px; }
+  .signin-day:nth-child(7) .sd-t { font-size: 13px; }
+  .signin-day:nth-child(7) .sd-r { font-size: 10.5px; gap: 4px 10px; }
+  .signin-day:nth-child(7) .sd-r .ii, .signin-day:nth-child(7) .sd-r img { width: 15px; height: 15px; }
+  .sd-r svg { width: 13px; height: 13px; }
+  .sd-btn { margin-top: 1px; padding: 5px 8px; font-size: 10px; }
+  .signin-note { padding: 8px 10px; border-radius: 10px; font-size: 10px; line-height: 1.6; color: #9A6A32; background: #FFF6E4; border: 1px dashed #E6C58C; }
+  .signin-prompt {
+    display: flex; align-items: center; gap: 9px; width: 100%; text-align: left;
+    margin: 0 0 9px; padding: 9px 11px; border-radius: 12px; color: #6B4222;
+    border: 1px solid #E9B34C; background: linear-gradient(180deg,#FFF6DF,#FBE7BE);
+  }
+  .signin-prompt .sp-ico { flex: 0 0 auto; display: flex; }
+  .signin-prompt .sp-ico svg { width: 19px; height: 19px; }
+  .signin-prompt .sp-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .signin-prompt .sp-main b { font-size: 12px; }
+  .signin-prompt .sp-main span { font-size: 9.5px; color: #9A6A32; }
+  .signin-prompt .sp-go { flex: 0 0 auto; font-size: 10.5px; font-weight: 800; color: #C2762A; }
   /* ---------- 科技树 / 制作 ---------- */
   .tech-card {
     display: flex; align-items: center; gap: 7px; padding: 7px 9px; margin-bottom: 6px;
@@ -3825,7 +3873,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.6.38</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.6.40</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -3919,7 +3967,7 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.6.38.js"></script>
+<script src="config.v3.js"></script>
 <script src="cloud.v5.js"></script>
 <script src="game.js"></script>
 <script>

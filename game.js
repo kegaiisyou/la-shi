@@ -799,6 +799,10 @@
     try { localStorage.setItem(TECH_COLLAPSE_KEY, JSON.stringify(techCollapsed)); } catch (e) {}
   }
   var bag = 0, toilet = 0, lv = 1, best = 0, cloudOn = false, saveTimer = null;
+  /* 生涯计数：任务用，只增不减 */
+  var lifeCraft = 0, lifeBattle = 0;
+  /* 七日签到：累计签到（不要求连续），每天一次 */
+  var signin = { last: '', days: 0 };
   var RANK_UNLOCK_LV = 11;   /* 排行榜只对 Lv.11 以上开放，低等级不写榜 */
   /* 容器批次：每批记录产出时的便灵与单坨价值，换灵不会改写旧批 */
   var toiletBatches = [];
@@ -1092,14 +1096,28 @@
 
   /* 任务中心：新手/主线自动发奖；每日沿用协作者现有循环目标 */
   var QUEST_DEFS = [
-    { id:'n_login', cat:'novice', name:'新手 · 绑定账号', desc:'登录或注册，送 50 便便币和 1 张挑战塔门票', goal:1, target:'login', reward:{ raw:50, items:{ towerkey:1 } }, tip:'50 便便币 + 1 张挑战塔门票' },
-    { id:'n_lv5',   cat:'novice', name:'新手 · 五级大便侠',   desc:'累计便便达到 5 级',        goal:5,     target:'lv',    reward:{ skin:'shades' }, tip:'赠送 墨镜屎' },
-    { id:'n_lv10',  cat:'novice', name:'新手 · 十级厕所达人', desc:'累计便便达到 10 级',       goal:10,    target:'lv',    reward:{ skin:'lava' },   tip:'赠送 岩浆屎' },
-    { id:'n_sewer', cat:'novice', name:'新手 · 探索下水道',   desc:'击败探索地图「下水道」Boss', goal:1, target:'sewer', reward:{ brilliant:5 }, tip:'赠送 5 璀璨便便' },
-    { id:'m_bag1k', cat:'main',   name:'主线 · 千坨起步',     desc:'累计便便达到 1,000',       goal:1000,  target:'bag',   reward:{ brilliant:5 },  tip:'5 璀璨便便' },
-    { id:'m_bag10k',cat:'main',   name:'主线 · 万吨便便',     desc:'累计便便达到 10,000',      goal:10000, target:'bag',   reward:{ brilliant:10 }, tip:'10 璀璨便便' },
-    { id:'m_tech5', cat:'main',   name:'主线 · 科技小成',     desc:'解锁任意 5 个科技',        goal:5,     target:'tech',  reward:{ brilliant:5 },  tip:'5 璀璨便便' },
-    { id:'m_tower3',cat:'main',   name:'主线 · 初闯挑战塔',   desc:'通关挑战塔任意 3 层',      goal:3,     target:'tower', reward:{ brilliant:10 }, tip:'10 璀璨便便' }
+    /* ---- 新手链：从第一次冲水一路带到探索、制作、科技、战斗、收集 ---- */
+    { id:'n_login',   cat:'novice', icon:ICONS.cloud,       name:'新手 · 绑定账号',   desc:'登录或注册，账号能跨设备存档', goal:1,  target:'login',  reward:{ raw:50, items:{ towerkey:1 } }, tip:'50 便便币 + 1 张挑战塔门票' },
+    { id:'n_craft1',  cat:'novice', icon:itemPic('t_craft'), name:'新手 · 第一次制作', desc:'在制作台完成任意 1 次制作',   goal:1,  target:'craft',  reward:{ raw:150, items:{ shards:2 } }, tip:'150 便便币 + 2 塔碎片' },
+    { id:'n_tech3',   cat:'novice', icon:ICONS.tech,       name:'新手 · 科技入门',   desc:'解锁任意 3 个科技',           goal:3,  target:'tech',   reward:{ brilliant:2, items:{ ore:3 } }, tip:'2 璀璨便便 + 3 流光矿' },
+    { id:'n_battle1', cat:'novice', icon:itemPic('e_sword'),      name:'新手 · 初次上阵',   desc:'赢下任意 1 场战斗（塔或探索）', goal:1, target:'battle', reward:{ raw:200, items:{ towerkey:1 } }, tip:'200 便便币 + 1 张挑战塔门票' },
+    { id:'n_lv5',     cat:'novice', icon:itemPic('poop'),       name:'新手 · 五级大便侠', desc:'累计便便达到 5 级',           goal:5,  target:'lv',     reward:{ raw:500, items:{ shards:3 } }, tip:'500 便便币 + 3 塔碎片' },
+    { id:'n_craft5',  cat:'novice', icon:itemPic('compressed'), name:'新手 · 手工达人', desc:'累计完成 5 次制作',        goal:5,  target:'craft',  reward:{ brilliant:2, items:{ essence:1 } }, tip:'2 璀璨便便 + 1 精华' },
+    { id:'n_explore1',cat:'novice', icon:ICONS.map,        name:'新手 · 出门探索',   desc:'清掉任意 1 个探索区域的 Boss', goal:1, target:'explore', reward:{ brilliant:3 }, tip:'3 璀璨便便' },
+    { id:'n_battle10',cat:'novice', icon:itemPic('e_sword'),      name:'新手 · 越打越顺',   desc:'累计赢下 10 场战斗',          goal:10, target:'battle', reward:{ brilliant:3, items:{ shards:5 } }, tip:'3 璀璨便便 + 5 塔碎片' },
+    { id:'n_types3',  cat:'novice', icon:ICONS.skin,     name:'新手 · 便灵收集',   desc:'收齐 3 种便灵（签到第 3 天送墨镜屎）', goal:3, target:'types', reward:{ brilliant:4, items:{ wishcoin:1 } }, tip:'4 璀璨便便 + 1 结伴符' },
+    { id:'n_lv10',    cat:'novice', icon:ICONS.skin,       name:'新手 · 十级厕所达人', desc:'累计便便达到 10 级',        goal:10, target:'lv',     reward:{ skin:'lava' }, tip:'赠送 岩浆屎' },
+    { id:'n_sewer',   cat:'novice', icon:ICONS.map,        name:'新手 · 清空下水道', desc:'击败探索地图「下水道」Boss',  goal:1,  target:'sewer',  reward:{ brilliant:5 }, tip:'5 璀璨便便' },
+    { id:'n_bag1k',   cat:'novice', icon:itemPic('poop'),  name:'新手 · 千坨起步',   desc:'累计便便达到 1,000',          goal:1000, target:'bag',  reward:{ brilliant:5, items:{ towerkey:2 } }, tip:'5 璀璨便便 + 2 张挑战塔门票' },
+    /* ---- 主线：中期目标，继续往数量、科技、爬塔、探索、收集推 ---- */
+    { id:'m_bag10k',  cat:'main',   icon:itemPic('poop'),  name:'主线 · 万吨便便',   desc:'累计便便达到 10,000',         goal:10000, target:'bag',   reward:{ brilliant:10 }, tip:'10 璀璨便便' },
+    { id:'m_tech10',  cat:'main',   icon:ICONS.bolt,       name:'主线 · 科技小成',   desc:'解锁任意 10 个科技',          goal:10,    target:'tech',  reward:{ brilliant:6 },  tip:'6 璀璨便便' },
+    { id:'m_tower3',  cat:'main',   icon:ICONS.tower,      name:'主线 · 初闯挑战塔', desc:'通关挑战塔任意 3 层',         goal:3,     target:'tower', reward:{ brilliant:10 }, tip:'10 璀璨便便' },
+    { id:'m_explore3',cat:'main',   icon:ICONS.map,        name:'主线 · 跑遍地图',   desc:'清掉 3 个区域的 Boss',        goal:3,     target:'explore', reward:{ brilliant:10 }, tip:'10 璀璨便便' },
+    { id:'m_battle30',cat:'main',   icon:itemPic('e_sword'),      name:'主线 · 三十连胜',   desc:'累计赢下 30 场战斗',          goal:30,    target:'battle', reward:{ brilliant:8 },  tip:'8 璀璨便便' },
+    { id:'m_types8',  cat:'main',   icon:ICONS.skin,     name:'主线 · 便灵图鉴',   desc:'收齐 8 种便灵',               goal:8,     target:'types',  reward:{ brilliant:12 }, tip:'12 璀璨便便' },
+    { id:'m_tower10', cat:'main',   icon:ICONS.tower,      name:'主线 · 十层登高',   desc:'通关挑战塔任意 10 层',        goal:10,    target:'tower',  reward:{ brilliant:12 }, tip:'12 璀璨便便' },
+    { id:'m_bag100k', cat:'main',   icon:itemPic('goldpoop'), name:'主线 · 十万吨',  desc:'累计便便达到 100,000',        goal:100000, target:'bag',  reward:{ brilliant:20 }, tip:'20 璀璨便便' }
   ];
   var questClaimed = {};
   var questsChecking = false;
@@ -1110,17 +1128,20 @@
     if (t.target === 'tech') return TECH_NODES.filter(function (n) { return tech[n.id]; }).length;
     if (t.target === 'tower') return Object.keys(towerCleared).length;
     if (t.target === 'sewer') return regionBossDone('sewer') ? 1 : 0;
+    if (t.target === 'craft') return lifeCraft;
+    if (t.target === 'battle') return lifeBattle;
+    if (t.target === 'types') return SKINS.filter(unlocked).length;
+    if (t.target === 'explore') return (exploreData && exploreData.boss) ? Object.keys(exploreData.boss).length : 0;
     return 0;
   }
-  function grantQuest(t) {
-    if (questClaimed[t.id] || questProgress(t) < t.goal) return false;
-    questClaimed[t.id] = true;
-    var r = t.reward;
+  /* 统一发奖：任务、签到、邮件共用同一套字段 */
+  function applyReward(r) {
+    if (!r) return;
     if (r.skin) {
       if (!skinGranted) skinGranted = {};
       skinGranted[r.skin] = true;
       if (!sysSeen.spirit) { sysSeen.spirit = 1; setTimeout(refreshRail, 0); }
-      toast('获得便便 · ' + charName(r.skin));
+      toast('获得便灵 · ' + charName(r.skin));
     }
     if (r.brilliant) { addItem('brilliant', r.brilliant); toast('获得 ' + r.brilliant + ' 璀璨便便'); }
     if (r.raw) { addRaw(r.raw); toast('获得 ' + fmt(r.raw) + ' 便便币'); }
@@ -1128,6 +1149,11 @@
       addItem(k, r.items[k]);
       var d = bagItemDef(k); toast('获得 ' + (d ? d.name : k) + ' ×' + r.items[k]);
     });
+  }
+  function grantQuest(t) {
+    if (questClaimed[t.id] || questProgress(t) < t.goal) return false;
+    questClaimed[t.id] = true;
+    applyReward(t.reward);
     persist(); renderSkins(); renderBagPanel(); renderTaskPanel(); renderStatPanel();
     return true;
   }
@@ -2874,6 +2900,7 @@
 
   function battleWin() {
     towerTickStop();
+    lifeBattle = clampInt(lifeBattle + 1, 0, RES_MAX);
     var b = towerBattle;
     var fi = b.floor;
     if (!b.explore && typeof fi === 'number' && fi >= 0) {
@@ -3839,6 +3866,19 @@
             if (skinById(k).id === k && o.acquired[k]) skinGranted[k] = true;
           });
         }
+        lifeCraft = 0; lifeBattle = 0;
+        if (o.life && typeof o.life === 'object') {
+          lifeCraft = clampInt(o.life.craft, 0, RES_MAX);
+          lifeBattle = clampInt(o.life.battle, 0, RES_MAX);
+        }
+        if (o.sg && typeof o.sg === 'object') {
+          signin.last = typeof o.sg.last === 'string' ? o.sg.last : '';
+          signin.days = clampInt(o.sg.days, 0, 7);
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(signin.last)) signin.last = '';
+        } else if (bag > 0 || (o.quests && Object.keys(o.quests).length)) {
+          /* 老档不补发前面几天的签到，从第 1 天开始，避免开局白拿一堆 */
+          signin.days = 0; signin.last = '';
+        }
         questClaimed = {};
         if (o.quests && typeof o.quests === 'object') {
           QUEST_DEFS.forEach(function (t) { if (o.quests[t.id]) questClaimed[t.id] = true; });
@@ -4002,6 +4042,7 @@
       rf: recipeFlags, tn: { gift: towerNpc.gift ? 1 : 0, stage: towerNpc.stage, claimed: towerNpc.claimed },
       ss: { tech: sysSeen.tech ? 1 : 0, craft: sysSeen.craft ? 1 : 0, spirit: sysSeen.spirit ? 1 : 0 }, daily: daily,
       brilliant: brilliant, acquired: skinGranted, quests: questClaimed,
+      life: { craft: lifeCraft, battle: lifeBattle }, sg: { last: signin.last, days: signin.days },
       towerClimb: true, towerBest: towerBest, towerStars: towerStars, towerCleared: towerCleared, towerFight: towerFightSnap(),
       explore: { pro: exploreData.progress, kills: exploreData.kills, boss: exploreData.boss, gather: exploreData.gather,
         events: exploreData.events || {}, region: exploreData.region, queue: exploreQueue.slice() },
@@ -5198,6 +5239,7 @@
     sysSeen = { tech: 0, craft: 0, spirit: 0 };
     daily = freshDaily();
     skinGranted = null; brilliant = 0; questClaimed = {}; curSkin = 'classic'; spiritOn = true;
+    lifeCraft = 0; lifeBattle = 0; signin = { last: '', days: 0 };
     tutDone = false; tutStep = 0;
     spiritLvMap = {}; constelMap = {}; equipLv = {};
     npcData = { date:'', bought:{}, done:{} }; wishPity = 0; wishTotal = 0;
@@ -6490,7 +6532,7 @@
     var r = recipeById(j.rid); if (!r) return;
     var outItem = r.outItem || r.id, outDef = bagItemDef(outItem);
     if (outItem === 'poop') addRaw(r.out * j.n); else addItem(outItem, r.out * j.n);
-    ensureDaily(); daily.craft += j.n;
+    ensureDaily(); daily.craft += j.n; lifeCraft = clampInt(lifeCraft + j.n, 0, RES_MAX);
     banner('制作完成 · ' + (outDef ? outDef.icon : '') + ' ×' + fmt(r.out * j.n));
     sfxFlush(2);
     toast('做好 ' + fmt(r.out * j.n) + ' ' + (outDef ? outDef.name : outItem));
@@ -6735,8 +6777,58 @@
     if (wasBusy) toast('已排队 · ' + r.name + ' ×' + n + ' · 第 ' + queuePos() + ' 位');
   });
 
+  /* ===== 七日签到礼包：累计签到，不要求连续，断一天不清零 ===== */
+  var SIGNIN_DAYS = [
+    { title:'启程礼',   reward:{ raw:300, items:{ towerkey:1 } } },
+    { title:'材料包',   reward:{ raw:200, items:{ shards:3, ore:3 } } },
+    { title:'墨镜屎',   reward:{ skin:'shades', brilliant:2 } },
+    { title:'装备礼',   reward:{ raw:600, items:{ glove:1, flush:2 } } },
+    { title:'璀璨礼',   reward:{ brilliant:3, items:{ essence:1, diamond:1 } } },
+    { title:'中期补给', reward:{ raw:1500, items:{ lid:1, compressed:10, dry:5 } } },
+    { title:'七日大奖', reward:{ brilliant:5, items:{ wishcoin:1, towerkey:3, diamond:2, crystal:1 } } }
+  ];
+  function signinDay() { return Math.min(7, clampInt(signin.days, 0, 7) + 1); }
+  function signinReady() { return signin.days < 7 && signin.last !== todayKey(); }
+  function claimSignin() {
+    if (signin.days >= 7) return toast('七日签到已经全部领完了');
+    if (!signinReady()) return toast('今天已经签到过了 · 明天再来');
+    var i = signinDay() - 1;
+    signin.days = i + 1;
+    signin.last = todayKey();
+    applyReward(SIGNIN_DAYS[i].reward);
+    banner('签到第 ' + (i + 1) + ' 天 · ' + SIGNIN_DAYS[i].title);
+    sfxUnlock();
+    toast('签到成功 · 第 ' + (i + 1) + ' 天');
+    persist(); renderSkins(); renderBagPanel(); renderTaskPanel(); renderStatPanel(); renderLive();
+    if (signin.days >= 7) setTimeout(function () { toast('七日签到全部完成，明天开始就是每日任务啦'); }, 1200);
+  }
+  function signinRewardTip(r) {
+    var parts = [];
+    if (r.skin) parts.push('便灵 · ' + charName(r.skin));
+    if (r.brilliant) parts.push('璀璨便便 ×' + r.brilliant);
+    if (r.raw) parts.push('便便币 ×' + fmt(r.raw));
+    if (r.items) Object.keys(r.items).forEach(function (k) {
+      var d = bagItemDef(k); parts.push((d ? d.name : k) + ' ×' + r.items[k]);
+    });
+    return parts.join(' · ');
+  }
+  /* 签到卡位置窄，材料用短名，避免只剩图标看不懂 */
+  var SIGNIN_SHORT = { towerkey:'门票', shards:'碎片', ore:'矿', essence:'精华', diamond:'钻石',
+    compressed:'压缩', dry:'粪砖', flush:'冲剂', wishcoin:'结伴符', crystal:'结晶', glove:'手套', lid:'盾' };
+  function signinRewardLabel(r) {
+    var parts = [];
+    if (r.skin) parts.push('<span class="sd-skin">便灵 · ' + charName(r.skin) + '</span>');
+    if (r.brilliant) parts.push(ICONS.star + '×' + r.brilliant);
+    if (r.raw) parts.push(coinIcon('xs') + fmt(r.raw));
+    if (r.items) Object.keys(r.items).forEach(function (k) {
+      var d = bagItemDef(k), nm = SIGNIN_SHORT[k] || (d ? d.name : k);
+      parts.push('<span class="sd-it">' + (d ? d.icon : '') + nm + '×' + r.items[k] + '</span>');
+    });
+    return parts.join('');
+  }
+
   var taskCat = 'novice';
-  var TASK_CATS = [{ id:'novice', name:'新手任务' }, { id:'main', name:'主线任务' }, { id:'daily', name:'每日任务' }];
+  var TASK_CATS = [{ id:'signin', name:'七日签到' }, { id:'novice', name:'新手任务' }, { id:'main', name:'主线任务' }, { id:'daily', name:'每日任务' }];
   function taskRewardLabel(t) {
     var r = t.reward;
     if (r.skin) return '赠送 ' + charName(r.skin);
@@ -6756,7 +6848,29 @@
     var html = '<div class="set-tabs task-tabs">' + TASK_CATS.map(function (c) {
       return '<button type="button" data-task-cat="' + c.id + '"' + (taskCat === c.id ? ' class="on"' : '') + '>' + c.name + '</button>';
     }).join('') + '</div>';
-    if (taskCat === 'daily') {
+    if (taskCat === 'signin') {
+      var cur = signinDay(), ready = signinReady();
+      html += '<div class="daily-hero signin-hero"><div><b>七日登录礼包</b>' +
+        '<span>每天可签 1 次 · 不要求连续 · 断签不清零</span></div>' +
+        '<span>' + Math.min(signin.days, 7) + ' / 7</span></div>';
+      html += '<div class="signin-grid">';
+      SIGNIN_DAYS.forEach(function (d, i) {
+        var n = i + 1, got = signin.days >= n;
+        var today = !got && n === cur && ready;
+        var isSkin = !!d.reward.skin;
+        html += '<div class="signin-day' + (got ? ' got' : (today ? ' today' : '')) + (isSkin ? ' rare' : '') + '">' +
+          '<div class="sd-top"><span class="sd-n">第 ' + n + ' 天</span>' +
+          (got ? '<span class="sd-st">已领</span>' : (today ? '<span class="sd-st">可领</span>' : '<span class="sd-st">未解锁</span>')) + '</div>' +
+          '<b class="sd-t">' + d.title + '</b>' +
+          '<div class="sd-r" title="' + signinRewardTip(d.reward) + '">' + signinRewardLabel(d.reward) + '</div>' +
+          (today ? '<button type="button" class="primary sd-btn" data-signin="1">领取</button>' : '') +
+          '</div>';
+      });
+      html += '</div>';
+      html += '<div class="signin-note">' + (signin.days >= 7
+        ? '七日礼包已全部领完，之后靠每日任务和主線继续攒璀璨。'
+        : '第 3 天送「墨镜屎」便灵，第 7 天送结伴符 + 5 璀璨。') + '</div>';
+    } else if (taskCat === 'daily') {
       var plan = dailyPlan(), claimedN = 0;
       plan.forEach(function (t) { if (daily.claimed[t.id]) claimedN++; });
       html += '<div class="daily-hero"><div><b>今日目标 · 难度 ' + (dailyTier() + 1) + '</b>' +
@@ -6784,11 +6898,18 @@
           allDone ? '<button type="button" class="primary" data-daily-bonus="1">领取</button>' :
           '<span>还差 ' + (plan.length - claimedN) + ' 个任务</span>') + '</div></div>';
     } else {
+      if (taskCat === 'novice' && signinReady()) {
+        html += '<button type="button" class="signin-prompt" data-goto-signin="1">' +
+          '<span class="sp-ico">' + ICONS.star + '</span>' +
+          '<span class="sp-main"><b>七日签到 · 今天还没签</b>' +
+          '<span>第 ' + signinDay() + ' 天：' + SIGNIN_DAYS[signinDay() - 1].title + ' · 点这里去领</span></span>' +
+          '<span class="sp-go">去签到</span></button>';
+      }
       QUEST_DEFS.filter(function (t) { return t.cat === taskCat; }).forEach(function (t) {
         var p = Math.min(questProgress(t), t.goal), done = p >= t.goal, claimed = !!questClaimed[t.id];
         var ready = done && !claimed;
         html += '<div class="task-card' + (claimed ? ' done' : (ready ? ' ready' : '')) + '">' +
-          '<div class="task-head"><span class="task-ico">' + ICONS.star + '</span>' +
+          '<div class="task-head"><span class="task-ico">' + (t.icon || ICONS.star) + '</span>' +
           '<div><b>' + t.name + '</b><span>' + t.desc + '</span></div>' +
           (ready ? '<span class="task-ready-tag">可领取</span>' : '') + '</div>' +
           '<div class="task-bar"><i style="width:' + Math.min(100, p / t.goal * 100).toFixed(1) + '%"></i></div>' +
@@ -6800,10 +6921,15 @@
       });
     }
     $('taskBody').innerHTML = html;
+    if (typeof buildTabs === 'function') buildTabs();
   }
   $('taskBody').addEventListener('click', function (e) {
     var lg = e.target.closest ? e.target.closest('[data-login-go]') : null;
     if (lg) { openAuth(); return; }
+    var sg = e.target.closest ? e.target.closest('[data-signin]') : null;
+    if (sg) { claimSignin(); return; }
+    var gs = e.target.closest ? e.target.closest('[data-goto-signin]') : null;
+    if (gs) { taskCat = 'signin'; renderTaskPanel(); return; }
     var cat = e.target.closest ? e.target.closest('[data-task-cat]') : null;
     if (cat) { taskCat = cat.getAttribute('data-task-cat'); renderTaskPanel(); return; }
     var qb = e.target.closest ? e.target.closest('[data-quest]') : null;
@@ -7738,15 +7864,25 @@
   /* 侧边栏只放最常用的六个入口，其余收进「更多」 */
   var RAIL_IDS = ['bag', 'equip', 'skin', 'tech', 'task', 'craft', 'tower', 'wish', 'rank'];
   var TAB_INTRO = {};
+  /* 任务入口红点：有签到可领，或任意新手/主线任务达标 */
+  function taskDotOn() {
+    if (typeof signinReady === 'function' && signinReady()) return true;
+    for (var i = 0; i < QUEST_DEFS.length; i++) {
+      if (!questClaimed[QUEST_DEFS[i].id] && questProgress(QUEST_DEFS[i]) >= QUEST_DEFS[i].goal) return true;
+    }
+    return false;
+  }
   function buildTabs() {
     var el = $('tabbar');
     if (!el) return;
     var html = '';
     var bare = true;    /* 侧边栏只留图标，给更多入口腾位置；首次点会提示名称 */
     var list = PANELS.filter(function (p) { return panelAllowed(p) && RAIL_IDS.indexOf(p.id) >= 0; });
+    var dot = taskDotOn();
     list.forEach(function (p) {
       html += '<button type="button" data-tab="' + p.id + '" aria-label="' + p.label + '" title="' + p.label +
         '"><span class="ic">' + p.icon + '</span>' + (bare ? '' : '<span class="lb">' + p.label + '</span>') +
+        (p.id === 'task' && dot ? '<i class="tb-dot"></i>' : '') +
         '</button>';
     });
     html += '<button type="button" data-tab="more" aria-label="更多" title="更多"><span class="ic">' + ICONS.menu +
@@ -7775,7 +7911,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.6.40';
+  var LS_VER = '2026.12.6.41';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -8034,6 +8170,15 @@
       }
     });
     out.brilliant = Math.max(numOf(local.brilliant), numOf(remote.brilliant));
+    /* 生涯任务计数取大，签到取进度更靠前的一份，避免换设备重复领同一天 */
+    var lif = (local && local.life) || {}, lir = (remote && remote.life) || {};
+    out.life = { craft: Math.max(objNum(lif, 'craft'), objNum(lir, 'craft')),
+      battle: Math.max(objNum(lif, 'battle'), objNum(lir, 'battle')) };
+    var sgl = (local && local.sg) || {}, sgr = (remote && remote.sg) || {};
+    var dl = clampInt(sgl.days, 0, 7), dr = clampInt(sgr.days, 0, 7);
+    out.sg = (dr > dl) ? { last: sgr.last || '', days: dr }
+      : (dl > dr) ? { last: sgl.last || '', days: dl }
+      : { last: String(sgl.last || '') >= String(sgr.last || '') ? (sgl.last || '') : (sgr.last || ''), days: dl };
     out.acquired = mergeMap(local.acquired, remote.acquired);
     out.quests = mergeMap(local.quests, remote.quests);
     return out;
@@ -8104,6 +8249,15 @@
       Object.keys(d.acquired).forEach(function (k) {
         if (skinById(k).id === k && d.acquired[k]) skinGranted[k] = true;
       });
+    }
+    lifeCraft = 0; lifeBattle = 0;
+    if (d.life && typeof d.life === 'object') {
+      lifeCraft = clampInt(d.life.craft, 0, RES_MAX);
+      lifeBattle = clampInt(d.life.battle, 0, RES_MAX);
+    }
+    if (d.sg && typeof d.sg === 'object') {
+      signin.last = typeof d.sg.last === 'string' ? d.sg.last : '';
+      signin.days = clampInt(d.sg.days, 0, 7);
     }
     questClaimed = {};
     if (d.quests && typeof d.quests === 'object') {

@@ -155,3 +155,41 @@ test('检查更新不被旧的数据库版本回退', () => {
   assert.match(code, /if \(latestVer && verCmp\(v\.v, latestVer\) <= 0\) return;/);
   assert.match(code, /fromJson\(\);\s*fromDb\(\);/);
 });
+
+test('七日签到：7 天奖励，第 3 天送墨镜屎', () => {
+  assert.match(code, /var SIGNIN_DAYS = \[/);
+  const block = code.split('var SIGNIN_DAYS = [')[1].split('];')[0];
+  assert.equal((block.match(/\{ title:/g) || []).length, 7);
+  const day3 = block.split('{ title:')[3];
+  assert.match(day3, /skin:'shades'/);
+  assert.match(code, /function claimSignin\(/);
+  assert.match(code, /signin\.last !== todayKey\(\)/);
+});
+
+test('五级奖励不再送墨镜屎，改成币与材料', () => {
+  const line = code.split('\n').find((x) => x.includes("id:'n_lv5'"));
+  assert.ok(line, 'n_lv5 missing');
+  assert.doesNotMatch(line, /skin:'shades'/);
+  assert.match(line, /raw:500/);
+});
+
+test('新手/主线任务覆盖战斗、探索、制作、科技、数量与种类', () => {
+  const targets = ['login', 'craft', 'tech', 'battle', 'lv', 'explore', 'types', 'sewer', 'bag', 'tower'];
+  targets.forEach((t) => assert.match(code, new RegExp("target:'" + t + "'")));
+  assert.match(code, /var lifeCraft = 0, lifeBattle = 0;/);
+});
+
+test('签到与生涯计数进存档、进云合并、进重置', () => {
+  assert.match(code, /sg: \{ last: signin\.last, days: signin\.days \}/);
+  assert.match(code, /life: \{ craft: lifeCraft, battle: lifeBattle \}/);
+  assert.match(code, /out\.sg = \(dr > dl\)/);
+  assert.match(code, /signin = \{ last: '', days: 0 \};/);
+});
+
+test('任务入口有可领红点，签到卡有领取按钮', () => {
+  assert.match(code, /function taskDotOn\(\)/);
+  assert.match(code, /class="tb-dot"/);
+  assert.match(code, /data-signin="1"/);
+  assert.match(code, /data-goto-signin="1"/);
+  assert.match(html, /\.signin-grid \{ display: grid/);
+});
