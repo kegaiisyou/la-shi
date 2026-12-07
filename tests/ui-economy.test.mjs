@@ -102,3 +102,11 @@ test('聊天面板大厅改名为招募', () => {
   assert.match(html, /data-ctab="team">招募<\/button>/);
   assert.match(code, /chatTab === 'team' \? '招募' :/);
 });
+
+test('排行榜门槛改为 Lv.11，低等级不写榜不拉榜', () => {
+  assert.match(code, /var RANK_UNLOCK_LV = 11;/);
+  assert.match(code, /var crossedRank = \(lv < RANK_UNLOCK_LV && newLv >= RANK_UNLOCK_LV\)/);
+  assert.match(code, /need: function \(\) \{ return lv >= RANK_UNLOCK_LV; \}/);
+  assert.match(code, /if \(lv < RANK_UNLOCK_LV\) \{ syncing = false; return; \}/);
+  assert.match(code, /if \(lv < RANK_UNLOCK_LV\) \{ bootGateResolve\(\); return Promise\.resolve\(\); \}/);
+});

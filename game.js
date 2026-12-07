@@ -799,6 +799,7 @@
     try { localStorage.setItem(TECH_COLLAPSE_KEY, JSON.stringify(techCollapsed)); } catch (e) {}
   }
   var bag = 0, toilet = 0, lv = 1, best = 0, cloudOn = false, saveTimer = null;
+  var RANK_UNLOCK_LV = 11;   /* 排行榜只对 Lv.11 以上开放，低等级不写榜 */
   /* 容器批次：每批记录产出时的便灵与单坨价值，换灵不会改写旧批 */
   var toiletBatches = [];
   var vesselLevel = 0;   /* 手动升级的容器档位，默认蹲坑 */
@@ -5279,12 +5280,12 @@
            (bonus ? ' 铲屎 +' + fmt(bonus) : ''));
     var newLv = levelFrom(bag);
     if (newLv > lv) {
-      var crossedRank = (lv < 10 && newLv >= 10);
+      var crossedRank = (lv < RANK_UNLOCK_LV && newLv >= RANK_UNLOCK_LV);
       lv = newLv;
       refreshRail();
       setTimeout(function () {
         banner('LEVEL UP · Lv.' + lv); sfxLevel();
-        if (crossedRank) setTimeout(function () { toast('排行榜已开放'); }, 500);
+        if (crossedRank) setTimeout(function () { toast('排行榜已开放 · Lv.' + RANK_UNLOCK_LV); syncBagToCloud(); }, 500);
         confetti(c.x, c.y + 6, 40);
         ring(c.x, c.y + 20, 20, 'rgba(255,220,150,.95)', 9, 420, 1);
         pulse(14);
@@ -5540,6 +5541,7 @@
   function syncBagToCloud() {
     var me = window.CloudAuth.me(), epoch = resetEpoch;
     if (!cloudOn || !me) return;
+    if (lv < RANK_UNLOCK_LV) { syncing = false; return; }   /* 低等级不写榜，省一次云请求 */
     /* 重置还没真正清完云榜/云档时，不要拿旧榜分数去写 0，否则 setBest 会一直失败 */
     try {
       if (localStorage.getItem(RESET_GUARD_KEY) || localStorage.getItem(RESET_CLOUD_GUARD_KEY)) {
@@ -5856,7 +5858,7 @@
       refreshUser(); renderTaskPanel();
       toast(res.bound === false ? '登录成功 · 设备绑定失败' : '欢迎回来，' + (res.me ? res.me.nickname : ''));
       setTimeout(function () { profileSoon(true); }, 400);
-      if (res.me && cloudOn) {
+      if (res.me && cloudOn && lv >= RANK_UNLOCK_LV) {
         window.CloudAuth.pullBest(res.me.user).then(function (b) {
           if (b > bag) { var add = b - bag; bag = b; best = bag; addRaw(add); lv = levelFrom(bag); refreshRail(); persist(); render(); renderSkins(); renderBagPanel(); }
           else if (b < bag) scheduleSave();
@@ -5869,6 +5871,10 @@
      12. 排行榜 UI
      ============================================================ */
   function renderRank() {
+    if (lv < RANK_UNLOCK_LV) {
+      $('rankList').innerHTML = '<div class="rank-empty">Lv.' + RANK_UNLOCK_LV + ' 解锁排行榜</div>';
+      return;
+    }
     bootCloud();
     $('rankList').innerHTML = '<div class="rank-empty">' + (cloudOn ? '加载中…' : '云端功能加载中，请稍候') + '</div>';
     if (!cloudOn) {
@@ -7251,7 +7257,7 @@
     { id: 'tower',  icon: ICONS.map,  label: '探索', title: '探索地图',    render: renderTowerPanel },
     { id: 'wish',   icon: ICONS.wish, label: '结伴', title: '结伴',     render: renderWishPanel },
     { id: 'coop',   icon: ICONS.coop, label: '组队', title: '联机组队', render: renderCoop },
-    { id: 'rank',   icon: ICONS.rank, label: '排行', title: '排行榜',   render: renderRank, need: function () { return lv >= 10; } },
+    { id: 'rank',   icon: ICONS.rank, label: '排行', title: '排行榜',   render: renderRank, need: function () { return lv >= RANK_UNLOCK_LV; } },
     { id: 'set',    icon: ICONS.set, label: '设置', title: '设置',     render: renderDiag },
     { id: 'dev',    icon: ICONS.dev, label: '调试', title: '调试台', render: renderDev, need: function () { return isAdmin(); } }
   ];
@@ -7663,7 +7669,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.6.36';
+  var LS_VER = '2026.12.6.37';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -8969,6 +8975,7 @@
   function pullCloudBest(m) {
     var epoch = resetEpoch;
     if (!m || !m.user) { bootGateResolve(); return Promise.resolve(); }
+    if (lv < RANK_UNLOCK_LV) { bootGateResolve(); return Promise.resolve(); }   /* 低等级不拉榜，避免旧榜分数灌回背包 */
     try {
       if (localStorage.getItem(RESET_GUARD_KEY)) {
         /* 重置后：不导入旧最高分；等排行榜真正清掉再撤护栏 */
