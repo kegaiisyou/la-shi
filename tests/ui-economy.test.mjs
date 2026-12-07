@@ -274,3 +274,29 @@ test('炼金：Lv.16 解锁，炼的是风味便便材料而不是便灵', () =>
   assert.doesNotMatch(block, /skin: '/);
   assert.match(code, /炼金产出的是对应便灵的风味便便，不是便灵本身/);
 });
+
+test('角色与便灵等级上限统一到 90，且便灵受角色等级限制', () => {
+  assert.match(code, /var PLAYER_MAX_LV = 90;/);
+  assert.match(code, /while \(l < PLAYER_MAX_LV && n >= need\(l\)\)/);
+  assert.match(code, /var SPIRIT_MAX = 90;/);
+  assert.match(code, /function spiritCap\(\) \{ return Math\.min\(SPIRIT_MAX, Math\.max\(1, lv\)\); \}/);
+  assert.match(code, /便灵等级不能超过角色等级/);
+});
+
+test('新增六只特色便灵：图鉴、技能、后勤、素材别名都齐', () => {
+  ['popcorn','bubble','clock','magnet','mirror','orb'].forEach(function (id) {
+    assert.match(code, new RegExp("id:'" + id + "'"));
+    assert.match(code, new RegExp(id + ":\\s*\\{ n:"));
+  });
+  assert.match(code, /popcorn:'burst', bubble:'balance', clock:'idle', magnet:'harvest', mirror:'lucky', orb:'auto'/);
+  assert.match(code, /mirror:\s*\x7b n: '镜面反射', t: 'thorns'/);
+  assert.match(code, /var FLAVOR_ALIAS = \x7b popcorn:'fp_super'/);
+});
+
+test('管理员调试台可以一键开全图鉴、全装备和满级', () => {
+  assert.match(code, /case 'unlockAll':/);
+  assert.match(code, /SKINS\.forEach\(function \(s\) \{ skinGranted\[s\.id\] = true; spiritLvMap\[s\.id\] = SPIRIT_MAX;/);
+  assert.match(code, /case 'allEquip':/);
+  assert.match(code, /case 'maxLevel':/);
+  assert.match(code, /全图鉴 \+ 全便灵 Lv90/);
+});

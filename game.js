@@ -89,6 +89,12 @@
     { id:'mecha',   name:'机甲屎',  need:150000, body:'#7E8B98', dark:'#3C4650', light:'#C8D4DE', blush:'#FF9B8A', deco:'bolt', glow:'#FF5A5A', worth:34 },
     { id:'dragon',  name:'龙王屎',  need:260000, body:'#C9A227', dark:'#6B4A05', light:'#FFE27A', blush:'#FF8B72', deco:'scale', glow:'#FFC23C', worth:44 },
     { id:'ghost',   name:'幽灵屎',  need:420000, body:'#E8EEF5', dark:'#8C9AAE', light:'#FFFFFF', blush:'#A9D8FF', glow:'#9AD6FF', worth:56 },
+    { id:'popcorn', name:'爆米花屎', need:12000, needC:18, body:'#F3C05B', dark:'#A57A1C', light:'#FFF2B8', blush:'#FF9C86', deco:'dots', glow:'#FFC44A', worth:6,  art:'super',   hue:'-18deg' },
+    { id:'bubble',  name:'泡泡糖屎', need:22000, needC:30, body:'#F58BB0', dark:'#B0577F', light:'#FFD3E4', blush:'#FFB3C8', deco:'dots', glow:'#FF8FD2', worth:8,  art:'candy',   hue:'165deg' },
+    { id:'clock',   name:'发条屎',   need:45000, needC:45, body:'#7E8B98', dark:'#3C4650', light:'#C8D4DE', blush:'#FF9B8A', deco:'bolt', glow:'#FF5A5A', worth:14, art:'mecha',   hue:'115deg' },
+    { id:'magnet',  name:'磁铁屎',   need:95000, needC:55, body:'#6FF5B0', dark:'#1E8C58', light:'#C9FFE2', blush:'#7CFFC4', deco:'star', glow:'#2BF59B', worth:22, art:'neon',    hue:'280deg' },
+    { id:'mirror',  name:'镜面屎',   need:180000, needC:60, body:'#BFE7F7', dark:'#5C93B0', light:'#FFFFFF', blush:'#FFC6DA', deco:'star', glow:'#9FE4FF', worth:32, art:'diamond', hue:'155deg' },
+    { id:'orb',     name:'星尘屎',   need:350000, needC:70, body:'#3E3A78', dark:'#171436', light:'#8F86E0', blush:'#C6A8FF', deco:'star', glow:'#7C6BFF', worth:48, art:'galaxy',  hue:'-35deg' },
     { id:'void',    name:'虚空屎',  need:700000, body:'#14121F', dark:'#000000', light:'#6B5BC7', blush:'#B14BFF', deco:'star', glow:'#B14BFF', worth:78 }
   ];
   /* 每种便便的专属氛围特效：站在那儿就有动静，挤的时候会崩火星 */
@@ -109,6 +115,12 @@
     mecha:   { signature:'star', type:'mote',  rate: 9,  cols:['#FF7A5A','#FFC59B','#C8D4DE'], spd:[16,40], size:[1.4,2.6], rise:0 },
     dragon:  { type:'ember', rate: 9, signature:'ember',  cols:['#FFE27A','#FFC23C','#FF8A3C'], spd:[8,24], size:[1.6,3.2], rise:1 },
     ghost:   { signature:'mote', type:'mote',  rate: 7,  cols:['rgba(226,240,255,1)','rgba(154,214,255,1)'], spd:[4,14], size:[2,4.2], rise:1 },
+    popcorn: { signature:'star', type:'star',  rate: 12, cols:['#FFF2B8','#F3C05B','#FF9C86'], spd:[16,38], size:[2.4,4.6], rise:1 },
+    bubble:  { signature:'circle', type:'mote', rate: 9, cols:['#FFD3E4','#FFB3C8','#FFFFFF'], spd:[4,16], size:[2,4], rise:1 },
+    clock:   { signature:'star', type:'mote',  rate: 8,  cols:['#C8D4DE','#FF5A5A','#FFFFFF'], spd:[16,34], size:[1.6,3.2], rise:0 },
+    magnet:  { signature:'star', type:'star',  rate: 12, cols:['#6FF5B0','#2BF59B','#FFFFFF'], spd:[8,24], size:[2,4], rise:1 },
+    mirror:  { signature:'star', type:'star',  rate: 14, cols:['#FFFFFF','#9FE4FF','#DFF6FF'], spd:[10,30], size:[2,4.4], rise:1 },
+    orb:     { signature:'star', type:'star',  rate: 14, cols:['#B9A8FF','#7C6BFF','#FFFFFF'], spd:[8,26], size:[2,4.6], rise:1 },
     void:    { signature:'star', type:'star',  rate: 12, cols:['#B14BFF','#6B5BC7','#FFFFFF'], spd:[6,20], size:[1.4,3.2], rise:1 }
   };
   var curSkin = 'classic';
@@ -117,6 +129,10 @@
   var spiritOn = true;
   try { spiritOn = localStorage.getItem('ls_skin_on') !== '0'; } catch (e) {}
   function skinById(id) { for (var i = 0; i < SKINS.length; i++) if (SKINS[i].id === id) return SKINS[i]; return SKINS[0]; }
+  /* 新便灵复用已有立绘素材，用色相偏移做出区分，避免每只都重新切四段图 */
+  function skinArt(s) { s = s || skinById(curSkin); return s.art || s.id; }
+  function skinHue(s) { s = s || skinById(curSkin); return s.hue || ''; }
+  function skinFilter(s) { var h = skinHue(s); return h ? 'hue-rotate(' + h + ')' : ''; }
   function skinWorth(id) {
     var s = skinById(id || curSkin);
     return Math.max(1, numOf(s.worth) || 1);
@@ -150,7 +166,8 @@
   var SPIRIT_ARCH = {
     classic:'balance', gold:'balance', jade:'idle', ice:'burst', grape:'idle', lava:'burst',
     rainbow:'balance', shades:'harvest', super:'burst', candy:'balance', neon:'burst',
-    mecha:'auto', galaxy:'auto', diamond:'auto', dragon:'burst', ghost:'gourmet', void:'legend'
+    mecha:'auto', galaxy:'auto', diamond:'auto', dragon:'burst', ghost:'gourmet', void:'legend',
+    popcorn:'burst', bubble:'balance', clock:'idle', magnet:'harvest', mirror:'lucky', orb:'auto'
   };
   var ARCH_SKILLS = {
     balance: [{ n:'均衡挤压', d:'挤压速度 +8%', k:'squeeze', v:0.08 },
@@ -171,6 +188,9 @@
     gourmet: [{ n:'偷吃一口', d:'每次产出有 6% 概率吐出塔碎片', k:'steal', v:0.06 },
               { n:'吃饱了才干活', d:'挂机产出 +20%', k:'idle', v:0.20 },
               { n:'嘴刁', d:'挤压速度 −10%', k:'squeeze', v:-0.10 }],
+    lucky:   [{ n:'意外之财', d:'每次产出有 10% 概率额外吐出塔碎片', k:'steal', v:0.10 },
+              { n:'好运连连', d:'采集效率 +25%', k:'harvest', v:0.25 },
+              { n:'锦上添花', d:'挂机产出 +10%', k:'idle', v:0.10 }],
     legend:  [{ n:'全能后勤', d:'挤压 +25% · 挂机 +25%', k:'squeeze', v:0.25, k2:'idle', v2:0.25 },
               { n:'深渊仓储', d:'离线补算上限 +50%', k:'offline', v:0.5 },
               { n:'自动冲水', d:'容器满了自动冲，入袋打七折，每分钟一次', k:'autoflush', v:0.7 }]
@@ -463,12 +483,14 @@
     var out = '<div id="skinLive" class="skin-live" aria-hidden="true">';
     for (var k = 0; k < LIVE_SEG; k++) {
       out += '<img class="live-seg" data-ly="' + k + '" alt="" draggable="false" style="z-index:' + k +
-        '" src="assets/art/lay2/' + s.id + '_' + k + '.webp">';
+        '" src="assets/art/lay2/' + skinArt(s) + '_' + k + '.webp">';
     }
     return out + '</div>';
   }
   function skinPreview(s) {
-    return '<img class="skin-pv" src="assets/art/s_' + s.id + '.webp" alt="" draggable="false" loading="lazy">';
+    var f = skinFilter(s);
+    return '<img class="skin-pv" src="assets/art/s_' + skinArt(s) + '.webp"' +
+      (f ? ' style="filter:' + f + '"' : '') + ' alt="" draggable="false" loading="lazy">';
   }
 
   /* ---- 落地屎：和玩家捏的完全同一坨（四段软体 + 脸 + 皮肤），飞出后堆在地上 ---- */
@@ -540,7 +562,8 @@
       ';--rot:' + rot.toFixed(1) + 'deg;--flydur:' + T.toFixed(3) + 's;';
     /* 空中是「和挤压时同一个 SVG 形象」，落地才换成便便皮肤插画 */
     el.innerHTML = '<div class="poop-inner">' + landedMarkup(skin) +
-      '<img class="landed-img" alt="" draggable="false" src="assets/art/s_' + skin.id + '.webp"></div>';
+      '<img class="landed-img" alt="" draggable="false" src="assets/art/s_' + skinArt(skin) + '.webp"' +
+        (skinFilter(skin) ? ' style="filter:' + skinFilter(skin) + '"' : '') + '></div>';
     if (instant) el.classList.add('landed');
     /* 恢复存档时没有 flyer 驱动，直接落到目标点，否则全部叠在角色脚下 */
     el.style.transform = 'translate(' + ((instant ? x1 : x0) - sz / 2).toFixed(1) + 'px,' +
@@ -756,8 +779,9 @@
     }
     var live = $('skinLive');
     if (live) {
+      live.style.filter = skinFilter(s);
       var segs = live.querySelectorAll('.live-seg');
-      for (var si2 = 0; si2 < segs.length; si2++) segs[si2].src = 'assets/art/lay2/' + s.id + '_' + si2 + '.webp';
+      for (var si2 = 0; si2 < segs.length; si2++) segs[si2].src = 'assets/art/lay2/' + skinArt(s) + '_' + si2 + '.webp';
     }
     var hot = s.glow && (s.id === 'lava' || s.id === 'dragon' || s.id === 'void' || s.id === 'neon' || s.id === 'galaxy' || s.id === 'mecha');
     holder.classList.toggle('heat-on', !!hot);
@@ -772,7 +796,8 @@
     holder.classList.add('art');
     var helperBody = $('helperBody');
     if (helperBody) {
-      helperBody.innerHTML = '<img class="helper-img" alt="" draggable="false" src="assets/art/s_' + s.id + '.webp">';
+      helperBody.innerHTML = '<img class="helper-img" alt="" draggable="false" src="assets/art/s_' + skinArt(s) + '.webp"' +
+        (skinFilter(s) ? ' style="filter:' + skinFilter(s) + '"' : '') + '>';
       helperBody.setAttribute('style', varsStyle(s));
     }
     if (flash) {
@@ -900,7 +925,8 @@
     itemSpent[id] = clampInt((itemSpent[id] || 0) + n, 0, RES_MAX);
     if (!bagItems[id]) delete bagItems[id];
   }
-  function flavorIdOf(id) { return 'fp_' + id; }
+  var FLAVOR_ALIAS = { popcorn:'fp_super', bubble:'fp_candy', clock:'fp_mecha', magnet:'fp_neon', mirror:'fp_diamond', orb:'fp_galaxy' };
+  function flavorIdOf(id) { return FLAVOR_ALIAS[id] || 'fp_' + id; }
   function flavorOwnedSkins() {
     return SKINS.filter(function (sk) { return bagCount(flavorIdOf(sk.id)) > 0; });
   }
@@ -1699,6 +1725,11 @@
   /* 背包物品：同类物品合并成一格（堆叠），便便显示的是可用存量 rawPoop */
   function itemPic(id, cls) {
     return '<img class="ii' + (cls ? ' ' + cls : '') + '" src="assets/art/' + id + '.webp" alt="" draggable="false" onerror="this.style.opacity=0">';
+  }
+  function skinIcon(sk) {
+    var f = skinFilter(sk);
+    return '<img class="ii" src="assets/art/s_' + skinArt(sk) + '.webp"' +
+      (f ? ' style="filter:' + f + '"' : '') + ' alt="" draggable="false" onerror="this.style.opacity=0">';
   }
   /* 便便币：不在背包里单开一套货币，它就是「可用便便」的计价形态，1 币 = 1 坨 */
   function coinIcon(cls) {
@@ -2566,27 +2597,30 @@
      三围用统一模板，稀有度只改成长系数（1.00 / 1.08 / 1.16 / 1.25），
      等级按 Lv1~20、每级 +6%，避免不同皮肤之间白值差几十倍 */
   var SPIRIT_BASE = { hp: 5, atk: 2, def: 1 };
-  var SPIRIT_MAX = 30;
-  var spiritLvMap = {};                 /* 每只便灵自己的等级，靠材料喂，跟玩家等级脱钩 */
+  var SPIRIT_MAX = 90;
+  var spiritLvMap = {};                 /* 每只便灵自己的等级，靠材料喂，不能超过玩家等级 */
   function spiritCoef(id) {
     var r = skinRarity(id || curSkin);
     return r >= 4 ? 1.25 : r === 3 ? 1.16 : r === 2 ? 1.08 : 1.00;
   }
-  function spiritLv(id) { return clampInt(spiritLvMap[id || curSkin] || 1, 1, SPIRIT_MAX); }
-  function spiritSetLv(id, v) { spiritLvMap[id] = clampInt(v, 1, SPIRIT_MAX); }
+  function spiritCap() { return Math.min(SPIRIT_MAX, Math.max(1, lv)); }
+  function spiritLv(id) { return clampInt(spiritLvMap[id || curSkin] || 1, 1, spiritCap()); }
+  function spiritSetLv(id, v) { spiritLvMap[id] = clampInt(v, 1, spiritCap()); }
   function spiritGrowth(id) { return 1 + (spiritLv(id) - 1) * 0.045; }
   function spiritStat(k, id) {
     var base = SPIRIT_BASE[k] || 0;
     return Math.round(base * spiritCoef(id) * spiritGrowth(id) * constelMul(id));
   }
-  /* 升级消耗：便便打底，精华跟着涨；Lv10/20/30 卡一道升阶材料，用来消耗库存 */
+  /* 升级消耗：便便打底，精华跟着涨；Lv10/30/50/70/90 卡一道升阶材料，和装备突破点对齐 */
   function spiritCost(id) {
     var lvNow = spiritLv(id), next = lvNow + 1;
     var c = { poop: Math.round(160 * Math.pow(lvNow, 1.45)), item: null, n: 0, gate: '' };
     if (lvNow >= 3) { c.item = 'essence'; c.n = 1 + Math.floor(lvNow / 6); }
     if (next === 10) { c.item = 'shards'; c.n = 6; c.gate = '一阶'; c.flavor = flavorIdOf(id); c.flavorN = 10; }
-    if (next === 20) { c.item = 'ore'; c.n = 10; c.gate = '二阶'; c.flavor = flavorIdOf(id); c.flavorN = 30; }
-    if (next === 30) { c.item = 'diamond'; c.n = 4; c.gate = '三阶'; c.flavor = flavorIdOf(id); c.flavorN = 80; }
+    if (next === 30) { c.item = 'ore'; c.n = 12; c.gate = '二阶'; c.flavor = flavorIdOf(id); c.flavorN = 30; }
+    if (next === 50) { c.item = 'diamond'; c.n = 8; c.gate = '三阶'; c.flavor = flavorIdOf(id); c.flavorN = 60; }
+    if (next === 70) { c.item = 'crystal'; c.n = 4; c.gate = '四阶'; c.flavor = flavorIdOf(id); c.flavorN = 100; }
+    if (next === 90) { c.item = 'crystal'; c.n = 10; c.gate = '五阶'; c.flavor = flavorIdOf(id); c.flavorN = 160; }
     return c;
   }
   /* 便灵技能：每只一个，真的进战斗结算 */
@@ -2607,7 +2641,13 @@
     mecha:   { n: '机甲过载', t: 'burst', v: 2.5,  d: '第 1 回合魔法伤害 ×2.5 · 耗蓝 80', magic: true },
     dragon:  { n: '龙息灼烧', t: 'atkdn', v: 0.24, d: '敌方攻击 -24%' },
     ghost:   { n: '幽灵汲取', t: 'leech', v: 0.2,  d: '每次攻击回复 20% 伤害' },
-    void:    { n: '虚空吞噬', t: 'crit',  v: 0.4,  d: '40% 概率暴击 ×2' }
+    void:    { n: '虚空吞噬', t: 'crit',  v: 0.4,  d: '40% 概率暴击 ×2' },
+    popcorn: { n: '爆米花炸裂', t: 'burst', v: 2.8, d: '第 1 回合伤害 ×2.8' },
+    bubble:  { n: '糖衣泡泡', t: 'def',   v: 5,   d: '战斗防御 +5' },
+    clock:   { n: '发条加速', t: 'crit',  v: 0.28, d: '28% 概率暴击 ×2' },
+    magnet:  { n: '磁力吸取', t: 'leech', v: 0.18, d: '每次攻击回复 18% 伤害' },
+    mirror:  { n: '镜面反射', t: 'thorns', v: 0.22, d: '受到伤害时反弹 22% 给攻击者' },
+    orb:     { n: '星尘坠落', t: 'burst', v: 2.1, d: '第 1 回合魔法伤害 ×2.1 · 耗蓝 80', magic: true }
   };
   /* ---- 共鸣：结伴抽到重复便灵就 +1 层，最多 6 层 ----
      每层共鸣：三围 +6%、技能强度 +10% */
@@ -2632,6 +2672,7 @@
     else if (sk.t === 'hp') { v = +(sk.v * m).toFixed(2); d = '生命 +' + Math.round(v * 100) + '%'; }
     else if (sk.t === 'atkdn') { v = +(sk.v * m).toFixed(2); d = '敌方攻击 -' + Math.round(v * 100) + '%'; }
     else if (sk.t === 'leech') { v = +(sk.v * m).toFixed(2); d = '每次攻击回复 ' + Math.round(v * 100) + '% 伤害'; }
+    else if (sk.t === 'thorns') { v = Math.min(0.6, +(sk.v * m).toFixed(2)); d = '受到伤害时反弹 ' + Math.round(v * 100) + '% 给攻击者'; }
     else { v = +(sk.v * m).toFixed(2); d = '第 1 回合伤害 ×' + v; }
     /* 施放时读的是 v，改 v 就真的变强了；d 同步重写 */
     return { n: sk.n, t: sk.t, d: d, v: v, magic: !!sk.magic };
@@ -2645,7 +2686,7 @@
   }
   function spiritUpgrade(id) {
     id = id || curSkin;
-    if (spiritLv(id) >= SPIRIT_MAX) return toast('已经是满级了');
+    if (spiritLv(id) >= spiritCap()) return toast(spiritCap() >= SPIRIT_MAX ? '已经是满级了' : '便灵等级不能超过角色等级 · 先升级角色');
     var c = spiritCost(id);
     if (rawPoop < c.poop) return toast('便便不够 · 需要 ' + fmt(c.poop));
     if (c.item && bagCount(c.item) < c.n) {
@@ -2659,7 +2700,7 @@
     if (c.item) takeItem(c.item, c.n);
     if (c.flavor) takeItem(c.flavor, c.flavorN);
     spiritSetLv(id, spiritLv(id) + 1);
-    persist(); renderSpiritPanel(); renderEquipPanel(); renderStatPanel();
+    persist(); renderSkins(); renderEquipPanel(); renderStatPanel();
     sfxUnlock();
     toast((c.gate ? c.gate + '突破 · ' : '') + charName(id) + ' 升到 Lv.' + spiritLv(id));
   }
@@ -2940,6 +2981,11 @@
         eDmg = Math.max(1, Math.round(eDmg * (1 - (b.playerDmgReduce || 0))));
         b.playerHp -= eDmg;
         b.log.push(en.name + ' → 你 ' + eDmg + '点伤害');
+        if (sk && sk.t === 'thorns' && en.hp > 0) {
+          var refl = Math.round(eDmg * sk.v);
+          en.hp -= refl;
+          b.log.push('【' + sk.n + '】反弹 ' + refl + ' 给 ' + en.name);
+        }
         if (es.t === 'leech') {
           var back = Math.round(eDmg * 0.25);
           en.hp = Math.min(en.maxHp, en.hp + back);
@@ -2994,6 +3040,12 @@
     eDmg = Math.max(1, Math.round(eDmg * (1 - (b.playerDmgReduce || 0))));
     b.playerHp -= eDmg;
     b.log.push(b.name + ' → 你 ' + eDmg + '点伤害');
+    if (sk && sk.t === 'thorns' && b.hp > 0) {
+      var refl = Math.round(eDmg * sk.v);
+      b.hp -= refl;
+      b.log.push('【' + sk.n + '】反弹 ' + refl + ' 给 ' + b.name);
+      if (b.hp <= 0) { battleWin(); return; }
+    }
     if (b.playerHp <= 0) { battleLose(); return; }
     if (!battlePeek) renderTowerPanel();
     updBattleMini();
@@ -3986,8 +4038,9 @@
     });
     return res;
   }
+  var PLAYER_MAX_LV = 90;
   function need(n) { return 10 * n * n; }
-  function levelFrom(n) { var l = 1; while (n >= need(l)) l++; return l; }
+  function levelFrom(n) { var l = 1; while (l < PLAYER_MAX_LV && n >= need(l)) l++; return l; }
   function currentVessel() {
     return VESSELS[Math.max(0, Math.min(VESSELS.length - 1, vesselLevel))];
   }
@@ -4134,7 +4187,7 @@
         spiritLvMap = {};
         if (o.spiritLv && typeof o.spiritLv === 'object') {
           Object.keys(o.spiritLv).forEach(function (k) {
-            if (skinById(k).id === k) spiritLvMap[k] = clampInt(o.spiritLv[k], 1, 30);
+            if (skinById(k).id === k) spiritLvMap[k] = clampInt(o.spiritLv[k], 1, SPIRIT_MAX);
           });
         }
         equipped = {};
@@ -4659,7 +4712,7 @@
       var act = SKIN_ACT[curSkinId];
       var sway = act && act.sway ? Math.sin(tsec * 2.3) * act.sway + Math.sin(tsec * 5.1) * act.sway * .35 : 0;
       if (segEls.length !== LIVE_SEG) segEls = liveEl ? liveEl.querySelectorAll('.live-seg') : [];
-      var box = LIVE_BOX[curSkinId] || LIVE_BOX['classic'];
+      var box = LIVE_BOX[skinArt(skinById(curSkinId))] || LIVE_BOX['classic'];
       for (var li = 0; li < segEls.length; li++) {
         /* 每段自己的揭示进度：下一段到位之后它才开始从窗口底部往上展开
            四层图位置完全相同，只改各自的可见窗口 —— 屏幕上每个像素都来自同一张图，永远不会错位 */
@@ -5919,6 +5972,12 @@
     mecha:   { desc:'全身机甲纹路，启动时光效像引擎点火。', voice:'系统上线，产能全开！' },
     dragon:  { desc:'金鳞一片片亮起，登场时像龙王巡游。', voice:'吾乃龙王，这泡屎要有排面。' },
     ghost:   { desc:'半透明的身体飘着蓝光，安静得没有声音。', voice:'嘘——我是悄悄路过的幽灵哦。' },
+    popcorn: { desc:'一颗颗小爆米花在肚子里噼啪作响，越挤越炸。', voice:'别摇我，摇多了会炸你一脸！' },
+    bubble:  { desc:'外面裹着一层永远吹不破的泡泡糖，挨打时特别弹。', voice:'来呀，打碎我的泡泡试试？' },
+    clock:   { desc:'体内有一圈小齿轮，转得越快，出手越准。', voice:'时间不等人，但我可以等你。' },
+    magnet:  { desc:'浑身带磁，连便便里的养分都被它吸得干干净净。', voice:'靠近我，好的东西都会留下。' },
+    mirror:  { desc:'表面像镜子一样亮，谁打它，谁就照见自己的疼。', voice:'你对我做什么，我就还你什么。' },
+    orb:     { desc:'一团悬空的星尘球，魔力多到从缝隙里漏出来。', voice:'抬头看，那颗星是我掉下来的。' },
     void:    { desc:'身体像黑夜，星点在周围缓慢旋转，传说中的终点。', voice:'虚空之中，万物皆屎。' }
   };
 
@@ -6016,7 +6075,7 @@
   function renderSpiritDetail(box, id) {
     var sk = skinById(id);
     var lv = spiritLv(id), r = skinRarity(id), skl = spiritSkill(id);
-    var c = spiritCost(id), maxed = lv >= SPIRIT_MAX;
+    var c = spiritCost(id), maxed = lv >= spiritCap();
     var cd = c.item ? bagItemDef(c.item) : null;
     var cf = c.flavor ? bagItemDef(c.flavor) : null;
     var havePoop = rawPoop >= c.poop, haveItem = !c.item || bagCount(c.item) >= c.n;
@@ -6050,10 +6109,10 @@
 
     html += '<div class="spd-up">';
     if (maxed) {
-      html += '<p class="spd-up-max">已经喂到顶了 · Lv.' + SPIRIT_MAX + '</p>';
+      html += '<p class="spd-up-max">' + (spiritCap() < SPIRIT_MAX ? '已到角色等级上限 · Lv.' + spiritCap() + ' · 先升级角色' : '已经喂到顶了 · Lv.' + SPIRIT_MAX) + '</p>';
     } else {
       html += '<div class="spd-up-head"><b>升到 Lv.' + (lv + 1) + (c.gate ? ' · ' + c.gate + '突破' : '') + '</b>' +
-        '<span>' + ((lv + 1) === 10 || (lv + 1) === 20 || (lv + 1) === 30 ? '需要特殊材料' : '日常喂养') + '</span></div>' +
+        '<span>' + (c.gate ? '需要特殊材料' : '日常喂养') + '</span></div>' +
         '<div class="spd-cost">' +
           '<span class="' + (havePoop ? '' : 'lack') + '">' + itemPic('poop') + ' 需 ' + fmt(c.poop) + ' · 有 ' + fmt(rawPoop) + '</span>' +
           (c.item ? '<span class="' + (haveItem ? '' : 'lack') + '">' + (cd ? cd.icon : '') + ' 需 ' + c.n + ' · 有 ' + bagCount(c.item) + '</span>' : '') +
@@ -6432,7 +6491,7 @@
         if (!unlocked(sk)) return;
         var on = sk.id === curSkin && spiritOn;
         dSp += '<button type="button" class="equip-item' + (on ? ' on' : '') + '" data-spirit-pick="' + sk.id + '">' +
-          '<span class="ei-ico">' + itemPic('s_' + sk.id) + '</span>' +
+          '<span class="ei-ico">' + skinIcon(sk) + '</span>' +
           '<span class="ei-main"><span class="ei-name">' + sk.name + '</span>' +
             '<span class="ei-stat">' + (sk.rainbow ? '虹彩' : '') + ' 三围系数 ' + (1 + ((sk.worth || 1) >= 20 ? 0.25 : (sk.worth || 1) >= 5 ? 0.16 : (sk.worth || 1) >= 1.6 ? 0.08 : 0)) .toFixed(2) + '×</span></span>' +
           '<span class="ei-cond">' + (on ? '出战中' : (spiritOn ? '切换出战' : '可装备')) + '</span></button>';
@@ -6507,7 +6566,7 @@
     var out = skinById(curSkin);
     html += '<button type="button" class="equip-slot spirit' + (spiritOn ? '' : ' empty') + '" data-spirit="1">' +
         (spiritOn
-          ? '<span class="spirit-pic">' + itemPic('s_' + out.id) + '</span>' +
+          ? '<span class="spirit-pic">' + skinIcon(out) + '</span>' +
             '<span class="spirit-main"><span class="equip-label">便灵・' + out.name + '</span>' +
               '<span class="equip-tag">出战 Lv.' + spiritLv() + ' · 三围 ×' + spiritCoef().toFixed(2) + '</span></span>'
           : '<span class="spirit-main"><span class="equip-label">便灵・未装备</span>' +
@@ -7866,6 +7925,10 @@
       ['checkVer', '⬆ 查新版本'],
       ['reload', '♻ 重载页面'],
       ['addBrilliant', '✨ +50 璀璨便便'],
+      ['maxLevel', '👑 角色 Lv90'],
+      ['unlockAll', '📖 全图鉴 + 全便灵 Lv90'],
+      ['allEquip', '🎒 全装备 Lv90'],
+      ['allMats', '🧪 材料各 999'],
       ['exploreClear', '🗺 清除所有区域进度'],
       ['bossClear', '👹 重置所有Boss']
     ];
@@ -7951,6 +8014,28 @@
         if (!ms || ms < 1000) { toast('至少 1000 毫秒'); break; }
         autoIntervalMs = ms; persist(); render(); renderDev(); toast('自动间隔已设为 ' + ms + 'ms'); break;
       case 'addBrilliant': addItem('brilliant', 50); persist(); renderDev(); renderGachaBox(); renderStatPanel(); toast('获得 50 璀璨便便'); break;
+      case 'maxLevel':
+        bag = Math.max(bag, need(PLAYER_MAX_LV)); best = Math.max(best, bag); rawPoop = clampInt(rawPoop + 200000, 0, RES_MAX); lv = PLAYER_MAX_LV;
+        persist(); render(); renderSkins(); renderBagPanel(); renderDev(); toast('角色已设为 Lv.' + PLAYER_MAX_LV);
+        break;
+      case 'unlockAll':
+        bag = Math.max(bag, need(PLAYER_MAX_LV)); best = Math.max(best, bag); rawPoop = clampInt(rawPoop + 200000, 0, RES_MAX); lv = PLAYER_MAX_LV;
+        skinGranted = {};
+        SKINS.forEach(function (s) { skinGranted[s.id] = true; spiritLvMap[s.id] = SPIRIT_MAX; constelMap[s.id] = CONSTEL_MAX; });
+        persist(); render(); renderSkins(); renderBagPanel(); renderGachaBox(); renderDev();
+        toast('全图鉴已解锁 · 全部便灵 Lv.' + SPIRIT_MAX + ' / 满共鸣');
+        break;
+      case 'allEquip':
+        bag = Math.max(bag, need(PLAYER_MAX_LV)); lv = PLAYER_MAX_LV;
+        EQUIP_ITEMS.forEach(function (it) { addItem(it.id, 1); equipLv[it.id] = EQUIP_MAX_LV; });
+        persist(); renderSkins(); renderBagPanel(); renderEquipPanel(); renderDev();
+        toast('全部 ' + EQUIP_ITEMS.length + ' 件装备已入库 · Lv.' + EQUIP_MAX_LV);
+        break;
+      case 'allMats':
+        BAG_ITEMS.forEach(function (d) { if (d.id !== 'poop') addItem(d.id, 999); });
+        addItem('brilliant', 999);
+        persist(); renderBagPanel(); renderGachaBox(); renderDev(); toast('材料已各补 999');
+        break;
       case 'exploreClear': exploreData.progress = {}; exploreData.kills = {}; exploreData.boss = {}; exploreData.gather = {}; exploreData.region = ''; persist(); renderTowerPanel(); toast('探索进度已清除'); break;
       case 'bossClear': for (var k in exploreData.boss) delete exploreData.boss[k]; persist(); renderTowerPanel(); toast('Boss状态已重置'); break;
       case 'reload': location.reload(); break;
