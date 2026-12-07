@@ -5,8 +5,8 @@
 
 ## 关键地址（当前生效）
 - 游戏短地址：`https://kegaiisyou.github.io/la-shi/`
-- 游戏本体（当前线上）：`https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.6.31.html`
-- **当前线上版本：v2026.12.6.31**（以线上 `version.json` 为准）
+- 游戏本体（当前线上）：`https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.6.42.html`
+- **当前线上版本：v2026.12.6.42**（以线上 `version.json` 为准）
 - 后端：Supabase（ref `onzuouiehptrgpzsdsrt`，新加坡区域）；静态托管仍在 CloudBase
 - 豆包笔记体系：本仓库 `docs/vault/`（总览/版本/联机/数据/踩坑/待办 六篇，由豆包云环境维护）
 
@@ -281,3 +281,4 @@
 1. 每次发版后：更新本文件「当前线上版本/本体地址」（以线上 `version.json` 为准），速查表加一行，详细记录区加一段（新在上）。
 2. 同步更新豆包笔记体系 `docs/vault/01-版本与发版.md` 的「版本节奏」，以及 Obsidian vault（`C:\Users\Administrator\Documents\MyVault\发版记录\`）的日记和索引，各 commit。
 3. 推送本仓库 `docs/release-log.md`，Pages 会自动更新公开链接；豆包知识库只需加一次这个 URL，之后每次抓取都是最新内容。
+| 2026-12-07 | v12.6.42 | 装备槽就地换装/卸下浮层；签到每日至少 1 璀璨（7 天 36 颗）；新手任务璀璨上调至 115 颗；D4/D6 改为成长装备箱 |

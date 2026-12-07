@@ -193,3 +193,38 @@ test('任务入口有可领红点，签到卡有领取按钮', () => {
   assert.match(code, /data-goto-signin="1"/);
   assert.match(html, /\.signin-grid \{ display: grid/);
 });
+
+test('七日签到每天至少 1 颗璀璨，七天共 36 颗', () => {
+  const block = code.split('var SIGNIN_DAYS = [')[1].split('];')[0];
+  const nums = [...block.matchAll(/brilliant:\s*(\d+)/g)].map((m) => Number(m[1]));
+  assert.equal(nums.length, 7, '每天都应有璀璨奖励');
+  assert.ok(nums.every((n) => n >= 1), '不能有低于 1 颗的日子');
+  assert.equal(nums.reduce((a, b) => a + b, 0), 36);
+});
+
+test('新手任务璀璨合计 115 颗，七天签到加新手约 30 抽', () => {
+  const lines = code.split('\n').filter((x) => /id:'n_/.test(x));
+  const nums = lines.map((x) => Number((x.match(/brilliant:\s*(\d+)/) || [0, 0])[1]));
+  assert.equal(nums.length, 12);
+  assert.equal(nums.reduce((a, b) => a + b, 0), 115);
+  assert.equal((36 + 115) / 5, 30.2);
+});
+
+test('装备槽点开就地换装，不再跳整页列表', () => {
+  assert.match(code, /equipPopSlot = sl\.getAttribute\('data-slot'\)/);
+  assert.match(code, /function equipPopHtml\(/);
+  assert.match(code, /data-eqp-remove/);
+  assert.match(code, /data-eqp="' \+ it\.id/);
+  assert.match(html, /\.equip-pop-mask/);
+  assert.match(html, /\.ep-tile/);
+});
+
+test('成长装备箱按当前进度挑未拥有装备，签到第 4 / 6 天发放', () => {
+  assert.match(code, /id: 'gearbox'/);
+  assert.match(code, /use: 'gearbox'/);
+  assert.match(code, /Math\.max\(120, Math\.min\(1000, Math\.round\(bag \* 0\.5\)\)\)/);
+  assert.match(code, /!it\.craftOnly && \(it\.need \|\| 0\) <= cap && !owned\[it\.id\]/);
+  const block = code.split('var SIGNIN_DAYS = [')[1].split('];')[0];
+  assert.equal((block.match(/gearbox:1/g) || []).length, 2);
+  assert.doesNotMatch(block, /glove:1|lid:1/);
+});

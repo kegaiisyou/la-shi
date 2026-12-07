@@ -1097,27 +1097,27 @@
   /* 任务中心：新手/主线自动发奖；每日沿用协作者现有循环目标 */
   var QUEST_DEFS = [
     /* ---- 新手链：从第一次冲水一路带到探索、制作、科技、战斗、收集 ---- */
-    { id:'n_login',   cat:'novice', icon:ICONS.cloud,       name:'新手 · 绑定账号',   desc:'登录或注册，账号能跨设备存档', goal:1,  target:'login',  reward:{ raw:50, items:{ towerkey:1 } }, tip:'50 便便币 + 1 张挑战塔门票' },
-    { id:'n_craft1',  cat:'novice', icon:itemPic('t_craft'), name:'新手 · 第一次制作', desc:'在制作台完成任意 1 次制作',   goal:1,  target:'craft',  reward:{ raw:150, items:{ shards:2 } }, tip:'150 便便币 + 2 塔碎片' },
-    { id:'n_tech3',   cat:'novice', icon:ICONS.tech,       name:'新手 · 科技入门',   desc:'解锁任意 3 个科技',           goal:3,  target:'tech',   reward:{ brilliant:2, items:{ ore:3 } }, tip:'2 璀璨便便 + 3 流光矿' },
-    { id:'n_battle1', cat:'novice', icon:itemPic('e_sword'),      name:'新手 · 初次上阵',   desc:'赢下任意 1 场战斗（塔或探索）', goal:1, target:'battle', reward:{ raw:200, items:{ towerkey:1 } }, tip:'200 便便币 + 1 张挑战塔门票' },
-    { id:'n_lv5',     cat:'novice', icon:itemPic('poop'),       name:'新手 · 五级大便侠', desc:'累计便便达到 5 级',           goal:5,  target:'lv',     reward:{ raw:500, items:{ shards:3 } }, tip:'500 便便币 + 3 塔碎片' },
-    { id:'n_craft5',  cat:'novice', icon:itemPic('compressed'), name:'新手 · 手工达人', desc:'累计完成 5 次制作',        goal:5,  target:'craft',  reward:{ brilliant:2, items:{ essence:1 } }, tip:'2 璀璨便便 + 1 精华' },
-    { id:'n_explore1',cat:'novice', icon:ICONS.map,        name:'新手 · 出门探索',   desc:'清掉任意 1 个探索区域的 Boss', goal:1, target:'explore', reward:{ brilliant:3 }, tip:'3 璀璨便便' },
-    { id:'n_battle10',cat:'novice', icon:itemPic('e_sword'),      name:'新手 · 越打越顺',   desc:'累计赢下 10 场战斗',          goal:10, target:'battle', reward:{ brilliant:3, items:{ shards:5 } }, tip:'3 璀璨便便 + 5 塔碎片' },
-    { id:'n_types3',  cat:'novice', icon:ICONS.skin,     name:'新手 · 便灵收集',   desc:'收齐 3 种便灵（签到第 3 天送墨镜屎）', goal:3, target:'types', reward:{ brilliant:4, items:{ wishcoin:1 } }, tip:'4 璀璨便便 + 1 结伴符' },
-    { id:'n_lv10',    cat:'novice', icon:ICONS.skin,       name:'新手 · 十级厕所达人', desc:'累计便便达到 10 级',        goal:10, target:'lv',     reward:{ skin:'lava' }, tip:'赠送 岩浆屎' },
-    { id:'n_sewer',   cat:'novice', icon:ICONS.map,        name:'新手 · 清空下水道', desc:'击败探索地图「下水道」Boss',  goal:1,  target:'sewer',  reward:{ brilliant:5 }, tip:'5 璀璨便便' },
-    { id:'n_bag1k',   cat:'novice', icon:itemPic('poop'),  name:'新手 · 千坨起步',   desc:'累计便便达到 1,000',          goal:1000, target:'bag',  reward:{ brilliant:5, items:{ towerkey:2 } }, tip:'5 璀璨便便 + 2 张挑战塔门票' },
+    { id:'n_login',   cat:'novice', icon:ICONS.cloud,       name:'新手 · 绑定账号',   desc:'登录或注册，账号能跨设备存档', goal:1,  target:'login',  reward:{ brilliant:2, raw:50, items:{ towerkey:1 } }, tip:'2 璀璨 + 50 便便币 + 门票 1' },
+    { id:'n_craft1',  cat:'novice', icon:itemPic('t_craft'), name:'新手 · 第一次制作', desc:'在制作台完成任意 1 次制作',   goal:1,  target:'craft',  reward:{ brilliant:2, raw:150, items:{ shards:2 } }, tip:'2 璀璨 + 150 便便币 + 2 碎片' },
+    { id:'n_tech3',   cat:'novice', icon:ICONS.tech,       name:'新手 · 科技入门',   desc:'解锁任意 3 个科技',           goal:3,  target:'tech',   reward:{ brilliant:5, items:{ ore:3 } }, tip:'5 璀璨 + 3 流光矿' },
+    { id:'n_battle1', cat:'novice', icon:itemPic('e_sword'),      name:'新手 · 初次上阵',   desc:'赢下任意 1 场战斗（塔或探索）', goal:1, target:'battle', reward:{ brilliant:5, raw:200, items:{ towerkey:1 } }, tip:'5 璀璨 + 200 便便币 + 门票 1' },
+    { id:'n_lv5',     cat:'novice', icon:itemPic('poop'),       name:'新手 · 五级大便侠', desc:'累计便便达到 5 级',           goal:5,  target:'lv',     reward:{ brilliant:5, raw:500, items:{ shards:3 } }, tip:'5 璀璨 + 500 便便币 + 3 碎片' },
+    { id:'n_craft5',  cat:'novice', icon:itemPic('compressed'), name:'新手 · 手工达人', desc:'累计完成 5 次制作',        goal:5,  target:'craft',  reward:{ brilliant:6, items:{ essence:1 } }, tip:'6 璀璨 + 1 精华' },
+    { id:'n_explore1',cat:'novice', icon:ICONS.map,        name:'新手 · 出门探索',   desc:'清掉任意 1 个探索区域的 Boss', goal:1, target:'explore', reward:{ brilliant:8 }, tip:'8 璀璨便便' },
+    { id:'n_battle10',cat:'novice', icon:itemPic('e_sword'),      name:'新手 · 越打越顺',   desc:'累计赢下 10 场战斗',          goal:10, target:'battle', reward:{ brilliant:10, items:{ shards:5 } }, tip:'10 璀璨 + 5 塔碎片' },
+    { id:'n_types3',  cat:'novice', icon:ICONS.skin,     name:'新手 · 便灵收集',   desc:'收齐 3 种便灵（签到第 3 天送墨镜屎）', goal:3, target:'types', reward:{ brilliant:12, items:{ wishcoin:1 } }, tip:'12 璀璨 + 1 结伴符' },
+    { id:'n_lv10',    cat:'novice', icon:ICONS.skin,       name:'新手 · 十级厕所达人', desc:'累计便便达到 10 级',        goal:10, target:'lv',     reward:{ skin:'lava', brilliant:15 }, tip:'15 璀璨 + 赠送 岩浆屎' },
+    { id:'n_sewer',   cat:'novice', icon:ICONS.map,        name:'新手 · 清空下水道', desc:'击败探索地图「下水道」Boss',  goal:1,  target:'sewer',  reward:{ brilliant:15 }, tip:'15 璀璨便便' },
+    { id:'n_bag1k',   cat:'novice', icon:itemPic('poop'),  name:'新手 · 千坨起步',   desc:'累计便便达到 1,000',          goal:1000, target:'bag',  reward:{ brilliant:30, items:{ towerkey:2 } }, tip:'30 璀璨 + 2 张门票' },
     /* ---- 主线：中期目标，继续往数量、科技、爬塔、探索、收集推 ---- */
-    { id:'m_bag10k',  cat:'main',   icon:itemPic('poop'),  name:'主线 · 万吨便便',   desc:'累计便便达到 10,000',         goal:10000, target:'bag',   reward:{ brilliant:10 }, tip:'10 璀璨便便' },
-    { id:'m_tech10',  cat:'main',   icon:ICONS.bolt,       name:'主线 · 科技小成',   desc:'解锁任意 10 个科技',          goal:10,    target:'tech',  reward:{ brilliant:6 },  tip:'6 璀璨便便' },
-    { id:'m_tower3',  cat:'main',   icon:ICONS.tower,      name:'主线 · 初闯挑战塔', desc:'通关挑战塔任意 3 层',         goal:3,     target:'tower', reward:{ brilliant:10 }, tip:'10 璀璨便便' },
-    { id:'m_explore3',cat:'main',   icon:ICONS.map,        name:'主线 · 跑遍地图',   desc:'清掉 3 个区域的 Boss',        goal:3,     target:'explore', reward:{ brilliant:10 }, tip:'10 璀璨便便' },
-    { id:'m_battle30',cat:'main',   icon:itemPic('e_sword'),      name:'主线 · 三十连胜',   desc:'累计赢下 30 场战斗',          goal:30,    target:'battle', reward:{ brilliant:8 },  tip:'8 璀璨便便' },
-    { id:'m_types8',  cat:'main',   icon:ICONS.skin,     name:'主线 · 便灵图鉴',   desc:'收齐 8 种便灵',               goal:8,     target:'types',  reward:{ brilliant:12 }, tip:'12 璀璨便便' },
-    { id:'m_tower10', cat:'main',   icon:ICONS.tower,      name:'主线 · 十层登高',   desc:'通关挑战塔任意 10 层',        goal:10,    target:'tower',  reward:{ brilliant:12 }, tip:'12 璀璨便便' },
-    { id:'m_bag100k', cat:'main',   icon:itemPic('goldpoop'), name:'主线 · 十万吨',  desc:'累计便便达到 100,000',        goal:100000, target:'bag',  reward:{ brilliant:20 }, tip:'20 璀璨便便' }
+    { id:'m_bag10k',  cat:'main',   icon:itemPic('poop'),  name:'主线 · 万吨便便',   desc:'累计便便达到 10,000',         goal:10000, target:'bag',   reward:{ brilliant:20 }, tip:'20 璀璨便便' },
+    { id:'m_tech10',  cat:'main',   icon:ICONS.bolt,       name:'主线 · 科技小成',   desc:'解锁任意 10 个科技',          goal:10,    target:'tech',  reward:{ brilliant:15 }, tip:'15 璀璨便便' },
+    { id:'m_tower3',  cat:'main',   icon:ICONS.tower,      name:'主线 · 初闯挑战塔', desc:'通关挑战塔任意 3 层',         goal:3,     target:'tower', reward:{ brilliant:20 }, tip:'20 璀璨便便' },
+    { id:'m_explore3',cat:'main',   icon:ICONS.map,        name:'主线 · 跑遍地图',   desc:'清掉 3 个区域的 Boss',        goal:3,     target:'explore', reward:{ brilliant:20 }, tip:'20 璀璨便便' },
+    { id:'m_battle30',cat:'main',   icon:itemPic('e_sword'),      name:'主线 · 三十连胜',   desc:'累计赢下 30 场战斗',          goal:30,    target:'battle', reward:{ brilliant:20 }, tip:'20 璀璨便便' },
+    { id:'m_types8',  cat:'main',   icon:ICONS.skin,     name:'主线 · 便灵图鉴',   desc:'收齐 8 种便灵',               goal:8,     target:'types',  reward:{ brilliant:30 }, tip:'30 璀璨便便' },
+    { id:'m_tower10', cat:'main',   icon:ICONS.tower,      name:'主线 · 十层登高',   desc:'通关挑战塔任意 10 层',        goal:10,    target:'tower',  reward:{ brilliant:30 }, tip:'30 璀璨便便' },
+    { id:'m_bag100k', cat:'main',   icon:itemPic('goldpoop'), name:'主线 · 十万吨',  desc:'累计便便达到 100,000',        goal:100000, target:'bag',  reward:{ brilliant:40 }, tip:'40 璀璨便便' }
   ];
   var questClaimed = {};
   var questsChecking = false;
@@ -1699,7 +1699,8 @@
     { id: 'tissue', name: '面巾纸', icon: itemPic('tissue'), tip: '神殿与云端的柔软纸巾 · 能编成轻甲与典籍' },
     { id: 'crystal', name: '虚空结晶', icon: itemPic('crystal'), tip: '深层遗迹里结晶化的便便 · 装备 +7 以上强化必需' },
     { id: 'flush', name: '通便冲剂', icon: itemPic('flush'), tip: '一包下去立刻畅通 · 用掉后药理冲刺冷却归零', use: 'flush' },
-    { id: 'wishcoin', name: '结伴符', icon: itemPic('wishcoin'), tip: '刻着便便纹的金符 · 用掉后免费结伴一次，必出史诗以上', use: 'wishcoin' }
+    { id: 'wishcoin', name: '结伴符', icon: itemPic('wishcoin'), tip: '刻着便便纹的金符 · 用掉后免费结伴一次，必出史诗以上', use: 'wishcoin' },
+    { id: 'gearbox', name: '成长装备箱', icon: ICONS.box, tip: '按当前进度开出一件适合你的未拥有装备 · 不会开出过时的低级货', use: 'gearbox' }
   ];
   /* 风味便便：每种便灵独有的材料。可 1:1 换成便便币，也是该便灵升阶的指定材料。 */
   SKINS.forEach(function (sk) {
@@ -1711,7 +1712,7 @@
       flavor: sk.id
     });
   });
-  var ITEM_USE_BTN = { flush: '立即冲开', wishcoin: '凭符结伴' };
+  var ITEM_USE_BTN = { flush: '立即冲开', wishcoin: '凭符结伴', gearbox: '打开装备箱' };
   var bagItems = {};
   function bagCount(id) { return id === 'poop' ? rawPoop : (id === 'coin' ? rawPoop : (id === 'brilliant' ? brilliant : (bagItems[id] || 0))); }
 
@@ -5988,6 +5989,36 @@
   }
   function useBagItem(id) {
     if (bagCount(id) <= 0) return;
+    if (id === 'gearbox') {
+      if (bagCount('gearbox') <= 0) return;
+      takeItem('gearbox', 1);
+      /* 按累计便便的一半取档，既跟得上进度，又不会一开就送终局装备 */
+      var cap = Math.max(120, Math.min(1000, Math.round(bag * 0.5)));
+      var owned = {};
+      EQUIP_ITEMS.forEach(function (it) { if (bagCount(it.id) > 0) owned[it.id] = 1; });
+      var candidates = EQUIP_ITEMS.filter(function (it) {
+        return !it.craftOnly && (it.need || 0) <= cap && !owned[it.id];
+      });
+      var empty = {};
+      EQUIP_SLOTS.forEach(function (sl) { if (!equipped[sl.id]) empty[sl.id] = 1; });
+      var fill = candidates.filter(function (it) { return empty[it.slot]; });
+      var pool = fill.length ? fill : candidates;
+      pool.sort(function (a, b) { return (b.need || 0) - (a.need || 0); });
+      var pick = pool.length ? pool[Math.floor(Math.random() * Math.min(3, pool.length))] : null;
+      if (!pick) {
+        addItem('shards', 15); addItem('diamond', 3);
+        banner('成长装备箱 · 装备已满');
+        toast('已拥有的装备覆盖当前档位 · 换成 15 碎片 + 3 钻石');
+      } else {
+        addItem(pick.id, 1);
+        if (!gearLocked() && !equipped[pick.slot]) equipped[pick.slot] = pick.id;
+        banner('成长装备箱 · ' + pick.name);
+        toast('开出 ' + pick.name + (equipped[pick.slot] === pick.id ? ' · 已自动穿上' : ' · 已放进背包'));
+      }
+      bagPopId = null;
+      persist(); renderBagPanel(); renderEquipPanel(); renderStatPanel();
+      return;
+    }
     if (id === 'flush') {
       if (!burstLv()) return toast('还没有解锁药理冲刺，这个先留着');
       takeItem('flush', 1);
@@ -6170,7 +6201,7 @@
       '</div>';
   }
 
-  var equipSlot = null, spiritPick = false;
+  var equipSlot = null, equipPopSlot = null, spiritPick = false;
   function slotDef(id) {
     for (var i = 0; i < EQUIP_SLOTS.length; i++) if (EQUIP_SLOTS[i].id === id) return EQUIP_SLOTS[i];
     return null;
@@ -6251,11 +6282,62 @@
         '<span class="spirit-arrow">›</span>' +
       '</button>' +
     '</div>';
+    if (equipPopSlot) html += equipPopHtml();
     el.innerHTML = html;
+  }
+  /* 装备快捷浮层：点槽位直接看同部位可换装备 + 移除，不再跳整页列表 */
+  function equipPopHtml() {
+    var sl = slotDef(equipPopSlot);
+    if (!sl) return '';
+    var curId = equipped[sl.id], cur = equipItemDef(curId);
+    var list = EQUIP_ITEMS.filter(function (it) {
+      return it.slot === sl.id && it.id !== curId && equipUnlocked(it);
+    }).sort(function (a, b) { return (b.need || 0) - (a.need || 0); });
+    var tiles = '';
+    if (curId) {
+      tiles += '<button type="button" class="ep-tile rm" data-eqp-remove="1">' +
+        '<span class="ep-ico ep-rm">×</span><span class="ep-name">移除</span></button>';
+    }
+    list.forEach(function (it) {
+      var n = bagCount(it.id);
+      tiles += '<button type="button" class="ep-tile" data-eqp="' + it.id + '">' +
+        '<span class="ep-ico">' + it.icon + '</span>' +
+        '<span class="ep-name">' + it.name + '</span>' +
+        (n > 1 ? '<span class="ep-n">×' + n + '</span>' : '') +
+        '</button>';
+    });
+    if (!tiles) tiles = '<div class="ep-empty">这个部位还没有别的装备<br><span>先去制作、探索或挑战塔刷一件</span></div>';
+    return '<div class="equip-pop-mask">' +
+      '<div class="equip-pop" role="dialog" aria-modal="true" aria-label="' + sl.name + '">' +
+        '<button type="button" class="bag-pop-x" data-eqp-close="1" aria-label="关闭">×</button>' +
+        '<div class="ep-head"><b>' + sl.name + '</b><span>' + (cur ? '当前 · ' + cur.name : '空槽位') + '</span></div>' +
+        '<p class="ep-hint">' + (gearLocked() ? gearLockWhy() + ' · 暂时不能换' : '点一下直接换上') + '</p>' +
+        '<div class="ep-grid">' + tiles + '</div>' +
+        '<button type="button" class="bag-pop-cancel" data-eqp-close="1">取消</button>' +
+      '</div></div>';
   }
   $('equipBody').addEventListener('click', function (e) {
     var t = e.target, close = t.closest ? t.closest('[data-back]') : null;
-    if (close) { equipSlot = null; spiritPick = false; renderEquipPanel(); return; }
+    if (close) { equipSlot = null; equipPopSlot = null; spiritPick = false; renderEquipPanel(); return; }
+    var epc = t.closest ? (t.closest('button[data-eqp-close]') || (t.classList.contains('equip-pop-mask') ? t : null)) : null;
+    if (epc) { equipPopSlot = null; renderEquipPanel(); return; }
+    var epr = t.closest ? t.closest('[data-eqp-remove]') : null;
+    if (epr) {
+      if (gearLocked()) return gearBlock();
+      delete equipped[equipPopSlot]; equipPopSlot = null;
+      persist(); renderEquipPanel(); toast('已卸下');
+      return;
+    }
+    var epi = t.closest ? t.closest('[data-eqp]') : null;
+    if (epi) {
+      if (gearLocked()) return gearBlock();
+      var eit = equipItemDef(epi.getAttribute('data-eqp'));
+      if (!eit) return;
+      if (!equipUnlocked(eit)) { toast('先在背包里获得「' + eit.name + '」'); return; }
+      equipped[eit.slot] = eit.id; equipPopSlot = null;
+      persist(); renderEquipPanel(); toast('已换上 ' + eit.name);
+      return;
+    }
     if (gearLocked() && t.closest && (t.closest('[data-equip]') || t.closest('[data-unequip]') || t.closest('[data-spirit-pick]') || t.closest('[data-spirit-off]'))) return gearBlock();
     var sp = t.closest ? t.closest('[data-spirit]') : null;
     if (sp) { spiritPick = true; renderEquipPanel(); return; }
@@ -6278,7 +6360,7 @@
       return;
     }
     var sl = t.closest ? t.closest('[data-slot]') : null;
-    if (sl) { equipSlot = sl.getAttribute('data-slot'); renderEquipPanel(); return; }
+    if (sl) { equipPopSlot = sl.getAttribute('data-slot'); equipSlot = null; renderEquipPanel(); return; }
     var off = t.closest ? t.closest('[data-unequip]') : null;
     if (off) {
       delete equipped[equipSlot]; persist(); renderEquipPanel(); toast('已卸下');
@@ -6779,13 +6861,13 @@
 
   /* ===== 七日签到礼包：累计签到，不要求连续，断一天不清零 ===== */
   var SIGNIN_DAYS = [
-    { title:'启程礼',   reward:{ raw:300, items:{ towerkey:1 } } },
-    { title:'材料包',   reward:{ raw:200, items:{ shards:3, ore:3 } } },
-    { title:'墨镜屎',   reward:{ skin:'shades', brilliant:2 } },
-    { title:'装备礼',   reward:{ raw:600, items:{ glove:1, flush:2 } } },
-    { title:'璀璨礼',   reward:{ brilliant:3, items:{ essence:1, diamond:1 } } },
-    { title:'中期补给', reward:{ raw:1500, items:{ lid:1, compressed:10, dry:5 } } },
-    { title:'七日大奖', reward:{ brilliant:5, items:{ wishcoin:1, towerkey:3, diamond:2, crystal:1 } } }
+    { title:'启程礼',   reward:{ brilliant:1, raw:300, items:{ towerkey:1 } } },
+    { title:'材料包',   reward:{ brilliant:2, raw:200, items:{ shards:3, ore:3 } } },
+    { title:'墨镜屎',   reward:{ skin:'shades', brilliant:3, raw:200 } },
+    { title:'装备成长礼', reward:{ brilliant:4, raw:600, items:{ gearbox:1, flush:2 } } },
+    { title:'璀璨礼',   reward:{ brilliant:6, items:{ essence:1, diamond:1 } } },
+    { title:'中期补给', reward:{ brilliant:8, raw:1500, items:{ gearbox:1, compressed:10, dry:5 } } },
+    { title:'七日大奖', reward:{ brilliant:12, items:{ wishcoin:1, towerkey:3, diamond:2, crystal:1 } } }
   ];
   function signinDay() { return Math.min(7, clampInt(signin.days, 0, 7) + 1); }
   function signinReady() { return signin.days < 7 && signin.last !== todayKey(); }
@@ -6814,7 +6896,7 @@
   }
   /* 签到卡位置窄，材料用短名，避免只剩图标看不懂 */
   var SIGNIN_SHORT = { towerkey:'门票', shards:'碎片', ore:'矿', essence:'精华', diamond:'钻石',
-    compressed:'压缩', dry:'粪砖', flush:'冲剂', wishcoin:'结伴符', crystal:'结晶', glove:'手套', lid:'盾' };
+    compressed:'压缩', dry:'粪砖', flush:'冲剂', wishcoin:'结伴符', crystal:'结晶', gearbox:'成长箱', glove:'手套', lid:'盾' };
   function signinRewardLabel(r) {
     var parts = [];
     if (r.skin) parts.push('<span class="sd-skin">便灵 · ' + charName(r.skin) + '</span>');
@@ -6851,7 +6933,7 @@
     if (taskCat === 'signin') {
       var cur = signinDay(), ready = signinReady();
       html += '<div class="daily-hero signin-hero"><div><b>七日登录礼包</b>' +
-        '<span>每天可签 1 次 · 不要求连续 · 断签不清零</span></div>' +
+        '<span>每天至少 1 颗璀璨 · 不要求连续 · 断签不清零</span></div>' +
         '<span>' + Math.min(signin.days, 7) + ' / 7</span></div>';
       html += '<div class="signin-grid">';
       SIGNIN_DAYS.forEach(function (d, i) {
@@ -6868,8 +6950,8 @@
       });
       html += '</div>';
       html += '<div class="signin-note">' + (signin.days >= 7
-        ? '七日礼包已全部领完，之后靠每日任务和主線继续攒璀璨。'
-        : '第 3 天送「墨镜屎」便灵，第 7 天送结伴符 + 5 璀璨。') + '</div>';
+        ? '七日礼包已全部领完，之后靠每日任务和主线继续攒璀璨。'
+        : '7 天共 <b>36 璀璨</b>（约 7 抽），第 3 天送「墨镜屎」，第 4 / 6 天送成长装备箱。<br>新手任务全清另送 <b>115 璀璨</b>，两边合计约 <b>30 抽</b>。') + '</div>';
     } else if (taskCat === 'daily') {
       var plan = dailyPlan(), claimedN = 0;
       plan.forEach(function (t) { if (daily.claimed[t.id]) claimedN++; });
@@ -7816,7 +7898,7 @@
 
     curPanel = p.id;
     paintTabs();
-    if (p.id === 'equip') equipSlot = null;
+    if (p.id === 'equip') { equipSlot = null; equipPopSlot = null; }
     $('menuTitle').textContent = p.title;
     if ($('menuIco')) $('menuIco').innerHTML = p.icon;
     Array.prototype.forEach.call($('menuRail').children, function (b) {
@@ -7911,7 +7993,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.6.41';
+  var LS_VER = '2026.12.6.42';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -9062,6 +9144,7 @@
   });
   $('menuClose').onclick = function () {
     $('menuOverlay').classList.remove('show');
+    equipPopSlot = null;
     if (window.__gdHold) window.__gdHold(false);
     updBattleMini();
     renderLive();
