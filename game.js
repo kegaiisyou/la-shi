@@ -11,11 +11,11 @@
   var ICONS = {
     bag:   ico('<path d="M6.5 9h11l-1 11H7.5l-1-11Z"/><path d="M9.2 9V7.2a2.8 2.8 0 0 1 5.6 0V9"/>'),
     equip: ico('<path d="M12 3.2l6.8 2.8v5.6c0 4.6-3.2 7.6-6.8 8.6-3.6-1-6.8-4-6.8-8.6V6L12 3.2Z"/>'),
-    skin:  ico('<circle cx="12" cy="12" r="8"/><circle cx="9.2" cy="9.8" r="1.3"/><circle cx="14.6" cy="8.8" r="1.3"/><circle cx="15.2" cy="14" r="1.3"/>'),
+    skin:  ico('<path d="M6.4 19.2V9.6c0-2.8 2.2-5 5-5h1.2c2.8 0 5 2.2 5 5v9.6l-2.4-1.6-2.4 1.6-2.4-1.6-2.4 1.6Z"/><circle cx="9.8" cy="10.2" r="1"/><circle cx="14.2" cy="10.2" r="1"/>'),
     tech:  ico('<circle cx="12" cy="12" r="3.1"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>'),
     task:  ico('<path d="M6.6 4.4h10.8v15.2H6.6z"/><path d="M9.4 8.4h5.2M9.4 12h5.2M9.4 15.6h3.2"/>'),
     craft: ico('<path d="M4 8.4l8-4 8 4v7.2l-8 4-8-4V8.4Z"/><path d="M4 8.4l8 4 8-4M12 12.4v7.2"/>'),
-    tower: ico('<path d="M5 19l6.4-6.4M13 4l7 7M9.6 4.6l9.8 9.8"/><path d="M3.4 20.6l2-2"/>'),
+    tower: ico('<path d="M4.4 6.6l5-2 5.2 2 5-2v12.8l-5 2-5.2-2-5 2V6.6Z"/><path d="M9.4 4.6v12.8M14.6 6.6v12.8"/>'),
     rank:  ico('<path d="M8.2 4h7.6v4.8a3.8 3.8 0 0 1-7.6 0V4Z"/><path d="M8.2 5H5.2v1.6a3 3 0 0 0 3 3M15.8 5h3v1.6a3 3 0 0 1-3 3"/><path d="M12 12.8v3.4M9.2 18.4h5.6"/>'),
     set:   ico('<circle cx="12" cy="12" r="3.4"/><path d="M12 3.4v2.6M12 18v2.6M3.4 12h2.6M18 12h2.6"/>'),
     dev:   ico('<path d="M4 20l6.6-6.6"/><circle cx="16" cy="8" r="3.4"/><path d="M13.6 10.4L9 15"/>'),
@@ -6537,7 +6537,8 @@
   }
   function queueDockBlocked() {
     if (typeof btOpen !== 'undefined' && btOpen) return true;
-    if (towerBattle && curPanel === 'tower' && $('menuOverlay') && $('menuOverlay').classList.contains('show')) return true;
+    /* 面板打开时收起浮窗，避免压住面板内容；回到主界面会自动出现 */
+    if ($('menuOverlay') && $('menuOverlay').classList.contains('show')) return true;
     var ovs = document.querySelectorAll('.overlay.show');
     for (var i = 0; i < ovs.length; i++) if (ovs[i].id !== 'menuOverlay') return true;
     return false;
@@ -7684,10 +7685,11 @@
   function openMenu(id) {
     var p = panelById(id || curPanel);
     if (!panelAllowed(p)) p = panelById('bag');
-    if (queueDockEl) queueDockEl.classList.remove('open');
+    if (queueDockEl) queueDockEl.classList.remove('show', 'open');
     /* 离开战斗面板不再中断：战斗在后台继续，队列浮标显示战况 */
 
     curPanel = p.id;
+    paintTabs();
     if (p.id === 'equip') equipSlot = null;
     $('menuTitle').textContent = p.title;
     if ($('menuIco')) $('menuIco').innerHTML = p.icon;
@@ -7734,13 +7736,13 @@
   /* 底部主导航：四个高频面板 + 更多 */
   var TAB_IDS = ['bag', 'skin', 'tech', 'tower'];
   /* 侧边栏只放最常用的六个入口，其余收进「更多」 */
-  var RAIL_IDS = ['bag', 'tower', 'equip', 'wish', 'skin', 'tech'];
+  var RAIL_IDS = ['bag', 'equip', 'skin', 'tech', 'task', 'craft', 'tower', 'wish', 'rank'];
   var TAB_INTRO = {};
   function buildTabs() {
     var el = $('tabbar');
     if (!el) return;
     var html = '';
-    var bare = false;   /* 侧边栏也显示文字标签，不再让玩家猜图标 */
+    var bare = true;    /* 侧边栏只留图标，给更多入口腾位置；首次点会提示名称 */
     var list = PANELS.filter(function (p) { return panelAllowed(p) && RAIL_IDS.indexOf(p.id) >= 0; });
     list.forEach(function (p) {
       html += '<button type="button" data-tab="' + p.id + '" aria-label="' + p.label + '" title="' + p.label +
@@ -7764,9 +7766,16 @@
       };
     });
   }
+  function paintTabs() {
+    var el = $('tabbar');
+    if (!el) return;
+    Array.prototype.forEach.call(el.children, function (b) {
+      b.classList.toggle('on', b.getAttribute('data-tab') === curPanel);
+    });
+  }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.6.38';
+  var LS_VER = '2026.12.6.39';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -8887,6 +8896,8 @@
     $('menuOverlay').classList.remove('show');
     if (window.__gdHold) window.__gdHold(false);
     updBattleMini();
+    renderLive();
+    paintTabs();
   };
   $('menuOverlay').addEventListener('click', function (e) { if (e.target === this) $('menuClose').click(); });
   function showBagItem(id) {

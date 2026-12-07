@@ -3441,6 +3441,35 @@
   .coop-stage .mb-art { width: 112px; height: 112px; }
   .coop-stage .mb-arena { font-size: 10.5px; }
   .coop-stage::after { bottom: 20px; width: 96px; height: 18px; margin-left: -48px; }
+  /* ===== v12.6.39 界面重排：图标侧栏、两行面板导航、浮窗安全位 ===== */
+  .side-rail {
+    left: 8px; padding: 4px; gap: 2px; width: 44px;
+    max-height: calc(100% - 14px); overflow-y: auto; overflow-x: hidden;
+    scrollbar-width: none; -ms-overflow-style: none;
+  }
+  .side-rail::-webkit-scrollbar { display: none; }
+  .side-rail button {
+    width: 36px; height: 36px; min-height: 36px; flex: 0 0 36px; border-radius: 10px;
+  }
+  .side-rail button .ic svg { width: 18px; height: 18px; stroke-width: 1.8; }
+
+  /* 面板顶部：不再横向藏页签，改成 5 列两行，全部功能一眼可见 */
+  .menu-rail {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px 6px; padding: 2px 12px 9px;
+    overflow: visible; -webkit-mask-image: none; mask-image: none;
+    background: linear-gradient(180deg, #FFFDF6 0%, #FCF3E0 100%);
+  }
+  .menu-rail button {
+    width: 100%; min-width: 0; height: 46px; min-height: 46px;
+    padding: 4px 2px; gap: 3px; border-radius: 11px;
+  }
+  .menu-rail button .ic svg { width: 16px; height: 16px; }
+  .menu-rail button:active { background: rgba(160,110,60,.10); }
+
+  /* 浮窗抬高到脚垫上方，不再压住倒夜壶和聊天条 */
+  .queue-dock { right: 8px; bottom: 120px; }
+  .queue-dock .qd-pill { width: 42px; height: 42px; }
 </style>
 </head>
 <body>
@@ -3535,7 +3564,7 @@ try {
     <div class="hud-top">
       <span id="userinfo" class="who" role="button" tabindex="0" title="账号设置"><b class="me-ava" id="meAva" hidden></b><i class="dot" id="stDot"></i><span id="whoTxt">未登录</span></span>
       <div class="hud-acts">
-        <button id="supportBtn" class="icon" aria-label="支持作者" title="支持作者"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19.6S4.6 15.2 4.6 10.4A3.8 3.8 0 0 1 12 9.2 3.8 3.8 0 0 1 7.4 1.2c0 4.8-7.4 9.2-7.4 9.2Z"/></svg></button>
+        <button id="supportBtn" class="icon" aria-label="支持作者" title="支持作者"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.2C12 20.2 4.2 15.4 4.2 10.2A3.9 3.9 0 0 1 12 8.6 3.9 3.9 0 0 1 19.8 10.2C19.8 15.4 12 20.2 12 20.2Z"/></svg></button>
         <button id="soundBtn" class="icon" aria-label="音效开关"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 9.4h2.8l3.6-3.4v11.2l-3.6-3.4H4.6z"/><path d="M15.4 8.6a4.6 4.6 0 0 1 0 6.8"/></svg></button>
       </div>
     </div>
@@ -3796,7 +3825,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.6.38</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.6.39</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -3890,9 +3919,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.6.38.js"></script>
-<script src="cloud.2026.12.6.38.js"></script>
-<script src="game.2026.12.6.38.js"></script>
+<script src="config.2026.12.6.39.js"></script>
+<script src="cloud.2026.12.6.39.js"></script>
+<script src="game.2026.12.6.39.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {

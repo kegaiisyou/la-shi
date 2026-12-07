@@ -132,3 +132,20 @@ test('组队收进探索小面板，不再单独占导航', () => {
   assert.doesNotMatch(html, /id="panel-coop"/);
   assert.match(html, /\.coop-widget/);
 });
+
+test('主界面侧栏改为图标栏并显示更多入口', () => {
+  assert.match(code, /var RAIL_IDS = \['bag', 'equip', 'skin', 'tech', 'task', 'craft', 'tower', 'wish', 'rank'\]/);
+  assert.match(code, /var bare = true;/);
+  assert.match(html, /\.side-rail button \{\s*width: 36px; height: 36px;/);
+});
+
+test('面板顶部导航改成两行网格，所有页签可见', () => {
+  assert.match(html, /grid-template-columns: repeat\(5, minmax\(0, 1fr\)\)/);
+  assert.doesNotMatch(html.split('v12.6.39 界面重排')[1] || '', /overflow-x: auto/);
+});
+
+test('浮窗避开底栏并在面板打开时收起', () => {
+  assert.match(html, /\.queue-dock \{ right: 8px; bottom: 120px; \}/);
+  assert.match(code, /menuOverlay'\)\.classList\.contains\('show'\)\) return true/);
+  assert.match(html, /M12 20\.2C12 20\.2 4\.2 15\.4/);
+});
