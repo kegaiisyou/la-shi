@@ -6212,10 +6212,9 @@
     if (spiritDetail) return renderSpiritDetail(box, spiritDetail);
     var owned = SKINS.filter(unlocked);
     var html = (gearLocked() ? '<div class="eq-lock">' + ICONS.lock + ' <span>' + gearLockWhy() + ' · 便灵锁定</span></div>' : '') +
-      '<p class="panel-note">已收集 ' + owned.length + ' / ' + SKINS.length + ' 只</p>';
-    html += '<div id="gachaBox"></div>';
+      '<div id="gachaBox"></div>';
     html += '<div class="spirit-grid">';
-    owned.forEach(function (sk) {
+    SKINS.forEach(function (sk) {
       var ok = unlocked(sk), on = sk.id === curSkin, lv = spiritLv(sk.id), r = skinRarity(sk.id);
       var c = constelOf(sk.id), on2 = on && spiritOn;
       html += '<div class="spirit-card r' + r + (on2 ? ' on' : '') + (ok ? '' : ' locked') + '" data-spd="' + sk.id + '" role="button" tabindex="0">' +
@@ -6446,7 +6445,7 @@
      12.2 统一面板：左侧导航 + 右侧内容
      新增分区只需往 PANELS 加一项：id / 图标 / 标题 / 渲染函数
      ============================================================ */
-  var bagDetailId = null, bagTrade = false, bagPopId = null, bagPopQty = 1;
+  var bagDetailId = null, bagTrade = false, bagPopId = null, bagPopQty = 1, bagFilter = 'all';
   function bagDefs() {
     /* 可用便便和便便币是同一笔余额，背包里只显示「便便币」，避免看起来像送了双份 */
     return BAG_ITEMS.filter(function (d) { return d.id !== 'poop'; }).concat(EQUIP_ITEMS.map(function (it) {
@@ -6611,17 +6610,27 @@
       } else {
         html = '<div class="bag-top"><div><b>背包</b><span>总市值 ' + coinIcon('xs') + ' ' + fmt(marketValue()) + '</span></div>' +
           '<button type="button" class="sm ghost" data-bagtrade="1">交易</button></div>';
-        var stacks = bagDefs().filter(function (d) { return (d.equip ? bagShowCount(d.id) : bagCount(d.id)) > 0; });
-        if (stacks.length) {
-          html += '<div class="bag-grid">';
-          stacks.forEach(function (d) {
-            var t = fmt(d.equip ? bagShowCount(d.id) : bagCount(d.id));
-            html += '<div class="bag-slot" data-item="' + d.id + '" role="button" tabindex="0" aria-label="' + d.name + ' ' + t + '">' +
-              '<span>' + d.icon + '</span>' +
-              '<span class="bag-count' + (t.length > 3 ? ' long' : '') + '">' + t + '</span></div>';
-          });
-          for (var i = stacks.length; i < 12; i++) html += '<div class="bag-slot empty" aria-hidden="true"></div>';
-          html += '</div><div class="bag-tip">已经穿上的装备不在背包里</div>';
+        var allStacks = bagDefs().filter(function (d) { return (d.equip ? bagShowCount(d.id) : bagCount(d.id)) > 0; });
+        var kinds = [['all', '全部'], ['mat', '材料'], ['use', '消耗'], ['equip', '装备']];
+        var kindOf = function (d) { return d.equip ? 'equip' : (d.use ? 'use' : 'mat'); };
+        if (allStacks.length) {
+          html += '<div class="bag-filters">' + kinds.map(function (k) {
+            return '<button type="button" class="bag-filter' + (bagFilter === k[0] ? ' on' : '') + '" data-bag-filter="' + k[0] + '">' + k[1] + '</button>';
+          }).join('') + '</div>';
+          var stacks = allStacks.filter(function (d) { return bagFilter === 'all' || kindOf(d) === bagFilter; });
+          if (stacks.length) {
+            html += '<div class="bag-grid">';
+            stacks.forEach(function (d) {
+              var t = fmt(d.equip ? bagShowCount(d.id) : bagCount(d.id));
+              html += '<div class="bag-slot" data-item="' + d.id + '" role="button" tabindex="0" aria-label="' + d.name + ' ' + t + '">' +
+                '<span>' + d.icon + '</span>' +
+                '<span class="bag-name">' + d.name + '</span>' +
+                '<span class="bag-count' + (t.length > 3 ? ' long' : '') + '">' + t + '</span></div>';
+            });
+            html += '</div>';
+          } else {
+            html += '<div class="empty-state"><span class="em">' + itemPic('poop') + '</span>这一类还没有物品</div>';
+          }
         } else {
           html += '<div class="empty-state"><span class="em">' + itemPic('poop') + '</span>背包还空着</div>';
         }
@@ -6637,6 +6646,7 @@
     bind('[data-fpsell]', function (el) { flavorSell(el.getAttribute('data-fpsell'), 'all'); });
     bind('[data-bag-fsell]', function (el) { flavorSell(el.getAttribute('data-bag-fsell'), 'all'); });
     bind('[data-bagtrade]', function (el) { bagTrade = el.getAttribute('data-bagtrade') === '1'; bagDetailId = null; bagPopId = null; renderBagPanel(); });
+    bind('[data-bag-filter]', function (el) { bagFilter = el.getAttribute('data-bag-filter'); renderBagPanel(); });
     bind('[data-bagpop-close]', function () { bagPopId = null; bagPopQty = 1; renderBagPanel(); });
     bind('[data-bagpop-qty]', function (el) {
       var max = bagPopMax(bagPopId), v = el.getAttribute('data-bagpop-qty');
@@ -7281,7 +7291,7 @@
     }
     var note = craftTab === 'alch'
       ? '<div class="alch-note"><b>' + ICONS.flask + ' 炼金台</b>' +
-        '<span>炼金产出的是对应便灵的风味便便，不是便灵本身。没有钻石屎、虚空屎，也能拿到这些材料，用于升阶、装备、科技或任务。</span></div>'
+        '<span>产出风味便便材料，用于升阶、装备、科技或任务</span></div>'
       : '';
     $('craftBody').innerHTML = tabs + note +
       list.map(function (r) {
@@ -7298,16 +7308,16 @@
           }).join('') +
           '<em>→</em><span class="cf-out">' + outIcon + ' ' + outShort + ' ×' + fmt(r.out) + '</span>';
         var own = (r.lvNeed ? '<span class="craft-lv' + (lv < r.lvNeed ? ' lock' : '') + '">需 Lv.' + r.lvNeed + '</span>' : '') +
-          '可用便便币 ' + coinIcon('xs') + ' <b>' + fmt(rawPoop) + '</b>';
+          (r.cost ? '可用便便币 ' + coinIcon('xs') + ' <b>' + fmt(rawPoop) + '</b>' : '');
         Object.keys(mats).forEach(function (id) {
-          var d = bagItemDef(id);
-          own += ' · ' + d.icon + ' ' + fmt(bagCount(id)) + ' / ' + fmt(mats[id]);
+          var d = bagItemDef(id), have = bagCount(id), want = mats[id];
+          if (have < want) own += ' · ' + d.icon + ' 缺 ' + fmt(want - have);
         });
-        own += r.alch ? (' · 现有 <b>' + fmt(bagCount(r.outItem || r.id)) + '</b> 份') : (' · 最多可做 <b>' + fmt(times >= 1000000000 ? 0 : times) + '</b> 次');
+        own += r.alch ? (' · 现有 <b>' + fmt(bagCount(r.outItem || r.id)) + '</b> 份') : (' · 可做 <b>' + fmt(times >= 1000000000 ? 0 : times) + '</b> 次');
         var verb = r.alch ? '炼成' : (r.id === 'recycle' ? '回收' : (r.cost && !Object.keys(mats).length ? '压缩' : '制作'));
         return '<div class="craft-card' + (r.alch ? ' alch' : '') + '">' +
           '<div class="craft-head"><span class="craft-ico">' + (r.alch && outDef ? outDef.icon : r.icon) + '</span>' +
-          '<div><b>' + r.name + '</b><span>' + r.desc + '</span></div></div>' +
+          '<div><b>' + r.name + '</b><span class="craft-desc">' + r.desc + '</span></div></div>' +
           '<div class="craft-formula">' + formula + '</div>' +
           '<div class="craft-own">' + own + '</div>' +
           '<div class="craft-btns">' +
@@ -7525,21 +7535,20 @@
         var pct = Math.min(100, p / t.goal * 100).toFixed(1);
         html += '<div class="task-card' + (claimed ? ' done' : '') + '">' +
           '<div class="task-head">' + taskBadge(t, true) +
-          '<div><b>' + t.name + '</b><span>' + fmt(p) + ' / ' + fmt(t.goal) + '</span></div></div>' +
-          '<div class="task-bar"><i style="width:' + pct + '%"></i></div>' +
-          '<div class="task-foot"><span>奖励 ' + taskRewardLabel(t) + '</span>' +
+          '<div class="task-main"><b>' + t.name + '</b>' +
+            '<span class="task-meta">' + fmt(p) + ' / ' + fmt(t.goal) + ' · ' + taskRewardLabel(t) + '</span></div>' +
           (claimed ? '<span class="task-tag">已领取</span>' :
             done ? '<button type="button" class="primary" data-task="' + t.id + '">领取</button>' :
-            '<span>进行中</span>') + '</div></div>';
+            '<span class="task-state">进行中</span>') + '</div>' +
+          '<div class="task-bar"><i style="width:' + pct + '%"></i></div></div>';
       });
       var allDone = plan.every(function (t) { return daily.claimed[t.id]; });
       html += '<div class="task-card daily-bonus' + (daily.bonusClaimed ? ' done' : '') + '">' +
         '<div class="task-head">' + uiBadge(ICONS.star, 'gold', 'task-badge') +
-        '<div><b>全清奖励</b><span>所有每日任务领完后，额外再给 1 颗璀璨便便</span></div></div>' +
-        '<div class="task-foot"><span>额外奖励 ' + ICONS.star + ' 1 璀璨便便</span>' +
+        '<div class="task-main"><b>全清奖励</b><span class="task-desc">所有每日任务领完 · 额外 ' + ICONS.star + ' 1 璀璨便便</span></div>' +
         (daily.bonusClaimed ? '<span class="task-tag">已领取</span>' :
           allDone ? '<button type="button" class="primary" data-daily-bonus="1">领取</button>' :
-          '<span>还差 ' + (plan.length - claimedN) + ' 个任务</span>') + '</div></div>';
+          '<span class="task-state">差 ' + (plan.length - claimedN) + ' 个</span>') + '</div></div>';
     } else {
       if (taskCat === 'novice' && signinReady()) {
         html += '<button type="button" class="signin-prompt" data-goto-signin="1">' +
@@ -7553,14 +7562,14 @@
         var ready = done && !claimed;
         html += '<div class="task-card' + (claimed ? ' done' : (ready ? ' ready' : '')) + '">' +
           '<div class="task-head">' + taskBadge(t, false) +
-          '<div><b>' + t.name + '</b><span>' + t.desc + '</span></div>' +
-          (ready ? '<span class="task-ready-tag">可领取</span>' : '') + '</div>' +
-          '<div class="task-bar"><i style="width:' + Math.min(100, p / t.goal * 100).toFixed(1) + '%"></i></div>' +
-          '<div class="task-foot"><span>' + fmt(p) + ' / ' + fmt(t.goal) + ' · ' + taskRewardLabel(t) + '</span>' +
+          '<div class="task-main"><b>' + t.name + '</b>' +
+            '<span class="task-desc">' + t.desc + '</span>' +
+            '<span class="task-meta">' + fmt(p) + ' / ' + fmt(t.goal) + ' · ' + taskRewardLabel(t) + '</span></div>' +
           (claimed ? '<span class="task-tag">已领取</span>' :
-            done ? '<button type="button" class="primary" data-quest="' + t.id + '">领取奖励</button>' :
-            (t.target === 'login' ? '<button type="button" class="primary" data-login-go="1">去登录</button>' : '<span>进行中</span>')) +
-          '</div></div>';
+            done ? '<button type="button" class="primary" data-quest="' + t.id + '">领取</button>' :
+            (t.target === 'login' ? '<button type="button" class="primary" data-login-go="1">去登录</button>' : '<span class="task-state">进行中</span>')) +
+          '</div>' +
+          '<div class="task-bar"><i style="width:' + Math.min(100, p / t.goal * 100).toFixed(1) + '%"></i></div></div>';
       });
     }
     $('taskBody').innerHTML = html;

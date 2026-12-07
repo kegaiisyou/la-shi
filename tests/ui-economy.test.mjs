@@ -273,7 +273,7 @@ test('炼金：Lv.16 解锁，炼的是风味便便材料而不是便灵', () =>
   assert.match(block, /outItem: 'fp_candy'/);
   assert.match(block, /outItem: 'fp_void'/);
   assert.doesNotMatch(block, /skin: '/);
-  assert.match(code, /炼金产出的是对应便灵的风味便便，不是便灵本身/);
+  assert.match(code, /产出风味便便材料/);
 });
 
 test('角色与便灵等级上限统一到 90，且便灵受角色等级限制', () => {

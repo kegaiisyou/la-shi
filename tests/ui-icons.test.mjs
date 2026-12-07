@@ -12,6 +12,12 @@ test('技能、任务、后勤统一使用图形徽章', () => {
   assert.match(js, /function backlineBadge\(/);
   assert.match(js, /'<div class="spd-skill">' \+ skillBadge/);
   assert.match(js, /'<div class="task-head">' \+ taskBadge/);
+  assert.match(js, /task-main/);
+  assert.match(js, /task-meta/);
+  assert.match(js, /bag-name/);
+  assert.match(js, /data-bag-filter/);
+  assert.match(js, /SKINS.forEach\(function \(sk\)/);
+  assert.match(js, /craft-desc/);
 });
 
 test('任务不再依赖零散的物品位图或星形兜底作为图标', () => {

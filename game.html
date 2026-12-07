@@ -1012,7 +1012,7 @@
   }
   .bag-slot.empty { background: rgba(255,251,242,.55); border: 1px dashed #DFC7A1; box-shadow: none; }
   .bag-slot .bag-count {
-    position: absolute; right: 2px; bottom: 2px; min-width: 18px; padding: 1px 4px;
+    position: absolute; right: 2px; top: 2px; min-width: 18px; padding: 1px 4px;
     border-radius: 9px; font-size: 9.5px; font-weight: 800; line-height: 1.45;
     color: #FFF8EC; background: linear-gradient(180deg,#E9A33C,#C06A22);
     box-shadow: 0 1px 3px rgba(120,80,40,.32); font-variant-numeric: tabular-nums;
@@ -1020,6 +1020,12 @@
   .bag-slot .bag-count.long { font-size: 8px; padding: 1px 2px; }
   .bag-slot-name { text-align: center; font-size: 10px; color: var(--ink2); margin-top: 3px; }
   .bag-tip { text-align: center; font-size: 10px; color: var(--ink2); line-height: 1.6; margin-top: 10px; }
+  .bag-name { position: absolute; left: 3px; right: 3px; bottom: 3px; font-size: 8.5px; line-height: 1.2; color: #7A4A22; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bag-filters { display: flex; gap: 5px; overflow-x: auto; margin: 0 0 8px; scrollbar-width: none; }
+  .bag-filters::-webkit-scrollbar { display: none; }
+  .bag-filter { flex: 0 0 auto; padding: 5px 10px; border-radius: 9px; border: 1px solid #E1C9A8; background: #FFFBF2; color: #8A6038; font-size: 10px; font-weight: 700; box-shadow: none; }
+  .bag-filter.on { color: #FFF8EC; background: linear-gradient(180deg,#D8842A,#B05F1B); border-color: transparent; }
+  .bag-slot > span:first-child { padding-bottom: 11px; }
 
   .rv-mon-skill { font-size: 9px; color: #8A5A2C; margin-top: 3px; line-height: 1.5; }
   .g-list { display: flex; flex-direction: column; gap: 5px; margin: 4px 0 8px; }
@@ -1234,18 +1240,23 @@
   .ep-empty span { font-size: 10px; color: #B08B60; }
   /* ---------- 每日任务 ---------- */
   .task-card {
-    padding: 11px 12px; margin-bottom: 9px; border-radius: 13px;
+    padding: 9px 11px 8px; margin-bottom: 7px; border-radius: 13px;
     background: #FFFBF2; border: 1px solid #E9D5B3;
   }
   .task-card.done { background: linear-gradient(180deg,#FFF3D8,#F7DCA9); border-color: #E9A33C; }
-  .task-head { display: flex; align-items: center; gap: 8px; }
+  .task-head { display: flex; align-items: flex-start; gap: 7px; }
+  .task-main { flex: 1 1 auto; min-width: 0; }
+  .task-desc { display: block; margin-top: 2px; font-size: 9.5px; line-height: 1.3; color: #8A6540; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .task-meta { display: block; margin-top: 3px; font-size: 9.5px; line-height: 1.3; color: #A97B45; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .task-state { flex: 0 0 auto; font-size: 9.5px; color: #A97B45; padding-top: 3px; }
   .task-ico { font-size: 19px; line-height: 1; }
   .task-head b { display: block; font-size: 12px; color: #6B4222; }
   .task-head span { display: block; font-size: 10px; color: var(--ink2); font-variant-numeric: tabular-nums; }
-  .task-bar { height: 6px; margin: 8px 0 7px; border-radius: 4px; overflow: hidden; background: #E3CBAB; }
+  .task-bar { height: 4px; margin: 6px 0 1px; border-radius: 4px; overflow: hidden; background: #E3CBAB; }
   .task-bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg,#F6C171,#CE7E28); }
   .task-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 10px; color: #A97B45; }
   .task-foot button { padding: 5px 10px; font-size: 10px; }
+  .task-head button { flex: 0 0 auto; padding: 5px 9px; font-size: 10px; }
   .daily-hero { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 0 8px; padding: 9px 11px; border-radius: 12px; border: 1px solid #E6C58C; background: linear-gradient(180deg,#FFF6DF,#F8E4B5); }
   .daily-hero b { display: block; font-size: 12.5px; color: #6B4222; }
   .daily-hero span { display: block; margin-top: 2px; font-size: 9.5px; color: #9A6A32; }
@@ -1540,25 +1551,25 @@
   .tech-card .tech-tag { font-size: 13px; color: #2E8B4F; }
 
   .craft-card {
-    padding: 11px; margin-bottom: 9px; border-radius: 15px;
+    padding: 9px; margin-bottom: 7px; border-radius: 14px;
     background: #FFFDF8; border: 1px solid #E7D3B2;
     box-shadow: 0 2px 0 rgba(150,110,60,.06);
   }
-  .craft-head { display: flex; align-items: center; gap: 9px; margin-bottom: 8px; }
-  .craft-ico { font-size: 26px; line-height: 1; flex: 0 0 40px; width: 40px; height: 40px;
+  .craft-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .craft-ico { font-size: 24px; line-height: 1; flex: 0 0 36px; width: 36px; height: 36px;
     display: flex; align-items: center; justify-content: center; }
   .craft-head > div { min-width: 0; }
   .craft-own .ii, .craft-formula .ii { width: 1.35em; height: 1.35em; vertical-align: -.3em; }
   .got-tag svg { width: 14px; height: 14px; vertical-align: -2px; }
-  .craft-head b { display: block; font-size: 13px; color: #6B4222; }
-  .craft-head span { display: block; margin-top: 3px; font-size: 10px; color: var(--ink2); }
+  .craft-head b { display: block; font-size: 12.5px; color: #6B4222; }
+  .craft-head span { display: block; margin-top: 2px; font-size: 9.5px; line-height: 1.35; color: var(--ink2); }
   .craft-formula {
     display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 7px;
-    padding: 7px 6px; margin-bottom: 7px; border-radius: 10px;
+    padding: 5px 6px; margin-bottom: 5px; border-radius: 10px;
     background: #F8ECD8; font-size: 12px; font-weight: 800; color: #7A4A22;
   }
   .craft-formula em { font-style: normal; font-size: 16px; }
-  .craft-own { text-align: center; font-size: 10px; color: var(--ink2); margin-bottom: 7px; line-height: 1.5; }
+  .craft-own { text-align: center; font-size: 9.5px; color: var(--ink2); margin-bottom: 5px; line-height: 1.35; }
   .craft-ico .skin-pv { width: 100%; height: 100%; object-fit: contain; }
   .eq-sets { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
   .eq-set-chip { font-size: 9.5px; font-weight: 700; padding: 3px 8px; border-radius: 20px;
@@ -1569,16 +1580,16 @@
     border-top: 1px dashed #E6D3B2; white-space: nowrap; }
   .craft-formula .cf-out .skin-pv { width: 1.9em; height: 1.9em; object-fit: contain; }
   .craft-card.alch { background: #FFF8EE; border-color: #E2C58F; }
-  .alch-note { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; margin-bottom: 10px;
+  .alch-note { display: flex; align-items: center; gap: 6px; padding: 7px 10px; margin-bottom: 8px;
     border-radius: 12px; background: #F6ECDA; border: 1px dashed #D9BC8C; }
   .alch-note b { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #7A4A1C; }
   .alch-note b svg { width: 15px; height: 15px; }
-  .alch-note span { font-size: 10px; line-height: 1.55; color: #96754C; }
+  .alch-note span { font-size: 9.5px; line-height: 1.35; color: #96754C; }
   .craft-own b { color: #7A4A22; font-variant-numeric: tabular-nums; }
   .craft-btns { display: flex; gap: 8px; }
-  .craft-btns button { flex: 1; padding: 8px 6px; font-size: 11.5px; }
-  .craft-tabs { display: flex; gap: 6px; margin: 2px 0 10px; padding: 4px; border-radius: 12px; background: #F2E3C8; }
-  .craft-tab { flex: 1; padding: 7px 0; border-radius: 9px; font-size: 10.5px; font-weight: 800; color: #8A6038;
+  .craft-btns button { flex: 1; padding: 7px 6px; font-size: 11px; }
+  .craft-tabs { display: flex; gap: 5px; margin: 0 0 8px; padding: 3px; border-radius: 12px; background: #F2E3C8; }
+  .craft-tab { flex: 1; padding: 6px 0; border-radius: 9px; font-size: 10.5px; font-weight: 800; color: #8A6038;
     background: transparent; border: 0; box-shadow: none; }
   .craft-tab.on { background: #FFFDF8; color: #6B3F1B; box-shadow: 0 1px 4px rgba(120,80,30,.12); }
   .vessel-list { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 14px; }
@@ -2314,20 +2325,20 @@
 
   .menu-head {
     display: flex; align-items: center; gap: 9px;
-    padding: 13px 14px 9px; border-bottom: 0;
+    padding: 9px 12px 7px; border-bottom: 0;
     background: linear-gradient(180deg, rgba(255,253,246,.98), rgba(255,253,246,.72));
     -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
   }
   .mh-ico {
-    width: 30px; height: 30px; flex: 0 0 30px; border-radius: 10px;
+    width: 28px; height: 28px; flex: 0 0 28px; border-radius: 9px;
     display: grid; place-items: center; color: #A9651F;
     background: linear-gradient(180deg, #FFF4DF, #F2DEBC);
     border: 1px solid var(--line2); box-shadow: var(--shA);
   }
-  .mh-ico svg { width: 17px; height: 17px; }
-  .menu-head h2 { flex: 1 1 auto; font-size: 16px; font-weight: 800; letter-spacing: .5px; color: #4A2C14; }
+  .mh-ico svg { width: 16px; height: 16px; }
+  .menu-head h2 { flex: 1 1 auto; font-size: 15px; font-weight: 800; letter-spacing: .5px; color: #4A2C14; }
   .menu-close {
-    width: 32px; height: 32px; flex: 0 0 32px; padding: 0; border-radius: 50%;
+    width: 30px; height: 30px; flex: 0 0 30px; padding: 0; border-radius: 50%;
     display: grid; place-items: center;
     background: rgba(255,252,243,.85); border: 1px solid var(--line); color: #8A6540;
     box-shadow: var(--shA);
@@ -2336,7 +2347,7 @@
 
   .menu-rail {
     width: auto; flex: 0 0 auto; display: flex; flex-direction: row; gap: 6px;
-    padding: 4px 14px 10px; overflow-x: auto; overflow-y: hidden;
+    padding: 3px 12px 7px; overflow-x: auto; overflow-y: hidden;
     scrollbar-width: none; -ms-overflow-style: none;
     background: rgba(255,253,246,.72);
   }
@@ -2908,7 +2919,10 @@
     display: flex; flex-direction: column; align-items: center; gap: 3px;
   }
   .spirit-card.on { border-color: #D08A2E; box-shadow: 0 0 0 2px rgba(208,138,46,.18), var(--shA); }
-  .spirit-card.locked { opacity: .6; filter: grayscale(.55); }
+  .spirit-card.locked { opacity: 1; filter: none; background: #F8F1E4; }
+  .spirit-card.locked .sp-art { filter: grayscale(1) brightness(.62); opacity: .56; }
+  .spirit-card.locked b { color: #9A846B; }
+  .spirit-card.locked .sp-rar { color: #B5A18A; }
   .spirit-card .lock-tag { position: absolute; top: 6px; right: 6px; }
   .sp-art { display: block; width: 100%; height: 62px; }
   .sp-art img { width: 100%; height: 100%; object-fit: contain; }
@@ -3610,11 +3624,17 @@
   }
   .menu-rail::-webkit-scrollbar { display: none; }
   .menu-rail button {
-    width: 60px; min-width: 60px; flex: 0 0 60px; height: 46px; min-height: 46px;
+    width: 56px; min-width: 56px; flex: 0 0 56px; height: 42px; min-height: 42px;
     padding: 4px 2px; gap: 3px; border-radius: 11px;
   }
   .menu-rail button .ic svg { width: 16px; height: 16px; }
   .menu-rail button:active { background: rgba(160,110,60,.10); }
+  .bag-slot > span:first-child { padding: 6px 6px 15px; }
+  .craft-head .craft-desc { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .task-head .task-ready-tag { flex: 0 0 auto; }
+  .task-meta svg, .task-meta img, .task-meta .ii, .task-meta .ico { width: 12px; height: 12px; max-width: 12px; max-height: 12px; vertical-align: -2px; }
+  .task-meta { display: flex; align-items: center; gap: 4px; }
+
 
   /* 浮窗抬高到脚垫上方，不再压住倒夜壶和聊天条 */
   .queue-dock { right: 8px; bottom: 120px; }
@@ -3623,7 +3643,7 @@
   /* ================= v180：统一图形徽章 + 任务 / 技能 / 引导排版 ================= */
   .ui-badge {
     display: inline-flex; align-items: center; justify-content: center;
-    width: 30px; height: 30px; flex: 0 0 30px; border-radius: 10px;
+    width: 28px; height: 28px; flex: 0 0 28px; border-radius: 9px;
     background: #F6EDE0; color: #8A5B20; border: 1px solid rgba(138,91,32,.16);
     box-shadow: inset 0 1px 0 rgba(255,255,255,.75), 0 1px 2px rgba(90,55,20,.06);
     line-height: 1; vertical-align: middle;
@@ -4324,7 +4344,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.6.53</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.8.54</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -4419,9 +4439,9 @@ try {
 
 <div id="equipUpMask" class="equip-up-mask" aria-hidden="true"></div>
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.6.53.js"></script>
-<script src="cloud.2026.12.6.53.js"></script>
-<script src="game.2026.12.6.53.js"></script>
+<script src="config.2026.12.8.54.js"></script>
+<script src="cloud.2026.12.8.54.js"></script>
+<script src="game.2026.12.8.54.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {
