@@ -3127,7 +3127,7 @@
   function renderRegionList() {
     var b = $('towerBody'); if (!b) return;
     var done = towerClearedCount(), total = TOWER_CLIMB.length, nextF = towerNextFloor();
-    var html = '<div class="tower-card" data-tower="1" role="button" tabindex="0">' +
+    var html = craftQueueHtml() + '<div class="tower-card" data-tower="1" role="button" tabindex="0">' +
       '<div class="tw-c-art" style="background-image:url(assets/art/rg_tower.webp)">' +
         '<span class="tw-c-badge">爬塔</span>' +
         '<div class="tw-c-txt"><b>挑战塔</b><span>全是精英 · 一层一层往上打</span></div>' +
@@ -3183,6 +3183,7 @@
     if (r.filt) heroStyle += 'filter:' + r.filt + ';';
 
     var html = '<button type="button" class="equip-back" data-rback="1">‹ 返回地图</button>';
+    html += craftQueueHtml();
     if (towerBattle) {
       html += '<div class="battle-return"><span>战斗中 · ' + esc(towerBattle.name) + '</span>' +
         '<button type="button" class="sm primary" data-battle-back="1">回到战斗</button></div>';
