@@ -1518,6 +1518,19 @@
   }
   .craft-formula em { font-style: normal; font-size: 16px; }
   .craft-own { text-align: center; font-size: 10px; color: var(--ink2); margin-bottom: 7px; line-height: 1.5; }
+  .craft-ico .skin-pv { width: 100%; height: 100%; object-fit: contain; }
+  .eq-sets { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
+  .eq-set-chip { font-size: 9.5px; font-weight: 700; padding: 3px 8px; border-radius: 20px;
+    background: #F4E7D2; border: 1px dashed #DCC29B; color: #9A7A52; }
+  .eq-set-chip.on { background: #FFF2CF; border: 1px solid #E0B45C; color: #7A4A1C; }
+  .craft-formula .cf-out { display: inline-flex; align-items: center; gap: 4px; }
+  .craft-formula .cf-out .skin-pv { width: 1.9em; height: 1.9em; object-fit: contain; }
+  .craft-card.alch { background: #FFF8EE; border-color: #E2C58F; }
+  .alch-note { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; margin-bottom: 10px;
+    border-radius: 12px; background: #F6ECDA; border: 1px dashed #D9BC8C; }
+  .alch-note b { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #7A4A1C; }
+  .alch-note b svg { width: 15px; height: 15px; }
+  .alch-note span { font-size: 10px; line-height: 1.55; color: #96754C; }
   .craft-own b { color: #7A4A22; font-variant-numeric: tabular-nums; }
   .craft-btns { display: flex; gap: 8px; }
   .craft-btns button { flex: 1; padding: 8px 6px; font-size: 11.5px; }
@@ -2009,6 +2022,16 @@
   .wish-btns { display: flex; gap: 8px; margin-bottom: 10px; }
   .wish-btns button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; }
   .wish-btns small { font-size: 9.5px; opacity: .7; font-weight: 600; }
+  /* 结伴符：物品化的一次性保底，抽卡之外补便灵的路子 */
+  .wish-coin { display: flex; align-items: center; gap: 9px; padding: 9px 11px; margin-bottom: 11px;
+    border-radius: 12px; background: #FFF6DF; border: 1px solid #E6C88C; }
+  .wish-coin .wc-ic { flex: 0 0 30px; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; }
+  .wish-coin .wc-ic .ii, .wish-coin .wc-ic img { width: 100%; height: 100%; object-fit: contain; }
+  .wish-coin > div { flex: 1; min-width: 0; }
+  .wish-coin b { display: block; font-size: 12px; color: #7A4A1C; }
+  .wish-coin span { display: block; margin-top: 2px; font-size: 9.5px; line-height: 1.45; color: #9A7A50; }
+  .wish-coin-btn { flex: 0 0 auto; padding: 7px 10px; border-radius: 9px; border: 1px solid #D9A94A;
+    background: linear-gradient(180deg,#FFE9AE,#F3C862); color: #6B4416; font: 800 10.5px/1 inherit; }
   .wish-pity { margin: 0 0 12px; }
   .wish-pity b { font-size: 11px; color: #8A6A4A; }
   .wish-pity-bar { height: 8px; border-radius: 5px; background: #F1E3C8; overflow: hidden; margin-top: 5px; }
@@ -3906,7 +3929,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.6.41</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.6.42</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>

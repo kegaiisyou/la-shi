@@ -228,3 +228,39 @@ test('成长装备箱按当前进度挑未拥有装备，签到第 4 / 6 天发�
   assert.equal((block.match(/gearbox:1/g) || []).length, 2);
   assert.doesNotMatch(block, /glove:1|lid:1/);
 });
+
+test('开局直接发新手套装：四件补齐并自动穿上', () => {
+  assert.match(code, /var STARTER_SET = \['spoon', 'tee', 'pants', 'boots'\]/);
+  assert.match(code, /function grantStarterSet\(quiet\)/);
+  assert.match(code, /if \(!localStorage\.getItem\(SAVE_KEY\)\) grantStarterSet\(true\)/);
+  assert.match(code, /bagItems = \{\}; equipped = \{\};\s*\n\s*grantStarterSet\(true\)/);
+  const block = code.split("var EQUIP_SETS = [")[1].split('];')[0];
+  assert.match(block, /id: 'starter', name: '新手套装'/);
+});
+
+test('签到第 1 天送新手套装，且不会重复发', () => {
+  const d1 = code.split('\n').find((x) => x.includes("title:'新手套装'"));
+  assert.ok(d1, 'D1 missing');
+  assert.match(d1, /starter:true/);
+  assert.match(code, /if \(SIGNIN_DAYS\[i\]\.reward\.starter\) grantStarterSet\(false\)/);
+  assert.match(code, /if \(bagCount\(id\) <= 0\) \{ addItem\(id, 1\); got\+\+; \}/);
+});
+
+test('结伴符必出便灵且优先未拥有，面板有使用入口', () => {
+  assert.match(code, /opts\.forceSpirit \|\| Math\.random\(\) \* 100/);
+  assert.match(code, /var fresh = pool\.filter/);
+  assert.match(code, /wishRollOne\(true, \{ forceSpirit: true, preferNew: true \}\)/);
+  assert.match(code, /data-wishcoin-use/);
+});
+
+test('炼金：Lv.16 解锁，配方产出抽卡限定便灵，完成后写入图鉴', () => {
+  assert.match(code, /var ALCH_LV = 16;/);
+  assert.match(code, /function alchOpen\(\) \{ return lv >= ALCH_LV; \}/);
+  assert.match(code, /\[\[.all.,.全部.\],\[.mat.,.材料.\],\[.equip.,.装备.\],\[.key.,.门票.\]\]/);
+  assert.match(code, /cats\.push\(\['alch','炼金'\]\)/);
+  const block = code.split('/* ---- 炼金')[1].split('  ];')[0];
+  const recipes = block.match(/alch: true/g) || [];
+  assert.ok(recipes.length >= 8, '炼金配方应有 8 条以上');
+  assert.match(code, /if \(r\.skin\) \{[\s\S]{0,220}skinGranted\[sk\.id\] = true/);
+  assert.match(code, /if \(r\.skin && skinGranted && skinGranted\[r\.skin\]\)/);
+});
