@@ -3704,6 +3704,117 @@
   .tut-spot { border-width: 1.5px; box-shadow: 0 0 0 3px rgba(242,162,58,.18), 0 0 16px rgba(242,162,58,.42); }
   /* 引导卡占满底部时，行动队列悬浮球先收起，别压在卡片右下角 */
   body.tut-on .queue-dock { opacity: 0; pointer-events: none; transform: translateY(10px); }
+
+/* ===== 装备栏 v180：角色总览 + 定位槽位 + 便灵顶部卸下 ===== */
+.eq-hero {
+  display: flex; align-items: center; gap: 10px; padding: 12px;
+  margin: 10px 0 8px; border-radius: 18px;
+  background: linear-gradient(135deg,#FFF9ED 0%,#F9E8CB 100%);
+  border: 1px solid #E8CFA8;
+  box-shadow: inset 0 1px 0 #fff, 0 4px 12px rgba(150,100,55,.10);
+}
+.eq-doll {
+  position: relative; flex: 0 0 94px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; text-align: center;
+}
+.eq-doll-halo {
+  position: absolute; top: -4px; width: 92px; height: 92px; border-radius: 50%;
+  background: radial-gradient(circle,#FFE9AD 0%,rgba(255,233,173,0) 68%);
+  animation: eqHalo 3.2s ease-in-out infinite;
+}
+@keyframes eqHalo { 0%,100%{opacity:.65;transform:scale(.96)} 50%{opacity:1;transform:scale(1.04)} }
+.eq-doll-art { position: relative; z-index: 1; width: 86px; height: 86px; display:flex; align-items:center; justify-content:center; }
+.eq-doll-art .ii { width: 84px; height: 84px; object-fit: contain; filter: drop-shadow(0 4px 4px rgba(120,70,30,.18)); }
+.eq-doll b { position: relative; z-index: 1; font-size: 11px; color: #6E421E; margin-top: 1px; }
+.eq-doll span { position: relative; z-index: 1; font-size: 9.5px; color: #9A7448; }
+.eq-vitals { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(3,1fr); gap: 5px; }
+.eq-vitals .eq-vital {
+  padding: 7px 3px 6px; border-radius: 10px;
+  background: rgba(255,255,255,.52); border: 1px solid rgba(212,178,130,.38);
+}
+.eq-vitals .eq-vital label { font-size: 9.5px; }
+.eq-vitals .eq-vital b { font-size: 14px; margin-top: 1px; }
+
+.eq-loadout { display: flex; flex-direction: column; gap: 7px; }
+.eq-row {
+  --tone: #C98E39;
+  display: flex; align-items: center; gap: 9px; width: 100%;
+  padding: 8px 10px 8px 9px; border-radius: 14px; text-align: left;
+  border: 1px solid #E5CFAE; border-left: 3px solid var(--tone);
+  background: linear-gradient(180deg,#FFFDF8,#FFF7E9);
+  box-shadow: 0 2px 0 rgba(160,110,60,.09);
+  color: #56341A; transition: transform .12s ease, box-shadow .12s;
+}
+.eq-row:active { transform: translateY(1px); box-shadow: none; }
+.eq-row.empty { border-style: dashed; border-left-style: solid; background: #FFFDF8; }
+.eq-row.tone-atk { --tone: #D06A2C; }
+.eq-row.tone-def { --tone: #2E8B70; }
+.eq-row.tone-violet { --tone: #7A5AC8; }
+.eq-row.tone-ice { --tone: #3C7FB8; }
+.eq-row.tone-gold { --tone: #C49225; }
+.eq-row.eq-spirit-row { --tone: #8A5AB0; background: linear-gradient(180deg,#FFFAFF,#F5ECFF); border-color: #DCC8EF; }
+.eq-row-ico { flex: 0 0 38px; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; }
+.eq-row-ico .ii { width: 34px; height: 34px; object-fit: contain; }
+.eq-row-ico svg { width: 26px; height: 26px; opacity: .78; }
+.eq-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.eq-row-main b { display: flex; align-items: center; gap: 5px; font-size: 12px; color: #5C3718; }
+.eq-row-main b i {
+  font-style: normal; font-size: 9px; font-weight: 700; padding: 1px 5px;
+  border-radius: 6px; color: var(--tone); background: rgba(255,255,255,.7);
+  border: 1px solid color-mix(in srgb, var(--tone) 28%, transparent);
+}
+.eq-row-main > span { font-size: 10.5px; color: #8D6C49; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.eq-row.empty .eq-row-main > span { color: #B39A7C; }
+.eq-row-stat { flex: 0 0 58px; text-align: right; font-size: 9.5px; line-height: 1.35; color: #7E5E3E; font-variant-numeric: tabular-nums; }
+.eq-row.empty .eq-row-stat { color: #BBA587; }
+.eq-row-arrow { flex: 0 0 auto; color: #B08A5E; font-size: 15px; }
+.spirit-ico { border-radius: 50%; background: rgba(138,90,176,.10); }
+.spirit-ico .ii { width: 31px; height: 31px; }
+
+/* 便灵选择：当前出战置顶，卸下不用滑到底 */
+.spd-pick-now {
+  display: flex; align-items: center; gap: 10px; padding: 11px 12px;
+  margin: 8px 0 10px; border-radius: 16px;
+  background: linear-gradient(135deg,#FFFAF0,#F6E9D2);
+  border: 1px solid #DFC49C; box-shadow: inset 0 1px 0 #fff;
+}
+.spd-pick-now.off { background: #FFFDF7; border-style: dashed; }
+.spd-pick-ico { flex: 0 0 44px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(138,90,176,.10); }
+.spd-pick-ico .ii { width: 40px; height: 40px; object-fit: contain; }
+.spd-pick-ico svg { width: 26px; height: 26px; opacity: .65; }
+.spd-pick-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.spd-pick-main b { font-size: 13px; color: #5C3718; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spd-pick-main span { font-size: 10px; color: #8D6C49; }
+.spd-off { flex: 0 0 auto; }
+.spd-pick-label { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 2px 2px 7px; }
+.spd-pick-label b { font-size: 12.5px; color: #8A5A2A; }
+.spd-pick-label span { font-size: 9.5px; color: #A98A63; }
+
+.slot-list-head {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  margin: 8px 0 9px; border-radius: 14px;
+  background: #FFFAF0; border: 1px solid #E5CFAE;
+}
+.slh-ico { width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; }
+.slh-ico .ii { width: 30px; height: 30px; object-fit: contain; }
+.slot-list-head b { display: block; font-size: 13px; color: #6E421E; }
+.slot-list-head small { display: block; margin-top: 1px; font-size: 9.5px; color: #9A7448; }
+.ei-diff { display: inline-block; margin-top: 3px; font-size: 9.5px; color: #2E8B4F; background: rgba(46,139,79,.08); border-radius: 6px; padding: 1px 5px; }
+.ei-act { flex: 0 0 auto; }
+.ei-act .sm { min-width: 46px; }
+.ep-foot { margin: 8px 2px 0; font-size: 10px; color: #A2855F; text-align: center; }
+
+.ep-delta { display: block; margin-top: 2px; font-size: 8.5px; line-height: 1.25; color: #2E8B4F; text-align: center; max-width: 100%; overflow: hidden; }
+.craft-up-note {
+  display: flex; gap: 9px; align-items: flex-start; padding: 10px 12px; margin-bottom: 9px;
+  border-radius: 12px; background: #FFF8E9; border: 1px solid #EBD6B4; font-size: 10.5px; line-height: 1.5;
+}
+.craft-up-note b { display: flex; align-items: center; gap: 5px; color: #8A5A2A; white-space: nowrap; font-size: 11px; }
+.craft-up-note b svg { width: 18px; height: 18px; flex: 0 0 18px; }
+.craft-up-note span { color: #8D6C49; flex: 1; }
+.craft-up-list { display: flex; flex-direction: column; gap: 8px; }
+.up-card .up-tag { margin-left: auto; font-size: 9.5px; padding: 2px 7px; border-radius: 7px; background: #F0E0C6; color: #8A5A2A; }
+
 </style>
 </head>
 <body>
@@ -4060,7 +4171,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.6.48</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.6.49</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>

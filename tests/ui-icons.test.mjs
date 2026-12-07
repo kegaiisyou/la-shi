@@ -44,3 +44,23 @@ test('容器按五个阶段切换场景氛围，且不改 UI 卡片', () => {
   assert.match(html, /\.scene-glow/);
   assert.match(html, /--sc-glow/);
 });
+
+test('装备栏只负责穿脱与属性对比，强化移到背包和制作台', () => {
+  const equipFn = js.slice(js.indexOf('function renderEquipPanel'), js.indexOf('function equipPopHtml'));
+  assert.doesNotMatch(equipFn, /data-eup/);
+  const popFn = js.slice(js.indexOf('function equipPopHtml'), js.indexOf("$('equipBody').addEventListener"));
+  assert.doesNotMatch(popFn, /data-eup/);
+  assert.match(js, /这里只负责穿脱/);
+  assert.match(js, /function craftUpgradeHtml/);
+  assert.match(js, /data-bagpop-up/);
+  assert.match(js, /eq-row tone-/);
+  assert.match(html, /\.eq-hero/);
+  assert.match(html, /\.eq-row\.tone-atk/);
+});
+
+test('便灵选择顶部可直接卸下，不需要滑到底部', () => {
+  const pick = js.slice(js.indexOf('if (spiritPick)'), js.indexOf('if (equipSlot)'));
+  assert.match(pick, /spd-pick-now/);
+  assert.match(pick, /data-spirit-off/);
+  assert.match(html, /\.spd-pick-now/);
+});
