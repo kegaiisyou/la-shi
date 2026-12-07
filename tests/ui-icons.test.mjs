@@ -50,17 +50,27 @@ test('装备栏只负责穿脱与属性对比，强化移到背包和制作台',
   assert.doesNotMatch(equipFn, /data-eup/);
   const popFn = js.slice(js.indexOf('function equipPopHtml'), js.indexOf("$('equipBody').addEventListener"));
   assert.doesNotMatch(popFn, /data-eup/);
-  assert.match(js, /这里只负责穿脱/);
+  assert.match(js, /强化 1 级/);
   assert.match(js, /function craftUpgradeHtml/);
   assert.match(js, /data-bagpop-up/);
-  assert.match(js, /eq-row tone-/);
-  assert.match(html, /\.eq-hero/);
-  assert.match(html, /\.eq-row\.tone-atk/);
+  assert.match(js, /eq-tile tone-/);
+  assert.match(html, /\.eq-grid-compact/);
+  assert.match(html, /\.eq-tile\.tone-atk/);
 });
 
 test('便灵选择顶部可直接卸下，不需要滑到底部', () => {
   const pick = js.slice(js.indexOf('if (spiritPick)'), js.indexOf('if (equipSlot)'));
-  assert.match(pick, /spd-pick-now/);
+  assert.match(pick, /spirit-pick-head/);
   assert.match(pick, /data-spirit-off/);
-  assert.match(html, /\.spd-pick-now/);
+  assert.match(html, /\.spirit-grid/);
+});
+
+test('强化一次只升一级，并先展示材料与增益', () => {
+  assert.match(js, /function openEquipUp\(/);
+  assert.match(js, /data-eum-confirm/);
+  assert.match(js, /强化 1 级/);
+  const upFn = js.slice(js.indexOf('function craftUpgradeHtml'), js.indexOf('function renderCraftPanel'));
+  assert.doesNotMatch(upFn, /全部强化|一键/);
+  assert.match(html, /\.eum-card/);
+  assert.match(html, /\.equip-up-mask/);
 });

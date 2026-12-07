@@ -3815,6 +3815,114 @@
 .craft-up-list { display: flex; flex-direction: column; gap: 8px; }
 .up-card .up-tag { margin-left: auto; font-size: 9.5px; padding: 2px 7px; border-radius: 7px; background: #F0E0C6; color: #8A5A2A; }
 
+
+/* ===== 装备栏 v181：横向属性条 + 方格槽位 + 方格便灵 ===== */
+.eq-strip {
+  display: flex; gap: 4px; overflow-x: auto; padding: 3px 2px 5px;
+  margin: 9px 0 5px; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.eq-strip::-webkit-scrollbar { display: none; }
+.eq-strip-item {
+  flex: 0 0 auto; min-width: 46px; padding: 6px 4px; text-align: center;
+  border-radius: 10px; background: rgba(255,255,255,.60);
+  border: 1px solid rgba(212,178,130,.42);
+}
+.eq-strip-item label { display: block; font-size: 9px; color: #A2855F; }
+.eq-strip-item b { display: block; margin-top: 1px; font-size: 12px; color: #7A4A22; font-variant-numeric: tabular-nums; }
+.eq-sets-scroll {
+  display: flex; gap: 6px; overflow-x: auto; padding: 0 2px 4px;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.eq-sets-scroll::-webkit-scrollbar { display: none; }
+.eq-sets-scroll .eq-set-chip { flex: 0 0 auto; font-size: 9.5px; padding: 4px 8px; border-radius: 8px; }
+
+.eq-grid-compact { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; margin: 4px 0 7px; }
+.eq-tile {
+  --tone: #C98E39;
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2px; min-height: 96px; padding: 14px 5px 7px; overflow: hidden;
+  border-radius: 14px; border: 1px solid #E5CFAE;
+  background: linear-gradient(180deg,#FFFDF8,#FFF6E6);
+  box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(160,110,60,.10);
+  text-align: center; color: #56341A;
+}
+.eq-tile::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--tone); opacity: .9; }
+.eq-tile:active { transform: translateY(1px); }
+.eq-tile.empty { border-style: dashed; background: #FFFDF8; }
+.eq-tile.tone-atk { --tone: #D06A2C; }
+.eq-tile.tone-def { --tone: #2E8B70; }
+.eq-tile.tone-violet { --tone: #7A5AC8; }
+.eq-tile.tone-ice { --tone: #3C7FB8; }
+.eq-tile.tone-gold { --tone: #C49225; }
+.eq-tile.eq-tile-spirit { --tone: #8A5AB0; background: linear-gradient(180deg,#FFFAFF,#F5ECFF); border-color: #DCC8EF; }
+.eq-tile-tag {
+  position: absolute; left: 8px; top: 6px; font-size: 8px; font-weight: 700;
+  color: var(--tone); letter-spacing: .2px; white-space: nowrap;
+}
+.eq-tile-ico { width: 38px; height: 38px; margin-top: 5px; display: flex; align-items: center; justify-content: center; }
+.eq-tile-ico .ii { width: 34px; height: 34px; object-fit: contain; }
+.eq-tile-ico svg { width: 25px; height: 25px; opacity: .68; }
+.eq-tile-spirit .eq-tile-ico { border-radius: 50%; background: rgba(138,90,176,.08); }
+.eq-tile-name { max-width: 100%; font-size: 10px; font-weight: 700; color: #5C3718; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.eq-tile.empty .eq-tile-name { color: #B39A7C; font-weight: 500; }
+.eq-tile-lv { min-height: 10px; font-size: 8.5px; color: #2E8B4F; font-variant-numeric: tabular-nums; }
+
+.spirit-pick-head { display: flex; align-items: center; gap: 8px; margin: 10px 2px 8px; }
+.spirit-pick-head b { font-size: 12.5px; color: #8A5A2A; }
+.spirit-pick-head span { font-size: 9.5px; color: #A98A63; }
+.spirit-pick-head .spd-off { margin-left: auto; flex: 0 0 auto; }
+.spirit-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+.spirit-cell {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2px; min-height: 96px; padding: 10px 5px 7px;
+  border-radius: 14px; border: 1px solid #E5CFAE; background: #FFFDF8;
+  text-align: center; color: #56341A; overflow: hidden;
+}
+.spirit-cell.on { border-color: #D9A24A; background: linear-gradient(180deg,#FFF7E0,#F8E3BB); }
+.spirit-cell:active { transform: translateY(1px); }
+.sp-cell-ico { width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; }
+.sp-cell-ico .ii { width: 40px; height: 40px; object-fit: contain; }
+.spirit-cell b { max-width: 100%; font-size: 10px; color: #5C3718; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spirit-cell .sp-cell-meta { font-size: 8.5px; color: #9A7448; white-space: nowrap; }
+.sp-cell-badge {
+  position: absolute; right: 5px; top: 5px; padding: 1px 5px; border-radius: 6px;
+  font-size: 8px; color: #fff; background: #C67A2A;
+}
+
+
+.ep-current-stat { margin: 6px 0 9px; font-size: 10px; line-height: 1.5; color: #7E5E3E; }
+.ep-lockline { margin: -2px 0 8px; font-size: 9.5px; color: #B06A2C; }
+.ep-actions { display: flex; gap: 8px; margin-top: 10px; }
+.ep-actions .sm { flex: 1; min-height: 34px; }
+
+
+/* 强化确认：只看当前一级，需要什么、有没有、会涨多少 */
+.equip-up-mask {
+  position: fixed; inset: 0; z-index: 320; display: none;
+  align-items: center; justify-content: center; padding: 20px;
+  background: rgba(62, 39, 20, .46); backdrop-filter: blur(2px);
+}
+.equip-up-mask.show { display: flex; }
+.eum-card {
+  position: relative; width: min(336px, 100%); padding: 16px 15px 14px;
+  border-radius: 18px; background: #FFFAF0; border: 1px solid #E3C79C;
+  box-shadow: 0 14px 40px rgba(70,40,15,.28);
+}
+.eum-head { display: flex; align-items: center; gap: 10px; padding-right: 22px; }
+.eum-ico { width: 48px; height: 48px; flex: 0 0 48px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: #FFF3DD; }
+.eum-ico .ii { width: 44px; height: 44px; object-fit: contain; }
+.eum-head b { display: block; font-size: 14px; color: #5C3718; }
+.eum-head span { display: block; margin-top: 2px; font-size: 11px; color: #A3835D; font-variant-numeric: tabular-nums; }
+.eum-gain { margin: 10px 0 2px; padding: 6px 9px; border-radius: 8px; font-size: 10.5px; color: #2E7A56; background: rgba(46,139,79,.08); }
+.eum-req { margin-top: 10px; padding: 9px 10px; border-radius: 11px; background: #FFF6E4; border: 1px solid #EBD6B4; }
+.eum-req > b { display: block; margin-bottom: 5px; font-size: 10px; color: #8A5A2A; }
+.eum-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: 10.5px; color: #6E4A2A; }
+.eum-row span { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; }
+.eum-row .ii { width: 16px; height: 16px; object-fit: contain; }
+.eum-row em { font-style: normal; color: #9A7448; font-variant-numeric: tabular-nums; }
+.eum-actions { display: flex; gap: 8px; margin-top: 13px; }
+.eum-actions .sm { flex: 1; min-height: 36px; }
+
 </style>
 </head>
 <body>
@@ -4171,7 +4279,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.6.49</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.6.50</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -4264,6 +4372,7 @@ try {
   </div>
 </div>
 
+<div id="equipUpMask" class="equip-up-mask" aria-hidden="true"></div>
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
 <script src="config.v3.js"></script>
 <script src="cloud.v5.js"></script>

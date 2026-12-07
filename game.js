@@ -3856,12 +3856,13 @@
     var cur = equipItemDef(equipped[it.slot]);
     if (!cur || cur.id === it.id) return '';
     var a = equipStatsAt(it, equipLvOf(it.id)), b = equipStatsAt(cur, equipLvOf(cur.id)); var out = [];
-    ['hp','atk','def','magic','mana','crit','spd'].forEach(function (k) {
+    ['atk','hp','def','magic','mana','crit','spd'].forEach(function (k) {
       var d = (a[k] || 0) - (b[k] || 0);
       if (!d) return;
+      d = k === 'crit' ? +(d.toFixed(1)) : d;
       out.push(STAT_LABEL[k] + ' ' + (d > 0 ? '+' : '') + d + (k === 'crit' ? '%' : ''));
     });
-    return out.slice(0, 3).join(' · ');
+    return out.slice(0, 2).join(' · ');
   }
   function slotGlyph(id) {
     return { weapon: ICONS.sword, armor: ICONS.equip, head: ICONS.helmet, shoes: ICONS.boot, amulet: ICONS.amulet }[id] || ICONS.equip;
@@ -4104,6 +4105,56 @@
     var next = lv + 1, gate = { 10:5, 30:10, 50:20, 70:40, 90:80 }[next] || 0;
     return { poop: Math.round(500 * Math.pow(lv, 1.35) / 10) * 10, core: set.core, coreName: set.coreName, n: gate, gate: gate };
   }
+  function equipNextGainText(id) {
+    var it = equipItemDef(id); if (!it) return '';
+    var lv = equipLvOf(id); if (lv >= EQUIP_MAX_LV) return '';
+    var a = equipStatsAt(it, lv), b = equipStatsAt(it, lv + 1), out = [];
+    ['hp','atk','def','magic','mana','crit','spd'].forEach(function (k) {
+      var d = (b[k] || 0) - (a[k] || 0);
+      if (!d) return;
+      d = k === 'crit' ? +(d.toFixed(1)) : d;
+      out.push(STAT_LABEL[k] + ' +' + d + (k === 'crit' ? '%' : ''));
+    });
+    return out.join(' · ');
+  }
+  function openEquipUp(id) {
+    var it = equipItemDef(id), mask = $('equipUpMask'); if (!it || !mask) return;
+    var elv = equipLvOf(id), cap = Math.min(EQUIP_MAX_LV, Math.max(1, lv || 1));
+    var c = equipUpCost(id), gain = equipNextGainText(id);
+    var coreOk = !c.n || bagCount(c.core) >= c.n, poopOk = rawPoop >= c.poop;
+    var can = elv < cap && !gearLocked() && coreOk && poopOk;
+    mask.innerHTML = '<div class="eum-card" role="dialog" aria-modal="true" aria-label="装备强化">' +
+      '<button type="button" class="bag-pop-x" data-eum-close="1" aria-label="关闭">×</button>' +
+      '<div class="eum-head"><span class="eum-ico">' + it.icon + '</span>' +
+        '<div><b>' + it.name + '</b><span>Lv.' + elv + ' → Lv.' + Math.min(cap, elv + 1) + '</span></div></div>' +
+      (gain ? '<div class="eum-gain">' + gain + '</div>' : '') +
+      '<div class="eum-req"><b>材料</b>' +
+        '<div class="eum-row"><span>' + itemPic('poop') + ' 便便</span><em>' + fmt(c.poop) + ' / 有 ' + fmt(rawPoop) + '</em></div>' +
+        (c.n ? '<div class="eum-row"><span>' + (bagItemDef(c.core) ? bagItemDef(c.core).icon : '') + ' ' + c.coreName + '</span><em>' + c.n + ' / 有 ' + fmt(bagCount(c.core)) + '</em></div>' : '') +
+      '</div>' +
+      '<div class="eum-actions">' +
+        '<button type="button" class="sm ghost" data-eum-close="1">取消</button>' +
+        '<button type="button" class="sm" data-eum-confirm="' + id + '"' + (can ? '' : ' disabled') + '>' +
+          (elv >= cap ? (cap >= EQUIP_MAX_LV ? '已满级' : '角色等级不足') : (!poopOk || !coreOk ? '材料不足' : '强化 1 级')) + '</button>' +
+      '</div></div>';
+    mask.classList.add('show');
+  }
+  function closeEquipUp() { var mask = $('equipUpMask'); if (mask) mask.classList.remove('show'); }
+  var equipUpId = '';
+  function bindEquipUp() {
+    var mask = $('equipUpMask'); if (!mask) return;
+    mask.addEventListener('click', function (e) {
+      var t = e.target;
+      if (t === mask) { closeEquipUp(); return; }
+      if (t.closest('[data-eum-close]')) { closeEquipUp(); return; }
+      var ok = t.closest('[data-eum-confirm]');
+      if (ok) {
+        var id = ok.getAttribute('data-eum-confirm');
+        closeEquipUp();
+        equipUpgrade(id);
+      }
+    });
+  }
   function equipUpgrade(id) {
     if (gearLocked()) return gearBlock();
     var it = equipItemDef(id); if (!it) return;
@@ -4117,6 +4168,7 @@
     equipLv[id] = equipLvOf(id) + 1;
     persist(); renderEquipPanel(); renderTowerPanel(); renderStatPanel();
     if (typeof renderBagPanel === 'function') renderBagPanel();
+    if (typeof renderCraftPanel === 'function') renderCraftPanel();
     sfxUnlock(); toast(it.name + ' 升到 Lv.' + equipLv[id]);
   }
   function equipBonus() {
@@ -6618,21 +6670,18 @@
         return ((b.id === curSkin && spiritOn) ? 1 : 0) - ((a.id === curSkin && spiritOn) ? 1 : 0);
       });
       var dSp = '<button type="button" class="equip-back" data-back="1">‹ 返回装备栏</button>' +
-        '<div class="spd-pick-now' + (spiritOn ? '' : ' off') + '">' +
-          '<span class="spd-pick-ico">' + (spiritOn ? skinIcon(outNow) : ICONS.skin) + '</span>' +
-          '<span class="spd-pick-main"><b>' + (spiritOn ? outNow.name : '当前未出战') + '</b>' +
-            '<span>' + (spiritOn ? 'Lv.' + spiritLv() + ' · 三围 ×' + spiritCoef().toFixed(2) : '不产出、不上场，可随时卸下') + '</span></span>' +
-          (spiritOn ? '<button type="button" class="sm ghost spd-off" data-spirit-off="1">卸下</button>' : '') +
+        '<div class="spirit-pick-head"><b>便灵</b><span>' + owned.length + ' 只</span>' +
+          (spiritOn ? '<button type="button" class="sm ghost spd-off" data-spirit-off="1">卸下当前</button>' : '') +
         '</div>' +
-        '<div class="spd-pick-label"><b>选择便灵</b><span>已解锁 ' + owned.length + ' 只 · 点一下直接换上</span></div>' +
-        '<div class="equip-list">';
+        '<div class="spirit-grid">';
       owned.forEach(function (sk) {
         var on = sk.id === curSkin && spiritOn;
-        dSp += '<button type="button" class="equip-item' + (on ? ' on' : '') + '" data-spirit-pick="' + sk.id + '">' +
-          '<span class="ei-ico">' + skinIcon(sk) + '</span>' +
-          '<span class="ei-main"><span class="ei-name">' + sk.name + '</span>' +
-            '<span class="ei-stat">' + (sk.rainbow ? '虹彩' : '') + ' 三围系数 ' + (1 + ((sk.worth || 1) >= 20 ? 0.25 : (sk.worth || 1) >= 5 ? 0.16 : (sk.worth || 1) >= 1.6 ? 0.08 : 0)) .toFixed(2) + '×</span></span>' +
-          '<span class="ei-cond">' + (on ? '出战中' : '换上') + '</span></button>';
+        dSp += '<button type="button" class="spirit-cell' + (on ? ' on' : '') + '" data-spirit-pick="' + sk.id + '">' +
+          (on ? '<span class="sp-cell-badge">出战</span>' : '') +
+          '<span class="sp-cell-ico">' + skinIcon(sk) + '</span>' +
+          '<b>' + sk.name + '</b>' +
+          '<span class="sp-cell-meta">Lv.' + spiritLv(sk.id) + ' · ' + (sk.rainbow ? '虹彩 · ' : '') + '×' + (1 + ((sk.worth || 1) >= 20 ? 0.25 : (sk.worth || 1) >= 5 ? 0.16 : (sk.worth || 1) >= 1.6 ? 0.08 : 0)).toFixed(2) + '</span>' +
+        '</button>';
       });
       dSp += '</div>';
       el.innerHTML = dSp;
@@ -6664,21 +6713,15 @@
       return;
     }
     var eb = equipBonus();
+    var stats = [
+      ['生命', fmt(playerStat('hp'))], ['攻击', fmt(playerStat('atk'))], ['防御', fmt(playerStat('def'))],
+      ['法力', fmt(playerStat('mana'))], ['法强', fmt(playerStat('magic'))], ['暴击', (playerStat('crit') || 0) + '%']
+    ];
     var html =
-      (gearLocked() ? '<div class="eq-lock">' + ICONS.lock + ' <span>' + gearLockWhy() + ' · 装备已锁定，停下探索后可以换</span></div>' : '') +
-      '<div class="eq-hero">' +
-        '<div class="eq-doll"><div class="eq-doll-halo"></div>' +
-          '<div class="eq-doll-art">' + itemPic('poop') + '</div>' +
-          '<b>便便侠</b><span>Lv.' + fmt(lv) + ' · 已装 ' + eb.slots + '/' + EQUIP_SLOTS.length + '</span></div>' +
-        '<div class="eq-vitals">' +
-          '<div class="eq-vital"><label>生命</label><b>' + fmt(playerStat('hp')) + '</b></div>' +
-          '<div class="eq-vital"><label>攻击</label><b>' + fmt(playerStat('atk')) + '</b></div>' +
-          '<div class="eq-vital"><label>防御</label><b>' + fmt(playerStat('def')) + '</b></div>' +
-          '<div class="eq-vital"><label>法力</label><b>' + fmt(playerStat('mana')) + '</b></div>' +
-          '<div class="eq-vital"><label>法强</label><b>' + fmt(playerStat('magic')) + '</b></div>' +
-          '<div class="eq-vital"><label>暴击</label><b>' + (playerStat('crit') || 0) + '%</b></div>' +
-        '</div>' +
-      '</div>' +
+      (gearLocked() ? '<div class="eq-lock">' + ICONS.lock + ' <span>' + gearLockWhy() + ' · 装备已锁定</span></div>' : '') +
+      '<div class="eq-strip">' + stats.map(function (x) {
+        return '<div class="eq-strip-item"><label>' + x[0] + '</label><b>' + x[1] + '</b></div>';
+      }).join('') + '</div>' +
       (function () {
         var chips = EQUIP_SETS.map(function (set) {
           var n = equipSetCount(set);
@@ -6687,30 +6730,27 @@
           return '<span class="eq-set-chip' + (hit ? ' on' : '') + '">' + set.name + ' ' + n + '/5' +
             (hit ? ' · ' + hit.desc : '') + '</span>';
         }).join('');
-        return chips ? '<div class="eq-sets">' + chips + '</div>' : '';
+        return chips ? '<div class="eq-sets eq-sets-scroll">' + chips + '</div>' : '';
       })() +
-      '<div class="eq-sec"><h3>装备槽 <small>点槽位换装 · 强化去背包 / 制作台</small></h3></div>' +
-      '<div class="eq-loadout">';
+      '<div class="eq-grid-compact">';
     EQUIP_SLOTS.forEach(function (sl) {
       var it = equipItemDef(equipped[sl.id]);
       var ok = it && equipUnlocked(it);
       var meta = slotMeta(sl.id);
-      html += '<button type="button" class="eq-row tone-' + meta.tone + (ok ? '' : ' empty') + '" data-slot="' + sl.id + '" aria-label="' + sl.name + '">' +
-        '<span class="eq-row-ico">' + (ok ? it.icon : slotGlyph(sl.id)) + '</span>' +
-        '<span class="eq-row-main"><b>' + sl.name + ' <i>' + meta.role + '</i></b>' +
-          '<span>' + (ok ? it.name + ' · Lv.' + equipLvOf(it.id) : '未装备 · 点击选择') + '</span></span>' +
-        '<span class="eq-row-stat">' + (ok ? slotFocusText(it) : '空槽') + '</span>' +
-        '<span class="eq-row-arrow">›</span></button>';
+      html += '<button type="button" class="eq-tile tone-' + meta.tone + (ok ? '' : ' empty') + '" data-slot="' + sl.id + '" aria-label="' + sl.name + '">' +
+        '<span class="eq-tile-tag">' + sl.name + ' · ' + meta.role + '</span>' +
+        '<span class="eq-tile-ico">' + (ok ? it.icon : slotGlyph(sl.id)) + '</span>' +
+        '<span class="eq-tile-name">' + (ok ? it.name : '未装备') + '</span>' +
+        '<span class="eq-tile-lv">' + (ok ? 'Lv.' + equipLvOf(it.id) : '') + '</span>' +
+        '</button>';
     });
     var out = skinById(curSkin);
-    html += '<button type="button" class="eq-row eq-spirit-row' + (spiritOn ? '' : ' empty') + '" data-spirit="1" aria-label="出战便灵">' +
-        '<span class="eq-row-ico spirit-ico">' + (spiritOn ? skinIcon(out) : ICONS.skin) + '</span>' +
-        '<span class="eq-row-main"><b>出战便灵 <i>协同</i></b>' +
-          '<span>' + (spiritOn
-            ? out.name + ' · Lv.' + spiritLv() + ' · 三围 ×' + spiritCoef().toFixed(2)
-            : '未出战 · 点此选择便灵') + '</span></span>' +
-        '<span class="eq-row-stat">' + (spiritOn ? '上场' : '空位') + '</span>' +
-        '<span class="eq-row-arrow">›</span></button></div>';
+    html += '<button type="button" class="eq-tile eq-tile-spirit' + (spiritOn ? '' : ' empty') + '" data-spirit="1" aria-label="出战便灵">' +
+        '<span class="eq-tile-tag">便灵 · 协同</span>' +
+        '<span class="eq-tile-ico spirit-ico">' + (spiritOn ? skinIcon(out) : ICONS.skin) + '</span>' +
+        '<span class="eq-tile-name">' + (spiritOn ? out.name : '未出战') + '</span>' +
+        '<span class="eq-tile-lv">' + (spiritOn ? 'Lv.' + spiritLv() : '') + '</span>' +
+      '</button></div>';
     if (equipPopSlot) html += equipPopHtml();
     el.innerHTML = html;
   }
@@ -6723,10 +6763,6 @@
       return it.slot === sl.id && it.id !== curId && equipUnlocked(it);
     }).sort(function (a, b) { return (b.need || 0) - (a.need || 0); });
     var tiles = '';
-    if (curId) {
-      tiles += '<button type="button" class="ep-tile rm" data-eqp-remove="1">' +
-        '<span class="ep-ico ep-rm">×</span><span class="ep-name">移除</span></button>';
-    }
     list.forEach(function (it) {
       var n = bagCount(it.id), diff = equipDeltaText(it);
       tiles += '<button type="button" class="ep-tile" data-eqp="' + it.id + '">' +
@@ -6740,11 +6776,14 @@
     return '<div class="equip-pop-mask">' +
       '<div class="equip-pop" role="dialog" aria-modal="true" aria-label="' + sl.name + '">' +
         '<button type="button" class="bag-pop-x" data-eqp-close="1" aria-label="关闭">×</button>' +
-        '<div class="ep-head"><b>' + sl.name + '</b><span>' + (cur ? '当前 · ' + cur.name : '空槽位') + '</span></div>' +
-        '<p class="ep-hint">' + (gearLocked() ? gearLockWhy() + ' · 暂时不能换' : '点一下直接换上') + '</p>' +
+        '<div class="ep-head"><b>' + sl.name + '</b><span>' + (cur ? 'Lv.' + equipLvOf(cur.id) + ' · ' + cur.name : '空槽位') + '</span></div>' +
+        (cur ? '<div class="ep-current-stat">' + statText(cur) + '</div>' : '') +
+        (gearLocked() ? '<div class="ep-lockline">' + gearLockWhy() + ' · 暂不能换</div>' : '') +
         '<div class="ep-grid">' + tiles + '</div>' +
-        '<p class="ep-foot">这里只负责穿脱 · 强化请去背包或制作台</p>' +
-        '<button type="button" class="bag-pop-cancel" data-eqp-close="1">取消</button>' +
+        '<div class="ep-actions">' +
+          (cur ? '<button type="button" class="sm ghost" data-eqp-remove="1">卸下</button>' : '') +
+          '<button type="button" class="sm" data-eqp-close="1">关闭</button>' +
+        '</div>' +
       '</div></div>';
   }
   $('equipBody').addEventListener('click', function (e) {
@@ -7161,10 +7200,8 @@
       if (ea !== ebx) return ea - ebx;
       return (a.need || 0) - (b.need || 0);
     });
-    var note = '<div class="craft-up-note"><b>' + ICONS.craft + ' 强化台</b>' +
-      '<span>消耗便便与对应核心，逐级提升装备；上限受角色等级限制。这里和背包里的强化是同一套数据。</span></div>';
-    if (!rows.length) return note + '<div class="empty-state"><span class="em">' + ICONS.equip + '</span>还没有可强化的装备</div>';
-    return note + '<div class="craft-up-list">' + rows.map(function (it) {
+    if (!rows.length) return '<div class="empty-state"><span class="em">' + ICONS.equip + '</span>还没有可强化的装备</div>';
+    return '<div class="craft-up-list">' + rows.map(function (it) {
       var elv = equipLvOf(it.id), cap = Math.min(EQUIP_MAX_LV, Math.max(1, lv || 1));
       var maxed = elv >= cap, c = equipUpCost(it.id);
       var set = equipSetFor(it.id);
@@ -7280,6 +7317,7 @@
     });
   }
   setTimeout(bindResearchChoice, 0);
+  setTimeout(bindEquipUp, 0);
 
   function onTechClick(e) {
     var jump = e.target.closest ? e.target.closest('[data-tree-jump]') : null;
@@ -7317,7 +7355,7 @@
     var tab = e.target.closest ? e.target.closest('[data-craft-tab]') : null;
     if (tab) { craftTab = tab.getAttribute('data-craft-tab'); renderCraftPanel(); return; }
     var up = e.target.closest ? e.target.closest('[data-eup]') : null;
-    if (up) { equipUpgrade(up.getAttribute('data-eup')); renderCraftPanel(); return; }
+    if (up) { openEquipUp(up.getAttribute('data-eup')); return; }
     var btn = e.target.closest ? e.target.closest('[data-craft]') : null;
     if (!btn) return;
     var r = null;
@@ -9693,7 +9731,7 @@
     var useBtn = t.closest ? t.closest('[data-bag-use]') : null;
     if (useBtn) { useBagItem(useBtn.getAttribute('data-bag-use')); return; }
     var upBtn = t.closest ? t.closest('[data-bagpop-up]') : null;
-    if (upBtn) { equipUpgrade(upBtn.getAttribute('data-bagpop-up')); renderBagPanel(); return; }
+    if (upBtn) { openEquipUp(upBtn.getAttribute('data-bagpop-up')); return; }
     var goEquip = t.closest ? t.closest('[data-bag-equip]') : null;
     if (goEquip) {
       equipSlot = goEquip.getAttribute('data-bag-equip');
