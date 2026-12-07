@@ -1641,18 +1641,27 @@
     { id: 't_robe',   name: '面巾纸长袍', icon: itemPic('t_robe'),   out: 1, equip: true, cost: 70, mat: { tissue: 5 }, tech: 'tissue1', lvNeed: 10, desc: '面巾纸 ×5 + 便便 ×70 缝成长袍' },
     { id: 't_tome',   name: '面巾纸圣典', icon: itemPic('t_tome'),   out: 1, equip: true, cost: 90, mat: { tissue: 6 }, tech: 'tissue1', lvNeed: 12, desc: '面巾纸 ×6 + 便便 ×90 装订成册' },
     { id: 'f_amulet', name: '风味护符', icon: itemPic('e_amulet'), out: 1, equip: true, cost: 120, mat: { fp_classic: 12 }, tech: 'ferment1', lvNeed: 12, desc: '经典味便便 ×12 + 便便 ×120 编成护符' },
-    /* ---- 炼金：把稀有物资炼成抽卡才有的便灵，抽不到可以慢慢炼 ---- */
-    { id: 'alch_candy',  name: '炼金 · 糖果屎', icon: itemPic('s_candy'), out: 1, alch: true, skin: 'candy', cost: 6000, mat: { compressed: 10, shards: 8 }, lvNeed: 16, dur: 120, desc: '压缩便便 ×10 + 塔碎片 ×8 熬成糖浆，凝出一只糖果屎' },
-    { id: 'alch_neon',   name: '炼金 · 霓虹屎', icon: itemPic('s_neon'), out: 1, alch: true, skin: 'neon', cost: 12000, mat: { dry: 6, shards: 15, essence: 1 }, lvNeed: 18, dur: 150, desc: '干粪砖 ×6 + 塔碎片 ×15 + 精华 ×1 通电发亮' },
-    { id: 'alch_rainbow',name: '炼金 · 彩虹屎', icon: itemPic('s_rainbow'), out: 1, alch: true, skin: 'rainbow', cost: 20000, mat: { compressed: 20, essence: 2, diamond: 2 }, lvNeed: 20, dur: 180, desc: '压缩便便 ×20 + 精华 ×2 + 钻石 ×2 折出七色光' },
-    { id: 'alch_galaxy', name: '炼金 · 银河屎', icon: itemPic('s_galaxy'), out: 1, alch: true, skin: 'galaxy', cost: 45000, mat: { dry: 20, essence: 3, diamond: 5 }, lvNeed: 24, dur: 210, desc: '干粪砖 ×20 + 精华 ×3 + 钻石 ×5 封进一小片星云' },
-    { id: 'alch_diamond',name: '炼金 · 钻石屎', icon: itemPic('s_diamond'), out: 1, alch: true, skin: 'diamond', cost: 90000, mat: { fertilizer: 10, essence: 5, diamond: 12 }, lvNeed: 28, dur: 240, desc: '有机肥 ×10 + 精华 ×5 + 钻石 ×12 高压结晶' },
-    { id: 'alch_mecha',  name: '炼金 · 机甲屎', icon: itemPic('s_mecha'), out: 1, alch: true, skin: 'mecha', cost: 160000, mat: { gold: 3, essence: 8, diamond: 20, crystal: 2 }, lvNeed: 32, dur: 270, desc: '黄金便便 ×3 + 精华 ×8 + 钻石 ×20 + 虚空结晶 ×2 浇铸外壳' },
-    { id: 'alch_dragon', name: '炼金 · 龙王屎', icon: itemPic('s_dragon'), out: 1, alch: true, skin: 'dragon', cost: 260000, mat: { gold: 6, essence: 12, crystal: 5 }, lvNeed: 36, dur: 300, desc: '黄金便便 ×6 + 精华 ×12 + 虚空结晶 ×5 点出龙鳞' },
-    { id: 'alch_ghost',  name: '炼金 · 幽灵屎', icon: itemPic('s_ghost'), out: 1, alch: true, skin: 'ghost', cost: 400000, mat: { gold: 10, essence: 20, crystal: 10, brilliant: 5 }, lvNeed: 40, dur: 300, desc: '黄金便便 ×10 + 精华 ×20 + 虚空结晶 ×10 + 璀璨便便 ×5 抽离实体' },
-    { id: 'alch_void',   name: '炼金 · 虚空屎', icon: itemPic('s_void'), out: 1, alch: true, skin: 'void', cost: 700000, mat: { gold: 20, essence: 30, crystal: 20, brilliant: 12 }, lvNeed: 45, dur: 300, desc: '黄金便便 ×20 + 精华 ×30 + 虚空结晶 ×20 + 璀璨便便 ×12 在空处开一个口子' }
+    /* ---- 炼金：炼的是便灵产出的「风味便便」，不是便灵本身 ---- */
+    { id: 'alch_candy',  name: '炼金 · 糖果味便便', icon: itemPic('poop'), out: 10, outItem: 'fp_candy',  alch: true, flavor: 'candy',  cost: 6000,   mat: { compressed: 10, shards: 8 },  lvNeed: 16, dur: 120,
+      desc: '压缩便便 ×10 + 塔碎片 ×8 熬成糖浆，炼出 10 份糖果味便便；没有糖果屎也能拿到升阶材料' },
+    { id: 'alch_neon',   name: '炼金 · 霓虹味便便', icon: itemPic('poop'), out: 10, outItem: 'fp_neon',   alch: true, flavor: 'neon',   cost: 12000,  mat: { dry: 6, shards: 15, essence: 1 }, lvNeed: 18, dur: 150,
+      desc: '干粪砖 ×6 + 塔碎片 ×15 + 精华 ×1 通电发亮，炼出 10 份霓虹味便便' },
+    { id: 'alch_rainbow',name: '炼金 · 彩虹味便便', icon: itemPic('poop'), out: 10, outItem: 'fp_rainbow',alch: true, flavor: 'rainbow',cost: 20000,  mat: { compressed: 20, essence: 2, diamond: 2 }, lvNeed: 20, dur: 180,
+      desc: '压缩便便 ×20 + 精华 ×2 + 钻石 ×2 折出七色光，炼出 10 份彩虹味便便' },
+    { id: 'alch_galaxy', name: '炼金 · 银河味便便', icon: itemPic('poop'), out: 10, outItem: 'fp_galaxy', alch: true, flavor: 'galaxy', cost: 45000,  mat: { dry: 20, essence: 3, diamond: 5 }, lvNeed: 24, dur: 210,
+      desc: '干粪砖 ×20 + 精华 ×3 + 钻石 ×5 封进一小片星云，炼出 10 份银河味便便' },
+    { id: 'alch_diamond',name: '炼金 · 钻石味便便', icon: itemPic('poop'), out: 15, outItem: 'fp_diamond',alch: true, flavor: 'diamond',cost: 90000,  mat: { fertilizer: 10, essence: 5, diamond: 12 }, lvNeed: 28, dur: 240,
+      desc: '有机肥 ×10 + 精华 ×5 + 钻石 ×12 高压结晶，炼出 15 份钻石味便便' },
+    { id: 'alch_mecha',  name: '炼金 · 机甲味便便', icon: itemPic('poop'), out: 15, outItem: 'fp_mecha',  alch: true, flavor: 'mecha',  cost: 160000, mat: { gold: 3, essence: 8, diamond: 20, crystal: 2 }, lvNeed: 32, dur: 270,
+      desc: '黄金便便 ×3 + 精华 ×8 + 钻石 ×20 + 虚空结晶 ×2 浇铸外壳，炼出 15 份机甲味便便' },
+    { id: 'alch_dragon', name: '炼金 · 龙王味便便', icon: itemPic('poop'), out: 15, outItem: 'fp_dragon', alch: true, flavor: 'dragon', cost: 260000, mat: { gold: 6, essence: 12, crystal: 5 }, lvNeed: 36, dur: 300,
+      desc: '黄金便便 ×6 + 精华 ×12 + 虚空结晶 ×5 点出龙鳞，炼出 15 份龙王味便便' },
+    { id: 'alch_ghost',  name: '炼金 · 幽灵味便便', icon: itemPic('poop'), out: 20, outItem: 'fp_ghost',  alch: true, flavor: 'ghost',  cost: 400000, mat: { gold: 10, essence: 20, crystal: 10, brilliant: 5 }, lvNeed: 40, dur: 300,
+      desc: '黄金便便 ×10 + 精华 ×20 + 虚空结晶 ×10 + 璀璨便便 ×5 抽离实体，炼出 20 份幽灵味便便' },
+    { id: 'alch_void',   name: '炼金 · 虚空味便便', icon: itemPic('poop'), out: 20, outItem: 'fp_void',   alch: true, flavor: 'void',   cost: 700000, mat: { gold: 20, essence: 30, crystal: 20, brilliant: 12 }, lvNeed: 45, dur: 300,
+      desc: '黄金便便 ×20 + 精华 ×30 + 虚空结晶 ×20 + 璀璨便便 ×12 在空处开一个口子，炼出 20 份虚空味便便' }
   ];
-  /* 炼金台开得晚：Lv.16 才出现，作为抽卡之外的第二条收集路线 */
+  /* 炼金台开得晚：Lv.16 才出现，作为缺风味材料时的定向转化路线，不直接给便灵 */
   var ALCH_LV = 16;
   function alchOpen() { return lv >= ALCH_LV; }
   var tech = {};
@@ -3708,7 +3717,8 @@
   }
   var equipped = {};
   /* 新手套装：开局就能穿在身上，四件都补齐；只补缺的那几件，不重复发 */
-  var STARTER_SET = ['spoon', 'tee', 'pants', 'boots'];
+  var STARTER_SET = ['tee', 'pants', 'boots'];
+  var STARTER_WEAPON = 'spoon';
   function grantStarterSet(quiet) {
     var got = 0;
     STARTER_SET.forEach(function (id) {
@@ -3716,7 +3726,16 @@
       if (bagCount(id) <= 0) { addItem(id, 1); got++; }
       if (!equipped[it.slot]) equipped[it.slot] = id;
     });
-    if (got && !quiet) toast('新手套装已上身 · 武器/上衣/裤子/鞋');
+    if (got && !quiet) toast('新手套装已上身 · 上衣/裤子/鞋');
+    return got;
+  }
+  /* 新手武器由引导发：跳过引导也照发，不能少奖励 */
+  function grantStarterWeapon(quiet) {
+    var it = equipItemDef(STARTER_WEAPON); if (!it) return 0;
+    var got = 0;
+    if (bagCount(STARTER_WEAPON) <= 0) { addItem(STARTER_WEAPON, 1); got = 1; }
+    if (!equipped[it.slot]) equipped[it.slot] = STARTER_WEAPON;
+    if (!quiet) toast('黄金勺已装上武器槽');
     return got;
   }
   function equipItemDef(id) {
@@ -6670,20 +6689,6 @@
   function craftJobLeft(j) { return Math.max(0, j.dur - craftJobRun(j)); }
   function craftJobDone(j) {
     var r = recipeById(j.rid); if (!r) return;
-    /* 炼金：直接获得一只便灵，不进背包堆叠 */
-    if (r.skin) {
-      var sk = skinById(r.skin);
-      if (!skinGranted) skinGranted = {};
-      var fresh = !skinGranted[sk.id];
-      if (fresh) skinGranted[sk.id] = true;
-      ensureDaily(); daily.craft += j.n; lifeCraft = clampInt(lifeCraft + j.n, 0, RES_MAX);
-      banner('炼金成功 · ' + sk.name);
-      sfxUnlock();
-      toast(fresh ? ('炼出 ' + sk.name + ' · 已收入图鉴') : ('炼出 ' + sk.name + ' · 已拥有，转为共鸣'));
-      if (!fresh) constelAdd(sk.id);
-      persist(); renderBagPanel(); renderEquipPanel(); renderCraftPanel(); renderSkins(); renderWishPanel(); renderLive();
-      return;
-    }
     var outItem = r.outItem || r.id, outDef = bagItemDef(outItem);
     if (outItem === 'poop') addRaw(r.out * j.n); else addItem(outItem, r.out * j.n);
     ensureDaily(); daily.craft += j.n; lifeCraft = clampInt(lifeCraft + j.n, 0, RES_MAX);
@@ -6811,40 +6816,39 @@
     }
     var note = craftTab === 'alch'
       ? '<div class="alch-note"><b>' + ICONS.flask + ' 炼金台</b>' +
-        '<span>抽卡抽不到的便灵，可以在这里用稀有物资炼出来。每张配方只炼一次，成功即获得该便灵；已经拥有的便灵不再重复炼。</span></div>'
+        '<span>炼金产出的是对应便灵的风味便便，不是便灵本身。没有钻石屎、虚空屎，也能拿到这些材料，用于升阶、装备、科技或任务。</span></div>'
       : '';
     $('craftBody').innerHTML = tabs + note +
       list.map(function (r) {
         var mats = r.mat || {}, times = craftTimes(r), can = times >= 1;
-        var sk = r.skin ? skinById(r.skin) : null;
-        var owned = !!(sk && skinGranted && skinGranted[sk.id]);
-        if (owned) can = false;
         var outDef = bagItemDef(r.outItem || r.id);
-        var outIcon = sk ? skinPreview(sk) : (outDef ? outDef.icon : '');
-        var outName = sk ? sk.name : (outDef ? outDef.name : '');
+        var outIcon = outDef ? outDef.icon : '';
+        var outName = outDef ? outDef.name : '';
+        var outShort = r.alch ? outName.replace('味便便', '味') : outName;
+        if (r.alch) can = can && alchOpen();
         var formula = (r.cost ? '<span>' + itemPic('poop') + ' ×' + fmt(r.cost) + '</span>' : '') +
           Object.keys(mats).map(function (id) {
             var d = bagItemDef(id);
             return '<span>' + d.icon + ' ×' + fmt(mats[id]) + '</span>';
           }).join('') +
-          '<em>→</em><span class="cf-out">' + outIcon + ' ' + outName + (sk ? '' : ' ×' + fmt(r.out)) + '</span>';
+          '<em>→</em><span class="cf-out">' + outIcon + ' ' + outShort + ' ×' + fmt(r.out) + '</span>';
         var own = (r.lvNeed ? '<span class="craft-lv' + (lv < r.lvNeed ? ' lock' : '') + '">需 Lv.' + r.lvNeed + '</span>' : '') +
           '可用便便币 ' + coinIcon('xs') + ' <b>' + fmt(rawPoop) + '</b>';
         Object.keys(mats).forEach(function (id) {
           var d = bagItemDef(id);
           own += ' · ' + d.icon + ' ' + fmt(bagCount(id)) + ' / ' + fmt(mats[id]);
         });
-        own += sk ? (owned ? ' · <b>已拥有</b>' : ' · <b>未拥有</b>') : (' · 最多可做 <b>' + fmt(times >= 1000000000 ? 0 : times) + '</b> 次');
-        var verb = sk ? '炼成' : (r.id === 'recycle' ? '回收' : (r.cost && !Object.keys(mats).length ? '压缩' : '制作'));
+        own += r.alch ? (' · 现有 <b>' + fmt(bagCount(r.outItem || r.id)) + '</b> 份') : (' · 最多可做 <b>' + fmt(times >= 1000000000 ? 0 : times) + '</b> 次');
+        var verb = r.alch ? '炼成' : (r.id === 'recycle' ? '回收' : (r.cost && !Object.keys(mats).length ? '压缩' : '制作'));
         return '<div class="craft-card' + (r.alch ? ' alch' : '') + '">' +
-          '<div class="craft-head"><span class="craft-ico">' + (sk ? skinPreview(sk) : r.icon) + '</span>' +
+          '<div class="craft-head"><span class="craft-ico">' + (r.alch && outDef ? outDef.icon : r.icon) + '</span>' +
           '<div><b>' + r.name + '</b><span>' + r.desc + '</span></div></div>' +
           '<div class="craft-formula">' + formula + '</div>' +
           '<div class="craft-own">' + own + '</div>' +
           '<div class="craft-btns">' +
           '<button type="button" class="primary" data-craft="' + r.id + '" data-n="1"' + (can ? '' : ' disabled') + '>' +
-          (owned ? '已拥有' : verb + ' 1 次') + '</button>' +
-          (sk ? '' : '<button type="button" class="ghost" data-craft="' + r.id + '" data-n="all"' + (can ? '' : ' disabled') + '>全部' + verb + '</button>') +
+          verb + ' 1 次</button>' +
+          '<button type="button" class="ghost" data-craft="' + r.id + '" data-n="all"' + (can ? '' : ' disabled') + '>全部' + verb + '</button>' +
           '</div></div>';
       }).join('');
   }
@@ -6930,7 +6934,7 @@
     var r = null;
     RECIPES.forEach(function (x) { if (x.id === btn.getAttribute('data-craft')) r = x; });
     if (!r || !techUnlocked(r.tech)) return;
-    if (r.skin && skinGranted && skinGranted[r.skin]) { toast('这只便灵已经有了 · 不用再炼'); return; }
+
     var mats = r.mat || {}, n = btn.getAttribute('data-n') === 'all' ? craftTimes(r) : 1;
     if (n < 1 || n >= 1000000000 || (r.cost && rawPoop < r.cost * n)) { toast('制作材料不足'); return; }
     var lack = false;
@@ -6964,7 +6968,7 @@
     signin.days = i + 1;
     signin.last = todayKey();
     applyReward(SIGNIN_DAYS[i].reward);
-    if (SIGNIN_DAYS[i].reward.starter) grantStarterSet(false);
+    if (SIGNIN_DAYS[i].reward.starter) { grantStarterSet(false); grantStarterWeapon(false); }
     banner('签到第 ' + (i + 1) + ' 天 · ' + SIGNIN_DAYS[i].title);
     sfxUnlock();
     toast('签到成功 · 第 ' + (i + 1) + ' 天');
@@ -7128,6 +7132,9 @@
     { id: 'flush', title: '倒进袋子',
       desc: '夜壶满了，点右下角「倒夜壶」。', target: '#flush', tip: '点这里',
       check: function () { return flavorOwnedSkins().length > 0; } },
+    { id: 'gear', title: '先领一把新手武器',
+      desc: '现在把新手武器「黄金勺」发给你。收下后会自动装进武器槽；以后点装备槽就能就地换装。',
+      gift: true, btn: '收下武器' },
     { id: 'tech', title: '去科技树升一级',
       desc: '点下面按钮，先研究「双份挤压」，一次能挤更多。',
       panel: 'tech', btn: '去科技树', target: '#guideCard [data-gd-go]' },
@@ -7158,9 +7165,11 @@
       '<div class="gd-foot">' +
       (st.last
         ? '<button type="button" class="primary gd-btn" data-gd-end="1">开始玩</button>'
-        : (st.panel ? '<button type="button" class="primary gd-btn" data-gd-go="' + st.panel + '">' + st.btn + '</button>' : '') +
-          (st.check ? '<span class="gd-wait">' + ICONS.check + ' 做到就自动进入下一步</span>'
-                    : (st.panel ? '' : '<button type="button" class="ghost gd-btn" data-gd-next="1">知道了</button>'))) +
+        : (st.gift
+            ? '<button type="button" class="primary gd-btn" data-gd-gift="1">' + st.btn + '</button>'
+            : (st.panel ? '<button type="button" class="primary gd-btn" data-gd-go="' + st.panel + '">' + st.btn + '</button>' : '') +
+              (st.check ? '<span class="gd-wait">' + ICONS.check + ' 做到就自动进入下一步</span>'
+                        : (st.panel ? '' : '<button type="button" class="ghost gd-btn" data-gd-next="1">知道了</button>')))) +
       '</div>';
     tutEl.classList.add('on');
     tutPlace(); tutSpot();
@@ -7206,8 +7215,9 @@
   }
   function tutSkip() {
     setTimeout(syncHelperVisible, 0);
+    grantStarterWeapon(true);   /* 跳过引导也补齐武器，不少发奖励 */
     tutDone = true; persist(); tutRender();
-    toast('已跳过新手引导');
+    toast('已跳过新手引导 · 新手武器已补到背包');
   }
   function tutTick() {
     if (tutDone) return;
@@ -7228,8 +7238,11 @@
     tutEl.addEventListener('click', function (e) {
       var t = e.target;
       if (t.closest('[data-gd-skip]')) { tutSkip(); return; }
+      if (t.closest('[data-gd-gift]')) {
+        grantStarterWeapon(false); tutAdvance(); persist(); return;
+      }
       if (t.closest('[data-gd-next]')) { tutAdvance(); return; }
-      if (t.closest('[data-gd-end]')) { tutDone = true; persist(); tutRender(); syncHelperVisible(); banner('出发！'); return; }
+      if (t.closest('[data-gd-end]')) { grantStarterWeapon(true); tutDone = true; persist(); tutRender(); syncHelperVisible(); banner('出发！'); return; }
       var go = t.closest('[data-gd-go]');
       if (go) {
         var cur = tutCurrent();
@@ -8082,7 +8095,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.6.43';
+  var LS_VER = '2026.12.6.44';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {

@@ -1524,6 +1524,8 @@
     background: #F4E7D2; border: 1px dashed #DCC29B; color: #9A7A52; }
   .eq-set-chip.on { background: #FFF2CF; border: 1px solid #E0B45C; color: #7A4A1C; }
   .craft-formula .cf-out { display: inline-flex; align-items: center; gap: 4px; }
+  .craft-card.alch .craft-formula .cf-out { flex-basis: 100%; justify-content: center; padding-top: 5px;
+    border-top: 1px dashed #E6D3B2; white-space: nowrap; }
   .craft-formula .cf-out .skin-pv { width: 1.9em; height: 1.9em; object-fit: contain; }
   .craft-card.alch { background: #FFF8EE; border-color: #E2C58F; }
   .alch-note { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; margin-bottom: 10px;
@@ -3929,7 +3931,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.6.42</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.6.43</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
