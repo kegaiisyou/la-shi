@@ -790,7 +790,7 @@
   var VESSELS = (window.LS_CONFIG && window.LS_CONFIG.VESSELS) || [];
   if (!VESSELS.length) VESSELS = [{ name:'夜壶', short:'夜壶', cap:5, need:0, verb:'倒', label:'倒夜壶', icon:'🏺', fx:'ripple' }];
   var CLOG = (window.LS_CONFIG && window.LS_CONFIG.CLOG) || {};
-  var techCollapsed = {}, techOpen = {};
+  var techActive = 'squeeze', techCollapsed = {}, techOpen = {};
   try { techCollapsed = JSON.parse(localStorage.getItem(TECH_COLLAPSE_KEY) || '{}') || {}; } catch (e) { techCollapsed = {}; }
   function persistTechCollapsed() {
     try { localStorage.setItem(TECH_COLLAPSE_KEY, JSON.stringify(techCollapsed)); } catch (e) {}
@@ -1596,7 +1596,7 @@
     { id: 'compressed3', name: '高压压缩', icon: itemPic('compressed'), out: 3, cost: 20, outItem: 'compressed', mat: {}, tech: 'compress1', desc: '20 坨便便一次压成 3 块' },
     { id: 'dry', name: '干粪砖', icon: itemPic('dry'), out: 1, cost: 10, mat: { compressed: 3 }, tech: 'dry1', desc: '压缩便便 ×3 + 便便 ×10 烘干成 1 块' },
     { id: 'fertilizer', name: '有机肥', icon: itemPic('fertilizer'), out: 1, cost: 20, mat: { dry: 2 }, tech: 'ferment1', desc: '干粪砖 ×2 + 便便 ×20 发酵成 1 袋' },
-    { id: 'towerkey', name: '挑战塔门票', icon: itemPic('towerkey'), out: 1, cost: 60, mat: { shards: 3 }, tech: 'towerkey1', desc: '塔碎片 ×3 + 便便 ×60 印成 1 张门票' },
+    { id: 'towerkey', name: '挑战塔门票', icon: itemPic('towerkey'), out: 1, cost: 60, mat: { shards: 3 }, tech: 'towerkey1', desc: '守塔人只认这种旧铜票；塔越高，票越贵，也越难求。' },
     { id: 'recycle', name: '残渣回收', icon: itemPic('poop'), out: 50, cost: 0, outItem: 'poop', mat: { compressed: 10 }, tech: 'recycle1', desc: '压缩便便 ×10 回收成 50 坨便便' },
     { id: 'gold', name: '黄金便便', icon: itemPic('goldpoop'), out: 1, cost: 50, mat: { fertilizer: 1 }, tech: 'gold1', desc: '有机肥 ×1 + 便便 ×50 固化成 1 块' },
     /* ---- 基础装备：压缩系 ---- */
@@ -1659,7 +1659,7 @@
     { id: 'fertilizer', name: '有机肥', icon: itemPic('fertilizer'), tip: '发酵完成的肥料，可固化成黄金便便' },
     { id: 'gold', name: '黄金便便', icon: itemPic('goldpoop'), tip: '稀有收藏品，可用作战斗终结技' },
     { id: 'shards', name: '塔碎片', icon: itemPic('shards'), tip: '挑战塔奖励材料，击败 Boss 的稀有产出' },
-    { id: 'towerkey', name: '挑战塔门票', icon: itemPic('towerkey'), tip: '爬塔凭证 · 每 4 层贵 1 张，守塔人任务解锁配方' },
+    { id: 'towerkey', name: '挑战塔门票', icon: itemPic('towerkey'), tip: '守塔人盖过章的旧铜票，越往上爬越难求' },
     { id: 'essence', name: '精华', icon: itemPic('essence'), tip: '击败 Boss 的稀有产出，用于制作终极配方' },
     { id: 'brilliant', name: '璀璨便便', icon: itemPic('brilliant'), tip: '极其稀有的特殊物品 · 可在结伴里当信物' },
     { id: 'moss', name: '便便苔', icon: itemPic('moss'), tip: '探索采集：草原上长出的便便植物' },
@@ -2258,7 +2258,7 @@
     sewer: [
       { id:'se_shop', name:'老屎壳郎', job:'杂货铺', talk:'下水道里什么都不缺，就是缺客人。',
         goods:[{id:'glove',n:1,price:700},{id:'pants',n:1,price:700},{id:'moss',n:3,price:520},{id:'towerkey',n:1,price:600}] },
-      { id:'se_scrap', name:'拾荒小鬼', job:'收废品', talk:'挑战塔门票得多囤，急着爬塔的都在我这买。',
+      { id:'se_scrap', name:'拾荒小鬼', job:'收废品', talk:'塔越往上，票越金贵；急用的都来找我。',
         goods:[{id:'compressed',n:2,price:900},{id:'boots',n:1,price:650}] }
     ],
     marsh: [
@@ -2712,7 +2712,7 @@
   var TOWER_NPC_QUESTS = [
     { need: 1, title: '先过第一层', desc: '打赢第 1 层，证明你站得住。', tickets: 2 },
     { need: 3, title: '拿下第一个守卫', desc: '通关第 3 层，守塔人才认你。', tickets: 2 },
-    { need: 5, title: '再破一关', desc: '通关第 5 层，拿走门票配方。', tickets: 3, recipe: 1 }
+    { need: 5, title: '再破一关', desc: '爬到第五层，守塔人才肯把压票的手艺传给你。', tickets: 3, recipe: 1 }
   ];
   var towerCleared = {};            /* { [floorIndex]: true } */
   var towerBattle = null;           /* 当前战斗状态，null=未开战 */
@@ -3597,6 +3597,15 @@
     { id: 't_helm',   slot: 'head',    name: '面巾纸兜帽', icon: itemPic('t_helm'), need: 0, atk: 0,  hp: 30,  def: 1, craftOnly: true },
     { id: 't_gloves', slot: 'hands',   name: '面巾纸护手', icon: itemPic('t_gloves'), need: 0, atk: 2,  hp: 0,   def: 1, craftOnly: true }
   ];
+  /* 套装只认穿上身的件数；没有「九槽全满」这种大锅饭加成 */
+  var EQUIP_SETS = [
+    { id: 'compress', name: '压缩便便套装',
+      ids: ['c_sword', 'c_boots', 'c_armor', 'c_shield'],
+      tiers: [{ n: 2, atk: 2, hp: 0, def: 2 }, { n: 4, atk: 6, hp: 40, def: 4 }] },
+    { id: 'tissue', name: '面巾纸套装',
+      ids: ['t_helm', 't_gloves', 't_robe', 't_tome'],
+      tiers: [{ n: 2, atk: 0, hp: 25, def: 1 }, { n: 4, atk: 4, hp: 50, def: 2 }] }
+  ];
   var equipped = {};
   function equipItemDef(id) {
     for (var i = 0; i < EQUIP_ITEMS.length; i++) if (EQUIP_ITEMS[i].id === id) return EQUIP_ITEMS[i];
@@ -3657,8 +3666,16 @@
     persist(); renderEquipPanel(); renderTowerPanel(); renderStatPanel();
     sfxUnlock(); toast(it.name + ' 强化到 +' + equipLv[id]);
   }
+  function equipSetCount(set) {
+    var n = 0;
+    set.ids.forEach(function (id) {
+      var it = equipItemDef(id);
+      if (it && equipUnlocked(it) && equipped[it.slot] === id) n++;
+    });
+    return n;
+  }
   function equipBonus() {
-    var res = { atk: 0, hp: 0, def: 0, slots: 0, full: false, atkBonus: 0 };
+    var res = { atk: 0, hp: 0, def: 0, slots: 0, sets: [] };
     EQUIP_SLOTS.forEach(function (sl) {
       var it = equipItemDef(equipped[sl.id]);
       if (!it || !equipUnlocked(it)) return;
@@ -3666,8 +3683,15 @@
       var m = equipMul(it.id);
       res.atk += Math.round((it.atk || 0) * m); res.hp += Math.round((it.hp || 0) * m); res.def += Math.round((it.def || 0) * m);
     });
-    res.full = res.slots >= EQUIP_SLOTS.length;
-    if (res.full) { res.atkBonus = Math.round(res.atk * 0.1); res.atk += res.atkBonus; }
+    res.sets = EQUIP_SETS.map(function (set) {
+      var count = equipSetCount(set), active = [];
+      set.tiers.forEach(function (tier) {
+        if (count < tier.n) return;
+        active.push(tier.n);
+        res.atk += tier.atk || 0; res.hp += tier.hp || 0; res.def += tier.def || 0;
+      });
+      return { id: set.id, name: set.name, count: count, total: set.ids.length, tiers: set.tiers, active: active };
+    });
     return res;
   }
 
@@ -5978,7 +6002,6 @@
       return;
     }
     var eb = equipBonus();
-    var need = EQUIP_SLOTS.length - eb.slots;
     var html =
       /* 探索/战斗中锁住换装 */
       (gearLocked() ? '<div class="eq-lock">' + ICONS.lock + ' <span>' + gearLockWhy() + ' · 装备已锁定，停下探索后可以换</span></div>' : '') +
@@ -5987,8 +6010,7 @@
         '<div class="eq-vital"><label>生命</label><b>' + fmt(playerStat('hp')) + '</b></div>' +
         '<div class="eq-vital"><label>攻击</label><b>' + fmt(playerStat('atk')) + '</b></div>' +
         '<div class="eq-vital"><label>防御</label><b>' + fmt(playerStat('def')) + '</b></div>' +
-        '<div class="eq-slotnum"><b>' + eb.slots + '<i>/' + EQUIP_SLOTS.length + '</i></b>' +
-          (need > 0 ? '<span>还差 ' + need + ' 件满槽</span>' : '<span class="full">满槽 · 攻击 +10%</span>') + '</div>' +
+        '<div class="eq-slotnum"><b>' + eb.slots + '<i>/' + EQUIP_SLOTS.length + '</i></b></div>' +
       '</div>' +
       '<div class="eq-sec"><h3>装备槽</h3></div>' +
       /* 纸娃娃式布局：头/面在上，武器护盾在两侧，身体居中，手脚在下，便灵钉在最下方作为核心 */
@@ -6016,9 +6038,19 @@
       '</button>' +
     '</div>' +
       '<div class="eq-set">' +
-        '<div class="eq-set-top"><span>套装加成</span><b>' + eb.slots + ' / ' + EQUIP_SLOTS.length + '</b></div>' +
-        '<div class="eq-set-bar"><i style="width:' + Math.round(eb.slots / EQUIP_SLOTS.length * 100) + '%"></i></div>' +
-        '<div class="eq-set-tip">' + (eb.slots >= EQUIP_SLOTS.length ? '已集齐，攻击 +10% 生效中' : '集齐 9 件装备，攻击 +10%') + '</div>' +
+        '<div class="eq-set-top"><span>套装属性</span><b>' + (eb.sets.filter(function (x) { return x.count >= 2; }).length) + ' 套</b></div>' +
+        '<div class="eq-set-list">' + eb.sets.map(function (set) {
+          var desc = set.tiers.map(function (tier) {
+            var stat = [];
+            if (tier.atk) stat.push('攻+' + tier.atk);
+            if (tier.hp) stat.push('生+' + tier.hp);
+            if (tier.def) stat.push('防+' + tier.def);
+            return '<span class="' + (set.count >= tier.n ? 'on' : '') + '">' + tier.n + ' 件 · ' + stat.join(' / ') + '</span>';
+          }).join('');
+          return '<div class="eq-set-item' + (set.count >= 2 ? ' on' : '') + '">' +
+            '<div class="eq-set-head"><b>' + set.name + '</b><span>' + set.count + ' / ' + set.total + '</span></div>' +
+            '<div class="eq-set-desc">' + desc + '</div></div>';
+        }).join('') + '</div>' +
       '</div>';
     el.innerHTML = html;
   }
@@ -6166,6 +6198,9 @@
 
   function renderTechPanel() {
     var visGroups = TECH_GROUPS.filter(function (g) { return techGroupVisible(g.id); });
+    if (!visGroups.some(function (g) { return g.id === techActive; })) {
+      techActive = visGroups.length ? visGroups[0].id : '';
+    }
     var visNodes = TECH_NODES.filter(function (t) { return visGroups.some(function (g) { return g.id === t.group; }); });
     var ov = visNodes.map(function (t) {
       return '<i class="' + (techUnlocked(t.id) ? 'on' : (techLockReason(t) ? '' : 'next')) + '"></i>';
@@ -6175,7 +6210,7 @@
       var done = all.filter(function (t) { return techUnlocked(t.id); }).length;
       var state = done === all.length ? 'done' : (done ? 'part' : '');
       return (i ? '<i class="tm-link"></i>' : '') +
-        '<button type="button" class="tm-node ' + state + '" data-tree-jump="' + g.id + '">' +
+        '<button type="button" class="tm-node ' + state + (g.id === techActive ? ' active' : '') + '" data-tree-jump="' + g.id + '">' +
         '<span class="tm-ico">' + (TECH_PIC[g.id] || '') + '</span>' +
         '<span class="tm-name">' + g.head.replace(/^[^\u4e00-\u9fa5A-Za-z0-9]+/, '').slice(0, 4) + '</span>' +
         '<span class="tm-lv">' + done + '/' + all.length + '</span></button>';
@@ -6186,30 +6221,16 @@
       '<span>研究效率 <b>−' + (rspdLv() * 10) + '%</b></span></div>' +
       researchConsoleHtml();
 
-    var html = head + visGroups.map(function (g) {
-      var collapsed = !!techCollapsed[g.id];
-      var all = TECH_NODES.filter(function (t) { return t.group === g.id; });
-      var done = all.filter(function (t) { return techUnlocked(t.id); }).length;
-      var prog = all.length ? ('Lv.' + done + '/' + all.length) : '';
-      var title = '<div class="tech-group-title" data-group="' + g.id + '" role="button" aria-expanded="' + (!collapsed ? 'true' : 'false') + '">' +
-        '<span class="group-name"><i class="tech-caret">' + (collapsed ? '▶' : '▼') + '</i>' +
-          '<span class="grp-ico">' + TECH_PIC[g.id] + '</span>' + g.head + '</span>' +
-        (prog ? '<span class="gn">' + prog + '</span>' : '') + '</div>';
-
-      if (g.id === 'burst') {
-        return '<div class="tech-group' + (collapsed ? ' collapsed' : '') + '">' + title +
-          (collapsed ? '' : renderChainCard(BURST_TECH_NODES, '冲刺')) + '</div>';
-      }
-      if (g.id === 'vessel') {
-        var extra = all.filter(function (t) { return !t.vesselLevel; });
-        return '<div class="tech-group' + (collapsed ? ' collapsed' : '') + '">' + title +
-          (collapsed ? '' : renderVesselChainCard() + techGroupCards(extra, g.id)) + '</div>';
-      }
-      if (!all.length) return '';
-      return '<div class="tech-group' + (collapsed ? ' collapsed' : '') + '">' + title +
-        (collapsed ? '' : techGroupCards(all, g.id)) + '</div>';
-    }).join('');
-    $('techBody').innerHTML = html;
+    /* 顶部小卡片就是分类入口：只渲染当前分类，底部不再重复分组标题 */
+    var active = visGroups.filter(function (g) { return g.id === techActive; })[0];
+    var body = '';
+    if (active) {
+      var all = TECH_NODES.filter(function (t) { return t.group === active.id; });
+      if (active.id === 'burst') body = renderChainCard(BURST_TECH_NODES, '冲刺');
+      else if (active.id === 'vessel') body = renderVesselChainCard() + techGroupCards(all.filter(function (t) { return !t.vesselLevel; }), active.id);
+      else if (all.length) body = techGroupCards(all, active.id);
+    }
+    $('techBody').innerHTML = head + body;
   }
 
   function craftTimes(r) {
@@ -6514,19 +6535,10 @@
     var jump = e.target.closest ? e.target.closest('[data-tree-jump]') : null;
     if (jump) {
       var jg = jump.getAttribute('data-tree-jump');
-      techCollapsed[jg] = false;
-      persistTechCollapsed();
+      if (jg !== techActive) techActive = jg;
       renderTechPanel();
-      var gEl = $('techBody').querySelector('.tech-group-title[data-group="' + jg + '"]');
-      if (gEl && gEl.scrollIntoView) gEl.scrollIntoView({ block: 'start', behavior: 'smooth' });
-      return;
-    }
-    var head = e.target.closest ? e.target.closest('.tech-group-title[data-group]') : null;
-    if (head) {
-      var gid = head.getAttribute('data-group');
-      techCollapsed[gid] = !techCollapsed[gid];
-      persistTechCollapsed();
-      renderTechPanel();
+      var ps = $('techBody').closest ? $('techBody').closest('.panel-scroll') : null;
+      if (ps) ps.scrollTop = 0;
       return;
     }
     var fold = e.target.closest ? e.target.closest('[data-fold]') : null;
