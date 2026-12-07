@@ -34,7 +34,7 @@ test('背包不重复显示便便币与便便', () => {
 test('重置后存在旧云档/旧云榜回灌护栏', () => {
   assert.match(code, /RESET_GUARD_KEY/);
   assert.match(code, /RESET_CLOUD_GUARD_KEY/);
-  assert.match(code, /savePush\(buildSaveObj\(\), \{ force: true \}\)/);
+  assert.match(code, /savePush\(buildSaveObj\(\), \{ force: true, replace: true \}\)/);
 });
 
 test('行动队列只保留右下悬浮窗，不再内联到制作/探索/研究面板', () => {
@@ -47,4 +47,22 @@ test('排队与队列满都有明确提示，不会点了没反应', () => {
   assert.match(code, /排队已满 · 等前面的做完再来/);
   assert.match(code, /已排队 · .{0,30}第 ' \+ queuePos\(\) \+ ' 位/);
   assert.match(code, /这项研究已在排队 · 不用重复点/);
+});
+
+test('重置账号清空全部进度并清云端，不只清便便', () => {
+  assert.match(code, /bag = 0; toiletReset\(\); lv = 1; best = 0; vesselLevel = 0; bagItems = \{\}; equipped = \{\}/);
+  assert.match(code, /tech = \{\}; recipeFlags = \{\}; techActive = 'squeeze';/);
+  assert.match(code, /craftJobs = \[\]; actionQueue = \[\]; exploreQueue = \[\];/);
+  assert.match(code, /exploreData = \{ region:'', progress:\{\}, kills:\{\}, boss:\{\}, gather:\{\}, enteredAt:0, events:\{\} \}/);
+  assert.match(code, /spiritLvMap = \{\}; constelMap = \{\}; equipLv = \{\};/);
+  assert.match(code, /'ls_skin_on'/);
+  assert.match(code, /resetCloudProgress\(/);
+  assert.match(code, /replace: true/);
+  assert.match(html, /将清空：便便\/容器、背包与装备、科技研究与配方材料/);
+});
+
+test('云端整档写入支持 replace，重置不会被旧字段回填', () => {
+  const cloud = readFileSync(path.join(root, 'cloud.v5.js'), 'utf8');
+  assert.match(cloud, /if \(rd && !opt\.replace\) for \(var k2 in rd\)/);
+  assert.match(code, /重置后首次启动：再删一次旧云行/);
 });

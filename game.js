@@ -5138,66 +5138,93 @@
   poop.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
   /* 重置账号：背包 / 容器 / 皮肤解锁 / 自动助手 / 云端排行榜全部归零 */
+  /* 清云端档：先删旧行，再用 replace 写入完整空档。任何一步失败都保留护栏，下次启动继续清。 */
+  function resetCloudProgress(epoch) {
+    var ca = window.CloudAuth;
+    if (!ca || !ca.saveClear) return Promise.resolve(false);
+    return ca.saveClear().then(function (cleared) {
+      if (epoch !== resetEpoch) return false;
+      if (!cleared || !ca.savePush) return !!cleared;
+      return ca.savePush(buildSaveObj(), { force: true, replace: true }).then(function (r) {
+        if (epoch !== resetEpoch) return false;
+        return !!(r && r.ok);
+      });
+    }).catch(function () { return false; });
+  }
+
+  /* 重置账号：所有会进存档的进度统一归零；本地、云端、排行榜三处一起清 */
   function doReset() {
     resetEpoch++;                       /* 让所有在途云端回调作废，避免旧分数回灌 */
+    var epoch = resetEpoch;
     try { localStorage.setItem(RESET_GUARD_KEY, '1'); localStorage.setItem(RESET_CLOUD_GUARD_KEY, '1'); } catch (e) {}
     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
-    syncing = false;
-    var epoch = resetEpoch;
+    if (cloudSaveTimer) { clearTimeout(cloudSaveTimer); cloudSaveTimer = 0; }
+    syncing = false; pushingSave = false; saveDirty = false; conflicting = false;
+
+    /* 货币 / 容器 / 等级 / 背包 / 装备 */
     bag = 0; toiletReset(); lv = 1; best = 0; vesselLevel = 0; bagItems = {}; equipped = {};
-    rawPoop = 0; resEarned = 0; resSpent = 0; itemEarned = {}; itemSpent = {}; saveRev = 0; saveAt = 0; tech = {}; recipeFlags = {};
+    rawPoop = 0; resEarned = 0; resSpent = 0; itemEarned = {}; itemSpent = {}; saveRev = 0; saveAt = 0;
+    tech = {}; recipeFlags = {}; techActive = 'squeeze'; techOpen = {}; techCollapsed = {};
+    techResearch = null; techQueue = []; researchPending = false;
+
+    /* 制作 / 行动队列 / 探索 / 挑战塔 */
+    craftJobs = []; actionQueue = []; exploreQueue = [];
+    exploreData = { region:'', progress:{}, kills:{}, boss:{}, gather:{}, enteredAt:0, events:{} };
     towerNpc = { gift: 0, stage: 0, claimed: {} };
+    towerBest = 0; towerStars = 0; towerCleared = {}; towerBattle = null; towerRafId = null;
+    towerPendingResume = false; towerAutoChain = true;
+
+    /* 便灵 / 科技研究 / 任务 / 每日 / 许愿 / NPC / 新手 */
     sysSeen = { tech: 0, craft: 0, spirit: 0 };
     daily = freshDaily();
-    /* 这些进度不在 bag/toilet 里，之前重置会漏掉；重载后又被 persist 写回云端 */
-    skinGranted = null; brilliant = 0; questClaimed = {};
+    skinGranted = null; brilliant = 0; questClaimed = {}; curSkin = 'classic'; spiritOn = true;
     tutDone = false; tutStep = 0;
     spiritLvMap = {}; constelMap = {}; equipLv = {};
-    exploreData = { region:'', progress:{}, kills:{}, boss:{}, gather:{}, enteredAt:0, events:{} };
-    exploreQueue = []; actionQueue = []; craftJobs = [];
-    techResearch = null; techQueue = []; researchPending = false;
-    npcData = { date:'', bought:{}, done:{} };
-    wishPity = 0; wishTotal = 0;
-    towerPendingResume = false; towerAutoChain = true; lastSpiritFlush = 0;
-    saveExtras = {};
-    combo = 0; comboBest = 0; curSkin = 'classic';
-    comboBuffUntil = 0; comboBuffLv = 0; updateComboBuffHud();
+    npcData = { date:'', bought:{}, done:{} }; wishPity = 0; wishTotal = 0;
+    combo = 0; comboBest = 0; comboBuffUntil = 0; comboBuffLv = 0; updateComboBuffHud();
+    saveExtras = {}; cloudBaseRev = 0;
+
+    /* 自动产出 / 离线 / 页面临时状态 */
     autoOn = AUTO.ENABLED !== false;
     autoOfflineMs = cfgNum(AUTO.OFFLINE_CAP_MS, 600000, 0, 604800000);
     autoIntervalMs = cfgNum(AUTO.INTERVAL_MS, 120000, 1000, 86400000);
-    lastAutoAt = Date.now();
-    holdSince = 0;
-    lastOfflineRes = null;
+    lastAutoAt = Date.now(); holdSince = 0; lastOfflineRes = null; lastSpiritFlush = 0;
     pile = 0; drop = 0; pq = 0; pressing = false;
-    techCollapsed = {};
-    towerBest = 0;
-    towerStars = 0;
-    towerCleared = {};
-    towerBattle = null;
-    towerRafId = null;
-    ['ls_save_v1', 'ls_best', 'ls_combo_best', 'ls_skin', TECH_COLLAPSE_KEY, 'ls_save_owner'].forEach(function (k) {
+    lastPile = -1; lastGrow = -1;
+
+    /* 清掉所有会“复活”进度的本地键；音量/静音等设备设置保留 */
+    ['ls_save_v1', 'ls_best', 'ls_combo_best', 'ls_skin', 'ls_skin_on', TECH_COLLAPSE_KEY, 'ls_save_owner'].forEach(function (k) {
       try { localStorage.removeItem(k); } catch (e) {}
     });
-    /* 云端档也删掉，并用一次性护栏挡住刷新后的旧档/旧榜回灌 */
-    if (window.CloudAuth && CloudAuth.saveClear) CloudAuth.saveClear();
-    if (window.CloudAuth && CloudAuth.savePush) CloudAuth.savePush(buildSaveObj(), { force: true });
-    /* 直接重载，避免内存里的旧状态、在途云端回调把刚清掉的进度又复活 */
-    setTimeout(function () { location.reload(); }, 900);
+    try { localStorage.setItem('ls_skin_on', '1'); } catch (e) {}
+
     T.forEach(function (t) { t.oy = 0; t.vo = 0; t.sq = 1; t.vs = 0; t.lx = 0; t.vl = 0; t.rot = 0; t.vr = 0; });
     comboEl.classList.remove('on', 'hot', 'blaze');
     clearLanded();
     applySkin(false);
     persist(); render(); renderSkins(); renderBagPanel(); buildRail();
+    if (cloudSaveTimer) { clearTimeout(cloudSaveTimer); cloudSaveTimer = 0; }
+    try { profileSoon(true); } catch (e) {}   /* 公开资料里的最高分/爬塔层也归零 */
     if (curPanel === 'craft') openMenu('tech');
-    var me = window.CloudAuth.me();
-    if (me && window.CloudAuth.resetBest) {
-      window.CloudAuth.resetBest(me.user).then(function (ok) {
-        if (epoch !== resetEpoch) return;
-        toast(ok ? '已重置 · 排行榜清零' : '已重置 · 请用原设备登录清榜');
-      });
-    } else {
-      toast('已重置本地 · 登录完成后会清除云端榜单');
+    toast('正在清空全部进度…');
+
+    /* 云端也整档清空；清完（或超时）再重载，避免旧云档在重载瞬间回灌 */
+    var reloadStarted = false;
+    function finishReset() {
+      if (reloadStarted) return;
+      reloadStarted = true;
+      location.reload();
     }
+    var me = window.CloudAuth && window.CloudAuth.me ? window.CloudAuth.me() : null;
+    var cloudP = resetCloudProgress(epoch);
+    var bestP = (me && window.CloudAuth.resetBest)
+      ? window.CloudAuth.resetBest(me.user).catch(function () { return false; })
+      : Promise.resolve(false);
+    Promise.all([cloudP, bestP]).then(function (r) {
+      if (epoch !== resetEpoch) return;
+      setTimeout(finishReset, 180);
+    }, function () { setTimeout(finishReset, 180); });
+    setTimeout(finishReset, 3200);
   }
   /* 满容器自动冲水：复用 flushToilet 的入账/同步链路，堵点按更低的自动概率判定 */
   var lastSpiritFlush = 0;
@@ -7617,7 +7644,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.6.32';
+  var LS_VER = '2026.12.6.33';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -8112,13 +8139,11 @@
     /* 刚重置过：跳过旧云档，只把本机空档强制写回云端；推成功后再撤护栏 */
     try {
       if (localStorage.getItem(RESET_CLOUD_GUARD_KEY)) {
-        if (CloudAuth.savePush) {
-          return CloudAuth.savePush(buildSaveObj(), { force: true }).then(function (r) {
-            if (r && r.ok) { try { localStorage.removeItem(RESET_CLOUD_GUARD_KEY); } catch (e) {} }
-            return 'reset-local';
-          }).catch(function () { return 'reset-local'; });
-        }
-        return Promise.resolve('reset-local');
+        /* 重置后首次启动：再删一次旧云行，再推完整空档（replace 模式，绝不回填旧字段） */
+        return resetCloudProgress(resetEpoch).then(function (ok) {
+          if (ok) { try { localStorage.removeItem(RESET_CLOUD_GUARD_KEY); } catch (e) {} }
+          return 'reset-local';
+        }, function () { return 'reset-local'; });
       }
     } catch (e) {}
     return CloudAuth.savePull().then(function (d) {

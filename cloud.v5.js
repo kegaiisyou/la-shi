@@ -482,8 +482,9 @@
         var rev = (rRev < 0 ? 0 : rRev) + 1;
         var rowData = {};
         for (var k in (data || {})) rowData[k] = data[k];
-        /* 云端原有、本次没带上的字段原样保留：旧逻辑推上来也不会抹掉新系统字段 */
-        if (rd) for (var k2 in rd) {
+        /* 云端原有、本次没带上的字段原样保留：旧逻辑推上来也不会抹掉新系统字段。
+           重置/清档时传 replace:true，禁止回填旧字段，确保整档真的清空。 */
+        if (rd && !opt.replace) for (var k2 in rd) {
           if (!(k2 in rowData) && k2 !== '_dev' && k2 !== '_at') rowData[k2] = rd[k2];
         }
         rowData.rev = rev;
