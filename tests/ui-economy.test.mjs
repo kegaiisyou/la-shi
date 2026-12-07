@@ -110,3 +110,25 @@ test('排行榜门槛改为 Lv.11，低等级不写榜不拉榜', () => {
   assert.match(code, /if \(lv < RANK_UNLOCK_LV\) \{ syncing = false; return; \}/);
   assert.match(code, /if \(lv < RANK_UNLOCK_LV\) \{ bootGateResolve\(\); return Promise\.resolve\(\); \}/);
 });
+
+test('背包物品改为就地操作卡，不再跳详情页', () => {
+  assert.match(code, /function bagPopHtml\(/);
+  assert.match(code, /data-bagpop-sell=/);
+  assert.match(code, /data-bagpop-equip=/);
+  assert.match(code, /bagPopId = id;\s*bagPopQty = 1;\s*renderBagPanel\(\);/);
+  assert.match(html, /\.bag-pop-mask/);
+});
+
+test('行动队列空闲时也显示悬浮窗', () => {
+  assert.match(code, /function queueStatusText\(\) \{\s*if \(!actionQueue\.length && !queueActiveCount\(\)\) return '空闲';/);
+  assert.match(code, /class="qd-empty"[\s\S]*现在没有行动/);
+  assert.doesNotMatch(code, /if \(!rows\.length \|\| queueDockBlocked\(\)\)/);
+});
+
+test('组队收进探索小面板，不再单独占导航', () => {
+  assert.match(code, /function coopWidgetHtml\(/);
+  assert.match(code, /data-coop-toggle/);
+  assert.doesNotMatch(code, /{ id: 'coop',/);
+  assert.doesNotMatch(html, /id="panel-coop"/);
+  assert.match(html, /\.coop-widget/);
+});

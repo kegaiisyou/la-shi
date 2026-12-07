@@ -3225,6 +3225,18 @@
   }
 
   /* ---- 地图列表：只负责「进门」，不直接开探索 ---- */
+  function coopWidgetHtml() {
+    var st = coopRoom ? ('房间 ' + coopRoom.code + ' · ' + (coopRoom.members || []).length + '/' + COOP_MAX)
+      : (coopList.length ? (coopList.length + ' 个公开房间') : '创建或加入队伍');
+    return '<div class="coop-widget">' +
+      '<button type="button" class="coop-widget-head" data-coop-toggle="1" aria-expanded="' + (coopOpen ? 'true' : 'false') + '">' +
+        '<span class="coop-widget-ico">' + ICONS.coop + '</span>' +
+        '<span class="coop-widget-main"><b>联机组队</b><small>' + st + '</small></span>' +
+        '<span class="coop-widget-arrow">' + (coopOpen ? '收起' : '展开') + '</span>' +
+      '</button>' +
+      (coopOpen ? '<div class="coop-widget-body" id="coopBody"></div>' : '') +
+      '</div>';
+  }
   function renderRegionList() {
     var b = $('towerBody'); if (!b) return;
     var done = towerClearedCount(), total = TOWER_CLIMB.length, nextF = towerNextFloor();
@@ -3238,6 +3250,7 @@
           '<span class="tw-c-next">' + (done >= total ? '已登顶' : '下一层 · 第 ' + (nextF + 1) + ' 层') + '</span></div>' +
         '<div class="tw-c-bar"><i style="width:' + (total ? (done / total * 100).toFixed(1) : 0) + '%"></i></div>' +
       '</div></div>';
+    html += coopWidgetHtml();
     html += '<div class="region-list">';
     REGIONS.filter(regionUnlocked).forEach(function (r) {
       var prog = exploreData.progress[r.id] || 0;
@@ -3258,6 +3271,9 @@
     });
     html += '</div>';
     b.innerHTML = html;
+    var cwt = b.querySelector('[data-coop-toggle]');
+    if (cwt) cwt.onclick = function () { coopOpen = !coopOpen; renderTowerPanel(); };
+    if (coopOpen) renderCoop();
     var tw = b.querySelector('[data-tower]');
     if (tw) tw.onclick = function () { towerViewOpen = true; regionViewId = ''; renderTowerPanel(); };
     Array.prototype.forEach.call(b.querySelectorAll('[data-rv]'), function (el) {
@@ -5914,7 +5930,7 @@
      12.2 统一面板：左侧导航 + 右侧内容
      新增分区只需往 PANELS 加一项：id / 图标 / 标题 / 渲染函数
      ============================================================ */
-  var bagDetailId = null, bagTrade = false;
+  var bagDetailId = null, bagTrade = false, bagPopId = null, bagPopQty = 1;
   function bagDefs() {
     /* 可用便便和便便币是同一笔余额，背包里只显示「便便币」，避免看起来像送了双份 */
     return BAG_ITEMS.filter(function (d) { return d.id !== 'poop'; }).concat(EQUIP_ITEMS.map(function (it) {
@@ -5967,6 +5983,55 @@
       '<p class="bag-tip" style="text-align:left;margin:0 0 8px">风味便便 · 只卖不买 · 回收价按稀有度</p>' +
       '<div class="flavor-list">' + (rows || '<div class="empty-state"><span class="em">' + itemPic('poop') + '</span>还没有可交易的便灵</div>') + '</div>';
   }
+  function bagPopMax(id) {
+    var d = bagDef(id);
+    if (!d || !d.flavor) return 1;
+    return Math.max(0, bagCount(id));
+  }
+  function bagPopQtyNum() {
+    var max = bagPopMax(bagPopId);
+    var q = parseInt(bagPopQty, 10);
+    if (!isFinite(q) || q < 1) q = 1;
+    return Math.max(1, Math.min(max || 1, q));
+  }
+  function bagPopHtml() {
+    var d = bagDef(bagPopId);
+    if (!d) return '';
+    var n = d.equip ? bagShowCount(d.id) : bagCount(d.id);
+    if (n <= 0) return '';
+    var isFlavor = !!d.flavor, q = bagPopQtyNum();
+    var price = isFlavor ? flavorPrice(d.flavor) : 0;
+    var equippedNow = d.equip && equipped[d.slot] === d.id;
+    var acts = '';
+    if (d.equip) {
+      acts += '<button type="button" class="bag-pop-btn primary" data-bagpop-equip="' + d.id + '"' +
+        (equippedNow ? ' disabled' : '') + '>' + (equippedNow ? '已装备' : '直接装备') + '</button>';
+      if (gearLocked()) acts += '<p class="bag-pop-note">' + gearLockWhy() + ' · 暂时不能换装备</p>';
+    } else if (d.use) {
+      acts += '<button type="button" class="bag-pop-btn primary" data-bagpop-use="' + d.id + '">' +
+        (ITEM_USE_BTN[d.id] || '使用') + ' · 1 个</button>';
+    } else if (isFlavor) {
+      acts += '<button type="button" class="bag-pop-btn sell" data-bagpop-sell="' + d.id + '">' +
+        '卖出 <span id="bagPopSellTxt">' + q + ' 个 · 得 ' + fmt(q * price) + ' 币</span></button>';
+    } else if (d.coin) {
+      acts += '<p class="bag-pop-note">基础货币 · 制作、科技和交易通用</p>';
+    } else {
+      acts += '<p class="bag-pop-note">制作材料 · 在制作台选用</p>';
+    }
+    return '<div class="bag-pop-mask">' +
+      '<div class="bag-pop" role="dialog" aria-modal="true" aria-label="' + d.name + '">' +
+        '<button type="button" class="bag-pop-x" data-bagpop-close="1" aria-label="关闭">×</button>' +
+        '<div class="bag-pop-head"><span class="bag-pop-ico">' + d.icon + '</span>' +
+          '<div><b>' + d.name + '</b><small>持有 ×' + fmt(n) + '</small></div></div>' +
+        '<p class="bag-pop-desc">' + d.tip + '</p>' +
+        (isFlavor ? '<div class="bag-pop-qty"><label>数量</label>' +
+          '<input id="bagPopQty" type="number" inputmode="numeric" min="1" max="' + n + '" value="' + q + '">' +
+          '<button type="button" data-bagpop-qty="1">1</button>' +
+          '<button type="button" data-bagpop-qty="all">全部</button></div>' : '') +
+        '<div class="bag-pop-acts">' + acts + '</div>' +
+        '<button type="button" class="bag-pop-cancel" data-bagpop-close="1">取消</button>' +
+      '</div></div>';
+  }
   function renderBagPanel() {
     var html = '';
     if (bagDetailId) {
@@ -6008,6 +6073,7 @@
         }
       }
     }
+    if (bagPopId) html += bagPopHtml();
     $('bagBody').innerHTML = html;
     var bind = function (sel, fn) {
       Array.prototype.forEach.call(document.querySelectorAll('#bagBody ' + sel), function (el) {
@@ -6016,7 +6082,36 @@
     };
     bind('[data-fpsell]', function (el) { flavorSell(el.getAttribute('data-fpsell'), 'all'); });
     bind('[data-bag-fsell]', function (el) { flavorSell(el.getAttribute('data-bag-fsell'), 'all'); });
-    bind('[data-bagtrade]', function (el) { bagTrade = el.getAttribute('data-bagtrade') === '1'; bagDetailId = null; renderBagPanel(); });
+    bind('[data-bagtrade]', function (el) { bagTrade = el.getAttribute('data-bagtrade') === '1'; bagDetailId = null; bagPopId = null; renderBagPanel(); });
+    bind('[data-bagpop-close]', function () { bagPopId = null; bagPopQty = 1; renderBagPanel(); });
+    bind('[data-bagpop-qty]', function (el) {
+      var max = bagPopMax(bagPopId), v = el.getAttribute('data-bagpop-qty');
+      bagPopQty = (v === 'all') ? max : Math.max(1, Math.min(max || 1, parseInt(v, 10) || 1));
+      var inp = document.getElementById('bagPopQty');
+      if (inp) inp.value = bagPopQty;
+      var txt = document.getElementById('bagPopSellTxt');
+      if (txt) txt.textContent = bagPopQty + ' 个 · 得 ' + fmt(bagPopQty * flavorPrice(bagDef(bagPopId).flavor)) + ' 币';
+    });
+    var popInp = document.getElementById('bagPopQty');
+    if (popInp) {
+      popInp.oninput = function () {
+        var max = bagPopMax(bagPopId), q = Math.max(1, Math.min(max || 1, parseInt(popInp.value, 10) || 1));
+        bagPopQty = q;
+        var txt = document.getElementById('bagPopSellTxt');
+        if (txt) txt.textContent = q + ' 个 · 得 ' + fmt(q * flavorPrice(bagDef(bagPopId).flavor)) + ' 币';
+      };
+      popInp.onblur = function () { popInp.value = bagPopQtyNum(); };
+    }
+    bind('[data-bagpop-sell]', function (el) { flavorSell(bagDef(el.getAttribute('data-bagpop-sell')).flavor, bagPopQtyNum()); });
+    bind('[data-bagpop-use]', function (el) { useBagItem(el.getAttribute('data-bagpop-use')); });
+    bind('[data-bagpop-equip]', function (el) {
+      var it = equipItemDef(el.getAttribute('data-bagpop-equip'));
+      if (!it) return;
+      if (gearLocked()) return gearBlock();
+      if (!equipUnlocked(it)) return toast('先在背包里获得「' + it.name + '」');
+      equipped[it.slot] = it.id; bagPopId = null; persist(); renderBagPanel(); renderEquipPanel();
+      toast('已装备 ' + it.name);
+    });
   }
   function renderStatPanel() {
     var box = $('statBody'); if (!box) return;
@@ -6352,6 +6447,7 @@
   }
   function queueActiveCount() { return (craftJobs.length ? 1 : 0) + (techResearch ? 1 : 0) + ((exploreView && !towerBattle) ? 1 : 0) + (towerBattle ? 1 : 0); }
   function queueStatusText() {
+    if (!actionQueue.length && !queueActiveCount()) return '空闲';
     return '排队 ' + actionQueue.length + ' / ' + queueCap() + (queueActiveCount() ? ' · 进行 ' + queueActiveCount() : '');
   }
   function executeAction(a) {
@@ -6477,21 +6573,23 @@
     return queueDockEl;
   }
   function renderQueueDock() {
+    if (queueDockBlocked()) { if (queueDockEl) queueDockEl.classList.remove('show', 'open'); return; }
     var rows = queueRows();
-    if (!rows.length || queueDockBlocked()) { if (queueDockEl) queueDockEl.classList.remove('show', 'open'); return; }
     var el = _mkQueueDock();
-    var sig = queueSignature();
+    var sig = queueSignature() + '|empty:' + (rows.length ? 0 : 1);
     if (sig !== queueDockSig || !el.querySelector('.qd-panel')) {
       queueDockSig = sig;
-      el.innerHTML = '<button type="button" class="qd-pill" data-qdock-toggle aria-label="行动队列">' +
+      el.innerHTML = '<button type="button" class="qd-pill' + (rows.length ? '' : ' idle') + '" data-qdock-toggle aria-label="行动队列">' +
         '<span class="qd-ico">' + ICONS.clock + '</span><b class="qd-n" id="qdCount">' + rows.length + '</b></button>' +
         '<div class="qd-panel"><div class="qd-head"><b>行动队列</b><span id="qdStatus">' + queueStatusText() + '</span></div>' +
-        rows.map(function (r, i) { return queueRowHtml(r, i, 'qd', 'qd-row'); }).join('') +
+        (rows.length ? rows.map(function (r, i) { return queueRowHtml(r, i, 'qd', 'qd-row'); }).join('') :
+          '<div class="qd-empty">现在没有行动<br><span>去制作、研究或探索</span></div>') +
         (actionQueue.length ? '<div class="qd-foot"><button type="button" class="qd-clear" data-qclear="1">清空排队</button></div>' : '') +
         '</div>';
     } else {
       if ($('qdCount')) $('qdCount').textContent = rows.length;
       if ($('qdStatus')) $('qdStatus').textContent = queueStatusText();
+      el.querySelector('.qd-pill').classList.toggle('idle', !rows.length);
     }
     el.classList.add('show');
     paintQueueVisuals();
@@ -6853,7 +6951,7 @@
   var coopRoom = null;        /* 当前房间（服务端行） */
   var coopBattle = null;      /* 当前战斗状态（房主本地 = 权威，客人从云端拉） */
   var coopTimer = null, coopPollTimer = null, coopBusy = false;
-  var coopTab = 'home', coopList = [], coopErr = '', coopJoinCode = '', coopLoading = false;
+  var coopTab = 'home', coopList = [], coopErr = '', coopJoinCode = '', coopLoading = false, coopOpen = false;
   var coopUid = '', coopName = '', coopGranted = {};
   var coopLastSig = '';
 
@@ -7256,7 +7354,6 @@
     { id: 'craft',  icon: ICONS.craft, label: '制作', title: '制作',     render: renderCraftPanel },
     { id: 'tower',  icon: ICONS.map,  label: '探索', title: '探索地图',    render: renderTowerPanel },
     { id: 'wish',   icon: ICONS.wish, label: '结伴', title: '结伴',     render: renderWishPanel },
-    { id: 'coop',   icon: ICONS.coop, label: '组队', title: '联机组队', render: renderCoop },
     { id: 'rank',   icon: ICONS.rank, label: '排行', title: '排行榜',   render: renderRank, need: function () { return lv >= RANK_UNLOCK_LV; } },
     { id: 'set',    icon: ICONS.set, label: '设置', title: '设置',     render: renderDiag },
     { id: 'dev',    icon: ICONS.dev, label: '调试', title: '调试台', render: renderDev, need: function () { return isAdmin(); } }
@@ -7669,7 +7766,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.6.37';
+  var LS_VER = '2026.12.6.38';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -8443,7 +8540,8 @@
     if (coopRoom && !confirm('你已在队伍「' + coopRoom.code + '」，先离开再加入 ' + code + '？')) return;
     if (coopRoom) coopLeave(true);
     if ($('chatPage')) $('chatPage').classList.remove('show');
-    openMenu('coop');
+    coopOpen = true; towerViewOpen = false; regionViewId = '';
+    openMenu('tower');
     setTimeout(function () { coopJoin(code); }, 260);
   }
 
@@ -8793,12 +8891,19 @@
   $('menuOverlay').addEventListener('click', function (e) { if (e.target === this) $('menuClose').click(); });
   function showBagItem(id) {
     var d = bagDef(id);
-    if (!d || bagCount(id) <= 0) return;
-    bagDetailId = id;
+    if (!d || (d.equip ? bagShowCount(id) : bagCount(id)) <= 0) return;
+    bagDetailId = null;
+    bagPopId = id;
+    bagPopQty = 1;
     renderBagPanel();
   }
   $('bagBody').addEventListener('click', function (e) {
     var t = e.target;
+    if (t && t.classList && t.classList.contains('bag-pop-mask')) {
+      bagPopId = null; bagPopQty = 1; renderBagPanel(); return;
+    }
+    var popClose = t.closest ? t.closest('[data-bagpop-close]') : null;
+    if (popClose) { bagPopId = null; bagPopQty = 1; renderBagPanel(); return; }
     var back = t.closest ? t.closest('[data-bag-back]') : null;
     if (back) { bagDetailId = null; renderBagPanel(); return; }
     var useBtn = t.closest ? t.closest('[data-bag-use]') : null;

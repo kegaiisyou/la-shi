@@ -1027,6 +1027,59 @@
   .flavor-row button:active { transform: translateY(1px); }
 
   /* 背包物品详情 */
+  /* 背包物品：点一下就地弹出操作卡，不再跳详情页 */
+  .bag-pop-mask {
+    position: fixed; inset: 0; z-index: 10020;
+    background: rgba(48,30,14,.28); display: flex; align-items: center; justify-content: center;
+    padding: 18px; -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+  }
+  .bag-pop {
+    position: relative; width: min(300px, 100%); max-height: 78vh; overflow-y: auto;
+    padding: 16px 14px 12px; border-radius: 18px;
+    background: #FFFDF8; border: 1px solid #E6CFAB;
+    box-shadow: 0 18px 48px rgba(58,33,10,.28);
+  }
+  .bag-pop-x {
+    position: absolute; right: 10px; top: 10px; width: 26px; height: 26px; padding: 0;
+    border-radius: 50%; border: 1px solid #E5D0AC; background: #FFF6E6; color: #9A6A32;
+    font-size: 16px; line-height: 24px; box-shadow: none;
+  }
+  .bag-pop-head { display: flex; align-items: center; gap: 11px; padding-right: 28px; }
+  .bag-pop-ico {
+    width: 54px; height: 54px; flex: none; display: flex; align-items: center; justify-content: center;
+    border-radius: 14px; background: #FFF3DC; border: 1px solid #EBD3AC;
+  }
+  .bag-pop-ico .ii { width: 46px; height: 46px; object-fit: contain; }
+  .bag-pop-head b { display: block; font-size: 15px; color: #5B3519; }
+  .bag-pop-head small { display: block; margin-top: 3px; font-size: 10.5px; color: #A3835D; }
+  .bag-pop-desc { margin: 10px 0 12px; font-size: 11.5px; line-height: 1.65; color: #7E6040; }
+  .bag-pop-qty { display: flex; align-items: center; gap: 7px; margin-bottom: 10px; }
+  .bag-pop-qty label { font-size: 10.5px; color: #8A6540; }
+  .bag-pop-qty input {
+    flex: 1; min-width: 0; height: 34px; padding: 0 9px; border-radius: 9px;
+    border: 1px solid #E3CBA3; background: #FFF9EF; color: #5B3519; font-size: 13px;
+  }
+  .bag-pop-qty button {
+    height: 34px; padding: 0 11px; border-radius: 9px; border: 1px solid #DDBE8D;
+    background: #FFF2D8; color: #8A5A2B; font-size: 11px; box-shadow: none;
+  }
+  .bag-pop-acts { display: flex; flex-direction: column; gap: 7px; }
+  .bag-pop-btn {
+    width: 100%; min-height: 40px; padding: 9px 12px; border-radius: 11px;
+    border: 1px solid #D8B77F; background: #FFF4DE; color: #7A441A;
+    font-size: 12.5px; font-weight: 800; box-shadow: 0 2px 0 rgba(122,68,26,.10);
+  }
+  .bag-pop-btn.primary { background: linear-gradient(180deg,#E7A33E,#C87820); border-color: #B96818; color: #FFF8EA; }
+  .bag-pop-btn.sell { background: #B85445; border-color: #9E4034; color: #FFF7F2; }
+  .bag-pop-btn:disabled { opacity: .55; }
+  .bag-pop-btn span { font-weight: 600; font-size: 11px; opacity: .9; }
+  .bag-pop-note { margin: 2px 0; font-size: 10.5px; line-height: 1.5; color: #9A7444; text-align: center; }
+  .bag-pop-cancel {
+    width: 100%; height: 34px; margin-top: 7px; border-radius: 10px;
+    border: 1px solid #E5D0AC; background: transparent; color: #967048;
+    font-size: 11px; box-shadow: none;
+  }
+
   .bag-detail { padding: 12px; border-radius: 14px; background: #FFFBF2; border: 1px solid #E9D5B3; }
   .bag-detail-head { display: flex; align-items: center; gap: 12px; margin: 10px 0; }
   .bag-detail-ico { width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; background: #FFF4DD; border-radius: 14px; }
@@ -2988,6 +3041,13 @@
     -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
   }
   .qd-pill .qd-ico, .qd-pill .qd-ico svg { width: 19px; height: 19px; display: flex; }
+  .qd-pill.idle { opacity: .78; }
+  .qd-pill.idle .qd-n { display: none; }
+  .qd-empty {
+    padding: 12px 4px 9px; text-align: center; font-size: 10.5px; line-height: 1.7;
+    color: #8A6038;
+  }
+  .qd-empty span { font-size: 9px; color: #A98B66; }
   .qd-n {
     position: absolute; right: -3px; top: -3px; min-width: 17px; height: 17px; padding: 0 4px;
     border-radius: 9px; background: linear-gradient(180deg,#F5B940,#D8842A); color: #FFF8EC;
@@ -3321,6 +3381,29 @@
     flex: 1; min-width: 0; padding: 7px 10px; border-radius: 11px; border: 1px solid var(--line);
     background: #FFFDF6; font-size: 11px; color: var(--ink); font-family: inherit;
   }
+  /* 组队收进探索：默认一行小卡，点开才展开房间/加入面板 */
+  .coop-widget {
+    margin: 0 0 10px; border-radius: 14px; overflow: hidden;
+    background: #FFFDF8; border: 1px solid #E3C9A1;
+    box-shadow: 0 2px 8px rgba(93,57,20,.06);
+  }
+  .coop-widget-head {
+    display: flex; align-items: center; gap: 9px; width: 100%;
+    padding: 10px 12px; border: 0; border-radius: 0; background: transparent;
+    text-align: left; box-shadow: none;
+  }
+  .coop-widget-ico {
+    width: 31px; height: 31px; flex: none; border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    color: #8A5A2B; background: #FFF1D6;
+  }
+  .coop-widget-ico svg { width: 17px; height: 17px; }
+  .coop-widget-main { flex: 1; min-width: 0; }
+  .coop-widget-main b { display: block; font-size: 12px; color: #5B3519; }
+  .coop-widget-main small { display: block; margin-top: 2px; font-size: 9.5px; color: #A3835D; }
+  .coop-widget-arrow { flex: none; font-size: 9.5px; color: #A97B45; }
+  .coop-widget-body { padding: 0 12px 12px; border-top: 1px dashed #EBD8B6; }
+
   .coop-mem { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
   .coop-mem-card {
     position: relative; display: flex; align-items: center; gap: 8px; padding: 8px 9px;
@@ -3663,9 +3746,6 @@ try {
         <section class="panel-pane" id="panel-wish">
           <div id="wishBody"></div>
         </section>
-        <section class="panel-pane" id="panel-coop">
-          <div id="coopBody"></div>
-        </section>
         <section class="panel-pane" id="panel-rank">
           <div id="rankList"><div class="rank-empty">加载中…</div></div>
         </section>
@@ -3716,7 +3796,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.6.37</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.6.38</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -3810,9 +3890,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.6.37.js"></script>
-<script src="cloud.2026.12.6.37.js"></script>
-<script src="game.2026.12.6.37.js"></script>
+<script src="config.2026.12.6.38.js"></script>
+<script src="cloud.2026.12.6.38.js"></script>
+<script src="game.2026.12.6.38.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {
