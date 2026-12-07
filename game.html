@@ -3839,12 +3839,12 @@
 
 /* ===== 装备栏 v181：横向属性条 + 方格槽位 + 方格便灵 ===== */
 .eq-strip {
-  display: flex; gap: 4px; overflow: auto hidden; padding: 3px 2px 5px;
+  display: flex; gap: 3px; overflow: auto hidden; padding: 3px 1px 5px;
   margin: 9px 0 5px; scrollbar-width: none; -webkit-overflow-scrolling: touch;
 }
 .eq-strip::-webkit-scrollbar { display: none; }
 .eq-strip-item {
-  flex: 0 0 auto; min-width: 46px; padding: 6px 4px; text-align: center;
+  flex: 1 1 0; min-width: 0; padding: 6px 3px; text-align: center;
   border-radius: 10px; background: rgba(255,255,255,.60);
   border: 1px solid rgba(212,178,130,.42);
 }
@@ -4344,7 +4344,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.8.54</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.8.55</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -4439,9 +4439,9 @@ try {
 
 <div id="equipUpMask" class="equip-up-mask" aria-hidden="true"></div>
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.8.54.js"></script>
-<script src="cloud.2026.12.8.54.js"></script>
-<script src="game.2026.12.8.54.js"></script>
+<script src="config.2026.12.8.55.js"></script>
+<script src="cloud.2026.12.8.55.js"></script>
+<script src="game.2026.12.8.55.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {
