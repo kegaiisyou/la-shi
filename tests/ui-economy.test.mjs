@@ -70,6 +70,8 @@ test('云端整档写入支持 replace，重置不会被旧字段回填', () => 
 test('云存档按更新时间选较新一方，本机新则覆盖、云端新则载入', () => {
   assert.match(code, /var SAVE_TIME_TOLERANCE = 2000;/);
   assert.match(code, /function chooseNewerSave\(local, remote\)/);
+  assert.match(code, /bootSaveAt = numOf\(o\.updatedAt\)/);
+  assert.match(code, /var localTime = \{ updatedAt: bootSaveAt/);
   assert.match(code, /choice === 'local'/);
   assert.match(code, /choice === 'remote'/);
   assert.match(code, /本机存档较新 · 已同步到云端/);

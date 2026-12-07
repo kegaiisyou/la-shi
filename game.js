@@ -807,7 +807,7 @@
   /* 资源守恒：余额 = 累计产出 - 累计消耗。两个计数只增不减，云合并时分别取大，避免旧档回刷材料 */
   var RES_MAX = 1000000000000000;
   var resEarned = 0, resSpent = 0, itemEarned = {}, itemSpent = {};
-  var saveRev = 0, saveAt = 0;
+  var saveRev = 0, saveAt = 0, bootSaveAt = 0;   /* bootSaveAt：本次启动时本地档的原始更新时间 */
   /* 结伴系统：璀璨是唯一抽卡货币；便灵只能从结伴抽到（任务另有直送），累计便便/连击不再解锁 */
   var brilliant = 0;
   var skinGranted = null;                  /* 已获得的便灵：结伴抽到或任务直送 */
@@ -3740,6 +3740,9 @@
     try {
       var o = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
       if (o) {
+        saveRev = clampInt(o.rev, 0, RES_MAX);
+        bootSaveAt = numOf(o.updatedAt);
+        saveAt = bootSaveAt;
         bag = clampInt(o.bag, 0, 1000000000000000);
         toilet = clampInt(o.toilet, 0, 1000000000000000);
         toiletBatches = [];
@@ -5163,7 +5166,7 @@
 
     /* 货币 / 容器 / 等级 / 背包 / 装备 */
     bag = 0; toiletReset(); lv = 1; best = 0; vesselLevel = 0; bagItems = {}; equipped = {};
-    rawPoop = 0; resEarned = 0; resSpent = 0; itemEarned = {}; itemSpent = {}; saveRev = 0; saveAt = 0;
+    rawPoop = 0; resEarned = 0; resSpent = 0; itemEarned = {}; itemSpent = {}; saveRev = 0; saveAt = 0; bootSaveAt = 0;
     tech = {}; recipeFlags = {}; techActive = 'squeeze'; techOpen = {}; techCollapsed = {};
     techResearch = null; techQueue = []; researchPending = false;
 
@@ -7644,7 +7647,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.6.34';
+  var LS_VER = '2026.12.6.35';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -8069,6 +8072,8 @@
     if (!o) return false;
     cloudBaseRev = numOf(o.rev);
     saveRev = numOf(o.rev);
+    saveAt = numOf(o.updatedAt) || saveAt;
+    bootSaveAt = saveAt;
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(o)); } catch (e) {}
     applySaveToMemory(o);
     refreshSaveView();
@@ -8169,7 +8174,9 @@
       if (d) {
         var lr = localRawSave();
         var sameOwner = (ownerGet() === u);
-        var choice = (lr && sameOwner) ? chooseNewerSave(lr, d) : 'remote';
+        /* 用启动时读到的原时间，避免启动期间的自动保存把本地时间刷成“现在”，导致永远判本地新 */
+        var localTime = { updatedAt: bootSaveAt || saveTimeOf(lr) };
+        var choice = (lr && sameOwner) ? chooseNewerSave(localTime, d) : 'remote';
         /* 本机明显更新：直接覆盖云端，别让旧云档把刚玩的进度洗掉 */
         if (choice === 'local') {
           cloudBaseRev = numOf(d.rev);
