@@ -816,7 +816,7 @@
   function toiletReset() { toiletBatches = []; toilet = 0; }
   function addToilet(n, skinId) {
     n = clampInt(n, 0, RES_MAX); if (n <= 0) return;
-    var sid = skinId || curSkin, w = skinWorth(sid);
+    var sid = skinId || curSkin, w = 1;
     var last = toiletBatches[toiletBatches.length - 1];
     if (last && last.s === sid && Math.abs(last.w - w) < 1e-9) last.n += n;
     else toiletBatches.push({ s: sid, n: n, w: w });
@@ -828,10 +828,7 @@
     toilet += n;
   }
   function toiletWorth() {
-    if (!toilet) return 1;
-    var sum = 0;
-    toiletBatches.forEach(function (b) { sum += b.n * b.w; });
-    return sum / toilet;
+    return 1;
   }
   function toiletMixText() {
     if (!toiletBatches.length) return '';
@@ -854,7 +851,7 @@
       last.n -= cut; sum -= cut;
       if (last.n <= 0) toiletBatches.pop();
     }
-    if (toiletBatches.length === 0 && toilet > 0) toiletBatches.push({ s: curSkin, n: toilet, w: skinWorth(curSkin) });
+    if (toiletBatches.length === 0 && toilet > 0) toiletBatches.push({ s: curSkin, n: toilet, w: 1 });
   }
   function toiletTypes() {
     var set = {};
@@ -897,37 +894,35 @@
   function flavorOwnedSkins() {
     return SKINS.filter(function (sk) { return bagCount(flavorIdOf(sk.id)) > 0; });
   }
-  /* 按冲水批次分给对应便灵；总量取本次产出的 5%，不会盖过便便币 */
+  /* 按冲水批次分给对应便灵；本次产出的全部便便直接落入对应风味 */
   function grantFlavorPoop(batches, paid) {
     var total = 0;
     batches.forEach(function (b) { total += b.n * b.w; });
     if (!total) return;
-    var pool = Math.max(1, Math.floor(paid * 0.05)), given = 0;
+    var pool = Math.max(1, Math.floor(paid)), given = 0;
     batches.forEach(function (b, i) {
       if (!b.s) return;
       var n = i === batches.length - 1 ? pool - given : Math.floor(pool * (b.n * b.w) / total);
       if (n > 0) { addItem(flavorIdOf(b.s), n); given += n; }
     });
   }
-  var FLAVOR_BUY = 2, FLAVOR_SELL = 1;
-  function flavorBuy(id, n) {
-    var fid = flavorIdOf(id), cost = FLAVOR_BUY * n;
-    if (rawPoop < cost) return toast('便便币不够 · 需要 ' + fmt(cost));
-    takeRaw(cost); addItem(fid, n);
-    persist(); renderBagPanel(); renderCraftPanel(); renderStatPanel();
-    toast('买入 ' + itemName(fid) + ' ×' + fmt(n) + ' · 花 ' + fmt(cost) + ' 便便币');
+  /* 只许卖不许买；经典便便 1 币，其余按稀有度折算固定回收价 */
+  function flavorPrice(id) {
+    if (id === 'classic') return 1;
+    return Math.max(2, Math.round(skinWorth(id)));
   }
   function flavorSell(id, n) {
     var fid = flavorIdOf(id), have = bagCount(fid);
     if (have <= 0) return toast('这种风味便便还没攒到');
     n = Math.min(n === 'all' ? have : n, have);
-    takeItem(fid, n); addRaw(n * FLAVOR_SELL);
+    var price = flavorPrice(id);
+    takeItem(fid, n); addRaw(n * price);
     persist(); renderBagPanel(); renderCraftPanel(); renderStatPanel();
-    toast('卖出 ' + itemName(fid) + ' ×' + fmt(n) + ' · 得 ' + fmt(n * FLAVOR_SELL) + ' 便便币');
+    toast('卖出 ' + itemName(fid) + ' ×' + fmt(n) + ' · 得 ' + fmt(n * price) + ' 便便币');
   }
   function marketValue() {
-    var v = bag + rawPoop;
-    SKINS.forEach(function (sk) { v += bagCount(flavorIdOf(sk.id)) * FLAVOR_SELL; });
+    var v = rawPoop;
+    SKINS.forEach(function (sk) { v += bagCount(flavorIdOf(sk.id)) * flavorPrice(sk.id); });
     return v;
   }
   function loadResCounters(o) {
@@ -1585,7 +1580,7 @@
       id: 'fp_' + sk.id,
       name: sk.name.replace(/屎$/, '') + '味便便',
       icon: '<span class="fp-ico fp-' + sk.id + '" style="--fp:' + sk.body + '">' + itemPic('poop') + '</span>',
-      tip: '「' + sk.name + '」产出的风味便便 · 可在交易页买入/卖出，升阶也要用',
+      tip: '「' + sk.name + '」产出的风味便便 · 可在交易页卖出，升阶也要用',
       flavor: sk.id
     });
   });
@@ -5062,10 +5057,9 @@
     }
     var n = toilet, pileEl = $('poopPile'), c = anchor();
     var bonus = Math.floor(n * 0.08 * scoopLv());   /* 铲屎效率：额外铲出来的部分 */
-    var worth = toiletWorth();                      /* 按批次加权，不按当前皮肤结算 */
     var types = toiletTypes(), vbonus = 0;
     if (types > 1) vbonus = Math.min(0.18, (types - 1) * (backlineOf(curSkin).eff.variety || 0));
-    var paid = Math.floor(n * worth * (1 + vbonus) * (loss === undefined ? 1 : Math.max(0.4, loss))) + bonus;
+    var paid = Math.floor(n * (1 + vbonus) * (loss === undefined ? 1 : Math.max(0.4, loss))) + bonus;
     var oldVessel = currentVessel(), vi = vesselIndex(oldVessel);
     var wasFull = n >= oldVessel.cap;   /* 只有满容器冲水才可能堵 */
     landed.slice().forEach(function (el) { el.classList.add('flushed'); });
@@ -5076,7 +5070,7 @@
     toiletReset();
     settleAuto();                 /* 满容器暂停过就顺延倒计时，不重新计时 */
     var oldBag = bag;
-    bag += paid; best = bag; addRaw(paid);   /* 累计分数和可制作存量都增加，铲屎加成同步进账 */
+    bag += paid; best = bag;   /* 累计分数增加；可制作存量改为对应风味便便 */
     ensureDaily();
     if (wasFull) daily.fullFlush += 1;
     if (!sysSeen.tech) {
@@ -5093,7 +5087,6 @@
     sfxFlush(vi); pulse(11 + Math.min(vi, 10));
     if (navigator.vibrate) navigator.vibrate([24, 40, 18]);
     banner((auto ? '便灵代冲 · ' : oldVessel.label + '！') + '+' + fmt(paid) + ' 入袋' +
-           (worth > 1 ? '（均值 ×' + (Math.round(worth * 10) / 10) + '）' : '') +
            (vbonus ? ' 杂食 +' + Math.round(vbonus * 100) + '%' : '') +
            (mixTxt ? ' · ' + mixTxt : '') +
            (bonus ? ' 铲屎 +' + fmt(bonus) : ''));
@@ -5754,15 +5747,14 @@
       var fid = flavorIdOf(sk.id), n = bagCount(fid), d = bagItemDef(fid);
       return '<div class="flavor-row market-row">' +
         '<span class="flavor-ico">' + (d ? d.icon : itemPic('poop')) + '</span>' +
-        '<b>' + (d ? d.name : fid) + '</b><em>×' + fmt(n) + '</em>' +
+        '<b>' + (d ? d.name : fid) + '</b><em>' + flavorPrice(sk.id) + '币 · ×' + fmt(n) + '</em>' +
         '<span class="market-btns">' +
-          '<button type="button" data-fpbuy="' + sk.id + '"' + (rawPoop < FLAVOR_BUY * 10 ? ' disabled' : '') + '>买10</button>' +
           '<button type="button" data-fpsell="' + sk.id + '"' + (n <= 0 ? ' disabled' : '') + '>卖出</button>' +
         '</span></div>';
     }).join('');
     return '<div class="bag-top"><div><b>交易</b><span>总市值 ' + coinIcon('xs') + ' ' + fmt(marketValue()) + '</span></div>' +
       '<button type="button" class="sm ghost" data-bagtrade="0">返回库存</button></div>' +
-      '<p class="bag-tip" style="text-align:left;margin:0 0 8px">风味便便 · 买入 ' + FLAVOR_BUY + ' 币 / 卖出 ' + FLAVOR_SELL + ' 币</p>' +
+      '<p class="bag-tip" style="text-align:left;margin:0 0 8px">风味便便 · 只卖不买 · 回收价按稀有度</p>' +
       '<div class="flavor-list">' + (rows || '<div class="empty-state"><span class="em">' + itemPic('poop') + '</span>还没有可交易的便灵</div>') + '</div>';
   }
   function renderBagPanel() {
@@ -5778,7 +5770,7 @@
             (d.equip ? '<p class="panel-note">适配槽位：' + (slotDef(d.slot) ? slotDef(d.slot).name : d.slot) + '</p>' +
               '<button type="button" class="primary" data-bag-equip="' + d.slot + '">去装备栏</button>' :
               (d.use ? '<button type="button" class="primary" data-bag-use="' + d.id + '">' + (ITEM_USE_BTN[d.id] || '使用') + '</button>' :
-                (d.flavor ? '<div class="bag-mkt">市价 ' + FLAVOR_BUY + ' 币 / 卖出 ' + FLAVOR_SELL + ' 币</div>' +
+                (d.flavor ? '<div class="bag-mkt">回收价 ' + flavorPrice(d.flavor) + ' 币 / 个</div>' +
                   '<button type="button" class="primary" data-bag-fsell="' + d.flavor + '">卖出全部</button>' : '')))) +
           '</div>';
       } else { bagDetailId = null; }
@@ -5811,7 +5803,6 @@
         el.onclick = function () { fn(el); };
       });
     };
-    bind('[data-fpbuy]', function (el) { flavorBuy(el.getAttribute('data-fpbuy'), 10); });
     bind('[data-fpsell]', function (el) { flavorSell(el.getAttribute('data-fpsell'), 'all'); });
     bind('[data-bag-fsell]', function (el) { flavorSell(el.getAttribute('data-bag-fsell'), 'all'); });
     bind('[data-bagtrade]', function (el) { bagTrade = el.getAttribute('data-bagtrade') === '1'; bagDetailId = null; renderBagPanel(); });
