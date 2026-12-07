@@ -6647,7 +6647,7 @@
       check: function () { return toilet > 0 || bag > 0; } },
     { id: 'flush', title: '倒进袋子',
       desc: '夜壶满了，点右下角「倒夜壶」。', target: '#flush', tip: '点这里',
-      check: function () { return rawPoop > 0; } },
+      check: function () { return flavorOwnedSkins().length > 0; } },
     { id: 'tech', title: '去科技树升一级',
       desc: '点下面按钮，先研究「双份挤压」，一次能挤更多。',
       panel: 'tech', btn: '去科技树', target: '#guideCard [data-gd-go]' },
