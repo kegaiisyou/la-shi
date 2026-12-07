@@ -1086,6 +1086,11 @@
   .equip-item .ei-main { flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .equip-item .ei-name { font-size: 12px; }
   .equip-item .ei-stat { font-size: 10px; color: #A2855F; }
+  /* 套装说明跟着具体装备走，不再单独做底部大卡 */
+  .equip-item .ei-set { display: block; margin-top: 2px; font-size: 9px; line-height: 1.5;
+    color: #8A5A2B; background: #FFF2D9; border: 1px solid #EBCB97; border-radius: 6px; padding: 2px 5px; }
+  .bag-set { margin: 8px 0 12px; padding: 7px 9px; border-radius: 8px;
+    font-size: 10px; line-height: 1.55; color: #8A5A2B; background: #FFF4E0; border: 1px solid #EBCB97; }
   .equip-item .ei-cond { font-size: 10px; color: var(--ink2); flex: 0 0 auto; }
   .eb-bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; margin-bottom: 10px;
     border-radius: 12px; background: linear-gradient(180deg,#FFF6E4,#FBE9CE); border: 1px solid #E9D5B3;
@@ -1952,21 +1957,6 @@
   .cq-row.queued { opacity: .75; }
   .cq-row.queued .cq-sub { font-size: 8.5px; color: #9A7444; display: block; margin-top: 2px; }
 
-  .eq-set { margin: 12px auto 0; max-width: 258px; padding: 10px 12px; border-radius: 14px;
-    background: #FFFDF8; border: 1px solid #E7D2AE; box-shadow: 0 2px 8px rgba(93,57,20,.05); }
-  .eq-set-top { display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; font-weight: 800; color: #6B4222; }
-  .eq-set-top b { font-size: 12px; color: #C0671C; }
-  .eq-set-bar { height: 6px; margin: 7px 0 5px; border-radius: 4px; background: #EAD6B8; overflow: hidden; }
-  .eq-set-bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg,#F6C171,#CE7E28); }
-  .eq-set-tip { font-size: 9.5px; color: #8C6844; }
-  .eq-set-list { display: flex; flex-direction: column; gap: 7px; margin-top: 7px; }
-  .eq-set-item { padding: 7px 8px; border-radius: 10px; border: 1px solid #EAD6B8; background: #FFF8E9; }
-  .eq-set-item.on { border-color: #D99A4E; background: #FFF4D9; }
-  .eq-set-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .eq-set-head b { font-size: 10px; color: #6B4222; }
-  .eq-set-head span { font-size: 9.5px; font-weight: 800; color: #A97B45; font-variant-numeric: tabular-nums; }
-  .eq-set-desc { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; font-size: 9px; line-height: 1.5; color: #9A7444; }
-  .eq-set-desc span.on { color: #8A4B1E; font-weight: 800; }
   .score-row { margin: 2px auto 0; padding: 7px 16px 6px; width: fit-content; min-width: 232px;
     border-radius: 18px; background: rgba(255,252,244,.58); border: 1px solid rgba(255,255,255,.62);
     box-shadow: 0 6px 18px rgba(120,80,40,.06); backdrop-filter: blur(6px); }
@@ -3724,7 +3714,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.6.30</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.6.31</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -3818,9 +3808,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.6.30.js"></script>
-<script src="cloud.2026.12.6.30.js"></script>
-<script src="game.2026.12.6.30.js"></script>
+<script src="config.2026.12.6.31.js"></script>
+<script src="cloud.2026.12.6.31.js"></script>
+<script src="game.2026.12.6.31.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {

@@ -787,6 +787,9 @@
      ============================================================ */
   var SAVE_KEY = 'ls_save_v1';
   var TECH_COLLAPSE_KEY = 'ls_tech_collapsed';
+  /* 重置后的护栏：跳过旧云档/旧云榜回灌，直到空档/清榜真正成功 */
+  var RESET_GUARD_KEY = 'ls_reset_best_guard';
+  var RESET_CLOUD_GUARD_KEY = 'ls_reset_cloud_guard';
   var VESSELS = (window.LS_CONFIG && window.LS_CONFIG.VESSELS) || [];
   if (!VESSELS.length) VESSELS = [{ name:'夜壶', short:'夜壶', cap:5, need:0, verb:'倒', label:'倒夜壶', icon:'🏺', fx:'ripple' }];
   var CLOG = (window.LS_CONFIG && window.LS_CONFIG.CLOG) || {};
@@ -1088,7 +1091,7 @@
 
   /* 任务中心：新手/主线自动发奖；每日沿用协作者现有循环目标 */
   var QUEST_DEFS = [
-    { id:'n_login', cat:'novice', name:'新手 · 绑定账号', desc:'登录或注册，进度不再只存本机', goal:1, target:'login', reward:{ raw:50, items:{ towerkey:1 } }, tip:'50 坨便便 + 1 张挑战塔门票' },
+    { id:'n_login', cat:'novice', name:'新手 · 绑定账号', desc:'登录或注册，送 50 便便币和 1 张挑战塔门票', goal:1, target:'login', reward:{ raw:50, items:{ towerkey:1 } }, tip:'50 便便币 + 1 张挑战塔门票' },
     { id:'n_lv5',   cat:'novice', name:'新手 · 五级大便侠',   desc:'累计便便达到 5 级',        goal:5,     target:'lv',    reward:{ skin:'shades' }, tip:'赠送 墨镜屎' },
     { id:'n_lv10',  cat:'novice', name:'新手 · 十级厕所达人', desc:'累计便便达到 10 级',       goal:10,    target:'lv',    reward:{ skin:'lava' },   tip:'赠送 岩浆屎' },
     { id:'n_sewer', cat:'novice', name:'新手 · 探索下水道',   desc:'击败探索地图「下水道」Boss', goal:1, target:'sewer', reward:{ brilliant:5 }, tip:'赠送 5 璀璨便便' },
@@ -1119,7 +1122,7 @@
       toast('获得便便 · ' + charName(r.skin));
     }
     if (r.brilliant) { addItem('brilliant', r.brilliant); toast('获得 ' + r.brilliant + ' 璀璨便便'); }
-    if (r.raw) { addRaw(r.raw); toast('获得 ' + fmt(r.raw) + ' 坨便便'); }
+    if (r.raw) { addRaw(r.raw); toast('获得 ' + fmt(r.raw) + ' 便便币'); }
     if (r.items) Object.keys(r.items).forEach(function (k) {
       addItem(k, r.items[k]);
       var d = bagItemDef(k); toast('获得 ' + (d ? d.name : k) + ' ×' + r.items[k]);
@@ -3606,6 +3609,27 @@
       ids: ['t_helm', 't_gloves', 't_robe', 't_tome'],
       tiers: [{ n: 2, atk: 0, hp: 25, def: 1 }, { n: 4, atk: 4, hp: 50, def: 2 }] }
   ];
+  /* 这套装备属于哪一套套装；一件只归一套 */
+  function equipSetFor(id) {
+    for (var i = 0; i < EQUIP_SETS.length; i++) {
+      if (EQUIP_SETS[i].ids.indexOf(id) >= 0) return EQUIP_SETS[i];
+    }
+    return null;
+  }
+  /* 把套装写在该装备自己的说明里，不再单独堆到装备栏底部 */
+  function equipSetDesc(id) {
+    var set = equipSetFor(id);
+    if (!set) return '';
+    var count = equipSetCount(set);
+    var tiers = set.tiers.map(function (tier) {
+      var st = [];
+      if (tier.atk) st.push('攻+' + tier.atk);
+      if (tier.hp) st.push('生+' + tier.hp);
+      if (tier.def) st.push('防+' + tier.def);
+      return tier.n + '件 ' + st.join('/');
+    }).join(' · ');
+    return set.name + ' ' + count + '/' + set.ids.length + ' 件 · ' + tiers;
+  }
   var equipped = {};
   function equipItemDef(id) {
     for (var i = 0; i < EQUIP_ITEMS.length; i++) if (EQUIP_ITEMS[i].id === id) return EQUIP_ITEMS[i];
@@ -3640,7 +3664,7 @@
     if (it.def) o.push('防+' + it.def);
     return o.join(' · ') || '无加成';
   }
-  /* 统计当前装备的战斗加成；9 个槽位全满额外 +10% 攻击（套装加成） */
+  /* 统计当前装备的战斗加成：装备本体 + 已穿套装的分档属性，不再有九槽全满加成 */
   var equipLv = {};                    /* 装备强化等级：{ 装备id: 1~10 } */
   var EQUIP_MAX_LV = 10;
   function equipLvOf(id) { return clampInt(equipLv[id] || 1, 1, EQUIP_MAX_LV); }
@@ -5116,6 +5140,7 @@
   /* 重置账号：背包 / 容器 / 皮肤解锁 / 自动助手 / 云端排行榜全部归零 */
   function doReset() {
     resetEpoch++;                       /* 让所有在途云端回调作废，避免旧分数回灌 */
+    try { localStorage.setItem(RESET_GUARD_KEY, '1'); localStorage.setItem(RESET_CLOUD_GUARD_KEY, '1'); } catch (e) {}
     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
     syncing = false;
     var epoch = resetEpoch;
@@ -5153,8 +5178,9 @@
     ['ls_save_v1', 'ls_best', 'ls_combo_best', 'ls_skin', TECH_COLLAPSE_KEY, 'ls_save_owner'].forEach(function (k) {
       try { localStorage.removeItem(k); } catch (e) {}
     });
-    /* 云端档也删掉，否则刷新时会被"空档自动恢复"拉回旧进度 */
+    /* 云端档也删掉，并用一次性护栏挡住刷新后的旧档/旧榜回灌 */
     if (window.CloudAuth && CloudAuth.saveClear) CloudAuth.saveClear();
+    if (window.CloudAuth && CloudAuth.savePush) CloudAuth.savePush(buildSaveObj(), { force: true });
     /* 直接重载，避免内存里的旧状态、在途云端回调把刚清掉的进度又复活 */
     setTimeout(function () { location.reload(); }, 900);
     T.forEach(function (t) { t.oy = 0; t.vo = 0; t.sq = 1; t.vs = 0; t.lx = 0; t.vl = 0; t.rot = 0; t.vr = 0; });
@@ -5208,11 +5234,7 @@
     bag += paid; best = bag;   /* 累计分数增加；可制作存量改为对应风味便便 */
     ensureDaily();
     if (wasFull) daily.fullFlush += 1;
-    if (!sysSeen.tech) {
-      sysSeen.tech = 1;
-      refreshRail();
-      setTimeout(function () { toast('新系统 · 科技树已解锁'); }, 650);
-    }
+    if (!sysSeen.tech) sysSeen.tech = 1;
     persist(); syncBagToCloud();          /* 冲水立刻同步，不等 1.5s 防抖 */
     var rc = oldVessel.fx === 'cosmic' ? 'rgba(195,155,255,.95)' :
              oldVessel.fx === 'abyss' ? 'rgba(110,170,255,.95)' :
@@ -5842,7 +5864,8 @@
      ============================================================ */
   var bagDetailId = null, bagTrade = false;
   function bagDefs() {
-    return BAG_ITEMS.concat(EQUIP_ITEMS.map(function (it) {
+    /* 可用便便和便便币是同一笔余额，背包里只显示「便便币」，避免看起来像送了双份 */
+    return BAG_ITEMS.filter(function (d) { return d.id !== 'poop'; }).concat(EQUIP_ITEMS.map(function (it) {
       return { id: it.id, name: it.name, icon: it.icon,
         tip: '装备 · ' + (slotDef(it.slot) ? slotDef(it.slot).name : it.slot) + '槽位 · ' + statText(it),
         equip: true, slot: it.slot };
@@ -5903,6 +5926,7 @@
           '<p class="bag-detail-desc">' + d.tip + '</p>' +
           (d.coin ? '<p class="panel-note">基础货币 · 全部制作、科技与交易通用</p>' :
             (d.equip ? '<p class="panel-note">适配槽位：' + (slotDef(d.slot) ? slotDef(d.slot).name : d.slot) + '</p>' +
+              (equipSetFor(d.id) ? '<p class="bag-set">' + equipSetDesc(d.id) + '</p>' : '') +
               '<button type="button" class="primary" data-bag-equip="' + d.slot + '">去装备栏</button>' :
               (d.use ? '<button type="button" class="primary" data-bag-use="' + d.id + '">' + (ITEM_USE_BTN[d.id] || '使用') + '</button>' :
                 (d.flavor ? '<div class="bag-mkt">回收价 ' + flavorPrice(d.flavor) + ' 币 / 个</div>' +
@@ -5990,10 +6014,11 @@
       if (!list.length) d += '<div class="empty-state"><span class="em">' + s0.icon + '</span>这个部位还没有装备</div>';
       list.forEach(function (it) {
         var on = equipped[equipSlot] === it.id;
+        var setLine = equipSetFor(it.id) ? '<span class="ei-set">' + equipSetDesc(it.id) + '</span>' : '';
         d += '<button type="button" class="equip-item' + (on ? ' on' : '') + '" data-equip="' + it.id + '">' +
           '<span class="ei-ico">' + it.icon + '</span>' +
           '<span class="ei-main"><span class="ei-name">' + it.name + '</span>' +
-            '<span class="ei-stat">' + statText(it) + '</span></span>' +
+            '<span class="ei-stat">' + statText(it) + '</span>' + setLine + '</span>' +
           '<span class="ei-cond">' + (on ? '已装备' : (gearLocked() ? '锁定' : '可装备')) + '</span></button>';
       });
       d += '</div>';
@@ -6036,22 +6061,7 @@
               '<span class="equip-tag">已卸下 · 不产出、不上场</span></span>') +
         '<span class="spirit-arrow">›</span>' +
       '</button>' +
-    '</div>' +
-      '<div class="eq-set">' +
-        '<div class="eq-set-top"><span>套装属性</span><b>' + (eb.sets.filter(function (x) { return x.count >= 2; }).length) + ' 套</b></div>' +
-        '<div class="eq-set-list">' + eb.sets.map(function (set) {
-          var desc = set.tiers.map(function (tier) {
-            var stat = [];
-            if (tier.atk) stat.push('攻+' + tier.atk);
-            if (tier.hp) stat.push('生+' + tier.hp);
-            if (tier.def) stat.push('防+' + tier.def);
-            return '<span class="' + (set.count >= tier.n ? 'on' : '') + '">' + tier.n + ' 件 · ' + stat.join(' / ') + '</span>';
-          }).join('');
-          return '<div class="eq-set-item' + (set.count >= 2 ? ' on' : '') + '">' +
-            '<div class="eq-set-head"><b>' + set.name + '</b><span>' + set.count + ' / ' + set.total + '</span></div>' +
-            '<div class="eq-set-desc">' + desc + '</div></div>';
-        }).join('') + '</div>' +
-      '</div>';
+    '</div>';
     el.innerHTML = html;
   }
   $('equipBody').addEventListener('click', function (e) {
@@ -6591,7 +6601,7 @@
     if (r.brilliant) return ICONS.star + ' ' + r.brilliant + ' 璀璨便便';
     if (r.raw || r.items) {
       var parts = [];
-      if (r.raw) parts.push(itemPic('poop') + ' ' + fmt(r.raw));
+      if (r.raw) parts.push(coinIcon('xs') + ' ' + fmt(r.raw) + ' 便便币');
       if (r.items) Object.keys(r.items).forEach(function (k) {
         var d = bagItemDef(k); parts.push((d ? d.icon : '') + ' ' + r.items[k]);
       });
@@ -7507,7 +7517,7 @@
     var m = window.CloudAuth && CloudAuth.me ? CloudAuth.me() : null;
     return !!(m && m.user && String(m.user).toLowerCase() === '管理猿');
   }
-  function techSystemVisible() { return !!(sysSeen.tech || Object.keys(tech).length || techResearch); }
+  function techSystemVisible() { return true; }   /* 科技树开局常驻，节点本身按前置/消耗解锁 */
   function craftSystemVisible() { return RECIPES.some(function (r) { return techUnlocked(r.tech); }); }
   function spiritSystemVisible() { return !!(sysSeen.spirit || (skinGranted && Object.keys(skinGranted).length)); }
   function panelAllowed(p) {
@@ -7616,7 +7626,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.5.9';
+  var LS_VER = '2026.12.6.31';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -8108,6 +8118,18 @@
 
   /* 拉云端：有档就整档覆盖；若 5 分钟内被另一台设备写过，先问一句 */
   function doCloudPull(u) {
+    /* 刚重置过：跳过旧云档，只把本机空档强制写回云端；推成功后再撤护栏 */
+    try {
+      if (localStorage.getItem(RESET_CLOUD_GUARD_KEY)) {
+        if (CloudAuth.savePush) {
+          return CloudAuth.savePush(buildSaveObj(), { force: true }).then(function (r) {
+            if (r && r.ok) { try { localStorage.removeItem(RESET_CLOUD_GUARD_KEY); } catch (e) {} }
+            return 'reset-local';
+          }).catch(function () { return 'reset-local'; });
+        }
+        return Promise.resolve('reset-local');
+      }
+    } catch (e) {}
     return CloudAuth.savePull().then(function (d) {
       if (d) {
         var myDev = (window.CloudAuth.deviceId ? CloudAuth.deviceId() : '');
@@ -8872,6 +8894,19 @@
   function pullCloudBest(m) {
     var epoch = resetEpoch;
     if (!m || !m.user) { bootGateResolve(); return Promise.resolve(); }
+    try {
+      if (localStorage.getItem(RESET_GUARD_KEY)) {
+        /* 重置后：不导入旧最高分；等排行榜真正清掉再撤护栏 */
+        if (window.CloudAuth.resetBest) {
+          return window.CloudAuth.resetBest(m.user).then(function (ok) {
+            if (ok) { try { localStorage.removeItem(RESET_GUARD_KEY); } catch (e) {} }
+            bootGateResolve();
+          }, function () { bootGateResolve(); });
+        }
+        bootGateResolve();
+        return Promise.resolve();
+      }
+    } catch (e) {}
     return window.CloudAuth.pullBest(m.user).then(function (b) {
       if (epoch !== resetEpoch) return;
       if (b > bag) { var add = b - bag; bag = b; best = bag; rawPoop += add; lv = levelFrom(bag); persist(); render(); renderSkins(); renderBagPanel(); }
