@@ -66,3 +66,19 @@ test('云端整档写入支持 replace，重置不会被旧字段回填', () => 
   assert.match(cloud, /if \(rd && !opt\.replace\) for \(var k2 in rd\)/);
   assert.match(code, /重置后首次启动：再删一次旧云行/);
 });
+
+test('云存档按更新时间选较新一方，本机新则覆盖、云端新则载入', () => {
+  assert.match(code, /var SAVE_TIME_TOLERANCE = 2000;/);
+  assert.match(code, /function chooseNewerSave\(local, remote\)/);
+  assert.match(code, /choice === 'local'/);
+  assert.match(code, /choice === 'remote'/);
+  assert.match(code, /本机存档较新 · 已同步到云端/);
+  assert.match(code, /已同步较新的云端存档/);
+});
+
+test('推送冲突也按时间裁决，云端写入时间更新时返回冲突', () => {
+  const cloud = readFileSync(path.join(root, 'cloud.v5.js'), 'utf8');
+  assert.match(cloud, /var timeAhead = !!rd && rTime > dTime \+ 2000;/);
+  assert.match(cloud, /timeAhead\) && !opt\.force/);
+  assert.match(code, /var choice = chooseNewerSave\(now, remote\);/);
+});

@@ -7644,7 +7644,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.6.33';
+  var LS_VER = '2026.12.6.34';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -7758,6 +7758,15 @@
   }
   function localRawSave() {
     try { return JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { return null; }
+  }
+  /* 存档时间：本地用 updatedAt，云端再用 _at（服务器写入时间）兜底，避免只认客户端时钟 */
+  var SAVE_TIME_TOLERANCE = 2000;
+  function saveTimeOf(o) { return Math.max(numOf(o && o.updatedAt), numOf(o && o._at)); }
+  function chooseNewerSave(local, remote) {
+    var lt = saveTimeOf(local), rt = saveTimeOf(remote);
+    if (lt >= rt + SAVE_TIME_TOLERANCE) return 'local';
+    if (rt >= lt + SAVE_TIME_TOLERANCE) return 'remote';
+    return 'close';
   }
   function localTechCount() {
     var o = null;
@@ -8092,6 +8101,16 @@
 
   function onSaveConflict(remote) {
     if (!remote || conflicting) return;
+    var now = { updatedAt: saveAt, bag: bag };
+    var choice = chooseNewerSave(now, remote);
+    if (choice === 'remote') {
+      applyRemoteSave(remote, '已按较新时间载入云端存档');
+      return;
+    }
+    if (choice === 'local') {
+      cloudPush(true);
+      return;
+    }
     conflicting = true;
     var useCloud = true;
     try {
@@ -8134,7 +8153,7 @@
     try { if (typeof refreshChat === 'function') refreshChat(true); } catch (e) {}
   }
 
-  /* 拉云端：有档就整档覆盖；若 5 分钟内被另一台设备写过，先问一句 */
+  /* 拉云端：本地与云端都存在时，按更新时间选较新一方；时间接近且另一台设备刚写过才确认 */
   function doCloudPull(u) {
     /* 刚重置过：跳过旧云档，只把本机空档强制写回云端；推成功后再撤护栏 */
     try {
@@ -8148,6 +8167,23 @@
     } catch (e) {}
     return CloudAuth.savePull().then(function (d) {
       if (d) {
+        var lr = localRawSave();
+        var sameOwner = (ownerGet() === u);
+        var choice = (lr && sameOwner) ? chooseNewerSave(lr, d) : 'remote';
+        /* 本机明显更新：直接覆盖云端，别让旧云档把刚玩的进度洗掉 */
+        if (choice === 'local') {
+          cloudBaseRev = numOf(d.rev);
+          return cloudPush(true).then(function (ok) {
+            if (ok) toast('本机存档较新 · 已同步到云端');
+            return ok ? 'local-newer' : 'local-push-failed';
+          });
+        }
+        /* 云端明显更新：直接载入，不再弹“另一台设备”确认 */
+        if (choice === 'remote') {
+          applyRemoteSave(d, '已同步较新的云端存档');
+          return 'pulled';
+        }
+        /* 两边时间接近：保留原来的防抢档确认，避免两台设备同时在线对写 */
         var myDev = (window.CloudAuth.deviceId ? CloudAuth.deviceId() : '');
         var otherPlayed = d._dev && d._dev !== myDev && (Date.now() - numOf(d._at) < 300000);
         if (otherPlayed && !conflicting) {
@@ -8162,8 +8198,8 @@
         applyRemoteSave(d, '已加载云端存档');
         return 'pulled';
       }
-      var lr = localRawSave();
-      if (lr && numOf(lr.bag) > 0 && (ownerGet() === u || !ownerGet())) {
+      var lr2 = localRawSave();
+      if (lr2 && numOf(lr2.bag) > 0 && (ownerGet() === u || !ownerGet())) {
         cloudBaseRev = -1;
         return cloudPush(true).then(function () { return 'init'; });
       }

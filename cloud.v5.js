@@ -476,7 +476,11 @@
         /* 云端 rev 比我这边的基线大 → 别的设备写过，交给玩家决定，不静默覆盖 */
         /* 没带基线（旧版客户端）时退回用本地 rev 比较，绝不让旧档盖掉新档 */
         var ahead = rd && (baseRev !== null ? rRev > baseRev : rRev > (data && typeof data.rev === 'number' ? data.rev : 0));
-        if (ahead && !opt.force) {
+        /* 修订号落后但云端写入时间更新，也按“云端更新”处理，交给客户端按时间选新档 */
+        var rTime = rd ? Math.max(Number(rd.updatedAt) || 0, Number(rd._at) || 0) : 0;
+        var dTime = Math.max(Number(data && data.updatedAt) || 0, Number(data && data._at) || 0);
+        var timeAhead = !!rd && rTime > dTime + 2000;
+        if ((ahead || timeAhead) && !opt.force) {
           return { ok: false, code: 'conflict', remote: rd, rev: rRev };
         }
         var rev = (rRev < 0 ? 0 : rRev) + 1;
