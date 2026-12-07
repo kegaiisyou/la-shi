@@ -7775,7 +7775,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.6.39';
+  var LS_VER = '2026.12.6.40';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -7792,10 +7792,21 @@
       if (note) note.textContent = '当前版本 ' + LS_VER + '（云端响应超时，可稍后再试）';
     }, 6000);
     /* 先问数据库（不被 CDN 缓存），拿不到再退回静态 version.json */
+    function verCmp(a, b) {
+      var A = String(a || '').split('.'), B = String(b || '').split('.');
+      var n = Math.max(A.length, B.length);
+      for (var i = 0; i < n; i++) {
+        var x = parseInt(A[i] || '0', 10) || 0, y = parseInt(B[i] || '0', 10) || 0;
+        if (x !== y) return x > y ? 1 : -1;
+      }
+      return 0;
+    }
     function applyVer(v) {
       if (!v || !v.v) return;
+      /* 数据库可能还是旧值：只接受比当前候选更新的版本，避免旧 ls_meta 覆盖静态 version.json */
+      if (latestVer && verCmp(v.v, latestVer) <= 0) return;
       latestVer = v.v; latestMain = v.main || '';
-      var newer = v.v !== LS_VER;
+      var newer = verCmp(v.v, LS_VER) > 0;
       if (note) note.textContent = '当前版本 ' + LS_VER + ' · 云端 ' + v.v + (newer ? '（有新版本）' : '（已是最新）');
       if (newer) {
         var btn = $('verBtn');
@@ -7804,23 +7815,26 @@
       }
     }
     function finish() { done = true; clearTimeout(timer); }
+    var pending = 2;
+    function settled() { pending--; if (pending <= 0) finish(); }
     function fromJson() {
       fetch(CLOUD_HOST + '/version.json?t=' + Date.now(), { cache: 'no-store' })
         .then(function (r) { return r.json(); })
-        .then(function (v) { applyVer(v); finish(); })
+        .then(function (v) { applyVer(v); settled(); })
         .catch(function () {
-          finish();
-          if (note) note.textContent = '当前版本 ' + LS_VER + '（无法连接云端）';
+          settled();
+          if (note && !latestVer) note.textContent = '当前版本 ' + LS_VER + '（无法连接云端）';
         });
     }
-    var dbCall = (window.CloudAuth && CloudAuth.metaGet) ? CloudAuth.metaGet('version') : null;
-    if (dbCall && dbCall.then) {
-      dbCall.then(function (v) {
-        if (v && v.v) { applyVer(v); finish(); } else { fromJson(); }
-      }).catch(fromJson);
-    } else {
-      fromJson();
+    function fromDb() {
+      if (!(window.CloudAuth && CloudAuth.metaGet)) { settled(); return; }
+      CloudAuth.metaGet('version').then(function (v) {
+        if (v && v.v) applyVer(v);
+        settled();
+      }).catch(function () { settled(); });
     }
+    fromJson();
+    fromDb();
   }
   $('verBtn').addEventListener('click', function () {
     if (latestMain && latestVer && latestVer !== LS_VER) {

@@ -149,3 +149,9 @@ test('浮窗避开底栏并在面板打开时收起', () => {
   assert.match(code, /menuOverlay'\)\.classList\.contains\('show'\)\) return true/);
   assert.match(html, /M12 20\.2C12 20\.2 4\.2 15\.4/);
 });
+
+test('检查更新不被旧的数据库版本回退', () => {
+  assert.match(code, /function verCmp\(a, b\)/);
+  assert.match(code, /if \(latestVer && verCmp\(v\.v, latestVer\) <= 0\) return;/);
+  assert.match(code, /fromJson\(\);\s*fromDb\(\);/);
+});
