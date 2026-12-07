@@ -2812,9 +2812,9 @@
 .eq-top { padding: 10px 12px 8px; }
 .eq-vital b { font-size: 17px; }
 .equip-grid {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px;
-  grid-template-areas: "h f t" "w b s" "g l e" "sp sp sp";
-  grid-template-rows: 54px 54px 54px 46px; grid-auto-rows: 54px;
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px;
+  grid-template-areas: "w a" "h s" "m m" "sp sp";
+  grid-template-rows: 56px 56px 50px 46px; grid-auto-rows: 56px;
   max-width: 252px; margin: 0 auto 2px;
 }
 .equip-slot {
@@ -3931,7 +3931,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.6.44</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.6.45</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -4025,9 +4025,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.6.44.js"></script>
-<script src="cloud.2026.12.6.44.js"></script>
-<script src="game.2026.12.6.44.js"></script>
+<script src="config.2026.12.6.45.js"></script>
+<script src="cloud.2026.12.6.45.js"></script>
+<script src="game.2026.12.6.45.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {

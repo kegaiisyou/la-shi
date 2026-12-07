@@ -1630,17 +1630,18 @@
     { id: 'towerkey', name: '挑战塔门票', icon: itemPic('towerkey'), out: 1, cost: 60, mat: { shards: 3 }, tech: 'towerkey1', desc: '守塔人只认这种旧铜票；塔越高，票越贵，也越难求。' },
     { id: 'recycle', name: '残渣回收', icon: itemPic('poop'), out: 50, cost: 0, outItem: 'poop', mat: { compressed: 10 }, tech: 'recycle1', desc: '压缩便便 ×10 回收成 50 坨便便' },
     { id: 'gold', name: '黄金便便', icon: itemPic('goldpoop'), out: 1, cost: 50, mat: { fertilizer: 1 }, tech: 'gold1', desc: '有机肥 ×1 + 便便 ×50 固化成 1 块' },
-    /* ---- 基础装备：压缩系 ---- */
-    { id: 'c_sword',  name: '压缩剑',   icon: itemPic('c_sword'),  out: 1, equip: true, cost: 60,  mat: { compressed: 3 }, tech: 'compress1', lvNeed: 3,  desc: '压缩便便 ×3 + 便便 ×60 压成一把粗剑' },
-    { id: 'c_boots',  name: '压缩靴',   icon: itemPic('c_boots'),  out: 1, equip: true, cost: 50,  mat: { compressed: 2 }, tech: 'compress1', lvNeed: 4,  desc: '压缩便便 ×2 + 便便 ×50 压成一双短靴' },
-    { id: 'c_armor',  name: '压缩铠甲', icon: itemPic('c_armor'),  out: 1, equip: true, cost: 90,  mat: { compressed: 5 }, tech: 'compress1', lvNeed: 6,  desc: '压缩便便 ×5 + 便便 ×90 压成胸甲' },
-    { id: 'c_shield', name: '压缩盾',   icon: itemPic('c_shield'), out: 1, equip: true, cost: 80,  mat: { compressed: 4 }, tech: 'compress1', lvNeed: 7,  desc: '压缩便便 ×4 + 便便 ×80 压成圆盾' },
-    /* ---- 基础装备：面巾纸系 ---- */
-    { id: 't_helm',   name: '面巾纸兜帽', icon: itemPic('t_helm'),   out: 1, equip: true, cost: 40, mat: { tissue: 3 }, tech: 'tissue1', lvNeed: 8,  desc: '面巾纸 ×3 + 便便 ×40 缝成兜帽' },
-    { id: 't_gloves', name: '面巾纸护手', icon: itemPic('t_gloves'), out: 1, equip: true, cost: 50, mat: { tissue: 4 }, tech: 'tissue1', lvNeed: 9,  desc: '面巾纸 ×4 + 便便 ×50 缠成护手' },
-    { id: 't_robe',   name: '面巾纸长袍', icon: itemPic('t_robe'),   out: 1, equip: true, cost: 70, mat: { tissue: 5 }, tech: 'tissue1', lvNeed: 10, desc: '面巾纸 ×5 + 便便 ×70 缝成长袍' },
-    { id: 't_tome',   name: '面巾纸圣典', icon: itemPic('t_tome'),   out: 1, equip: true, cost: 90, mat: { tissue: 6 }, tech: 'tissue1', lvNeed: 12, desc: '面巾纸 ×6 + 便便 ×90 装订成册' },
-    { id: 'f_amulet', name: '风味护符', icon: itemPic('e_amulet'), out: 1, equip: true, cost: 120, mat: { fp_classic: 12 }, tech: 'ferment1', lvNeed: 12, desc: '经典味便便 ×12 + 便便 ×120 编成护符' },
+    /* ---- 基础装备：压缩系 5 件 ---- */
+    { id: 'c_weapon', name: '压缩便铲', icon: itemPic('c_sword'),  out: 1, equip: true, cost: 60, mat: { compressed: 3 }, tech: 'compress1', lvNeed: 3, desc: '压缩便便 ×3 + 便便 ×60 压成一把重铲' },
+    { id: 'c_armor',  name: '压缩重甲', icon: itemPic('c_armor'),  out: 1, equip: true, cost: 90, mat: { compressed: 5 }, tech: 'compress1', lvNeed: 6, desc: '压缩便便 ×5 + 便便 ×90 压成重甲' },
+    { id: 'c_head',   name: '压缩头盔', icon: itemPic('c_shield'), out: 1, equip: true, cost: 80, mat: { compressed: 4 }, tech: 'compress1', lvNeed: 7, desc: '压缩便便 ×4 + 便便 ×80 压成头盔' },
+    { id: 'c_shoes',  name: '压缩重靴', icon: itemPic('c_boots'),  out: 1, equip: true, cost: 50, mat: { compressed: 2 }, tech: 'compress1', lvNeed: 4, desc: '压缩便便 ×2 + 便便 ×50 压成重靴' },
+    { id: 'c_amulet', name: '压缩核心符', icon: itemPic('e_lid'),  out: 1, equip: true, cost: 70, mat: { compressed: 4 }, tech: 'compress1', lvNeed: 8, desc: '压缩便便 ×4 + 便便 ×70 压成核心护符' },
+    /* ---- 基础装备：面巾纸系 5 件 ---- */
+    { id: 't_weapon', name: '面巾法杖', icon: itemPic('t_tome'),   out: 1, equip: true, cost: 90, mat: { tissue: 6 }, tech: 'tissue1', lvNeed: 12, desc: '面巾纸 ×6 + 便便 ×90 卷成法杖' },
+    { id: 't_armor',  name: '面巾法袍', icon: itemPic('t_robe'),   out: 1, equip: true, cost: 70, mat: { tissue: 5 }, tech: 'tissue1', lvNeed: 10, desc: '面巾纸 ×5 + 便便 ×70 缝成法袍' },
+    { id: 't_head',   name: '面巾法帽', icon: itemPic('t_helm'),   out: 1, equip: true, cost: 40, mat: { tissue: 3 }, tech: 'tissue1', lvNeed: 8,  desc: '面巾纸 ×3 + 便便 ×40 缝成法帽' },
+    { id: 't_shoes',  name: '面巾软履', icon: itemPic('t_gloves'), out: 1, equip: true, cost: 50, mat: { tissue: 4 }, tech: 'tissue1', lvNeed: 9,  desc: '面巾纸 ×4 + 便便 ×50 缠成软履' },
+    { id: 't_amulet', name: '面巾法坠', icon: itemPic('e_amulet'), out: 1, equip: true, cost: 70, mat: { tissue: 5 }, tech: 'tissue1', lvNeed: 10, desc: '面巾纸 ×5 + 便便 ×70 折成法坠' },
     /* ---- 炼金：炼的是便灵产出的「风味便便」，不是便灵本身 ---- */
     { id: 'alch_candy',  name: '炼金 · 糖果味便便', icon: itemPic('poop'), out: 10, outItem: 'fp_candy',  alch: true, flavor: 'candy',  cost: 6000,   mat: { compressed: 10, shards: 8 },  lvNeed: 16, dur: 120,
       desc: '压缩便便 ×10 + 塔碎片 ×8 熬成糖浆，炼出 10 份糖果味便便；没有糖果屎也能拿到升阶材料' },
@@ -2326,25 +2327,25 @@
   var REGION_NPCS = {
     sewer: [
       { id:'se_shop', name:'老屎壳郎', job:'杂货铺', talk:'下水道里什么都不缺，就是缺客人。',
-        goods:[{id:'glove',n:1,price:700},{id:'pants',n:1,price:700},{id:'moss',n:3,price:520},{id:'towerkey',n:1,price:600}] },
+        goods:[{id:'c_head',n:1,price:700},{id:'c_shoes',n:1,price:700},{id:'moss',n:3,price:520},{id:'towerkey',n:1,price:600}] },
       { id:'se_scrap', name:'拾荒小鬼', job:'收废品', talk:'塔越往上，票越金贵；急用的都来找我。',
-        goods:[{id:'compressed',n:2,price:900},{id:'boots',n:1,price:650}] }
+        goods:[{id:'compressed',n:2,price:900},{id:'c_amulet',n:1,price:650}] }
     ],
     marsh: [
       { id:'ma_moss', name:'苔农阿苔', job:'种苔人', talk:'苔要晒够三个日头才好用。',
         goods:[{id:'moss',n:6,price:1100},{id:'fertilizer',n:2,price:1800}] },
       { id:'ma_hunt', name:'猎人老枪', job:'跑山人', talk:'草原上跑得慢的，都成了肥料。',
-        goods:[{id:'sneaker',n:1,price:2400},{id:'shorts',n:1,price:2000}] }
+        goods:[{id:'n_shoes',n:1,price:2400},{id:'c_shoes',n:1,price:2000}] }
     ],
     orbit: [
       { id:'or_qm', name:'军需官', job:'军需处', talk:'补给按便便结算，不接受赊账。',
-        goods:[{id:'goggles',n:1,price:4200},{id:'sword',n:1,price:9000},{id:'ore',n:3,price:3600},{id:'towerkey',n:1,price:2600}] },
+        goods:[{id:'g_weapon',n:1,price:9000},{id:'t_head',n:1,price:4200},{id:'ore',n:3,price:3600},{id:'towerkey',n:1,price:2600}] },
       { id:'or_spirit', name:'便灵师·星', job:'便灵导师', talk:'便灵得喂，光靠时间涨不上去。', service:'spirit' }
     ],
     temple: [
       { id:'te_forge', name:'神殿铁匠', job:'装备强化', talk:'给我材料和便便，我让它更硬。', service:'forge' },
       { id:'te_pray', name:'卷纸神官', job:'神殿执事', talk:'碎片是从神像上掉下来的。',
-        goods:[{id:'shards',n:8,price:5200},{id:'scarf',n:1,price:3400},{id:'tissue',n:4,price:2600}] }
+        goods:[{id:'shards',n:8,price:5200},{id:'g_amulet',n:1,price:3400},{id:'tissue',n:4,price:2600}] }
     ],
     lava: [
       { id:'la_forge', name:'熔炉匠', job:'装备强化', talk:'火够旺，铁才认你。', service:'forge' },
@@ -2353,27 +2354,27 @@
     ],
     abyss: [
       { id:'ab_black', name:'黑市商人', job:'黑市', talk:'别说你见过我。',
-        goods:[{id:'mirror',n:1,price:32000},{id:'chain',n:1,price:40000},{id:'claw',n:1,price:76000}] },
+        goods:[{id:'d_weapon',n:1,price:76000},{id:'d_amulet',n:1,price:40000},{id:'d_head',n:1,price:32000}] },
       { id:'ab_forge', name:'蚀骨匠', job:'装备强化', talk:'深渊里的铁，得用深渊的火。', service:'forge' }
     ],
     ruins: [
       { id:'ru_pray', name:'古神低语', job:'神谕', talk:'……（它只是一直在念）',
-        goods:[{id:'essence',n:6,price:30000},{id:'coat',n:1,price:16000},{id:'visor',n:1,price:120000}] }
+        goods:[{id:'essence',n:6,price:30000},{id:'d_armor',n:1,price:16000},{id:'t_head',n:1,price:120000}] }
     ],
     drain: [
       { id:'dr_iron', name:'锈铁商', job:'铁器摊', talk:'锈是保护层，别嫌弃。',
-        goods:[{id:'boxing',n:1,price:52000},{id:'coat',n:1,price:48000},{id:'greaves',n:1,price:88000}] },
+        goods:[{id:'d_weapon',n:1,price:52000},{id:'d_armor',n:1,price:48000},{id:'g_shoes',n:1,price:88000}] },
       { id:'dr_body', name:'收尸人', job:'清道夫', talk:'打不过我的人都变成材料了。',
-        goods:[{id:'shards',n:20,price:38000},{id:'diamond',n:3,price:60000},{id:'armor',n:1,price:140000},{id:'aegis',n:1,price:135000}] }
+        goods:[{id:'shards',n:20,price:38000},{id:'diamond',n:3,price:60000},{id:'g_armor',n:1,price:140000},{id:'d_amulet',n:1,price:135000}] }
     ],
     cloud: [
       { id:'cl_maid', name:'云端侍女', job:'瓷宫仆役', talk:'请把鞋擦干净再进来。',
-        goods:[{id:'diamond',n:5,price:120000},{id:'gold',n:3,price:80000},{id:'halo',n:1,price:150000},{id:'wings',n:1,price:140000},{id:'tissue',n:8,price:12000}] },
+        goods:[{id:'diamond',n:5,price:120000},{id:'gold',n:3,price:80000},{id:'g_head',n:1,price:150000},{id:'g_shoes',n:1,price:140000},{id:'tissue',n:8,price:12000}] },
       { id:'cl_spirit', name:'便灵师·云', job:'便灵导师', talk:'喂养便灵，要先懂它。', service:'spirit' }
     ],
     voidend: [
       { id:'vo_walk', name:'虚无行者', job:'无', talk:'……', 
-        goods:[{id:'essence',n:20,price:160000},{id:'diamond',n:10,price:220000},{id:'hammer',n:1,price:260000},{id:'amulet',n:1,price:280000}] }
+        goods:[{id:'essence',n:20,price:160000},{id:'diamond',n:10,price:220000},{id:'g_weapon',n:1,price:260000},{id:'d_amulet',n:1,price:280000}] }
     ]
   };
   var exploreData = { region:'', progress:{}, kills:{}, boss:{}, gather:{}, enteredAt:0 };
@@ -2595,7 +2596,7 @@
     jade:    { n: '翡翠回春', t: 'leech', v: 0.16, d: '每次攻击回复 16% 伤害' },
     ice:     { n: '霜冻迟缓', t: 'atkdn', v: 0.15, d: '敌方攻击 -15%' },
     grape:   { n: '紫晶暴击', t: 'crit',  v: 0.22, d: '22% 概率暴击 ×2' },
-    lava:    { n: '熔岩爆发', t: 'burst', v: 2.2, d: '第 1 回合伤害 ×2.2' },
+    lava:    { n: '熔岩爆发', t: 'burst', v: 2.2, d: '第 1 回合魔法伤害 ×2.2 · 耗蓝 80', magic: true },
     rainbow: { n: '虹光连击', t: 'crit',  v: 0.3,  d: '30% 概率暴击 ×2' },
     shades:  { n: '酷炫瞄准', t: 'crit',  v: 0.26, d: '26% 概率暴击 ×2' },
     super:   { n: '超能护体', t: 'hp',    v: 0.16, d: '生命 +16%' },
@@ -2603,7 +2604,7 @@
     neon:    { n: '霓虹闪光', t: 'crit',  v: 0.34, d: '34% 概率暴击 ×2' },
     galaxy:  { n: '星轨吸附', t: 'hp',    v: 0.2,  d: '生命 +20%' },
     diamond: { n: '钻石坚硬', t: 'def',   v: 4,   d: '战斗防御 +4' },
-    mecha:   { n: '机甲过载', t: 'burst', v: 2.5,  d: '第 1 回合伤害 ×2.5' },
+    mecha:   { n: '机甲过载', t: 'burst', v: 2.5,  d: '第 1 回合魔法伤害 ×2.5 · 耗蓝 80', magic: true },
     dragon:  { n: '龙息灼烧', t: 'atkdn', v: 0.24, d: '敌方攻击 -24%' },
     ghost:   { n: '幽灵汲取', t: 'leech', v: 0.2,  d: '每次攻击回复 20% 伤害' },
     void:    { n: '虚空吞噬', t: 'crit',  v: 0.4,  d: '40% 概率暴击 ×2' }
@@ -2633,7 +2634,7 @@
     else if (sk.t === 'leech') { v = +(sk.v * m).toFixed(2); d = '每次攻击回复 ' + Math.round(v * 100) + '% 伤害'; }
     else { v = +(sk.v * m).toFixed(2); d = '第 1 回合伤害 ×' + v; }
     /* 施放时读的是 v，改 v 就真的变强了；d 同步重写 */
-    return { n: sk.n, t: sk.t, d: d, v: v };
+    return { n: sk.n, t: sk.t, d: d, v: v, magic: !!sk.magic };
   }
   function constelAdd(id) {
     id = id || curSkin;
@@ -2669,11 +2670,14 @@
     var sk = spiritSkill(curSkin);
     var hpMul = sk.t === 'hp' ? (1 + sk.v) : 1;
     var defAdd = sk.t === 'def' ? sk.v : 0;
-    if (k === 'atk') return spiritStat('atk') + b.atk + stock * 2 + cs.atk;
-    if (k === 'hp') return Math.round((spiritStat('hp') + b.hp + stock * 10 + cs.hp) * hpMul);
-    if (k === 'def') return spiritStat('def') + b.def + defAdd + cs.def;
-    if (k === 'crit') return cs.crit;
-    if (k === 'spd') return cs.spd;
+    var all = 1 + (b.allPct || 0);
+    if (k === 'atk') return Math.round((spiritStat('atk') + b.atk + stock * 2 + cs.atk) * (1 + (b.atkPct || 0)) * all);
+    if (k === 'hp') return Math.round((spiritStat('hp') + b.hp + stock * 10 + cs.hp) * (1 + (b.hpPct || 0)) * all * hpMul);
+    if (k === 'def') return Math.round((spiritStat('def') + b.def + defAdd + cs.def) * (1 + (b.defPct || 0)) * all);
+    if (k === 'crit') return +((cs.crit + (b.crit || 0)).toFixed(1));
+    if (k === 'spd') return Math.round(cs.spd + (b.spd || 0));
+    if (k === 'mana') return Math.round((100 + (b.mana || 0)) * (1 + (b.manaPct || 0)) * all);
+    if (k === 'magic') return Math.round((b.magic || 0) * (1 + (b.magicPct || 0)) * all);
     return 0;
   }
   function makeFieldEnemy(mi, opts) {
@@ -2743,7 +2747,12 @@
       log: ['遭遇 · ' + title],
       playerHp: playerStat('hp'), playerMaxHp: playerStat('hp'),
       playerAtk: playerStat('atk'), playerDef: playerStat('def'),
-      playerCrit: playerStat('crit'), playerSpd: playerStat('spd'), turn: 0
+      playerCrit: playerStat('crit'), playerSpd: playerStat('spd'),
+      playerMagic: playerStat('magic'), playerMp: playerStat('mana'), playerMaxMp: playerStat('mana'),
+      playerMpRegen: Math.round(playerStat('mana') * (0.10 + (equipBonus().manaRegen || 0))),
+      playerDmgReduce: equipBonus().dmgReduce || 0, playerLifeSteal: equipBonus().lifeSteal || 0,
+      playerLowHpAtk: equipBonus().lowHpAtk || 0, playerMagicAmp: equipBonus().magicAmp || 0,
+      playerManaCostDown: equipBonus().manaCostDown || 0, manaRegen: equipBonus().manaRegen || 0, turn: 0
     };
     exploreTimerStop();
     renderTowerPanel();
@@ -2793,6 +2802,19 @@
 
   /* ---- 探索/战斗中锁装备与便灵：中途改数值会让战斗结算错乱 ---- */
   function gearLocked() { return !!(towerBattle || exploreView); }
+  function battleInitFields() {
+    var eb = equipBonus(), maxMp = Math.max(1, playerStat('mana'));
+    return {
+      playerHp: playerStat('hp'), playerMaxHp: playerStat('hp'),
+      playerAtk: playerStat('atk'), playerDef: playerStat('def'),
+      playerCrit: playerStat('crit'), playerSpd: playerStat('spd'),
+      playerMagic: playerStat('magic'), playerMp: maxMp, playerMaxMp: maxMp,
+      playerMpRegen: Math.round(maxMp * (0.10 + (eb.manaRegen || 0))),
+      playerDmgReduce: eb.dmgReduce || 0, playerLifeSteal: eb.lifeSteal || 0,
+      playerLowHpAtk: eb.lowHpAtk || 0, playerMagicAmp: eb.magicAmp || 0,
+      playerManaCostDown: eb.manaCostDown || 0, manaRegen: eb.manaRegen || 0
+    };
+  }
   function gearLockWhy() { return towerBattle ? '战斗进行中' : (exploreView ? '探索进行中' : ''); }
   function gearBlock() { toast(gearLockWhy() + ' · 无法更换'); return true; }
 
@@ -2826,7 +2848,12 @@
       log: ['开战 · ' + fl.name],
       playerHp: playerStat('hp'), playerMaxHp: playerStat('hp'),
       playerAtk: playerStat('atk'), playerDef: playerStat('def'),
-      playerCrit: playerStat('crit'), playerSpd: playerStat('spd'), turn: 0
+      playerCrit: playerStat('crit'), playerSpd: playerStat('spd'),
+      playerMagic: playerStat('magic'), playerMp: playerStat('mana'), playerMaxMp: playerStat('mana'),
+      playerMpRegen: Math.round(playerStat('mana') * (0.10 + (equipBonus().manaRegen || 0))),
+      playerDmgReduce: equipBonus().dmgReduce || 0, playerLifeSteal: equipBonus().lifeSteal || 0,
+      playerLowHpAtk: equipBonus().lowHpAtk || 0, playerMagicAmp: equipBonus().magicAmp || 0,
+      playerManaCostDown: equipBonus().manaCostDown || 0, manaRegen: equipBonus().manaRegen || 0, turn: 0
     };
     renderTowerPanel();
     towerTickStart();
@@ -2847,24 +2874,56 @@
 
   function groupAlive(b) { return (b.enemies || []).filter(function (e) { return e.hp > 0; }); }
   function groupHp(b) { var v = 0; (b.enemies || []).forEach(function (e) { v += Math.max(0, e.hp); }); return v; }
+  function battleRegenMana(b) {
+    if (!b) return;
+    if (typeof b.playerMaxMp !== 'number') { b.playerMaxMp = playerStat('mana'); b.playerMp = b.playerMaxMp; b.playerMagic = playerStat('magic'); }
+    var rg = Math.max(1, Math.round(b.playerMaxMp * (0.10 + (b.manaRegen || 0))));
+    b.playerMp = Math.min(b.playerMaxMp, (b.playerMp || 0) + rg);
+  }
+  function battlePlayerStrike(b, def) {
+    var sk = b.skill || null, crit = Math.random() * 100 < numOf(b.playerCrit);
+    var atk = b.playerAtk;
+    if (b.playerHp < b.playerMaxHp * 0.5) atk = Math.round(atk * (1 + (b.playerLowHpAtk || 0)));
+    var magic = false, cost = 0, pDmg, burst = !!(sk && sk.t === 'burst');
+    if (sk && sk.t === 'burst' && sk.magic) {
+      cost = Math.max(1, Math.round(80 * (1 - (b.playerManaCostDown || 0))));
+      if ((b.playerMp || 0) >= cost) {
+        magic = true;
+        b.playerMp -= cost;
+        pDmg = Math.max(1, Math.max(atk, Math.round(atk * 0.8 + (b.playerMagic || 0) * 1.2)) - def + Math.floor(Math.random() * 3));
+      } else {
+        burst = false;
+        pDmg = Math.max(1, atk - def + Math.floor(Math.random() * 3));
+      }
+    } else {
+      pDmg = Math.max(1, atk - def + Math.floor(Math.random() * 3));
+    }
+    if (sk && sk.t === 'crit' && Math.random() < sk.v) crit = true;
+    if (burst) pDmg = Math.round(pDmg * sk.v);
+    if (magic) pDmg = Math.round(pDmg * (1 + (b.playerMagicAmp || 0)));
+    if (crit) pDmg *= 2;
+    return { dmg: pDmg, crit: crit, magic: magic, cost: cost, burst: burst };
+  }
   function battleGroupTick(b) {
     b.turn++;
     var alive = groupAlive(b);
     if (!alive.length) { b.hp = 0; battleWin(); return; }
     var e = alive[0];
     var sk = b.skill || null;
-    var crit = Math.random() * 100 < numOf(b.playerCrit);
-    var pDmg = Math.max(1, b.playerAtk - e.def + Math.floor(Math.random() * 3));
-    if (sk && sk.t === 'burst') { pDmg = Math.round(pDmg * sk.v); b.log.push('【' + sk.n + '】爆发！'); }
-    if (sk && sk.t === 'crit' && Math.random() < sk.v) crit = true;
-    if (crit) pDmg *= 2;
+    battleRegenMana(b);
+    var hit = battlePlayerStrike(b, e.def);
+    var pDmg = hit.dmg;
+    if (hit.burst) b.log.push('【' + sk.n + '】' + (hit.magic ? '魔法爆发 · 耗蓝 ' + hit.cost + '！' : '爆发！'));
+    else if (sk && sk.t === 'burst') b.log.push('【' + sk.n + '】法力不足 · 普攻');
     if (e.skill && e.skill.t === 'guard') pDmg = Math.round(pDmg * 0.8);
     e.hp -= pDmg;
-    b.log.push((crit ? '暴击 · ' : '') + '你 → ' + e.name + ' ' + pDmg + '点伤害');
+    b.log.push((hit.crit ? '暴击 · ' : '') + '你 → ' + e.name + ' ' + pDmg + '点伤害');
     if (sk && sk.t === 'leech') {
       var heal = Math.round(pDmg * sk.v);
       if (heal > 0) { b.playerHp = Math.min(b.playerMaxHp, b.playerHp + heal); b.log.push('【' + sk.n + '】回复 ' + heal); }
     }
+    var steal = Math.round(pDmg * (b.playerLifeSteal || 0));
+    if (steal > 0) { b.playerHp = Math.min(b.playerMaxHp, b.playerHp + steal); b.log.push('吸血 · 回复 ' + steal); }
     if (e.hp <= 0) b.log.push(e.name + ' 倒下了');
     if (!groupAlive(b).length) { b.hp = 0; battleWin(); return; }
 
@@ -2878,6 +2937,7 @@
       var hits = (es.t === 'double' && b.turn % 3 === 0) ? 2 : 1;
       for (var h = 0; h < hits; h++) {
         var eDmg = Math.max(1, eAtk - eDef + Math.floor(Math.random() * 2));
+        eDmg = Math.max(1, Math.round(eDmg * (1 - (b.playerDmgReduce || 0))));
         b.playerHp -= eDmg;
         b.log.push(en.name + ' → 你 ' + eDmg + '点伤害');
         if (es.t === 'leech') {
@@ -2907,15 +2967,13 @@
     b.turn++;
     var sk = b.skill || null;
     // Player attacks
-    var crit = Math.random() * 100 < numOf(b.playerCrit);
-    var pDmg = Math.max(1, b.playerAtk - b.def + Math.floor(Math.random()*3));
-    if (sk && sk.t === 'burst') {
-      pDmg = Math.round(pDmg * sk.v); b.log.push('【' + sk.n + '】爆发！');
-    }
-    if (sk && sk.t === 'crit' && Math.random() < sk.v) crit = true;
-    if (crit) pDmg *= 2;
+    battleRegenMana(b);
+    var hit = battlePlayerStrike(b, b.def);
+    var pDmg = hit.dmg;
+    if (hit.burst) b.log.push('【' + sk.n + '】' + (hit.magic ? '魔法爆发 · 耗蓝 ' + hit.cost + '！' : '爆发！'));
+    else if (sk && sk.t === 'burst') b.log.push('【' + sk.n + '】法力不足 · 普攻');
     b.hp -= pDmg;
-    b.log.push((crit ? '暴击 · ' : '') + '你 → ' + b.name + ' ' + pDmg + '点伤害');
+    b.log.push((hit.crit ? '暴击 · ' : '') + '你 → ' + b.name + ' ' + pDmg + '点伤害');
     if (sk && sk.t === 'leech') {
       var heal = Math.round(pDmg * sk.v);
       if (heal > 0) {
@@ -2923,11 +2981,17 @@
         b.log.push('【' + sk.n + '】回复 ' + heal);
       }
     }
+    var steal = Math.round(pDmg * (b.playerLifeSteal || 0));
+    if (steal > 0) {
+      b.playerHp = Math.min(b.playerMaxHp, b.playerHp + steal);
+      b.log.push('吸血 · 回复 ' + steal);
+    }
     if (b.hp <= 0) { battleWin(); return; }
     // Enemy attacks
     var eAtk = b.atk;
     if (sk && sk.t === 'atkdn') eAtk = Math.max(1, Math.round(b.atk * (1 - sk.v)));
     var eDmg = Math.max(1, eAtk - b.playerDef + Math.floor(Math.random()*2));
+    eDmg = Math.max(1, Math.round(eDmg * (1 - (b.playerDmgReduce || 0))));
     b.playerHp -= eDmg;
     b.log.push(b.name + ' → 你 ' + eDmg + '点伤害');
     if (b.playerHp <= 0) { battleLose(); return; }
@@ -3050,6 +3114,7 @@
     var arena = ARENAS[fl.arena] || ARENAS[0];
     var alive = groupAlive(t), totalHp = groupHp(t);
     var pPct = Math.max(0, Math.min(100, t.playerHp / t.playerMaxHp * 100));
+    var mpPct = Math.max(0, Math.min(100, (t.playerMp || 0) / Math.max(1, t.playerMaxMp || 1) * 100));
     var bar = function (pct, color) {
       return '<div class="g-bar"><i style="width:' + pct.toFixed(1) + '%;background:' + color + '"></i></div>';
     };
@@ -3080,7 +3145,10 @@
         '<div style="display:flex;align-items:baseline;gap:6px"><b>你的便灵</b>' +
           '<span class="set-sub" style="margin-left:auto">' + skinById(curSkin).name + ' · Lv.' + spiritLv(curSkin) + '</span></div>' +
         bar(pPct, 'linear-gradient(90deg,#8FD08A,#2E9B55)') +
+        bar(mpPct, 'linear-gradient(90deg,#8CC8FF,#3D7EE8)') +
         '<span class="set-sub">HP ' + Math.max(0, Math.round(t.playerHp)) + ' / ' + t.playerMaxHp +
+          ' · 法力 ' + Math.max(0, Math.round(t.playerMp || 0)) + ' / ' + (t.playerMaxMp || 0) +
+          ' · 法强 ' + (t.playerMagic || 0) +
           (t.poison ? ' · 中毒 ' + t.poison : '') + '</span>' +
       '</div>' +
       '<div class="cap-note" style="max-height:132px;overflow:auto">' + logs + '</div>' +
@@ -3104,6 +3172,7 @@
     if (t.enemies) return renderGroupBattle(t);
     var ePct = Math.max(0, Math.min(100, t.hp / t.maxHp * 100));
     var pPct = Math.max(0, Math.min(100, t.playerHp / t.playerMaxHp * 100));
+    var mpPct = Math.max(0, Math.min(100, (t.playerMp || 0) / Math.max(1, t.playerMaxMp || 1) * 100));
     var bar = function (pct, color) {
       return '<div style="height:9px;border-radius:5px;background:#F1E3C8;overflow:hidden;margin:5px 0 6px">' +
         '<i style="display:block;height:100%;width:' + pct.toFixed(1) + '%;border-radius:5px;' +
@@ -3129,7 +3198,10 @@
         '<div style="display:flex;align-items:baseline;gap:6px"><b>你的便灵</b>' +
           '<span class="set-sub" style="margin-left:auto">' + skinById(curSkin).name + ' · Lv.' + spiritLv(curSkin) + '</span></div>' +
         bar(pPct, 'linear-gradient(90deg,#8FD08A,#2E9B55)') +
+        bar(mpPct, 'linear-gradient(90deg,#8CC8FF,#3D7EE8)') +
         '<span class="set-sub">HP ' + Math.max(0, Math.round(t.playerHp)) + ' / ' + t.playerMaxHp +
+          ' · 法力 ' + Math.max(0, Math.round(t.playerMp || 0)) + ' / ' + (t.playerMaxMp || 0) +
+          ' · 法强 ' + (t.playerMagic || 0) +
           (t.ended ? '' : ' · 还能挨 ' + Math.max(0, Math.ceil(t.playerHp / Math.max(1, t.atk))) + ' 下') + '</span>' +
       '</div>' +
       '<div class="cap-note" style="max-height:132px;overflow:auto">' + logs + '</div>' +
@@ -3512,12 +3584,13 @@
     var rows = EQUIP_SLOTS.map(function (sl) {
       var it = equipItemDef(equipped[sl.id]);
       if (!it) return '';
-      var lv = equipLvOf(it.id), c = equipUpCost(it.id);
-      var maxed = lv >= 10;
+      var elv = equipLvOf(it.id), c = equipUpCost(it.id);
+      var cap = Math.min(EQUIP_MAX_LV, Math.max(1, lv));
+      var maxed = elv >= cap;
       return '<div class="forge-row"><span class="forge-ico">' + it.icon + '</span>' +
-        '<div class="forge-info"><b>' + it.name + ' <i>+' + lv + '</i></b>' +
-        '<span>' + (maxed ? '已满强化' : fmt(c.poop) + ' 便便 · 碎片 ' + c.shards + (c.diamond ? ' · 钻石 ' + c.diamond : '') + (c.crystal ? ' · 结晶 ' + c.crystal : '')) + '</span></div>' +
-        (maxed ? '' : '<button type="button" class="sm" data-eup="' + it.id + '">强化</button>') + '</div>';
+        '<div class="forge-info"><b>' + it.name + ' <i>Lv.' + elv + '</i></b>' +
+        '<span>' + (maxed ? (cap >= EQUIP_MAX_LV ? '已满级' : '需先提升角色等级') : fmt(c.poop) + ' 便便' + (c.n ? ' · ' + c.coreName + ' ' + c.n : '')) + '</span></div>' +
+        (maxed ? '' : '<button type="button" class="sm" data-eup="' + it.id + '">升级</button>') + '</div>';
     }).filter(Boolean).join('');
     return '<div class="forge-block">' + (rows || '<span class="rv-npc-talk">先穿上装备再来找我。</span>') + '</div>';
   }
@@ -3630,121 +3703,208 @@
       trinket:ico('<path d="M12 4.2l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L4.8 9.5l5-.7L12 4.2Z"/>')
     };
     var EQUIP_SLOTS = [
-    { id: 'head', name: '头饰', icon: itemPic('e_crown') },
-    { id: 'face', name: '面部', icon: itemPic('e_shades') },
-    { id: 'weapon', name: '武器', icon: itemPic('e_sword') },
-    { id: 'body', name: '身体', icon: itemPic('e_tee') },
-    { id: 'shield', name: '护盾', icon: itemPic('e_lid') },
-    { id: 'hands', name: '手套', icon: itemPic('e_glove') },
-    { id: 'legs', name: '下装', icon: itemPic('e_pants') },
-    { id: 'feet', name: '鞋子', icon: itemPic('e_boots') },
-    { id: 'trinket', name: '饰品', icon: itemPic('e_scarf') },
+    { id: 'weapon', name: '武器', icon: itemPic('e_spoon') },
+    { id: 'armor',  name: '防具', icon: itemPic('e_armor') },
+    { id: 'head',   name: '头饰', icon: itemPic('e_crown') },
+    { id: 'shoes',  name: '鞋子', icon: itemPic('e_boots') },
+    { id: 'amulet', name: '护符', icon: itemPic('e_amulet') }
   ];
-  /* 每件装备都给战斗加成：atk 攻击 / hp 生命 / def 防御
-     门槛越高（need 越大）的档位给得越多，同槽位两档之间是明确升级关系 */
-  var EQUIP_ITEMS = [
-    { id: 'crown',   slot: 'head',    name: '黄金便冠', icon: itemPic('e_crown'), need: 50,  atk: 2,  hp: 30, def: 0 },
-    { id: 'hat',     slot: 'head',    name: '星际礼帽', icon: itemPic('e_hat'), need: 200, atk: 6,  hp: 80, def: 0 },
-    { id: 'shades',  slot: 'face',    name: '酷炫墨镜', icon: itemPic('e_shades'), need: 15,  atk: 1,  hp: 0,  def: 0 },
-    { id: 'goggles', slot: 'face',    name: '护目镜',   icon: itemPic('e_goggles'), need: 150, atk: 4,  hp: 0,  def: 1 },
-    { id: 'spoon',   slot: 'weapon',  name: '黄金勺',   icon: itemPic('e_spoon'), need: 0,   atk: 1,  hp: 0,  def: 0 },
-    { id: 'sword',   slot: 'weapon',  name: '银河剑',   icon: itemPic('e_sword'), need: 300, atk: 12, hp: 0,  def: 0 },
-    { id: 'tee',     slot: 'body',    name: '休闲上衣', icon: itemPic('e_tee'), need: 0,   atk: 0,  hp: 20, def: 0 },
-    { id: 'coat',    slot: 'body',    name: '实验大褂', icon: itemPic('e_coat'), need: 120, atk: 0,  hp: 60, def: 2 },
-    { id: 'lid',     slot: 'shield',  name: '锅盖盾',   icon: itemPic('e_lid'), need: 30,  atk: 0,  hp: 0,  def: 2 },
-    { id: 'mirror',  slot: 'shield',  name: '镜面盾',   icon: itemPic('e_mirror'), need: 250, atk: 0,  hp: 40, def: 6 },
-    { id: 'glove',   slot: 'hands',   name: '棉手套',   icon: itemPic('e_glove'), need: 10,  atk: 1,  hp: 0,  def: 0 },
-    { id: 'boxing',  slot: 'hands',   name: '拳击手套', icon: itemPic('e_boxing'), need: 180, atk: 8,  hp: 0,  def: 0 },
-    { id: 'pants',   slot: 'legs',    name: '工装裤',   icon: itemPic('e_pants'), need: 0,   atk: 0,  hp: 0,  def: 1 },
-    { id: 'shorts',  slot: 'legs',    name: '沙滩裤',   icon: itemPic('e_shorts'), need: 80,  atk: 0,  hp: 30, def: 2 },
-    { id: 'boots',   slot: 'feet',    name: '雨靴',     icon: itemPic('e_boots'), need: 20,  atk: 0,  hp: 0,  def: 1 },
-    { id: 'sneaker', slot: 'feet',    name: '跑鞋',     icon: itemPic('e_sneaker'), need: 100, atk: 3,  hp: 0,  def: 1 },
-    { id: 'scarf',   slot: 'trinket', name: '围巾',     icon: itemPic('e_scarf'), need: 40,  atk: 0,  hp: 40, def: 0 },
-    { id: 'chain',   slot: 'trinket', name: '星链',     icon: itemPic('e_chain'), need: 500, atk: 6,  hp: 60, def: 3 },
-    /* 第三阶：深层地图与神殿 Boss 的产出，数值明显高于第二阶 */
-    { id: 'halo',    slot: 'head',    name: '神光环',   icon: itemPic('e_halo'), need: 900,  atk: 6,  hp: 120, def: 4 },
-    { id: 'visor',   slot: 'face',    name: '战术目镜', icon: itemPic('e_visor'), need: 850,  atk: 12, hp: 20,  def: 2 },
-    { id: 'hammer',  slot: 'weapon',  name: '星陨大锤', icon: itemPic('e_hammer'), need: 1100, atk: 20, hp: 30,  def: 2 },
-    { id: 'armor',   slot: 'body',    name: '星尘护甲', icon: itemPic('e_armor'), need: 1000, atk: 2,  hp: 160, def: 7 },
-    { id: 'aegis',   slot: 'shield',  name: '王者锅盖', icon: itemPic('e_aegis'), need: 950,  atk: 0,  hp: 100, def: 14 },
-    { id: 'claw',    slot: 'hands',   name: '虚空之爪', icon: itemPic('e_claw'), need: 1050, atk: 15, hp: 20,  def: 3 },
-    { id: 'greaves', slot: 'legs',    name: '星轨护腿', icon: itemPic('e_greaves'), need: 800,  atk: 2,  hp: 90,  def: 9 },
-    { id: 'wings',   slot: 'feet',    name: '疾风之翼', icon: itemPic('e_wings'), need: 780,  atk: 9,  hp: 30,  def: 5 },
-    { id: 'amulet',  slot: 'trinket', name: '便灵吊坠', icon: itemPic('e_amulet'), need: 1200, atk: 6,  hp: 130, def: 5 },
-    /* 基础装备：只能用材料制作，数值低于同槽位的探索/商店装备，胜在便宜好入手 */
-    { id: 'f_amulet', slot: 'trinket', name: '风味护符', icon: itemPic('e_amulet'), need: 0, atk: 3, hp: 40, def: 2, craftOnly: true },
-    { id: 'c_sword',  slot: 'weapon',  name: '压缩剑',     icon: itemPic('c_sword'), need: 0, atk: 5,  hp: 0,   def: 0, craftOnly: true },
-    { id: 'c_armor',  slot: 'body',    name: '压缩铠甲',   icon: itemPic('c_armor'), need: 0, atk: 0,  hp: 50,  def: 2, craftOnly: true },
-    { id: 'c_boots',  slot: 'feet',    name: '压缩靴',     icon: itemPic('c_boots'), need: 0, atk: 0,  hp: 10,  def: 2, craftOnly: true },
-    { id: 'c_shield', slot: 'shield',  name: '压缩盾',     icon: itemPic('c_shield'), need: 0, atk: 0,  hp: 20,  def: 4, craftOnly: true },
-    { id: 't_robe',   slot: 'body',    name: '面巾纸长袍', icon: itemPic('t_robe'), need: 0, atk: 1,  hp: 70,  def: 3, craftOnly: true },
-    { id: 't_tome',   slot: 'trinket', name: '面巾纸圣典', icon: itemPic('t_tome'), need: 0, atk: 3,  hp: 40,  def: 1, craftOnly: true },
-    { id: 't_helm',   slot: 'head',    name: '面巾纸兜帽', icon: itemPic('t_helm'), need: 0, atk: 0,  hp: 30,  def: 1, craftOnly: true },
-    { id: 't_gloves', slot: 'hands',   name: '面巾纸护手', icon: itemPic('t_gloves'), need: 0, atk: 2,  hp: 0,   def: 1, craftOnly: true }
-  ];
-  /* 套装只认穿上身的件数；没有「九槽全满」这种大锅饭加成 */
+  /* 五套装备：每套五件，共用五条槽位曲线；套装只改系数和效果 */
   var EQUIP_SETS = [
-    { id: 'starter', name: '新手套装',
-      ids: ['spoon', 'tee', 'pants', 'boots'],
-      tiers: [{ n: 2, atk: 1, hp: 10, def: 0 }, { n: 4, atk: 3, hp: 40, def: 3 }] },
-    { id: 'compress', name: '压缩便便套装',
-      ids: ['c_sword', 'c_boots', 'c_armor', 'c_shield'],
-      tiers: [{ n: 2, atk: 2, hp: 0, def: 2 }, { n: 4, atk: 6, hp: 40, def: 4 }] },
-    { id: 'tissue', name: '面巾纸套装',
-      ids: ['t_helm', 't_gloves', 't_robe', 't_tome'],
-      tiers: [{ n: 2, atk: 0, hp: 25, def: 1 }, { n: 4, atk: 4, hp: 50, def: 2 }] }
+    { id: 'starter', name: '新手套', core: 'shards', coreName: '新手徽章',
+      slots: {
+        weapon: { hp: 200,  atk: 160, def: 0,   magic: 0,   mana: 0,  crit: 6,  spd: 0 },
+        armor:  { hp: 1200, atk: 0,   def: 130, magic: 0,   mana: 0,  crit: 0,  spd: 0 },
+        head:   { hp: 800,  atk: 0,   def: 90,  magic: 0,   mana: 0,  crit: 0,  spd: 0 },
+        shoes:  { hp: 400,  atk: 0,   def: 80,  magic: 0,   mana: 0,  crit: 0,  spd: 30 },
+        amulet: { hp: 400,  atk: 140, def: 0,   magic: 0,   mana: 0,  crit: 6,  spd: 0 }
+      },
+      tiers: [
+        { n: 2, allPct: 0.03, desc: '全属性 +3%' },
+        { n: 4, allPct: 0.05, desc: '全属性 +5%' }
+      ] },
+    { id: 'compress', name: '压缩便便套装', core: 'compressed', coreName: '压缩核心',
+      slots: {
+        weapon: { hp: 220,  atk: 120, def: 0,   magic: 0, mana: 0, crit: 4, spd: 0 },
+        armor:  { hp: 1320, atk: 0,   def: 182, magic: 0, mana: 0, crit: 0, spd: 0 },
+        head:   { hp: 880,  atk: 0,   def: 126, magic: 0, mana: 0, crit: 0, spd: 0 },
+        shoes:  { hp: 440,  atk: 0,   def: 112, magic: 0, mana: 0, crit: 0, spd: 20 },
+        amulet: { hp: 440,  atk: 105, def: 0,   magic: 0, mana: 0, crit: 4, spd: 0 }
+      },
+      tiers: [
+        { n: 2, defPct: 0.10, desc: '防御 +10%' },
+        { n: 4, defPct: 0.20, dmgReduce: 0.15, desc: '受到伤害 -15%，防御 +20%' }
+      ] },
+    { id: 'gold', name: '黄金便便套装', core: 'gold', coreName: '黄金核心',
+      slots: {
+        weapon: { hp: 170, atk: 216, def: 0,  magic: 0, mana: 0, crit: 10, spd: 0 },
+        armor:  { hp: 1020, atk: 0,  def: 98, magic: 0, mana: 0, crit: 0,  spd: 0 },
+        head:   { hp: 680,  atk: 0,  def: 68, magic: 0, mana: 0, crit: 0,  spd: 0 },
+        shoes:  { hp: 340,  atk: 0,  def: 59, magic: 0, mana: 0, crit: 0,  spd: 30 },
+        amulet: { hp: 340,  atk: 189, def: 0,  magic: 0, mana: 0, crit: 10, spd: 0 }
+      },
+      tiers: [
+        { n: 2, atkPct: 0.08, desc: '攻击 +8%' },
+        { n: 4, atkPct: 0.15, crit: 8, desc: '攻击 +15%，暴击率 +8%' }
+      ] },
+    { id: 'leech', name: '吸血便便套装', core: 'essence', coreName: '吸血核心',
+      slots: {
+        weapon: { hp: 230,  atk: 160, def: 0,  magic: 0, mana: 0, crit: 6, spd: 0 },
+        armor:  { hp: 1380, atk: 0,  def: 117, magic: 0, mana: 0, crit: 0, spd: 0 },
+        head:   { hp: 920,  atk: 0,  def: 81,  magic: 0, mana: 0, crit: 0, spd: 0 },
+        shoes:  { hp: 460,  atk: 0,  def: 72,  magic: 0, mana: 0, crit: 0, spd: 28 },
+        amulet: { hp: 460,  atk: 140, def: 0,  magic: 0, mana: 0, crit: 6, spd: 0 }
+      },
+      tiers: [
+        { n: 2, hpPct: 0.10, desc: '生命 +10%' },
+        { n: 4, lifeSteal: 0.08, lowHpAtk: 0.15, desc: '攻击吸血 8%，半血时攻击 +15%' }
+      ] },
+    { id: 'tissue', name: '面巾纸套装', core: 'tissue', coreName: '纸浆核心',
+      slots: {
+        weapon: { hp: 200,  atk: 80,  def: 0,  magic: 120, mana: 50, crit: 0, spd: 0 },
+        armor:  { hp: 1000, atk: 0,   def: 70, magic: 0,   mana: 60, crit: 0, spd: 0 },
+        head:   { hp: 600,  atk: 0,   def: 50, magic: 60,  mana: 60, crit: 0, spd: 0 },
+        shoes:  { hp: 300,  atk: 0,   def: 40, magic: 0,   mana: 50, crit: 0, spd: 25 },
+        amulet: { hp: 300,  atk: 0,   def: 0,  magic: 120, mana: 80, crit: 8, spd: 0 }
+      },
+      tiers: [
+        { n: 2, manaPct: 0.20, magicPct: 0.10, desc: '法力上限 +20%，法强 +10%' },
+        { n: 4, magicAmp: 0.25, manaCostDown: 0.20, manaRegen: 0.05,
+          desc: '魔法伤害 +25%，技能耗蓝 -20%，每回合额外回蓝 +5%' }
+      ] }
   ];
-  /* 这套装备属于哪一套套装；一件只归一套 */
+  function equipSetById(id) { for (var i = 0; i < EQUIP_SETS.length; i++) if (EQUIP_SETS[i].id === id) return EQUIP_SETS[i]; return null; }
   function equipSetFor(id) {
-    for (var i = 0; i < EQUIP_SETS.length; i++) {
-      if (EQUIP_SETS[i].ids.indexOf(id) >= 0) return EQUIP_SETS[i];
-    }
+    for (var i = 0; i < EQUIP_ITEMS.length; i++) if (EQUIP_ITEMS[i].id === id) return equipSetById(EQUIP_ITEMS[i].set);
     return null;
   }
-  /* 把套装写在该装备自己的说明里，不再单独堆到装备栏底部 */
-  function equipSetDesc(id) {
-    var set = equipSetFor(id);
-    if (!set) return '';
-    var count = equipSetCount(set);
-    var tiers = set.tiers.map(function (tier) {
-      var st = [];
-      if (tier.atk) st.push('攻+' + tier.atk);
-      if (tier.hp) st.push('生+' + tier.hp);
-      if (tier.def) st.push('防+' + tier.def);
-      return tier.n + '件 ' + st.join('/');
-    }).join(' · ');
-    return set.name + ' ' + count + '/' + set.ids.length + ' 件 · ' + tiers;
-  }
+  var EQUIP_ITEMS = [
+    { id:'n_weapon', set:'starter', slot:'weapon', name:'实习便勺', icon:itemPic('e_spoon'), need:0, craftOnly:true },
+    { id:'n_armor',  set:'starter', slot:'armor',  name:'见习便衣', icon:itemPic('e_tee'),   need:0, craftOnly:true },
+    { id:'n_head',   set:'starter', slot:'head',   name:'纸便帽',   icon:itemPic('e_hat'),   need:0, craftOnly:true },
+    { id:'n_shoes',  set:'starter', slot:'shoes',  name:'防滑便靴', icon:itemPic('e_boots'), need:0, craftOnly:true },
+    { id:'n_amulet', set:'starter', slot:'amulet', name:'初心便符', icon:itemPic('e_amulet'),need:0, craftOnly:true },
+
+    { id:'c_weapon', set:'compress', slot:'weapon', name:'压缩便铲', icon:itemPic('c_sword'),  need:0, craftOnly:true },
+    { id:'c_armor',  set:'compress', slot:'armor',  name:'压缩重甲', icon:itemPic('c_armor'),  need:0, craftOnly:true },
+    { id:'c_head',   set:'compress', slot:'head',   name:'压缩头盔', icon:itemPic('c_shield'), need:0, craftOnly:true },
+    { id:'c_shoes',  set:'compress', slot:'shoes',  name:'压缩重靴', icon:itemPic('c_boots'),  need:0, craftOnly:true },
+    { id:'c_amulet', set:'compress', slot:'amulet', name:'压缩核心符', icon:itemPic('e_lid'),  need:0, craftOnly:true },
+
+    { id:'g_weapon', set:'gold', slot:'weapon', name:'黄金便杖', icon:itemPic('e_spoon'), need:300 },
+    { id:'g_armor',  set:'gold', slot:'armor',  name:'黄金便甲', icon:itemPic('e_armor'), need:300 },
+    { id:'g_head',   set:'gold', slot:'head',   name:'黄金便冠', icon:itemPic('e_crown'), need:300 },
+    { id:'g_shoes',  set:'gold', slot:'shoes',  name:'黄金便靴', icon:itemPic('e_wings'), need:300 },
+    { id:'g_amulet', set:'gold', slot:'amulet', name:'黄金便坠', icon:itemPic('e_chain'), need:300 },
+
+    { id:'d_weapon', set:'leech', slot:'weapon', name:'吸血便刺', icon:itemPic('e_claw'),   need:500 },
+    { id:'d_armor',  set:'leech', slot:'armor',  name:'吸血便袍', icon:itemPic('e_coat'),   need:500 },
+    { id:'d_head',   set:'leech', slot:'head',   name:'吸血面罩', icon:itemPic('e_visor'),  need:500 },
+    { id:'d_shoes',  set:'leech', slot:'shoes',  name:'吸血便履', icon:itemPic('e_sneaker'),need:500 },
+    { id:'d_amulet', set:'leech', slot:'amulet', name:'吸血便牙', icon:itemPic('e_scarf'),  need:500 },
+
+    { id:'t_weapon', set:'tissue', slot:'weapon', name:'面巾法杖', icon:itemPic('t_tome'),   need:0, craftOnly:true },
+    { id:'t_armor',  set:'tissue', slot:'armor',  name:'面巾法袍', icon:itemPic('t_robe'),   need:0, craftOnly:true },
+    { id:'t_head',   set:'tissue', slot:'head',   name:'面巾法帽', icon:itemPic('t_helm'),   need:0, craftOnly:true },
+    { id:'t_shoes',  set:'tissue', slot:'shoes',  name:'面巾软履', icon:itemPic('t_gloves'), need:0, craftOnly:true },
+    { id:'t_amulet', set:'tissue', slot:'amulet', name:'面巾法坠', icon:itemPic('e_amulet'), need:0, craftOnly:true }
+  ];
   var equipped = {};
-  /* 新手套装：开局就能穿在身上，四件都补齐；只补缺的那几件，不重复发 */
-  var STARTER_SET = ['tee', 'pants', 'boots'];
-  var STARTER_WEAPON = 'spoon';
-  function grantStarterSet(quiet) {
-    var got = 0;
-    STARTER_SET.forEach(function (id) {
-      var it = equipItemDef(id); if (!it) return;
-      if (bagCount(id) <= 0) { addItem(id, 1); got++; }
-      if (!equipped[it.slot]) equipped[it.slot] = id;
+  var equipLv = {};
+  var LEGACY_EQUIP_MAP = {
+    spoon:'n_weapon', tee:'n_armor', pants:'n_head', boots:'n_shoes',
+    crown:'g_head', hat:'n_head', shades:'n_head', goggles:'n_head',
+    sword:'g_weapon', hammer:'g_weapon', glove:'n_shoes', boxing:'d_weapon',
+    lid:'c_amulet', mirror:'d_amulet', shorts:'n_shoes', sneaker:'d_shoes',
+    scarf:'d_amulet', chain:'g_amulet', halo:'g_head', visor:'d_head',
+    armor:'g_armor', aegis:'d_amulet', claw:'d_weapon', greaves:'d_armor',
+    wings:'g_shoes', amulet:'d_amulet',
+    c_sword:'c_weapon', c_armor:'c_armor', c_boots:'c_shoes', c_shield:'c_head',
+    t_robe:'t_armor', t_tome:'t_weapon', t_helm:'t_head', t_gloves:'t_shoes',
+    f_amulet:'n_amulet'
+  };
+  var LEGACY_SLOT_DEFAULT = { head:'n_head', face:'n_head', weapon:'n_weapon', body:'n_armor',
+    shield:'n_amulet', hands:'n_shoes', legs:'n_head', feet:'n_shoes', trinket:'n_amulet' };
+  function legacyEquipId(id, slot) {
+    if (equipItemDef(id)) return id;
+    return LEGACY_EQUIP_MAP[id] || LEGACY_SLOT_DEFAULT[slot] || '';
+  }
+  function migrateLegacyEquipment() {
+    var next = {};
+    Object.keys(bagItems || {}).forEach(function (k) {
+      var nid = LEGACY_EQUIP_MAP[k];
+      if (nid && equipItemDef(nid)) next[nid] = (next[nid] || 0) + (Number(bagItems[k]) || 0);
+      else next[k] = bagItems[k];
     });
-    if (got && !quiet) toast('新手套装已上身 · 上衣/裤子/鞋');
-    return got;
+    bagItems = next;
+    var oldEq = equipped || {}, nextEq = {};
+    Object.keys(oldEq).forEach(function (sl) {
+      var oldId = oldEq[sl], nid = legacyEquipId(oldId, sl), it = equipItemDef(nid);
+      if (!it) return;
+      if (!nextEq[it.slot]) nextEq[it.slot] = nid;
+      if (!bagItems[nid]) bagItems[nid] = 1;
+    });
+    equipped = nextEq;
+    var oldLv = equipLv || {}, nextLv = {};
+    Object.keys(oldLv).forEach(function (id) {
+      var nid = legacyEquipId(id), it = equipItemDef(nid); if (!it) return;
+      var lv = clampInt(1 + (clampInt(oldLv[id], 1, 10) - 1) * 9, 1, 90);
+      nextLv[nid] = Math.max(nextLv[nid] || 1, lv);
+    });
+    equipLv = nextLv;
   }
-  /* 新手武器由引导发：跳过引导也照发，不能少奖励 */
-  function grantStarterWeapon(quiet) {
-    var it = equipItemDef(STARTER_WEAPON); if (!it) return 0;
-    var got = 0;
-    if (bagCount(STARTER_WEAPON) <= 0) { addItem(STARTER_WEAPON, 1); got = 1; }
-    if (!equipped[it.slot]) equipped[it.slot] = STARTER_WEAPON;
-    if (!quiet) toast('黄金勺已装上武器槽');
-    return got;
-  }
+  var EQUIP_MAX_LV = 90;
+  var STARTER_SET = ['n_armor', 'n_head', 'n_shoes', 'n_amulet'];
+  var STARTER_WEAPON = 'n_weapon';
   function equipItemDef(id) {
     for (var i = 0; i < EQUIP_ITEMS.length; i++) if (EQUIP_ITEMS[i].id === id) return EQUIP_ITEMS[i];
     return null;
   }
-  /* 装备必须先作为物品在背包里获得；need 只保留为掉落/展示建议，不再直接解锁 */
+  function equipLevelCurve(lv) {
+    lv = clampInt(lv || 1, 1, EQUIP_MAX_LV);
+    var pts = [[1,0.027],[10,0.083],[30,0.217],[50,0.4],[70,0.667],[90,1]];
+    for (var i = 1; i < pts.length; i++) {
+      if (lv <= pts[i][0]) {
+        var a = pts[i-1], b = pts[i], t = (lv - a[0]) / (b[0] - a[0]);
+        return a[1] + (b[1] - a[1]) * t;
+      }
+    }
+    return 1;
+  }
+  function equipLvOf(id) { return clampInt(equipLv[id] || 1, 1, EQUIP_MAX_LV); }
+  function equipStatsAt(it, lv) {
+    if (!it) return { hp:0, atk:0, def:0, magic:0, mana:0, crit:0, spd:0 };
+    var set = equipSetById(it.set), base = (set && set.slots && set.slots[it.slot]) || {};
+    var m = equipLevelCurve(lv), out = {};
+    ['hp','atk','def','magic','mana','spd'].forEach(function(k){ out[k] = Math.round((base[k] || 0) * m); });
+    out.crit = +(((base.crit || 0) * m).toFixed(1));
+    return out;
+  }
+  function equipStatText(it, lv) {
+    var st = equipStatsAt(it, lv || equipLvOf(it.id)), out = [];
+    if (st.hp) out.push('生+' + st.hp);
+    if (st.atk) out.push('攻+' + st.atk);
+    if (st.def) out.push('防+' + st.def);
+    if (st.magic) out.push('法强+' + st.magic);
+    if (st.mana) out.push('法力+' + st.mana);
+    if (st.crit) out.push('暴击+' + st.crit + '%');
+    if (st.spd) out.push('速度+' + st.spd);
+    return out.join(' · ') || 'Lv.' + (lv || 1) + ' · 无加成';
+  }
+  function equipSetCount(set) {
+    var n = 0;
+    set && set.slots && EQUIP_SLOTS.forEach(function (sl) {
+      var id = equipped[sl.id], it = equipItemDef(id);
+      if (!it || it.set !== set.id || !equipUnlocked(it)) return;
+      n++;
+    });
+    return n;
+  }
+  function equipSetDesc(id) {
+    var set = equipSetFor(id); if (!set) return '';
+    return set.name + ' ' + equipSetCount(set) + '/5 · ' + set.tiers.map(function(t){ return t.n + '件 ' + t.desc; }).join(' · ');
+  }
   function equipUnlocked(it) { return !!it && bagCount(it.id) > 0; }
-  /* 已穿在身上的那件不占背包格子：背包显示数量要扣掉已装备的副本 */
   function equippedCount(id) {
     var n = 0;
     Object.keys(equipped).forEach(function (sl) { if (equipped[sl] === id) n++; });
@@ -3755,8 +3915,7 @@
     if (equipItemDef(id)) c -= equippedCount(id);
     return Math.max(0, c);
   }
-  var EQUIP_DROPS = ['spoon','glove','tee','pants','lid','shades','shorts','boots','crown','hat','sneaker','coat','goggles','boxing','mirror','sword','scarf','chain',
-    'halo','visor','hammer','armor','aegis','claw','greaves','wings','amulet'];
+  var EQUIP_DROPS = EQUIP_ITEMS.filter(function(it){ return !it.craftOnly; }).map(function(it){ return it.id; });
   function grantEquip(id, n, why) {
     var it = equipItemDef(id); if (!it) return false;
     addItem(id, n || 1);
@@ -3764,68 +3923,69 @@
     toast('获得装备 · ' + it.name + (why ? '（' + why + '）' : ''));
     return true;
   }
-  function statText(it) {
-    var o = [];
-    if (it.atk) o.push('攻+' + it.atk);
-    if (it.hp) o.push('生+' + it.hp);
-    if (it.def) o.push('防+' + it.def);
-    return o.join(' · ') || '无加成';
+  function statText(it) { return equipStatText(it, equipLvOf(it.id)); }
+  function grantStarterSet(quiet) {
+    var got = 0;
+    STARTER_SET.forEach(function (id) {
+      var it = equipItemDef(id); if (!it) return;
+      if (bagCount(id) <= 0) { addItem(id, 1); got++; }
+      if (!equipped[it.slot]) equipped[it.slot] = id;
+    });
+    if (got && !quiet) toast('新手套已上身 · 防具/头饰/鞋子/护符');
+    return got;
   }
-  /* 统计当前装备的战斗加成：装备本体 + 已穿套装的分档属性，不再有九槽全满加成 */
-  var equipLv = {};                    /* 装备强化等级：{ 装备id: 1~10 } */
-  var EQUIP_MAX_LV = 10;
-  function equipLvOf(id) { return clampInt(equipLv[id] || 1, 1, EQUIP_MAX_LV); }
-  function equipMul(id) { return 1 + (equipLvOf(id) - 1) * 0.18; }
+  function grantStarterWeapon(quiet) {
+    var it = equipItemDef(STARTER_WEAPON); if (!it) return 0;
+    var got = 0;
+    if (bagCount(STARTER_WEAPON) <= 0) { addItem(STARTER_WEAPON, 1); got = 1; }
+    if (!equipped[it.slot]) equipped[it.slot] = STARTER_WEAPON;
+    if (!quiet) toast('实习便勺已装上武器槽');
+    return got;
+  }
   function equipUpCost(id) {
-    var lv = equipLvOf(id);
-    return { poop: Math.round(3000 * Math.pow(1.85, lv - 1) / 100) * 100, shards: Math.ceil(lv / 2),
-      diamond: lv >= 8 ? 1 : 0, crystal: lv >= 7 ? 1 : 0 };
+    var lv = equipLvOf(id), set = equipSetFor(id); if (!set) return { poop:0, core:'', n:0 };
+    var next = lv + 1, gate = { 10:5, 30:10, 50:20, 70:40, 90:80 }[next] || 0;
+    return { poop: Math.round(500 * Math.pow(lv, 1.35) / 10) * 10, core: set.core, coreName: set.coreName, n: gate, gate: gate };
   }
   function equipUpgrade(id) {
     if (gearLocked()) return gearBlock();
     var it = equipItemDef(id); if (!it) return;
-    if (equipLvOf(id) >= EQUIP_MAX_LV) return toast('已经是满强化了');
+    var cap = Math.min(EQUIP_MAX_LV, Math.max(1, lv || 1));
+    if (equipLvOf(id) >= cap) return toast(cap >= EQUIP_MAX_LV ? '已经是满级了' : '装备等级不能超过角色等级');
     var c = equipUpCost(id);
     if (rawPoop < c.poop) return toast('便便不够 · 需要 ' + fmt(c.poop));
-    if (bagCount('shards') < c.shards) return toast('塔碎片不够 · 需要 ' + c.shards);
-    if (c.diamond && bagCount('diamond') < c.diamond) return toast('钻石不够 · 需要 ' + c.diamond);
-    if (c.crystal && bagCount('crystal') < c.crystal) return toast('虚空结晶不够 · 需要 ' + c.crystal);
-    takeRaw(c.poop); takeItem('shards', c.shards);
-    if (c.diamond) takeItem('diamond', c.diamond);
-    if (c.crystal) takeItem('crystal', c.crystal);
+    if (c.n && bagCount(c.core) < c.n) return toast((c.coreName || c.core) + '不够 · 需要 ' + c.n);
+    takeRaw(c.poop);
+    if (c.n) takeItem(c.core, c.n);
     equipLv[id] = equipLvOf(id) + 1;
     persist(); renderEquipPanel(); renderTowerPanel(); renderStatPanel();
-    sfxUnlock(); toast(it.name + ' 强化到 +' + equipLv[id]);
-  }
-  function equipSetCount(set) {
-    var n = 0;
-    set.ids.forEach(function (id) {
-      var it = equipItemDef(id);
-      if (it && equipUnlocked(it) && equipped[it.slot] === id) n++;
-    });
-    return n;
+    sfxUnlock(); toast(it.name + ' 升到 Lv.' + equipLv[id]);
   }
   function equipBonus() {
-    var res = { atk: 0, hp: 0, def: 0, slots: 0, sets: [] };
+    var res = { hp:0, atk:0, def:0, magic:0, mana:0, crit:0, spd:0,
+      atkPct:0, hpPct:0, defPct:0, magicPct:0, manaPct:0, allPct:0,
+      dmgReduce:0, lifeSteal:0, lowHpAtk:0, magicAmp:0, manaCostDown:0, manaRegen:0,
+      slots:0, sets:[] };
     EQUIP_SLOTS.forEach(function (sl) {
       var it = equipItemDef(equipped[sl.id]);
       if (!it || !equipUnlocked(it)) return;
       res.slots++;
-      var m = equipMul(it.id);
-      res.atk += Math.round((it.atk || 0) * m); res.hp += Math.round((it.hp || 0) * m); res.def += Math.round((it.def || 0) * m);
+      var st = equipStatsAt(it, equipLvOf(it.id));
+      ['hp','atk','def','magic','mana','crit','spd'].forEach(function(k){ res[k] += st[k] || 0; });
     });
     res.sets = EQUIP_SETS.map(function (set) {
       var count = equipSetCount(set), active = [];
       set.tiers.forEach(function (tier) {
         if (count < tier.n) return;
         active.push(tier.n);
-        res.atk += tier.atk || 0; res.hp += tier.hp || 0; res.def += tier.def || 0;
+        ['atkPct','hpPct','defPct','magicPct','manaPct','allPct','dmgReduce','lifeSteal','lowHpAtk','magicAmp','manaCostDown','manaRegen','crit'].forEach(function(k){
+          if (tier[k]) res[k] += tier[k];
+        });
       });
-      return { id: set.id, name: set.name, count: count, total: set.ids.length, tiers: set.tiers, active: active };
+      return { id:set.id, name:set.name, count:count, total:5, tiers:set.tiers, active:active };
     });
     return res;
   }
-
   function need(n) { return 10 * n * n; }
   function levelFrom(n) { var l = 1; while (n >= need(l)) l++; return l; }
   function currentVessel() {
@@ -3959,7 +4119,7 @@
         equipLv = {};
         if (o.equipLv && typeof o.equipLv === 'object') {
           Object.keys(o.equipLv).forEach(function (k) {
-            if (equipItemDef(k)) equipLv[k] = clampInt(o.equipLv[k], 1, 10);
+            if (equipItemDef(k)) equipLv[k] = clampInt(o.equipLv[k], 1, 90);
           });
         }
         if (o.tutDone) tutDone = true;
@@ -3979,17 +4139,9 @@
         }
         equipped = {};
         if (o.equipped && typeof o.equipped === 'object') {
-          Object.keys(o.equipped).forEach(function (s) {
-            var it = equipItemDef(o.equipped[s]);
-            if (it && it.slot === s) equipped[s] = it.id;
-          });
+          Object.keys(o.equipped).forEach(function (s) { equipped[s] = o.equipped[s]; });
         }
-        /* 老档已穿戴的装备折算进物品栏，避免「穿着却没拥有」被新规则卸下 */
-        Object.keys(equipped).forEach(function (s) {
-          var it = equipItemDef(equipped[s]);
-          if (!it || it.slot !== s) { delete equipped[s]; return; }
-          if (!bagCount(it.id) && bag >= it.need) addItem(it.id, 1);
-        });
+        migrateLegacyEquipment();
         if (typeof o.vesselLevel === 'number') {
           vesselLevel = clampInt(o.vesselLevel, 0, VESSELS.length - 1);
         } else {
@@ -6299,12 +6451,16 @@
       if (!list.length) d += '<div class="empty-state"><span class="em">' + s0.icon + '</span>这个部位还没有装备</div>';
       list.forEach(function (it) {
         var on = equipped[equipSlot] === it.id;
+        var lv = equipLvOf(it.id), cost = equipUpCost(it.id);
         var setLine = equipSetFor(it.id) ? '<span class="ei-set">' + equipSetDesc(it.id) + '</span>' : '';
-        d += '<button type="button" class="equip-item' + (on ? ' on' : '') + '" data-equip="' + it.id + '">' +
+        d += '<div class="equip-item' + (on ? ' on' : '') + '">' +
           '<span class="ei-ico">' + it.icon + '</span>' +
-          '<span class="ei-main"><span class="ei-name">' + it.name + '</span>' +
+          '<span class="ei-main"><span class="ei-name">' + it.name + ' · Lv.' + lv + '</span>' +
             '<span class="ei-stat">' + statText(it) + '</span>' + setLine + '</span>' +
-          '<span class="ei-cond">' + (on ? '已装备' : (gearLocked() ? '锁定' : '可装备')) + '</span></button>';
+          '<span style="display:flex;flex-direction:column;gap:4px;flex:0 0 auto">' +
+            '<button type="button" class="sm" data-equip="' + it.id + '"' + (on ? ' disabled' : '') + '>' + (on ? '已装备' : '装备') + '</button>' +
+            '<button type="button" class="sm ghost" data-eup="' + it.id + '">升级</button>' +
+          '</span></div>';
       });
       d += '</div>';
       if (equipped[equipSlot]) d += '<button type="button" class="equip-unequip ghost" data-unequip="1">卸下当前装备</button>';
@@ -6320,6 +6476,8 @@
         '<div class="eq-vital"><label>生命</label><b>' + fmt(playerStat('hp')) + '</b></div>' +
         '<div class="eq-vital"><label>攻击</label><b>' + fmt(playerStat('atk')) + '</b></div>' +
         '<div class="eq-vital"><label>防御</label><b>' + fmt(playerStat('def')) + '</b></div>' +
+        '<div class="eq-vital"><label>法力</label><b>' + fmt(playerStat('mana')) + '</b></div>' +
+        '<div class="eq-vital"><label>法强</label><b>' + fmt(playerStat('magic')) + '</b></div>' +
         '<div class="eq-slotnum"><b>' + eb.slots + '<i>/' + EQUIP_SLOTS.length + '</i></b></div>' +
       '</div>' +
       (function () {
@@ -6327,23 +6485,22 @@
           var n = equipSetCount(set);
           if (!n) return '';
           var hit = set.tiers.filter(function (t) { return n >= t.n; }).pop();
-          var st = hit ? [(hit.atk ? '攻+' + hit.atk : ''), (hit.hp ? '生+' + hit.hp : ''), (hit.def ? '防+' + hit.def : '')].filter(Boolean).join(' ') : '';
-          return '<span class="eq-set-chip' + (hit ? ' on' : '') + '">' + set.name + ' ' + n + '/' + set.ids.length +
-            (st ? ' · ' + st : '') + '</span>';
+          return '<span class="eq-set-chip' + (hit ? ' on' : '') + '">' + set.name + ' ' + n + '/5' +
+            (hit ? ' · ' + hit.desc : '') + '</span>';
         }).join('');
         return chips ? '<div class="eq-sets">' + chips + '</div>' : '';
       })() +
       '<div class="eq-sec"><h3>装备槽</h3></div>' +
       /* 纸娃娃式布局：头/面在上，武器护盾在两侧，身体居中，手脚在下，便灵钉在最下方作为核心 */
       '<div class="equip-grid">';
-    var LAYER = { head: 'h', face: 'f', weapon: 'w', body: 'b', shield: 's', hands: 'g', legs: 'l', feet: 'e', trinket: 't' };
+    var LAYER = { weapon: 'w', armor: 'a', head: 'h', shoes: 's', amulet: 'm' };
     EQUIP_SLOTS.forEach(function (sl) {
       var it = equipItemDef(equipped[sl.id]);
       var ok = it && equipUnlocked(it);
       html += '<button type="button" class="equip-slot ' + (ok ? 'has' : 'empty') + '" data-slot="' + sl.id + '" ' +
         'style="grid-area:' + (LAYER[sl.id] || 't') + '" aria-label="' + sl.name + '">' +
         (ok
-          ? '<span class="equip-pic">' + it.icon + '</span>'
+          ? '<span class="equip-pic">' + it.icon + '</span><span class="equip-tag">Lv.' + equipLvOf(it.id) + '</span>'
           : '<span class="equip-label">' + sl.name + '</span>') +
         '</button>';
     });
@@ -6389,6 +6546,7 @@
         '<div class="ep-head"><b>' + sl.name + '</b><span>' + (cur ? '当前 · ' + cur.name : '空槽位') + '</span></div>' +
         '<p class="ep-hint">' + (gearLocked() ? gearLockWhy() + ' · 暂时不能换' : '点一下直接换上') + '</p>' +
         '<div class="ep-grid">' + tiles + '</div>' +
+        (cur ? '<button type="button" class="bag-pop-btn" data-eup="' + cur.id + '">升级 Lv.' + Math.min(EQUIP_MAX_LV, equipLvOf(cur.id) + 1) + ' · ' + fmt(equipUpCost(cur.id).poop) + ' 便便</button>' : '') +
         '<button type="button" class="bag-pop-cancel" data-eqp-close="1">取消</button>' +
       '</div></div>';
   }
@@ -6442,6 +6600,8 @@
       delete equipped[equipSlot]; persist(); renderEquipPanel(); toast('已卸下');
       return;
     }
+    var eup = t.closest ? t.closest('[data-eup]') : null;
+    if (eup) { equipUpgrade(eup.getAttribute('data-eup')); return; }
     var item = t.closest ? t.closest('[data-equip]') : null;
     if (item) {
       var it = equipItemDef(item.getAttribute('data-equip'));
@@ -6977,7 +7137,7 @@
   }
   function signinRewardTip(r) {
     var parts = [];
-    if (r.starter) parts.push('新手套装 ×4（武器/上衣/裤子/鞋）');
+    if (r.starter) parts.push('新手套装 ×5（防具/头饰/鞋子/护符 + 新手武器）');
     if (r.skin) parts.push('便灵 · ' + charName(r.skin));
     if (r.brilliant) parts.push('璀璨便便 ×' + r.brilliant);
     if (r.raw) parts.push('便便币 ×' + fmt(r.raw));
@@ -8095,7 +8255,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.6.44';
+  var LS_VER = '2026.12.6.45';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -8380,7 +8540,7 @@
     if (toilet > 0 && !toiletBatches.length) toiletBatches.push({ s: curSkin, n: toilet, w: skinWorth(curSkin) });
     autoOn = d.autoOn !== false; lastAutoAt = numOf(d.lastAutoAt) || Date.now();
     autoOfflineMs = numOf(d.autoOfflineMs) || autoOfflineMs; holdSince = numOf(d.holdSince);
-    bagItems = d.items || {}; equipped = d.equipped || {};
+    bagItems = d.items || {}; equipped = d.equipped || {}; equipLv = d.equipLv || {}; migrateLegacyEquipment();
     if (typeof d.skin === 'string' && skinById(d.skin).id === d.skin) {
       curSkin = d.skin;
       try { localStorage.setItem('ls_skin', curSkin); } catch (e) {}

@@ -203,7 +203,7 @@ test('七日签到每天至少 1 颗璀璨，七天共 36 颗', () => {
 });
 
 test('新手任务璀璨合计 115 颗，七天签到加新手约 30 抽', () => {
-  const lines = code.split('\n').filter((x) => /id:'n_/.test(x));
+  const lines = code.split('\n').filter((x) => /id:'n_/.test(x) && /brilliant:/.test(x));
   const nums = lines.map((x) => Number((x.match(/brilliant:\s*(\d+)/) || [0, 0])[1]));
   assert.equal(nums.length, 12);
   assert.equal(nums.reduce((a, b) => a + b, 0), 115);
@@ -230,14 +230,14 @@ test('成长装备箱按当前进度挑未拥有装备，签到第 4 / 6 天发�
 });
 
 test('开局送新手套装，但整套不含武器；武器由引导单独发', () => {
-  assert.match(code, /var STARTER_SET = \['tee', 'pants', 'boots'\]/);
-  assert.match(code, /var STARTER_WEAPON = 'spoon'/);
+  assert.match(code, /var STARTER_SET = \['n_armor', 'n_head', 'n_shoes', 'n_amulet'\]/);
+  assert.match(code, /var STARTER_WEAPON = 'n_weapon'/);
   assert.match(code, /function grantStarterSet\(quiet\)/);
   assert.match(code, /function grantStarterWeapon\(quiet\)/);
   assert.match(code, /if \(!localStorage\.getItem\(SAVE_KEY\)\) grantStarterSet\(true\)/);
   assert.match(code, /bagItems = \{\}; equipped = \{\};\s*\n\s*grantStarterSet\(true\)/);
   const block = code.split("var EQUIP_SETS = [")[1].split('];')[0];
-  assert.match(block, /id: 'starter', name: '新手套装'/);
+  assert.match(block, /id: 'starter', name: '新手套'/);
 });
 
 test('引导里有领武器步骤，跳过引导也补发武器', () => {
