@@ -3585,6 +3585,29 @@
   }
   .tw-state { font-size: 10px; color: var(--green); font-weight: 600; }
   .tw-state.lock { color: var(--ink3); font-weight: 500; }
+
+  .tower-card.lock { filter: grayscale(.38); opacity: .8; }
+  .tower-card.lock .tw-c-next { color: #8A6A44; }
+  .tw-zone-head { height: 112px; box-shadow: inset 0 0 0 1px rgba(255, 220, 170, .08); }
+  .tw-zone-head .tw-head-txt b { font-size: 18px; }
+  .tw-zone-tabs {
+    display: flex; gap: 5px; overflow-x: auto; padding: 2px 0 7px;
+    scrollbar-width: none;
+  }
+  .tw-zone-tabs::-webkit-scrollbar { display: none; }
+  .tw-zone-tab {
+    flex: none; min-width: 55px; padding: 5px 8px 4px; border-radius: 10px;
+    background: #FFF8EA; border: 1px solid #E7D4B7; color: #7B552D;
+    font-size: 9.5px; font-weight: 700; line-height: 1.1; cursor: pointer;
+  }
+  .tw-zone-tab i { display: block; margin-top: 3px; font-style: normal; font-size: 8px; opacity: .65; }
+  .tw-zone-tab.on {
+    color: #FFF8EA; border-color: #B4651F;
+    background: linear-gradient(180deg,#C98033,#A75B1E);
+    box-shadow: 0 5px 12px rgba(120,70,20,.2);
+  }
+  .tw-zone-tab.lock { opacity: .35; filter: grayscale(.4); }
+  .tw-zone-desc { margin: 1px 0 9px; font-size: 9.5px; line-height: 1.5; color: var(--ink3); }
   @media (max-width: 380px) {
     .tw-art { width: 44px; height: 44px; }
     .tw-act { width: 48px; }
@@ -4822,7 +4845,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.8.79</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.8.80</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -4935,9 +4958,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.8.79.js"></script>
-<script src="cloud.2026.12.8.79.js"></script>
-<script src="game.2026.12.8.79.js"></script>
+<script src="config.2026.12.8.80.js"></script>
+<script src="cloud.2026.12.8.80.js"></script>
+<script src="game.2026.12.8.80.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {
