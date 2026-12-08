@@ -4520,7 +4520,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.8.60</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.8.61</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -4570,7 +4570,8 @@ try {
       <button id="tabReg">注册</button>
     </div>
     <div class="auth-gift">绑定账号 · 领 50 坨 + 1 张挑战塔门票</div>
-    <div class="field"><label>用户名（2-20 字符）</label><input id="au" autocomplete="username" placeholder="用户名"></div>
+    <div class="field"><label id="auLabel">用户名 / 邮箱</label><input id="au" autocomplete="username" placeholder="用户名或邮箱"></div>
+    <div class="field" id="aeWrap" hidden><label>邮箱（可选，用于邮箱登录 / 找回）</label><input id="ae" type="email" autocomplete="email" placeholder="name@example.com"></div>
     <div class="field"><label>密码（6-32 位）</label><input id="ap" type="password" autocomplete="current-password" placeholder="密码"></div>
     <label class="remember"><input type="checkbox" id="authRemember" checked> 记住账号密码（两个入口共享，刷新后自动登录）</label>
     <button type="button" id="authForget" class="forget" style="display:none">清除已记住的账号密码（两个入口都会清除）</button>
@@ -4615,9 +4616,9 @@ try {
 
 <div id="equipUpMask" class="equip-up-mask" aria-hidden="true"></div>
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.8.60.js"></script>
-<script src="cloud.2026.12.8.60.js"></script>
-<script src="game.2026.12.8.60.js"></script>
+<script src="config.2026.12.8.61.js"></script>
+<script src="cloud.2026.12.8.61.js"></script>
+<script src="game.2026.12.8.61.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {

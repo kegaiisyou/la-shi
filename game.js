@@ -6366,6 +6366,10 @@
     $('authTitle').textContent = m === 'login' ? '登录' : '注册';
     $('authSubmit').textContent = m === 'login' ? '登录' : '注册';
     $('authMsg').textContent = '';
+    $('auLabel').textContent = m === 'login' ? '用户名 / 邮箱' : '用户名（2-20 字符）';
+    var ae = $('aeWrap');
+    if (ae) ae.hidden = m !== 'reg';
+    $('au').placeholder = m === 'login' ? '用户名或邮箱' : '用户名';
   }
   function openAuth() {
     setAuthMode('login');
@@ -6389,19 +6393,25 @@
     var c = window.CloudAuth.savedCred && window.CloudAuth.savedCred();
     if (c) { $('au').value = c.u; $('ap').value = c.p; }
   };
-  $('tabReg').onclick = function () { setAuthMode('reg'); $('au').value = ''; $('ap').value = ''; };
+  $('tabReg').onclick = function () { setAuthMode('reg'); $('au').value = ''; $('ap').value = ''; if ($('ae')) $('ae').value = ''; };
   $('authClose').onclick = function () { $('authOverlay').classList.remove('show'); renderLive(); };
   $('authOverlay').addEventListener('click', function (e) { if (e.target === this) { this.classList.remove('show'); renderLive(); } });
 
   $('authSubmit').onclick = function () {
     var u = $('au').value, p = $('ap').value;
+    var e = $('ae') ? $('ae').value.trim() : '';
     var remember = !$('authRemember') || $('authRemember').checked;
     $('authMsg').textContent = '处理中…';
     var fn = authMode === 'login' ? window.CloudAuth.login : window.CloudAuth.register;
-    fn(u, p, remember).then(function (res) {
+    var args = authMode === 'reg' ? fn(u, p, e) : fn(u, p, remember);
+    Promise.resolve(args).then(function (res) {
       $('authMsg').textContent = res.msg || '';
       if (!res.ok) return;
-      if (authMode === 'reg') { setAuthMode('login'); return; }
+      if (authMode === 'reg') {
+        setAuthMode('login');
+        if (res.email) { $('au').value = res.email; $('authMsg').textContent = res.msg || '注册成功，请查收邮箱验证'; }
+        return;
+      }
       $('authOverlay').classList.remove('show');
       refreshUser(); renderTaskPanel();
       toast(res.bound === false ? '登录成功 · 设备绑定失败' : '欢迎回来，' + (res.me ? res.me.nickname : ''));
@@ -8807,7 +8817,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.8.60';
+  var LS_VER = '2026.12.8.61';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {

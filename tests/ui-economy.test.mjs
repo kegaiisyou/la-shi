@@ -411,3 +411,20 @@ test('主动重置空档带 resetAt，跨设备可以识别并清旧档', () => 
   assert.match(code, /return 'reset-pulled'/);
   assert.match(code, /clearTutDone\(\);\s*applyRemoteSave\(d, '账号已在另一台设备重置'\)/);
 });
+
+test('账号注册登录改为 RPC，且邮箱登录有独立入口', () => {
+  const cloud = readFileSync(path.join(root, 'cloud.v5.js'), 'utf8');
+  assert.match(cloud, /rpcCall\('ls_register'/);
+  assert.match(cloud, /rpcCall\('ls_login'/);
+  assert.match(cloud, /function emailLogin/);
+  assert.match(cloud, /rpcCall\('ls_email_login'/);
+  assert.match(cloud, /function bindEmail/);
+});
+
+test('安全迁移撤销 ls_users 直读并限制存档归属', () => {
+  const sql = readFileSync(path.join(root, 'supabase/migrations/0002_lock_auth_email.sql'), 'utf8');
+  assert.match(sql, /revoke all on table public\.ls_users from anon, authenticated/);
+  assert.match(sql, /create policy ls_save_own/);
+  assert.match(sql, /ls_owns_save\(uid\)/);
+  assert.match(sql, /create or replace function public\.ls_register/);
+});

@@ -86,18 +86,25 @@
     });
   }
 
-  function register(username, password) {
-    var u = sanitize(username);
-    if (u.length < 2) return Promise.resolve({ ok: false, msg: '用户名至少 2 个字符' });
-    var pe = passCheck(password);
-    if (pe) return Promise.resolve({ ok: false, msg: pe });
-    if (!cloud) return Promise.resolve({ ok: false, msg: '未启用云端模式' });
+  function rpcCall(name, args) {
+    return send(db.rpc(name, args)).then(function (res) { return res.data; });
+  }
 
+  function rpcMissing(e) {
+    return /Could not find the function|function .* does not exist|PGRST202|does not exist/i.test(errMsg(e));
+  }
+
+  function normalizeEmail(v) {
+    var e = String(v || '').trim().toLowerCase();
+    return e && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) ? e : '';
+  }
+
+  /* 旧库兼容：0002 迁移执行前仍走原来的直连逻辑；执行后新客户端走 RPC */
+  function legacyRegister(u, password) {
     return ensureAuth().then(function () {
       return anonUid();
     }).then(function (uid) {
       if (!uid) return { ok: false, msg: '无法获取设备身份，请稍后重试' };
-      /* 一个匿名身份只允许注册一个账号（数据库唯一索引兜底） */
       return send(db.from(CFG.TABLE).select('id').eq('anon_uid', uid)).then(function (bound) {
         if (bound.data && bound.data.length) return { ok: false, msg: '当前设备已注册过账号，请勿重复注册' };
         return send(db.from(CFG.TABLE).select('id').eq('username', u)).then(function (res) {
@@ -114,9 +121,55 @@
     }).catch(function (e) { return { ok: false, msg: errMsg(e) }; });
   }
 
-  function login(username, password, remember) {
+  function register(username, password, email) {
     var u = sanitize(username);
+    var e = normalizeEmail(email);
+    if (u.length < 2) return Promise.resolve({ ok: false, msg: '用户名至少 2 个字符' });
+    var pe = passCheck(password);
+    if (pe) return Promise.resolve({ ok: false, msg: pe });
+    if (email && !e) return Promise.resolve({ ok: false, msg: '邮箱格式不正确' });
     if (!cloud) return Promise.resolve({ ok: false, msg: '未启用云端模式' });
+
+    return ensureAuth().then(function () {
+      return rpcCall('ls_register', { p_username: u, p_password: String(password), p_email: e || null });
+    }).then(function (r) {
+      if (r && r.ok === false) return r;
+      if (!r || r.ok !== true) return { ok: false, msg: '注册失败，请稍后重试' };
+      if (!e) return { ok: true, msg: '注册成功，请登录' };
+      return bindEmail(e, password).then(function (b) {
+        return {
+          ok: true, email: e, emailBound: !!(b && b.ok),
+          msg: (b && b.ok) ? '注册成功，请查收邮箱验证' : '注册成功；邮箱验证未完成，可稍后在设置里重试'
+        };
+      });
+    }).catch(function (err) {
+      if (!rpcMissing(err)) return { ok: false, msg: errMsg(err) };
+      return legacyRegister(u, password);
+    });
+  }
+
+  function finishLogin(me, identifier, password, remember, bound) {
+    setMe(me);
+    try { localStorage.removeItem('ls_logout'); } catch (e) {}
+    if (remember === false) clearCred(); else saveCred(identifier, password);
+    return { ok: true, msg: '登录成功', me: me, bound: bound !== false };
+  }
+
+  function emailLogin(email, password, remember) {
+    var e = normalizeEmail(email);
+    if (!e) return Promise.resolve({ ok: false, msg: '邮箱格式不正确' });
+    return ensureAuth().then(function () {
+      return app.auth.signInWithPassword({ email: e, password: String(password) });
+    }).then(function (res) {
+      if (res && res.error) throw new Error(res.error.message || res.error);
+      return rpcCall('ls_email_login', { p_email: e });
+    }).then(function (r) {
+      if (!r || r.ok !== true) return { ok: false, msg: (r && r.msg) || '邮箱登录失败' };
+      return finishLogin({ user: r.user, nickname: r.nickname || r.user }, e, password, remember, true);
+    }).catch(function (err) { return { ok: false, msg: errMsg(err) }; });
+  }
+
+  function legacyLogin(u, password, remember) {
     return ensureAuth().then(function () {
       return send(db.from(CFG.TABLE).select('id,username,nickname,salt,pass,best').eq('username', u));
     }).then(function (res) {
@@ -133,6 +186,39 @@
         });
       });
     }).catch(function (e) { return { ok: false, msg: errMsg(e) }; });
+  }
+
+  function login(identifier, password, remember) {
+    var raw = String(identifier || '').trim();
+    if (raw.indexOf('@') >= 0) return emailLogin(raw, password, remember);
+    var u = sanitize(raw);
+    if (!cloud) return Promise.resolve({ ok: false, msg: '未启用云端模式' });
+    return ensureAuth().then(function () {
+      return rpcCall('ls_login', { p_username: u, p_password: String(password) });
+    }).then(function (r) {
+      if (!r || r.ok !== true) return { ok: false, msg: (r && r.msg) || '登录失败' };
+      return finishLogin({ user: r.user, nickname: r.nickname || r.user }, u, password, remember, true);
+    }).catch(function (err) {
+      if (!rpcMissing(err)) return { ok: false, msg: errMsg(err) };
+      return legacyLogin(u, password, remember);
+    });
+  }
+
+  /* 给已登录账号绑定/更换邮箱；Supabase 会先发验证邮件 */
+  function bindEmail(email, password) {
+    var e = normalizeEmail(email);
+    if (!e) return Promise.resolve({ ok: false, msg: '邮箱格式不正确' });
+    if (!cloud) return Promise.resolve({ ok: false, msg: '未启用云端模式' });
+    return ensureAuth().then(function () {
+      return app.auth.updateUser({ email: e, password: password ? String(password) : undefined });
+    }).then(function (res) {
+      if (res && res.error) throw new Error(res.error.message || res.error);
+      return app.auth.refreshSession().then(function () { return true; }).catch(function () { return true; });
+    }).then(function () {
+      return rpcCall('ls_bind_email', { p_email: e });
+    }).then(function (ok) {
+      return { ok: !!ok, msg: ok ? '邮箱已绑定' : '验证邮件已发送，完成验证后邮箱才生效' };
+    }).catch(function (err) { return { ok: false, msg: errMsg(err) }; });
   }
 
   /* 记住账号密码：编码后同步到短地址顶层，避免 iframe 被浏览器隔离后丢失；不是加密，公共设备请勿勾选 */
@@ -287,10 +373,12 @@
     var u = sanitize(username);
     if (!cloud || !u) return Promise.resolve(0);
     return ensureAuth().then(function () {
-      return send(db.from(CFG.TABLE).select('best').eq('username', u));
-    }).then(function (res) {
-      return (res.data && res.data[0] && res.data[0].best) || 0;
-    }).catch(function () { return 0; });
+      return rpcCall('ls_get_best', { p_username: u });
+    }).then(function (v) { return numOf(v); }).catch(function () {
+      return send(db.from(CFG.TABLE).select('best').eq('username', u)).then(function (res) {
+        return (res.data && res.data[0] && res.data[0].best) || 0;
+      }).catch(function () { return 0; });
+    });
   }
 
   /* 把云端分数对齐到本地值（可升可降）；RLS 只允许改自己那行 */
@@ -351,13 +439,17 @@
   function ranking(limit) {
     limit = limit || 10;
     if (!cloud) return Promise.resolve([]);
-    return ensureAuth().then(function () {
-      return send(db.from(CFG.TABLE).select('username,nickname,best').order('best', { ascending: false }).limit(limit));
-    }).then(function (res) {
+    function mapRows(res) {
       return (res.data || []).map(function (r) {
         return { nickname: r.nickname || r.username, best: r.best || 0, user: r.username };
       });
-    }).catch(function () { return []; });
+    }
+    return ensureAuth().then(function () {
+      return send(db.from('ls_rank').select('username,nickname,best').order('best', { ascending: false }).limit(limit));
+    }).then(mapRows).catch(function () {
+      return send(db.from(CFG.TABLE).select('username,nickname,best').order('best', { ascending: false }).limit(limit))
+        .then(mapRows).catch(function () { return []; });
+    });
   }
 
   /* ===== 世界频道 =====
@@ -639,7 +731,7 @@
 
   window.CloudAuth = {
     init: init, isCloud: function () { return cloud; },
-    register: register, login: login, logout: logout, me: me, setMe: setMe, storageOk: storageOk,
+    register: register, login: login, emailLogin: emailLogin, bindEmail: bindEmail, logout: logout, me: me, setMe: setMe, storageOk: storageOk,
     savedCred: savedCred, clearCred: clearCred, autoLoginAllowed: autoLoginAllowed,
     pullBest: pullBest, pushBest: pushBest, setBest: setBest, resetBest: resetBest,
     claimDevice: claimDevice, ranking: ranking, metaGet: metaGet,
