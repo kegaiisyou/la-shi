@@ -7733,7 +7733,12 @@
     queueDockEl.className = 'queue-dock';
     queueDockEl.addEventListener('click', function (e) {
       var tg = e.target.closest ? e.target.closest('[data-qdock-toggle]') : null;
-      if (tg) { queueDockEl.classList.toggle('open'); return; }
+      if (tg) {
+        e.preventDefault();
+        /* 按钮点击时改变面板状态在部分浏览器/App WebView 会卡住点击事件；延后一帧再展开 */
+        setTimeout(function () { if (queueDockEl) queueDockEl.classList.toggle('open'); }, 0);
+        return;
+      }
       var qx = e.target.closest ? e.target.closest('[data-qdelx]') : null;
       if (qx) {
         var xid = qx.getAttribute('data-qdelx'), xi = exploreQueue.indexOf(xid);
@@ -9467,7 +9472,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.8.74';
+  var LS_VER = '2026.12.8.75';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
