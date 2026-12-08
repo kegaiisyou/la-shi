@@ -720,7 +720,7 @@
       holdSince = 0;
       persist();
     }
-    var step = autoStep(), n = Math.floor(elapsed / step) * helperCount() * (1 + helperYieldLv()) * rbYieldMul(), made = Math.min(n, room);
+    var step = autoStep(), n = Math.floor(elapsed / step) * helperCount() * (1 + helperYieldLv()) * rbYieldMul() * idleTechMul(), made = Math.min(n, room);
     if (made > 0) {
       var steal = backlineOf(curSkin).eff.steal;
       if (steal > 0 && Math.random() < steal) {
@@ -1255,7 +1255,6 @@
     { id: 'multi3', name: '三份挤压技术', icon: ICONS.whirl, desc: '肠腔三分：一次蓄满同时挤出 3 坨便便', cost: 80, group: 'squeeze' },
 
     { id: 'unclog1', name: '疏通技术', icon: ICONS.plunger, desc: '冲水更顺：堵点概率 手动 ' + Math.round(cfgNum(CLOG.FULL_CHANCE, 0.4, 0, 1) * 100) + '%→' + Math.round(cfgNum(CLOG.FULL_CHANCE_UNCLOG, 0.12, 0, 1) * 100) + '% / 自动 ' + Math.round(cfgNum(CLOG.AUTO_CHANCE, 0.08, 0, 1) * 100) + '%→' + Math.round(cfgNum(CLOG.AUTO_CHANCE_UNCLOG, 0.02, 0, 1) * 100) + '%', cost: 30, group: 'vessel' },
-    { id: 'autoflush1', name: '自动冲水', icon: ICONS.faucet, desc: '容器满了自动转入背包，后勤便灵不再停工', cost: 600, group: 'flush', autoFlush: true },
 
     { id: 'compress1', name: '压缩成型技术', icon: itemPic('compressed'), desc: '解锁压缩便便、高压压缩和整套压缩系装备', cost: 45, group: 'craft' },
     { id: 'dry1', name: '余热烘干技术', icon: ICONS.sun, desc: '把压缩便便烘干成耐储存的干粪砖', cost: 50, group: 'craft' },
@@ -1266,6 +1265,8 @@
     { id: 'qslot2', name: '探索队列 · 2 格', icon: ICONS.map, desc: '探索队列多一格，可以排两张图轮着跑', cost: 90, group: 'craft' },
     { id: 'qslot3', name: '探索队列 · 3 格', icon: ICONS.map, desc: '探索队列再 +1 格，三张图轮着跑', cost: 300, group: 'craft' }
   ];
+  /* 旧版科技：已移到便灵后勤，保留定义只为兼容老存档，不再出现在科技树 */
+  var LEGACY_AUTOFLUSH_TECH = { id: 'autoflush1', name: '自动冲水', icon: ICONS.faucet, desc: '容器满了自动转入背包，后勤便灵不再停工', cost: 600, group: 'flush', autoFlush: true };
   /* 挂机升级：第 1 档初始就有，后面每级只露下一张卡；解锁后写回 autoOfflineMs */
   var OFFLINE_TECH_DEFAULT = [{cost:15},{cost:60},{cost:240},{cost:720},{cost:2400},{cost:6000}];
   var OFFLINE_TECH_CFG = (AUTO.OFFLINE_TECH && AUTO.OFFLINE_TECH.length >= OFFLINE_TECH_DEFAULT.length)
@@ -1503,6 +1504,22 @@
       desc: '一次蓄满同时挤出 ' + n + ' 坨便便', cost: c, group: 'squeeze', multiN: n };
   });
 
+  /* 后期挤压阶梯：从 10 坨继续向上，最终约 1,024 坨；点击只做辅助，不追 10k */
+  var MULTI_HIGH_TIERS = [20, 40, 80, 160, 320, 640, 1024];
+  var MULTI_HIGH_COSTS = [2200000, 5500000, 14000000, 36000000, 90000000, 230000000, 600000000];
+  var MULTI_HIGH_TECH_NODES = MULTI_HIGH_TIERS.map(function (n, i) {
+    return {
+      id: 'multi' + n,
+      name: n + ' 份挤压技术',
+      icon: ICONS.gem,
+      desc: '肠腔扩容：一次蓄满同时挤出 ' + n + ' 坨便便',
+      cost: MULTI_HIGH_COSTS[i],
+      group: 'squeeze',
+      multiN: n,
+      req: i === 0 ? 'multi10' : ('multi' + MULTI_HIGH_TIERS[i - 1])
+    };
+  });
+
   /* 扩展科技：补足中后期可选项，其中 4 项是机制型（不是纯 +X%） */
   var EXTRA_TECH_NODES = [
     { id: 'multi4',    name: '四份挤压技术', icon: ICONS.fire, desc: '肠腔四分流：一次蓄满同时挤出 4 坨便便', cost: 2600, group: 'squeeze' },
@@ -1518,6 +1535,28 @@
       desc: '工作队列可多排 1 项（共 ' + cap + ' 项）',
       cost: c, group: 'queue', queueCap: cap };
   });
+  /* 通用挂机产出：便灵后勤之外的一条很短的通用线，避免和便灵技能重复 */
+  var IDLE_BOOST_COSTS = [500, 2000, 8000, 32000, 130000, 500000];
+  var IDLE_BOOST_TECH_NODES = IDLE_BOOST_COSTS.map(function (c, i) {
+    var lv = i + 1;
+    return {
+      id: 'idleb_' + lv,
+      name: '挂机产出 · Lv.' + lv,
+      icon: ICONS.robot,
+      desc: '便灵每次挂机结算额外 +25%（累计 +' + (lv * 25) + '%）',
+      cost: c,
+      group: 'idleboost',
+      idleBoostLv: lv,
+      req: i === 0 ? '' : ('idleb_' + (i))
+    };
+  });
+  function idleBoostLv() {
+    var n = 0;
+    for (var i = 1; i <= IDLE_BOOST_TECH_NODES.length; i++) if (techUnlocked('idleb_' + i)) n = i;
+    return n;
+  }
+  function idleTechMul() { return 1 + 0.25 * idleBoostLv(); }
+
   /* 研究速度：缩短科技研究时间，最高 −50% */
   var RESEARCH_SPEED_COSTS = [150, 600, 2000, 8000, 30000];
   var RESEARCH_SPEED_TECH_NODES = RESEARCH_SPEED_COSTS.map(function (c, i) {
@@ -1526,7 +1565,17 @@
       desc: '科技研究时间 −10%（累计 −' + (lv * 10) + '%）',
       cost: c, group: 'research', rspdLv: lv };
   });
-  var TECH_NODES = BASE_TECH_NODES.concat(SQUEEZE_TECH_NODES, MULTI_MORE_TECH_NODES, PACE_TECH_NODES, COMBO_TECH_NODES, BURST_TECH_NODES, AUTO_SPEED_TECH_NODES, HELPER_CNT_TECH_NODES, HELPER_YIELD_TECH_NODES, SCOOP_TECH_NODES, IDLE_TECH_NODES, VESSEL_TECH_NODES, EXTRA_TECH_NODES, RESEARCH_SPEED_TECH_NODES, QUEUE_TECH_NODES);
+  /* 旧挂机四线已迁到便灵后勤：不再进入可见科技树，只保留老档兼容 */
+  var LEGACY_TECH_NODES = [LEGACY_AUTOFLUSH_TECH].concat(
+    AUTO_SPEED_TECH_NODES, HELPER_CNT_TECH_NODES, HELPER_YIELD_TECH_NODES,
+    SCOOP_TECH_NODES, IDLE_TECH_NODES
+  );
+  var TECH_NODES = BASE_TECH_NODES.concat(
+    SQUEEZE_TECH_NODES, MULTI_MORE_TECH_NODES, MULTI_HIGH_TECH_NODES,
+    PACE_TECH_NODES, COMBO_TECH_NODES, BURST_TECH_NODES,
+    IDLE_BOOST_TECH_NODES, VESSEL_TECH_NODES, EXTRA_TECH_NODES,
+    RESEARCH_SPEED_TECH_NODES, QUEUE_TECH_NODES
+  );
   /* 科技树前置：不满足就只能看到锁，不能越级研究 */
   var TECH_REQ = {
     multi3:'multi2', multi4:'multi3',
@@ -1551,6 +1600,7 @@
     { id: 'craft', name: '<img class="ii" src="assets/art/t_craft.webp" alt=""> 制作与稀有' },
     { id: 'queue', name: '<img class="ii" src="assets/art/t_pace.webp" alt=""> 工作队列' },
     { id: 'research', name: '<img class="ii" src="assets/art/t_pace.webp" alt=""> 研究效率' },
+    { id: 'idleboost', name: '🌙 挂机产出' },
   ];
 
   var TECH_PIC = {};
@@ -1760,7 +1810,11 @@
   /* 一次蓄满能挤几坨：由「双份 / 三份挤压」两个科技叠加决定 */
   function holdMult() {
     var n = 1;
-    for (var i = 2; i <= 10; i++) if (techUnlocked('multi' + i)) n = i;
+    for (var i = 2; i <= 10; i++) if (techUnlocked('multi' + i)) n = Math.max(n, i);
+    for (var j = 0; j < MULTI_HIGH_TECH_NODES.length; j++) {
+      var t = MULTI_HIGH_TECH_NODES[j];
+      if (techUnlocked(t.id)) n = Math.max(n, t.multiN);
+    }
     return n;
   }
   /* 解锁只看花费：可用便便够就能点，不再检查累计/前置/材料 */
@@ -4536,7 +4590,7 @@
           ? bag : clampInt(numOf(o.rawPoop), 0, 1000000000000000);
         tech = {};
         if (o.tech && typeof o.tech === 'object') {
-          TECH_NODES.forEach(function (t) { if (o.tech[t.id]) tech[t.id] = true; });
+          TECH_NODES.concat(LEGACY_TECH_NODES).forEach(function (t) { if (o.tech[t.id]) tech[t.id] = true; });
         }
         recipeFlags = {};
         sysSeen = { tech: 0, craft: 0, spirit: 0 };
@@ -5799,14 +5853,16 @@
     var hintEl = $('hint'); if (hintEl) hintEl.classList.add('learned');
     pulse(combo >= 10 ? 9 : 0);
 
-    /* 飞出瞬间的粒子爆发 */
-    drops(c.x, c.y + 30, skin, 2 * mult, 1.25);
-    if (!RM) sparks(c.x, c.y - 16, skin, combo >= 5 ? 3 : 2, 1.25 * mult);
-    ring(c.x, c.y + 26, 12 + (mult - 1) * 7, 'rgba(255,247,228,.72)', 3, 170 + (mult - 1) * 60, 2.4);
-    if (!RM) confetti(c.x, c.y + 6, (combo >= 5 ? 8 : 5) + (mult - 1) * 3);
-    /* 一次挤多坨：每坨给一点角度差，落到不同位置，看得出「一次出了好几坨」 */
+    /* 高倍率只做批量表现，不能真生成上千个物件，否则手机会卡死 */
+    var visual = Math.min(mult, 24);
+    drops(c.x, c.y + 30, skin, Math.min(2 * mult, 16), 1.25);
+    if (!RM) sparks(c.x, c.y - 16, skin, Math.min(2 + Math.floor(visual / 4), 8), 1.25 * Math.min(mult, 16));
+    ring(c.x, c.y + 26, Math.min(12 + (visual - 1) * 7, 110), 'rgba(255,247,228,.72)', 3,
+      Math.min(170 + (visual - 1) * 60, 620), 2.4);
+    if (!RM) confetti(c.x, c.y + 6, Math.min((combo >= 5 ? 8 : 5) + Math.max(0, visual - 1) * 3, 28));
+    /* 一次挤多坨：只演前 24 坨，数量用 +N 数字表达 */
     var flyEl = null;
-    for (var mi = 0; mi < mult; mi++) {
+    for (var mi = 0; mi < visual; mi++) {
       var fe = spawnLandedPoop(skin, combo, dir + (mi ? (mi % 2 ? 1 : -1) * mi * 0.22 : 0));
       if (fe) {
         fe.classList.add('charge');
@@ -7483,7 +7539,7 @@
   }
 
   function techGroupVisible(gid) {
-    if (gid === 'squeeze' || gid === 'vessel' || gid === 'craft') return true;
+    if (gid === 'squeeze' || gid === 'vessel' || gid === 'craft' || gid === 'idleboost') return true;
     if (gid === 'combo') return bag >= 100 || techUnlocked('combo_1');
     if (gid === 'pace') return bag >= 50 || techUnlocked('pace_1');
     if (gid === 'burst') return lv >= 5 || techUnlocked('burst_1');
@@ -7605,7 +7661,7 @@
     var nm = charName(curSkin) + (helperCount() > 1 ? ' ×' + helperCount() : '');
     if (!autoOn) return nm + ' · 休息中';
     if (toilet >= currentVessel().cap) return nm + ' · 容器满';
-    var rate = helperCount() * (1 + helperYieldLv()) * rbYieldMul() * 60000 / autoStep();
+    var rate = helperCount() * (1 + helperYieldLv()) * rbYieldMul() * idleTechMul() * 60000 / autoStep();
     var rt = rate >= 10 ? Math.round(rate) : Math.round(rate * 10) / 10;
     return nm + ' · +' + rt + '/分';
   }
@@ -9567,7 +9623,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.8.78';
+  var LS_VER = '2026.12.8.79';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
