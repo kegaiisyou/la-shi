@@ -7732,6 +7732,9 @@
     queueDockEl.id = 'queueDock';
     queueDockEl.className = 'queue-dock';
     queueDockEl.addEventListener('click', function (e) {
+      if (e.target === queueDockEl) { queueDockEl.classList.remove('open'); return; }
+      var qc = e.target.closest ? e.target.closest('[data-qclose]') : null;
+      if (qc) { queueDockEl.classList.remove('open'); return; }
       var tg = e.target.closest ? e.target.closest('[data-qdock-toggle]') : null;
       if (tg) {
         e.preventDefault();
@@ -7791,7 +7794,7 @@
         pill = '<button type="button" class="qd-pill idle" data-qdock-toggle aria-label="行动队列">' +
           '<span class="qd-ico">' + ICONS.clock + '</span>' +
           '<span class="qd-time" id="qdTime">空闲</span></button>';
-        panel = '<div class="qd-panel"><div class="qd-head"><b>行动队列</b><span id="qdStatus">空闲</span></div>' +
+        panel = '<div class="qd-panel"><div class="qd-head"><b>行动队列</b><span id="qdStatus">空闲</span><button type="button" class="qd-close" data-qclose aria-label="收起">×</button></div>' +
           '<div class="qd-empty">当前没有进行中的行动<span>在科技 / 制作 / 探索里点「加入队列」</span></div>' +
           queueAuxHtml() + '</div>';
       } else {
@@ -7799,7 +7802,7 @@
           '<span class="qd-ico">' + (top.icon || ICONS.clock) + '</span>' +
           '<span class="qd-time" id="qdTime">' + (top.pending ? '排队' : (top.time || '')) + '</span>' +
           '<b class="qd-n" id="qdCount">' + rows.length + '</b></button>';
-        panel = '<div class="qd-panel"><div class="qd-head"><b>行动队列</b><span id="qdStatus">' + queueStatusText() + '</span></div>' +
+        panel = '<div class="qd-panel"><div class="qd-head"><b>行动队列</b><span id="qdStatus">' + queueStatusText() + '</span><button type="button" class="qd-close" data-qclose aria-label="收起">×</button></div>' +
           rows.map(function (r, i) { return queueRowHtml(r, i, 'qd', 'qd-row'); }).join('') +
           queueAuxHtml() +
           (actionQueue.length ? '<div class="qd-foot"><button type="button" class="qd-clear" data-qclear="1">清空排队</button></div>' : '') +
@@ -9472,7 +9475,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.8.75';
+  var LS_VER = '2026.12.8.76';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
