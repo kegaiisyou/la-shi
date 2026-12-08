@@ -6066,6 +6066,32 @@
       so.hidden = !me;
       if (!so._b) { so._b = 1; so.onclick = function () { var b = $('logout'); if (b) b.click(); }; }
     }
+    var se = $('setEmail'), seb = $('setEmailBox');
+    if (se) {
+      se.hidden = !me;
+      se.textContent = me && me.email ? '更换邮箱' : '绑定邮箱';
+      if (!se._b) { se._b = 1; se.onclick = function () {
+        if (!me) return toast('先登录再绑定邮箱');
+        if (seb) { seb.hidden = !seb.hidden; if (!seb.hidden) { if ($('setEmailInput')) $('setEmailInput').value = (me && me.email) || ''; if ($('setEmailMsg')) $('setEmailMsg').textContent = ''; } }
+      }; }
+      if (!me && seb) seb.hidden = true;
+    }
+    var seg = $('setEmailGo');
+    if (seg && !seg._b) {
+      seg._b = 1;
+      seg.onclick = function () {
+        var email = $('setEmailInput') ? $('setEmailInput').value.trim() : '';
+        var pass = $('setEmailPass') ? $('setEmailPass').value : '';
+        if (!email) { if ($('setEmailMsg')) $('setEmailMsg').textContent = '先填邮箱'; return; }
+        if (!pass) { var c = window.CloudAuth.savedCred && window.CloudAuth.savedCred(); if (c) pass = c.p; }
+        if (!pass) { if ($('setEmailMsg')) $('setEmailMsg').textContent = '填一下当前密码，用来验证身份'; return; }
+        if ($('setEmailMsg')) $('setEmailMsg').textContent = '发送中…';
+        window.CloudAuth.bindEmail(email, pass).then(function (r) {
+          if ($('setEmailMsg')) $('setEmailMsg').textContent = (r && r.msg) ? r.msg : (r && r.ok ? '验证邮件已发送，去邮箱点确认' : '发送失败，稍后再试');
+          if (r && r.ok) toast('验证邮件已发送');
+        }, function () { if ($('setEmailMsg')) $('setEmailMsg').textContent = '发送失败，检查网络'; });
+      };
+    }
     if (typeof refreshRail === 'function') refreshRail();
   }
 
@@ -8817,7 +8843,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.8.61';
+  var LS_VER = '2026.12.8.62';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {

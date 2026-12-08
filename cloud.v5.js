@@ -149,6 +149,7 @@
   }
 
   function finishLogin(me, identifier, password, remember, bound) {
+    if (!me.email && identifier && String(identifier).indexOf('@') >= 0) me.email = identifier;
     setMe(me);
     try { localStorage.removeItem('ls_logout'); } catch (e) {}
     if (remember === false) clearCred(); else saveCred(identifier, password);
@@ -165,7 +166,7 @@
       return rpcCall('ls_email_login', { p_email: e });
     }).then(function (r) {
       if (!r || r.ok !== true) return { ok: false, msg: (r && r.msg) || '邮箱登录失败' };
-      return finishLogin({ user: r.user, nickname: r.nickname || r.user }, e, password, remember, true);
+      return finishLogin({ user: r.user, nickname: r.nickname || r.user, email: r.email || e }, e, password, remember, true);
     }).catch(function (err) { return { ok: false, msg: errMsg(err) }; });
   }
 
@@ -197,7 +198,7 @@
       return rpcCall('ls_login', { p_username: u, p_password: String(password) });
     }).then(function (r) {
       if (!r || r.ok !== true) return { ok: false, msg: (r && r.msg) || '登录失败' };
-      return finishLogin({ user: r.user, nickname: r.nickname || r.user }, u, password, remember, true);
+      return finishLogin({ user: r.user, nickname: r.nickname || r.user, email: r.email || null }, u, password, remember, true);
     }).catch(function (err) {
       if (!rpcMissing(err)) return { ok: false, msg: errMsg(err) };
       return legacyLogin(u, password, remember);

@@ -4497,6 +4497,13 @@ try {
               <button id="setLogin" class="primary sm">登录 / 注册</button>
               <button id="setLogout" class="ghost sm" hidden>退出登录</button>
             </div>
+            <div class="set-row"><span>绑定邮箱</span><button id="setEmail" class="ghost sm" hidden>绑定邮箱</button></div>
+            <div id="setEmailBox" hidden>
+              <div class="field"><label>邮箱</label><input id="setEmailInput" type="email" autocomplete="email" placeholder="name@example.com"></div>
+              <div class="field"><label>当前密码（验证身份）</label><input id="setEmailPass" type="password" autocomplete="current-password" placeholder="登录密码"></div>
+              <button id="setEmailGo" class="primary sm">发送验证邮件</button>
+              <p class="panel-note" id="setEmailMsg"></p>
+            </div>
             <div class="set-row danger"><span>重置账号</span><button id="reset" class="ghost sm">重置</button></div>
             <p class="panel-note">重置会清空背包、容器、便便解锁和排行榜，无法撤销。</p>
           </div>
@@ -4520,7 +4527,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.8.61</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.8.62</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -4616,9 +4623,9 @@ try {
 
 <div id="equipUpMask" class="equip-up-mask" aria-hidden="true"></div>
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.8.61.js"></script>
-<script src="cloud.2026.12.8.61.js"></script>
-<script src="game.2026.12.8.61.js"></script>
+<script src="config.2026.12.8.62.js"></script>
+<script src="cloud.2026.12.8.62.js"></script>
+<script src="game.2026.12.8.62.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {

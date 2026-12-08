@@ -428,3 +428,17 @@ test('安全迁移撤销 ls_users 直读并限制存档归属', () => {
   assert.match(sql, /ls_owns_save\(uid\)/);
   assert.match(sql, /create or replace function public\.ls_register/);
 });
+
+test('账号设置提供邮箱绑定入口', () => {
+  assert.match(html, /id="setEmail"/);
+  assert.match(html, /id="setEmailBox"/);
+  assert.match(code, /CloudAuth\.bindEmail\(email, pass\)/);
+});
+
+test('0002 迁移函数有完整 end 且可重复执行', () => {
+  const sql = readFileSync('supabase/migrations/0002_lock_auth_email.sql', 'utf8');
+  assert.match(sql, /'邮箱登录成功'[\s\S]*?end;\s*\$\$;/);
+  assert.match(sql, /'登录成功'[\s\S]*?end;\s*\$\$;/);
+  assert.match(sql, /drop policy if exists ls_profile_own_upd/);
+  assert.match(sql, /nullif\(lower\(trim\(coalesce\(p_email, ''\)\)\), ''\)/);
+});

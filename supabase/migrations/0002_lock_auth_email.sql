@@ -27,7 +27,7 @@ set search_path = public, extensions
 as $$
 declare
   u text := lower(regexp_replace(coalesce(p_username, ''), '[^a-zA-Z0-9_一-龥]', '', 'g'));
-  e text := nullif(lower(trim(coalesce(p_email, '')), ''), '');
+  e text := nullif(lower(trim(coalesce(p_email, ''))), '');
   salt_val text;
 begin
   if auth.uid() is null then
@@ -98,6 +98,7 @@ begin
     'nickname', coalesce(rec.nickname, rec.username), 'best', rec.best,
     'email', rec.email
   );
+end;
 $$;
 
 -- ---------- 邮箱登录：Supabase Auth 已校验邮箱，这里把账号绑回当前设备 ----------
@@ -135,6 +136,7 @@ begin
     'nickname', coalesce(rec.nickname, rec.username), 'best', rec.best,
     'email', rec.email
   );
+end;
 $$;
 
 -- ---------- 邮箱绑定：必须和 Supabase Auth 当前已验证邮箱一致 ----------
@@ -234,6 +236,7 @@ create policy ls_save_own on public.ls_save
 drop policy if exists ls_profile_ins on public.ls_profile;
 drop policy if exists ls_profile_upd on public.ls_profile;
 drop policy if exists ls_profile_own on public.ls_profile;
+drop policy if exists ls_profile_own_upd on public.ls_profile;
 create policy ls_profile_own on public.ls_profile
   for insert to anon, authenticated
   with check (public.ls_owns_profile(uid));
