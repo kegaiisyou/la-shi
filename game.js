@@ -1450,7 +1450,7 @@
   var CB_COSTS = [300, 1200, 4500, 16000, 55000];
   var CW_COSTS = [500, 2000, 7000, 20000];
   var COMBO_TECH_NODES = [
-    { id: 'combo_1', name: '解锁第 1 段连击', icon: ICONS.fire, desc: '连 3 下 → 蓄力 +10% · 5 秒；15/30 连另有璀璨里程碑', cost: 120,  group: 'combo' },
+    { id: 'combo_1', name: '解锁第 1 段连击', icon: ICONS.fire, desc: '连 3 下 → 蓄力 +10% · 5 秒', cost: 120,  group: 'combo' },
     { id: 'combo_2', name: '解锁第 2 段连击', icon: ICONS.fire, desc: '连 8 下 → 蓄力 +20% · 5 秒',                 cost: 600,  group: 'combo' },
     { id: 'combo_3', name: '解锁第 3 段连击', icon: ICONS.fire, desc: '连 18 下 → 蓄力 +30% · 5 秒',                cost: 2600, group: 'combo' },
     { id: 'combo_4', name: '解锁第 4 段连击', icon: ICONS.volcano, desc: '连 28 下 → 蓄力 +42% · 5 秒',                cost: 9000, group: 'combo' }
@@ -5836,9 +5836,7 @@
 
     /* 连击计数（每日任务、皮肤捷径都要用，与是否解锁无关） */
     if (combo >= 3) { ensureDaily(); daily.combo = Math.max(daily.combo, combo); }
-    /* 连击不再送便灵：15 / 30 是明示的里程碑，给璀璨便便攒着去结伴 */
-    if (combo === 15) { addItem('brilliant', 1); banner('15 连击 · 璀璨 +1'); toast('连击里程碑 · 获得 1 璀璨便便'); }
-    if (combo === 30) { addItem('brilliant', 2); banner('30 连击 · 璀璨 +2'); toast('连击里程碑 · 获得 2 璀璨便便'); }
+    /* 连击只做手感与任务计数，不再额外发璀璨便便 */
     /* 连击 UI：没解锁科技时，连击数、加成、光效一律不出现 */
     var unlockLv = comboUnlockLv();
     if (combo >= 3 && unlockLv) {
@@ -7767,11 +7765,24 @@
     paintQueueVisuals();
   }
   /* ---- 面板内常驻队列条：解决「点完排队不知道有没有成功」 ---- */
-  var panelQBarsig = '';
+  var panelQBarsig = '', panelQCount = null, panelQHitT = 0;
+  function flashPanelQueueBar() {
+    var el = $('panelQueueBar');
+    if (!el || el.hidden) return;
+    el.classList.remove('pq-hit');
+    void el.offsetWidth;
+    el.classList.add('pq-hit');
+    clearTimeout(panelQHitT);
+    panelQHitT = setTimeout(function () {
+      el.classList.remove('pq-hit');
+    }, 1000);
+  }
   function renderPanelQueueBar() {
     var el = $('panelQueueBar');
     if (!el) return;
     var rows = queueRows();
+    var grew = panelQCount !== null && rows.length > panelQCount;
+    panelQCount = rows.length;
     if (!rows.length) {
       if (!el.hidden) { el.hidden = true; el.innerHTML = ''; panelQBarsig = ''; }
       return;
@@ -7791,6 +7802,7 @@
         '<span class="pq-time" id="pqTime">' + (show.pending ? '排队中' : show.time) + '</span>' +
         '<span class="pq-queue">' + (pending ? '＋' + pending + ' 排队' : '进行中') + '</span></div>' +
         '<div class="pq-bar"><i id="pqFill" style="width:' + (show.pending ? 0 : (show.pct || 0)) + '%"></i></div>';
+      if (grew) flashPanelQueueBar();
     } else {
       var fill = $('pqFill'), tm = $('pqTime');
       if (fill && !show.pending) fill.style.width = (show.pct || 0).toFixed(1) + '%';
@@ -9453,7 +9465,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.8.67';
+  var LS_VER = '2026.12.8.68';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -10335,9 +10347,20 @@
     btn.textContent = left > 0 ? left + 's' : '发送';
   }
   function chatAv(name, uid) {
-    var c = (name || '路')[0];
-    if (!uid) return '<span class="cav">' + c + '</span>';
-    return '<span class="cav tap" data-uid="' + esc(uid) + '" data-nm="' + esc(name) + '" title="私聊 ' + esc(name) + '">' + c + '</span>';
+    var self = (name && chatMine && name === chatMine) ||
+      (uid && ((chatMyUid && uid === chatMyUid) || (chatAnonId && uid === chatAnonId)));
+    var a = self && typeof avatarGet === 'function' ? avatarGet() : null;
+    var emoji = a ? a.e : '', bg = a ? (a.b || '#F3E7CF') : '';
+    if (!emoji) {
+      var seed = String(uid || name || '?'), h = 0;
+      for (var i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+      var es = (typeof AVA_EMOJI !== 'undefined' ? AVA_EMOJI : ['🙂','😎','🐼','🐸','🦊','💩']);
+      var bs = (typeof AVA_BGS !== 'undefined' ? AVA_BGS : ['#F2DFC2','#F7C948','#7EC8E3','#8FD694','#B79CED','#FF8C69']);
+      emoji = es[h % es.length];
+      bg = bs[(h >>> 5) % bs.length];
+    }
+    var attr = (!self && uid) ? ' tap" data-uid="' + esc(uid) + '" data-nm="' + esc(name) + '" title="私聊 ' + esc(name) : '';
+    return '<span class="cav' + attr + '" style="background:' + bg + '">' + emoji + '</span>';
   }
   function chatPeers() {
     try { var l = JSON.parse(localStorage.getItem(CHAT_PEERS_KEY) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; }
@@ -10413,7 +10436,7 @@
     var peers = chatPeers();
     box.innerHTML = '<div class="chat-note">私聊记录</div>' + (peers.length ? '<div class="dm-list">' + peers.map(function (p) {
         return '<div class="dm-item" data-dm="' + esc(p.uid) + '" data-nm="' + esc(p.name) + '">' +
-          chatAv(p.name) + '<b>' + esc(p.name) + '</b><span style="color:#A8763E">进入 ›</span></div>';
+          chatAv(p.name, p.uid) + '<b>' + esc(p.name) + '</b><span style="color:#A8763E">进入 ›</span></div>';
       }).join('') + '</div>' : '');
     Array.prototype.forEach.call(box.querySelectorAll('.dm-item'), function (el) {
       el.onclick = function () { startDm(el.getAttribute('data-dm'), el.getAttribute('data-nm')); };
