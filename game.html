@@ -4307,6 +4307,47 @@ button.eq-info:active { box-shadow: none; }
 .eq-tile-name { font-size: 10.5px; }
 
 .panel-next { display: flex; gap: 7px; margin: 12px 0 4px; }
+  /* 装备栏快捷消耗：2 药水 + 2 料理 */
+  .quickbar { margin: 12px 0 4px; padding-top: 10px; border-top: 1px dashed #E3C99D; }
+  .quick-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
+  .quick-head b { font-size: 12px; color: #6B4222; }
+  .quick-head span { font-size: 9px; color: #9A7A50; }
+  .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .quick-cell { position: relative; }
+  .quick-tile { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+    min-height: 68px; padding: 7px 9px 8px; border-radius: 11px; text-align: left; color: #6B4222;
+    background: #FFFBF2; border: 1px solid #E7D2AD; box-shadow: 0 2px 0 #E7D2AD; }
+  .quick-tile.on { background: linear-gradient(180deg,#FFFDF8,#FDF2DD); border-color: #DDBD83; }
+  .quick-tile.empty { color: #A98B60; border-style: dashed; background: #FFFDF8; }
+  .quick-tag { font-size: 8.5px; font-weight: 800; color: #A77B49; letter-spacing: .4px; }
+  .quick-ico { height: 25px; display: flex; align-items: center; }
+  .quick-ico svg { width: 24px; height: 24px; }
+  .quick-ico .ii, .quick-ico .coin-ic { width: 24px; height: 24px; }
+  .quick-name { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 10.5px; font-weight: 800; }
+  .quick-count { font-size: 8.5px; color: #A98352; }
+  .quick-use { position: absolute; right: 5px; bottom: 6px; padding: 3px 7px; border-radius: 9px;
+    font-size: 8.5px; box-shadow: none; background: #8A5B2C; }
+  .quick-pick { margin-top: 7px; padding: 8px; border-radius: 12px; background: #FFF8EA; border: 1px solid #E4C98E; }
+  .quick-pick-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
+  .quick-pick-head b { font-size: 11px; color: #6B4222; }
+  .quick-pick-x { width: 23px; height: 23px; padding: 0; border-radius: 50%; background: #EFD8B2; color: #6B4222; box-shadow: none; }
+  .quick-pick-item { width: 100%; display: flex; align-items: center; gap: 7px; margin: 3px 0; padding: 6px 8px;
+    border-radius: 9px; text-align: left; color: #6B4222; background: #FFFDF8; border: 1px solid #EAD7B5; box-shadow: none; }
+  .quick-pick-item .qpi-ico svg, .quick-pick-item .qpi-ico .ii { width: 22px; height: 22px; }
+  .quick-pick-item .qpi-main { display: flex; flex-direction: column; min-width: 0; }
+  .quick-pick-item .qpi-main b { font-size: 10.5px; }
+  .quick-pick-item .qpi-main small { font-size: 8.5px; color: #99764D; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .quick-empty { padding: 12px; text-align: center; font-size: 10px; color: #9A7A50; }
+  .quick-pick-foot { margin-top: 5px; text-align: right; }
+  .quick-pick-foot button { font-size: 9px; padding: 5px 8px; }
+  /* 战斗快捷药水 */
+  .bpot-bar { display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .bpot-label { font-size: 9px; color: #8A6A44; }
+  .bpot-btn { display: inline-flex; align-items: center; gap: 4px; padding: 6px 9px; border-radius: 10px;
+    background: #6F4A28; color: #FFF8EC; box-shadow: 0 2px 0 #4F2E14; font-size: 9.5px; }
+  .bpot-btn svg, .bpot-btn .ii { width: 18px; height: 18px; }
+  .bpot-btn em { font-style: normal; font-size: 8.5px; color: #F4D9A8; }
+  .bpot-btn.off { opacity: .45; }
 .panel-next button { flex: 1; min-height: 38px; padding: 8px 10px; border-radius: 11px; font-size: 10.5px; }
 
 .gacha-card.compact { padding: 9px 11px; margin-bottom: 8px; }
@@ -4848,7 +4889,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.8.81</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.8.82</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -4961,9 +5002,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.8.81.js"></script>
-<script src="cloud.2026.12.8.81.js"></script>
-<script src="game.2026.12.8.81.js"></script>
+<script src="config.2026.12.8.82.js"></script>
+<script src="cloud.2026.12.8.82.js"></script>
+<script src="game.2026.12.8.82.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {

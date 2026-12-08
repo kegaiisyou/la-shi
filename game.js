@@ -1824,7 +1824,18 @@
     { id: 'cook_feast', name: '便便盛宴', icon: itemPic('goldpoop'), out: 1, outItem: 'dish_feast', cook: true, lvNeed: 24, dur: 105,
       cost: 8000, mat: { gold: 1, fertilizer: 2, dry: 3 }, desc: '黄金便便 ×1 + 有机肥 ×2 + 干粪砖 ×3；吃下 45 分钟挂机 +50%' },
     { id: 'cook_dessert', name: '虚空甜点', icon: itemPic('s_diamond'), out: 1, outItem: 'dish_dessert', cook: true, lvNeed: 28, dur: 150,
-      cost: 20000, mat: { essence: 1, diamond: 2, crystal: 1 }, desc: '精华 ×1 + 钻石 ×2 + 虚空结晶 ×1；吃下 60 分钟挂机 +75%' }
+      cost: 20000, mat: { essence: 1, diamond: 2, crystal: 1 }, desc: '精华 ×1 + 钻石 ×2 + 虚空结晶 ×1；吃下 60 分钟挂机 +75%' },
+    /* ---- 炼金药水：战斗即时消耗，可在装备栏预约 2 个药水槽 ---- */
+    { id: 'potion_heal', name: '便灵回复药', icon: itemPic('flush'), out: 1, outItem: 'potion_heal', alch: true, lvNeed: 16, dur: 60,
+      cost: 1200, mat: { compressed: 4, shards: 3 }, desc: '压缩便便 ×4 + 塔碎片 ×3；战斗中喝下，立刻回复 40% 最大生命' },
+    { id: 'potion_mana', name: '法力药水', icon: itemPic('essence'), out: 1, outItem: 'potion_mana', alch: true, lvNeed: 18, dur: 75,
+      cost: 2000, mat: { dry: 4, shards: 4 }, desc: '干粪砖 ×4 + 塔碎片 ×4；战斗中喝下，立刻回复 50% 法力' },
+    { id: 'potion_atk', name: '狂暴药水', icon: itemPic('goldpoop'), out: 1, outItem: 'potion_atk', alch: true, lvNeed: 22, dur: 90,
+      cost: 5000, mat: { fertilizer: 2, essence: 1 }, desc: '有机肥 ×2 + 精华 ×1；战斗中喝下，接下来 3 回合攻击 +30%' },
+    { id: 'potion_guard', name: '铁壁药水', icon: itemPic('crystal'), out: 1, outItem: 'potion_guard', alch: true, lvNeed: 26, dur: 120,
+      cost: 9000, mat: { gold: 1, crystal: 1 }, desc: '黄金便便 ×1 + 虚空结晶 ×1；战斗中喝下，接下来 3 回合受到伤害 -40%' },
+    { id: 'potion_cleanse', name: '净化药水', icon: itemPic('s_diamond'), out: 1, outItem: 'potion_cleanse', alch: true, lvNeed: 30, dur: 150,
+      cost: 15000, mat: { diamond: 2, essence: 2 }, desc: '钻石 ×2 + 精华 ×2；战斗中喝下，清除中毒并回复 15% 生命' }
   ];
   /* 炼金台开得晚：Lv.16 才出现，作为缺风味材料时的定向转化路线，不直接给便灵 */
   var ALCH_LV = 16;
@@ -1908,7 +1919,12 @@
     { id: 'dish_tea', name: '热便便茶', icon: itemPic('flush'), tip: '料理 · 喝下后 20 分钟挂机产出 +20%', use: 'food', food: { mult: 1.2, dur: 1200, name: '热便便茶' } },
     { id: 'dish_soup', name: '发酵浓汤', icon: itemPic('fertilizer'), tip: '料理 · 喝下后 30 分钟挂机产出 +35%', use: 'food', food: { mult: 1.35, dur: 1800, name: '发酵浓汤' } },
     { id: 'dish_feast', name: '便便盛宴', icon: itemPic('goldpoop'), tip: '料理 · 吃下后 45 分钟挂机产出 +50%', use: 'food', food: { mult: 1.5, dur: 2700, name: '便便盛宴' } },
-    { id: 'dish_dessert', name: '虚空甜点', icon: itemPic('s_diamond'), tip: '料理 · 吃下后 60 分钟挂机产出 +75%', use: 'food', food: { mult: 1.75, dur: 3600, name: '虚空甜点' } }
+    { id: 'dish_dessert', name: '虚空甜点', icon: itemPic('s_diamond'), tip: '料理 · 吃下后 60 分钟挂机产出 +75%', use: 'food', food: { mult: 1.75, dur: 3600, name: '虚空甜点' } },
+    { id: 'potion_heal', name: '便灵回复药', icon: itemPic('flush'), tip: '战斗消耗 · 喝下立刻回复 40% 最大生命', use: 'potion', potion: { kind: 'heal', heal: 0.4 } },
+    { id: 'potion_mana', name: '法力药水', icon: itemPic('essence'), tip: '战斗消耗 · 喝下立刻回复 50% 法力', use: 'potion', potion: { kind: 'mana', mana: 0.5 } },
+    { id: 'potion_atk', name: '狂暴药水', icon: itemPic('goldpoop'), tip: '战斗消耗 · 接下来 3 回合攻击 +30%', use: 'potion', potion: { kind: 'atk', atk: 0.3, turns: 3 } },
+    { id: 'potion_guard', name: '铁壁药水', icon: itemPic('crystal'), tip: '战斗消耗 · 接下来 3 回合受到伤害 -40%', use: 'potion', potion: { kind: 'guard', guard: 0.4, turns: 3 } },
+    { id: 'potion_cleanse', name: '净化药水', icon: itemPic('s_diamond'), tip: '战斗消耗 · 清除中毒并回复 15% 生命', use: 'potion', potion: { kind: 'cleanse', heal: 0.15 } }
   ];
   /* 风味便便：每种便灵独有的材料。可 1:1 换成便便币，也是该便灵升阶的指定材料。 */
   SKINS.forEach(function (sk) {
@@ -1921,7 +1937,9 @@
     });
   });
   var ITEM_USE_BTN = { flush: '立即冲开', wishcoin: '凭符结伴 · 必得新伙伴', gearbox: '打开装备箱',
-    dish_tea: '喝下 · 挂机 +20% / 20分', dish_soup: '喝下 · 挂机 +35% / 30分', dish_feast: '吃下 · 挂机 +50% / 45分', dish_dessert: '吃下 · 挂机 +75% / 60分' };
+    dish_tea: '喝下 · 挂机 +20% / 20分', dish_soup: '喝下 · 挂机 +35% / 30分', dish_feast: '吃下 · 挂机 +50% / 45分', dish_dessert: '吃下 · 挂机 +75% / 60分',
+    potion_heal: '战斗中使用 · 回复 40% 生命', potion_mana: '战斗中使用 · 回复 50% 法力',
+    potion_atk: '战斗中使用 · 3 回合攻击 +30%', potion_guard: '战斗中使用 · 3 回合减伤 40%', potion_cleanse: '战斗中使用 · 清毒并回血' };
   var bagItems = {};
   function bagCount(id) { return id === 'poop' ? rawPoop : (id === 'coin' ? rawPoop : (id === 'brilliant' ? brilliant : (bagItems[id] || 0))); }
 
@@ -3354,9 +3372,16 @@
     return -1;
   }
   function rbBattleSlay(b, foe) { return rbSlayMul(rbFoeRegion(b, foe)); }
+  function potionAtkMul(b) { return (b && b.potionAtkTurns > 0) ? Math.max(1, b.potionAtkMult || 1.3) : 1; }
+  function potionGuardMul(b) { return (b && b.potionGuardTurns > 0) ? Math.min(1, Math.max(0.2, b.potionGuardMul || 0.6)) : 1; }
+  function battleBuffTick(b) {
+    if (!b) return;
+    if (b.potionAtkTurns > 0) b.potionAtkTurns--;
+    if (b.potionGuardTurns > 0) b.potionGuardTurns--;
+  }
   function battlePlayerStrike(b, def) {
     var sk = b.skill || null, crit = Math.random() * 100 < numOf(b.playerCrit);
-    var atk = b.playerAtk;
+    var atk = Math.round(b.playerAtk * potionAtkMul(b));
     if (b.playerHp < b.playerMaxHp * 0.5) atk = Math.round(atk * (1 + (b.playerLowHpAtk || 0)));
     var magic = false, cost = 0, pDmg, burst = !!(sk && sk.t === 'burst');
     if (sk && sk.t === 'burst' && sk.magic) {
@@ -3411,7 +3436,7 @@
       var hits = (es.t === 'double' && b.turn % 3 === 0) ? 2 : 1;
       for (var h = 0; h < hits; h++) {
         var eDmg = Math.max(1, eAtk - eDef + Math.floor(Math.random() * 2));
-        eDmg = Math.max(1, Math.round(eDmg * (1 - (b.playerDmgReduce || 0))));
+        eDmg = Math.max(1, Math.round(eDmg * (1 - (b.playerDmgReduce || 0)) * potionGuardMul(b)));
         b.playerHp -= eDmg;
         b.log.push(en.name + ' → 你 ' + eDmg + '点伤害');
         if (sk && sk.t === 'thorns' && en.hp > 0) {
@@ -3434,6 +3459,7 @@
       b.log.push('中毒 → 你 ' + poison + '点伤害');
       if (b.playerHp <= 0) { battleLose(); return; }
     }
+    battleBuffTick(b);
     b.hp = groupHp(b);
     if (!battlePeek) renderTowerPanel();
     updBattleMini();
@@ -3470,7 +3496,7 @@
     var eAtk = b.atk;
     if (sk && sk.t === 'atkdn') eAtk = Math.max(1, Math.round(b.atk * (1 - sk.v)));
     var eDmg = Math.max(1, eAtk - b.playerDef + Math.floor(Math.random()*2));
-    eDmg = Math.max(1, Math.round(eDmg * (1 - (b.playerDmgReduce || 0))));
+    eDmg = Math.max(1, Math.round(eDmg * (1 - (b.playerDmgReduce || 0)) * potionGuardMul(b)));
     b.playerHp -= eDmg;
     b.log.push(b.name + ' → 你 ' + eDmg + '点伤害');
     if (sk && sk.t === 'thorns' && b.hp > 0) {
@@ -3480,6 +3506,7 @@
       if (b.hp <= 0) { battleWin(); return; }
     }
     if (b.playerHp <= 0) { battleLose(); return; }
+    battleBuffTick(b);
     if (!battlePeek) renderTowerPanel();
     updBattleMini();
     if (b.turn % 5 === 0) persist();
@@ -3592,6 +3619,78 @@
     persist();
     openMenu(curPanel || 'tech');
   }
+  /* 快捷消耗：装备栏 2 药水 + 2 料理；药水在战斗面板直接出按钮 */
+  var QUICK_DEFS = [
+    { key: 'potion1', label: '药水 1', kind: 'potion' },
+    { key: 'potion2', label: '药水 2', kind: 'potion' },
+    { key: 'food1', label: '料理 1', kind: 'food' },
+    { key: 'food2', label: '料理 2', kind: 'food' }
+  ];
+  function consumableKind(d) { return d && d.food ? 'food' : (d && d.potion ? 'potion' : ''); }
+  function quickDef(key) {
+    for (var i = 0; i < QUICK_DEFS.length; i++) if (QUICK_DEFS[i].key === key) return QUICK_DEFS[i];
+    return null;
+  }
+  function quickItem(key) {
+    var id = consumables[key];
+    if (!id) return null;
+    var d = bagDef(id);
+    return (d && bagCount(id) > 0) ? d : null;
+  }
+  function quickBarHtml() {
+    var cells = QUICK_DEFS.map(function (q) {
+      var d = quickItem(q.key), n = d ? bagCount(d.id) : 0;
+      var icon = d ? d.icon : (q.kind === 'potion' ? ICONS.flask : ICONS.recipe);
+      var canUse = d && q.kind === 'food' && n > 0;
+      return '<div class="quick-cell">' +
+        '<button type="button" class="quick-tile' + (d ? ' on' : ' empty') + '" data-quick-slot="' + q.key + '">' +
+          '<span class="quick-tag">' + q.label + '</span>' +
+          '<span class="quick-ico">' + icon + '</span>' +
+          '<span class="quick-name">' + (d ? d.name : (q.kind === 'potion' ? '空药水槽' : '空料理槽')) + '</span>' +
+          '<span class="quick-count">' + (d ? '×' + fmt(n) : '点击放入') + '</span>' +
+        '</button>' +
+        (canUse ? '<button type="button" class="quick-use" data-quick-use="' + q.key + '">使用</button>' : '') +
+      '</div>';
+    }).join('');
+    return '<div class="quickbar"><div class="quick-head"><b>快捷消耗</b>' +
+      '<span>药水战斗中点按钮 · 料理点「使用」生效</span></div>' +
+      '<div class="quick-grid">' + cells + '</div>' +
+      (quickPickSlot ? quickPickHtml() : '') + '</div>';
+  }
+  function quickPickHtml() {
+    var q = quickDef(quickPickSlot);
+    if (!q) return '';
+    var list = BAG_ITEMS.filter(function (d) { return consumableKind(d) === q.kind && bagCount(d.id) > 0; });
+    var cards = list.length ? list.map(function (d) {
+      return '<button type="button" class="quick-pick-item" data-quick-pick="' + d.id + '">' +
+        '<span class="qpi-ico">' + d.icon + '</span><span class="qpi-main"><b>' + d.name + '</b><small>×' + fmt(bagCount(d.id)) + ' · ' + d.tip + '</small></span></button>';
+    }).join('') : '<div class="quick-empty">背包里还没有可放的' + (q.kind === 'potion' ? '药水' : '料理') + '</div>';
+    return '<div class="quick-pick"><div class="quick-pick-head"><b>放入' + q.label + '</b>' +
+      '<button type="button" class="quick-pick-x" data-quick-close="1">×</button></div>' +
+      cards + '<div class="quick-pick-foot"><button type="button" class="ghost sm" data-quick-clear="1">清空这个槽</button></div></div>';
+  }
+  function battlePotionBar(b) {
+    var out = [];
+    ['potion1', 'potion2'].forEach(function (k) {
+      var id = consumables[k];
+      if (!id) return;
+      var d = bagDef(id), n = d ? bagCount(id) : 0;
+      out.push('<button type="button" class="bpot-btn' + (n ? '' : ' off') + '" data-bpotion="' + k + '"' + (n && b && !b.ended ? '' : ' disabled') + '>' +
+        (d ? d.icon : '') + '<span>' + (d ? d.name : '药水') + '</span><em>×' + fmt(n) + '</em></button>');
+    });
+    return out.length ? '<div class="bpot-bar"><span class="bpot-label">快捷药水</span>' + out.join('') + '</div>' : '';
+  }
+  function bindBattlePotions() {
+    Array.prototype.forEach.call(document.querySelectorAll('#towerBody [data-bpotion]'), function (el) {
+      el.onclick = function () { useBattlePotion(el.getAttribute('data-bpotion')); };
+    });
+  }
+  function useBattlePotion(key) {
+    var id = consumables[key];
+    if (!id) return toast('这个快捷槽还是空的');
+    if (!towerBattle || towerBattle.ended) return toast('现在不在战斗里');
+    usePotionItem(id);
+  }
   /* 战斗中面板渲染：敌人血条 / 我方血条 / 最近几条战斗日志 */
   function renderGroupBattle(t) {
     var box = $('towerBody'); if (!box) return;
@@ -3634,16 +3733,20 @@
         '<span class="set-sub">HP ' + Math.max(0, Math.round(t.playerHp)) + ' / ' + t.playerMaxHp +
           ' · 法力 ' + Math.max(0, Math.round(t.playerMp || 0)) + ' / ' + (t.playerMaxMp || 0) +
           ' · 法强 ' + (t.playerMagic || 0) +
-          (t.poison ? ' · 中毒 ' + t.poison : '') + '</span>' +
+          (t.poison ? ' · 中毒 ' + t.poison : '') +
+          (t.potionAtkTurns ? ' · 狂暴 ' + t.potionAtkTurns + '回合' : '') +
+          (t.potionGuardTurns ? ' · 铁壁 ' + t.potionGuardTurns + '回合' : '') + '</span>' +
       '</div>' +
       '<div class="cap-note" style="max-height:132px;overflow:auto">' + logs + '</div>' +
       '<div class="mb-skill">' + skillBadge(t.skill || spiritSkill(curSkin), 'sm') + '<span>战斗技能 · 「' + (t.skill || spiritSkill(curSkin)).n + '」</span></div>' +
+      battlePotionBar(t) +
       '<div style="display:flex;gap:8px;margin-top:10px">' +
         (t.ended
           ? '<button class="sm" id="tpBack" style="flex:1">返回战场</button>'
           : '<button class="ghost sm" id="tpRetreat" style="flex:1">撤退</button>' +
             '<button class="ghost sm" id="tpPeek" style="flex:1">查看地图</button>') +
       '</div>';
+    bindBattlePotions();
     var rb = document.getElementById('tpRetreat');
     if (rb) rb.onclick = function () { towerEndTimerClear(); towerTickStop(); towerBattle = null; persist(); pumpActions(); toast('已撤退'); renderTowerPanel(); if (exploreView) exploreTimerStart(); };
     var pk = document.getElementById('tpPeek');
@@ -3687,16 +3790,20 @@
         '<span class="set-sub">HP ' + Math.max(0, Math.round(t.playerHp)) + ' / ' + t.playerMaxHp +
           ' · 法力 ' + Math.max(0, Math.round(t.playerMp || 0)) + ' / ' + (t.playerMaxMp || 0) +
           ' · 法强 ' + (t.playerMagic || 0) +
-          (t.ended ? '' : ' · 还能挨 ' + Math.max(0, Math.ceil(t.playerHp / Math.max(1, t.atk))) + ' 下') + '</span>' +
+          (t.ended ? '' : ' · 还能挨 ' + Math.max(0, Math.ceil(t.playerHp / Math.max(1, t.atk))) + ' 下') +
+          (t.potionAtkTurns ? ' · 狂暴 ' + t.potionAtkTurns + '回合' : '') +
+          (t.potionGuardTurns ? ' · 铁壁 ' + t.potionGuardTurns + '回合' : '') + '</span>' +
       '</div>' +
       '<div class="cap-note" style="max-height:132px;overflow:auto">' + logs + '</div>' +
       '<div class="mb-skill">' + skillBadge(t.skill || spiritSkill(curSkin), 'sm') + '<span>战斗技能 · 「' + (t.skill || spiritSkill(curSkin)).n + '」</span></div>' +
+      battlePotionBar(t) +
       '<div style="display:flex;gap:8px;margin-top:10px">' +
         (t.ended
           ? '<button class="sm" id="tpBack" style="flex:1">' + (t.explore ? '返回战场' : '返回塔楼') + '</button>'
           : '<button class="ghost sm" id="tpRetreat" style="flex:1">撤退</button>' +
             (t.explore ? '<button class="ghost sm" id="tpPeek" style="flex:1">查看地图</button>' : '')) +
       '</div>';
+    bindBattlePotions();
     var rb = document.getElementById('tpRetreat');
     if (rb) rb.onclick = function () { towerEndTimerClear(); towerTickStop(); towerBattle = null; persist(); pumpActions(); toast('已撤退'); renderTowerPanel(); if (exploreView) exploreTimerStart(); };
     var pk = document.getElementById('tpPeek');
@@ -4381,6 +4488,8 @@
     { id:'t_amulet', set:'tissue', slot:'amulet', name:'面巾法坠', icon:itemPic('e_amulet'), need:0, craftOnly:true }
   ];
   var equipped = {};
+  /* 快捷消耗：装备栏最下面的 2 个药水槽 + 2 个料理槽；只存物品 id，数量仍看背包 */
+  var consumables = { potion1: '', potion2: '', food1: '', food2: '' };
   var equipLv = {};
   var equipV = 0;
   var equipLvRaw = null;       /* 读档时的原始强化表（含旧 id），迁移用，迁完丢弃 */              /* 装备数据版本：2 = 已按新 5 槽位 1~90 强化曲线迁过，不再重复迁移 */
@@ -4799,6 +4908,10 @@
         }
         if (o.equipV !== EQUIP_V && equipNeedsLegacyMig(o)) migrateLegacyEquipment();
         equipV = EQUIP_V;
+        consumables = { potion1: '', potion2: '', food1: '', food2: '' };
+        if (o.consumables && typeof o.consumables === 'object') {
+          Object.keys(consumables).forEach(function (k) { if (typeof o.consumables[k] === 'string') consumables[k] = o.consumables[k]; });
+        }
         if (typeof o.vesselLevel === 'number') {
           vesselLevel = clampInt(o.vesselLevel, 0, VESSELS.length - 1);
         } else {
@@ -4912,6 +5025,7 @@
       food: { n: foodBuff.name, m: foodBuff.mult, s: foodBuff.start, u: foodBuff.until },
       jobs: craftJobs.map(function (j) { return { r: j.rid, n: j.n, d: j.dur, t: j.t0 }; }),
       items: bagItems, equipped: equipped, equipLv: equipLv, equipV: EQUIP_V, spiritLv: spiritLvMap, constel: constelMap,
+      consumables: consumables,
       skin: curSkin, skinOn: spiritOn ? 1 : 0,
       unlockV2: true, tutDone: tutDone ? 1 : 0, tutStep: tutStep, rawPoop: rawPoop, tech: tech,
       rf: recipeFlags, tn: { gift: towerNpc.gift ? 1 : 0, stage: towerNpc.stage, claimed: towerNpc.claimed },
@@ -6100,7 +6214,7 @@
     syncing = false; pushingSave = false; saveDirty = false; conflicting = false;
 
     /* 货币 / 容器 / 等级 / 背包 / 装备 */
-    bag = 0; toiletReset(); lv = 1; best = 0; vesselLevel = 0; bagItems = {}; equipped = {};
+    bag = 0; toiletReset(); lv = 1; best = 0; vesselLevel = 0; bagItems = {}; equipped = {}; consumables = { potion1:'', potion2:'', food1:'', food2:'' };
     rawPoop = 0; resEarned = 0; resSpent = 0; itemEarned = {}; itemSpent = {}; saveRev = 0; saveAt = 0; bootSaveAt = 0;
     tech = {}; recipeFlags = {}; techActive = 'squeeze'; techOpen = {}; techCollapsed = {};
     techResearch = null; techQueue = []; researchPending = false;
@@ -6981,6 +7095,56 @@
     for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
     return null;
   }
+  function usePotionItem(id) {
+    var def = bagDef(id);
+    if (!def || !def.potion) return;
+    var b = towerBattle;
+    if (!b || b.ended) return toast('药水只能在战斗中使用');
+    if (bagCount(id) <= 0) return toast('这瓶药水已经用完了');
+    var pd = def.potion, used = false;
+    if (pd.heal) {
+      var heal = Math.round(b.playerMaxHp * pd.heal);
+      if (b.playerHp < b.playerMaxHp) {
+        b.playerHp = Math.min(b.playerMaxHp, b.playerHp + heal);
+        b.log.push('喝下 ' + def.name + ' · 回复 ' + heal + ' 生命');
+        used = true;
+      }
+    }
+    if (pd.mana) {
+      var m = Math.round((b.playerMaxMp || 0) * pd.mana);
+      if ((b.playerMp || 0) < (b.playerMaxMp || 0)) {
+        b.playerMp = Math.min(b.playerMaxMp || 0, (b.playerMp || 0) + m);
+        b.log.push('喝下 ' + def.name + ' · 回复 ' + m + ' 法力');
+        used = true;
+      }
+    }
+    if (pd.atk) {
+      b.potionAtkMult = Math.max(b.potionAtkMult || 1, 1 + pd.atk);
+      b.potionAtkTurns = Math.max(b.potionAtkTurns || 0, pd.turns || 3);
+      b.log.push('喝下 ' + def.name + ' · 攻击 +' + Math.round(pd.atk * 100) + '%（' + (pd.turns || 3) + ' 回合）');
+      used = true;
+    }
+    if (pd.guard) {
+      b.potionGuardMul = Math.min(b.potionGuardMul || 1, Math.max(0.2, 1 - pd.guard));
+      b.potionGuardTurns = Math.max(b.potionGuardTurns || 0, pd.turns || 3);
+      b.log.push('喝下 ' + def.name + ' · 受到伤害 -' + Math.round(pd.guard * 100) + '%（' + (pd.turns || 3) + ' 回合）');
+      used = true;
+    }
+    if (pd.cleanse) {
+      if (b.poison) { b.poison = 0; b.log.push('喝下 ' + def.name + ' · 中毒解除'); used = true; }
+      if (pd.heal && b.playerHp < b.playerMaxHp) {
+        var ch = Math.round(b.playerMaxHp * pd.heal);
+        b.playerHp = Math.min(b.playerMaxHp, b.playerHp + ch);
+        b.log.push('喝下 ' + def.name + ' · 回复 ' + ch + ' 生命');
+        used = true;
+      }
+    }
+    if (!used) return toast('当前状态用不上这瓶药水');
+    takeItem(id, 1);
+    persist(); renderTowerPanel(); updBattleMini();
+    toast('已使用 ' + def.name);
+    sfxUnlock();
+  }
   function useBagItem(id) {
     if (bagCount(id) <= 0) return;
     var useDef = bagDef(id);
@@ -6998,6 +7162,11 @@
       persist(); renderBagPanel(); renderCraftPanel(); renderLive();
       banner('料理生效 · ' + fd.name);
       toast('挂机产出 ×' + fd.mult.toFixed(2) + ' · ' + Math.round(fd.dur / 60) + ' 分钟');
+      return;
+    }
+    if (useDef && useDef.use === 'potion' && useDef.potion) {
+      if (!towerBattle || towerBattle.ended) return toast('药水只能在战斗中使用 · 先放进装备栏快捷槽');
+      usePotionItem(id);
       return;
     }
     if (id === 'gearbox') {
@@ -7356,7 +7525,7 @@
         ' · 便灵 ×' + (1 + rbZonePct('spirit')).toFixed(2) + '</p></div>';
   }
 
-  var equipSlot = null, equipPopSlot = null, spiritPick = false;
+  var equipSlot = null, equipPopSlot = null, spiritPick = false, quickPickSlot = null;
   function slotDef(id) {
     for (var i = 0; i < EQUIP_SLOTS.length; i++) if (EQUIP_SLOTS[i].id === id) return EQUIP_SLOTS[i];
     return null;
@@ -7478,6 +7647,7 @@
         '<span class="eq-tile-name">' + (spiritOn ? out.name : '未出战') + '</span>' +
         '<span class="eq-tile-lv">' + (spiritOn ? 'Lv.' + spiritLv() : '') + '</span>' +
       '</button></div>';
+    html += quickBarHtml();
     if (!equipPopSlot) {
       html += '<div class="panel-next">' +
         '<button type="button" class="ghost" data-eq-craft="1">去制作台强化</button>' +
@@ -7520,9 +7690,38 @@
   }
   $('equipBody').addEventListener('click', function (e) {
     var t = e.target, close = t.closest ? t.closest('[data-back]') : null;
-    if (close) { equipSlot = null; equipPopSlot = null; spiritPick = false; renderEquipPanel(); return; }
+    if (close) { equipSlot = null; equipPopSlot = null; spiritPick = false; quickPickSlot = null; renderEquipPanel(); return; }
     var epc = t.closest ? (t.closest('button[data-eqp-close]') || (t.classList.contains('equip-pop-mask') ? t : null)) : null;
     if (epc) { equipPopSlot = null; renderEquipPanel(); return; }
+    var quse = t.closest ? t.closest('[data-quick-use]') : null;
+    if (quse) {
+      var qk = quse.getAttribute('data-quick-use');
+      var qid = consumables[qk];
+      if (qid) useBagItem(qid);
+      quickPickSlot = null; renderEquipPanel();
+      return;
+    }
+    var qslot = t.closest ? t.closest('[data-quick-slot]') : null;
+    if (qslot) { quickPickSlot = qslot.getAttribute('data-quick-slot'); renderEquipPanel(); return; }
+    var qclose = t.closest ? t.closest('[data-quick-close]') : null;
+    if (qclose) { quickPickSlot = null; renderEquipPanel(); return; }
+    var qclear = t.closest ? t.closest('[data-quick-clear]') : null;
+    if (qclear) {
+      if (quickPickSlot) consumables[quickPickSlot] = '';
+      quickPickSlot = null; persist(); renderEquipPanel(); toast('已清空快捷槽');
+      return;
+    }
+    var qpick = t.closest ? t.closest('[data-quick-pick]') : null;
+    if (qpick) {
+      if (!quickPickSlot) return;
+      var qpd = bagDef(qpick.getAttribute('data-quick-pick'));
+      var qslotDef = quickDef(quickPickSlot);
+      if (!qpd || !qslotDef || consumableKind(qpd) !== qslotDef.kind) return;
+      consumables[quickPickSlot] = qpd.id;
+      quickPickSlot = null; persist(); renderEquipPanel();
+      toast('已放入 ' + qpd.name);
+      return;
+    }
     var ecr = t.closest ? t.closest('[data-eq-craft]') : null;
     if (ecr) { craftTab = 'up'; openMenu('craft'); return; }
     var epg = t.closest ? t.closest('[data-panel-go]') : null;
@@ -8119,6 +8318,13 @@
     if (craftTab === 'cook' && !cookOpen()) craftTab = 'all';
     if (craftTab === 'up' && !hasGear) craftTab = 'all';
     var list = all.filter(function (r) { return craftTab === 'all' || craftCat(r) === craftTab; });
+    if (craftTab === 'alch') {
+      list = list.slice().sort(function (a, b) {
+        var pa = (a.outItem || '').indexOf('potion_') === 0 ? 1 : 0;
+        var pb = (b.outItem || '').indexOf('potion_') === 0 ? 1 : 0;
+        return pb - pa;
+      });
+    }
     var tabs = '<div class="craft-tabs">' + cats.map(function (x) {
       return '<button type="button" class="craft-tab' + (craftTab === x[0] ? ' on' : '') + '" data-craft-tab="' + x[0] + '">' + x[1] + '</button>';
     }).join('') + '</div>';
@@ -8134,7 +8340,7 @@
     }
     var note = craftTab === 'alch'
       ? '<div class="alch-note"><b>' + ICONS.flask + ' 炼金台</b>' +
-        '<span>产出风味便便材料，用于升阶、装备、科技或任务</span></div>'
+        '<span>风味便便用于升阶；药水是战斗即时道具，战斗面板直接使用</span></div>'
       : (craftTab === 'cook'
         ? '<div class="alch-note cook-note"><b>' + ICONS.recipe + ' 料理台</b>' +
           '<span>做限时料理，喝下后给便灵挂机加产；同一时间只保留一份，可续时长</span>' +
@@ -9625,7 +9831,7 @@
 
     curPanel = p.id;
     paintTabs();
-    if (p.id === 'equip') { equipSlot = null; equipPopSlot = null; }
+    if (p.id === 'equip') { equipSlot = null; equipPopSlot = null; quickPickSlot = null; }
     $('menuTitle').textContent = p.title;
     if ($('menuIco')) $('menuIco').innerHTML = p.icon;
     Array.prototype.forEach.call($('menuRail').children, function (b) {
@@ -9776,7 +9982,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.8.81';
+  var LS_VER = '2026.12.8.82';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -9983,6 +10189,10 @@
     var lfood = (local && local.food && typeof local.food === 'object') ? local.food : {};
     var rfood = (remote && remote.food && typeof remote.food === 'object') ? remote.food : {};
     out.food = (numOf(lfood.u) >= numOf(rfood.u)) ? lfood : rfood;
+    var lcon = (local && local.consumables && typeof local.consumables === 'object') ? local.consumables : {};
+    var rcon = (remote && remote.consumables && typeof remote.consumables === 'object') ? remote.consumables : {};
+    out.consumables = {};
+    ['potion1','potion2','food1','food2'].forEach(function (k) { out.consumables[k] = String((w === local ? lcon : rcon)[k] || (w === local ? rcon : lcon)[k] || ''); });
     /* 材料余额 = max(累计产出) - max(累计消耗)，旧档没有计数时把当前余额视作累计产出 */
     function resOf(o) { return (o && o.res && typeof o.res === 'object') ? o.res : {}; }
     var rl = resOf(local), rr = resOf(remote);
@@ -10091,6 +10301,10 @@
         start: Math.max(0, numOf(fd.s)), until: Math.max(0, numOf(fd.u)) };
     } else { foodBuff = { name: '', mult: 1, start: 0, until: 0 }; }
     bagItems = d.items || {}; equipped = d.equipped || {}; equipLv = d.equipLv || {};
+    consumables = { potion1: '', potion2: '', food1: '', food2: '' };
+    if (d.consumables && typeof d.consumables === 'object') {
+      Object.keys(consumables).forEach(function (k) { if (typeof d.consumables[k] === 'string') consumables[k] = d.consumables[k]; });
+    }
     if (d.equipV !== EQUIP_V && equipNeedsLegacyMig(d)) migrateLegacyEquipment();
     equipV = EQUIP_V;
     if (typeof d.skin === 'string' && skinById(d.skin).id === d.skin) {
@@ -10192,7 +10406,7 @@
   var SAVE_KNOWN_KEYS = ['v','rev','updatedAt','bag','toilet','vesselLevel','autoOn','lastAutoAt',
     'tb','jobs','autoOfflineMs','holdSince','items','equipped','equipLv','spiritLv','constel','rawPoop','tech','daily','brilliant','acquired','quests',
     'towerBest','towerStars','towerCleared','towerFight','res','healed','explore','npc','wish','skin','skinOn','rf','tn','ss',
-    'tutDone','tutStep','life','sg','unlockV2','resetAt','rb','food'];
+    'tutDone','tutStep','life','sg','unlockV2','resetAt','rb','food','consumables'];
 
   /* 版本迁移：按 v 逐级补默认值，只补不删 */
   function migrateSave(d) {
@@ -10229,6 +10443,7 @@
     });
     if (typeof d.brilliant !== 'number') { d.brilliant = 0; fixes.push('brilliant'); }
     if (!d.food || typeof d.food !== 'object' || Array.isArray(d.food)) { d.food = { n: '', m: 1, s: 0, u: 0 }; fixes.push('food'); }
+    if (!d.consumables || typeof d.consumables !== 'object' || Array.isArray(d.consumables)) { d.consumables = { potion1:'', potion2:'', food1:'', food2:'' }; fixes.push('consumables'); }
     if (d.acquired !== null && (!d.acquired || typeof d.acquired !== 'object' || Array.isArray(d.acquired))) {
       d.acquired = null; fixes.push('acquired');
     }
