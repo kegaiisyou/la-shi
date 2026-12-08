@@ -1785,6 +1785,9 @@
   function itemPic(id, cls) {
     return '<img class="ii' + (cls ? ' ' + cls : '') + '" src="assets/art/' + id + '.webp" alt="" draggable="false" onerror="this.style.opacity=0">';
   }
+  function brilliantIcon(cls) {
+    return '<img class="ii br-ic' + (cls ? ' ' + cls : '') + '" src="assets/art/brilliant.webp" alt="璀璨便便" draggable="false">';
+  }
   function skinIcon(sk) {
     var f = skinFilter(sk);
     return '<img class="ii" src="assets/art/s_' + skinArt(sk) + '.webp"' +
@@ -6706,7 +6709,7 @@
       '<div class="panel-stat"><label>当前容器</label><b>' + v.icon + ' ' + v.name + '</b></div>' +
       '<div class="panel-stat"><label>已解锁便便</label><b>' + SKINS.filter(unlocked).length + ' / ' + SKINS.length + '</b></div>' +
       '<div class="panel-stat"><label>已解锁科技</label><b>' + TECH_NODES.filter(function (t) { return techUnlocked(t.id); }).length + ' / ' + TECH_NODES.length + '</b></div>' +
-      '<div class="panel-stat stat-br"><label>璀璨便便</label><b>' + ICONS.star + ' ' + fmt(brilliant) + '</b></div>' +
+      '<div class="panel-stat stat-br"><label>璀璨便便</label><b>' + brilliantIcon('sm') + ' ' + fmt(brilliant) + '</b></div>' +
       '<div class="panel-stat"><label>已装备</label><b>' + Object.keys(equipped).length + ' / ' + EQUIP_SLOTS.length + '</b></div>' +
       '<div class="panel-stat"><label>挑战塔</label><b>' + towerClearedCount() + ' / ' + TOWER_CLIMB.length + ' 层</b></div>' +
       '</div>';
@@ -7514,7 +7517,7 @@
     var parts = [];
     if (r.starter) parts.push('<span class="sd-skin">武器·上衣·裤子·鞋</span>');
     if (r.skin) parts.push('<span class="sd-skin">便灵 · ' + charName(r.skin) + '</span>');
-    if (r.brilliant) parts.push(ICONS.star + '×' + r.brilliant);
+    if (r.brilliant) parts.push(brilliantIcon('xs') + '×' + r.brilliant);
     if (r.raw) parts.push(coinIcon('xs') + fmt(r.raw));
     if (r.items) Object.keys(r.items).forEach(function (k) {
       var d = bagItemDef(k), nm = SIGNIN_SHORT[k] || (d ? d.name : k);
@@ -7526,18 +7529,14 @@
   var taskCat = 'novice';
   var TASK_CATS = [{ id:'signin', name:'七日签到' }, { id:'novice', name:'新手任务' }, { id:'main', name:'主线任务' }, { id:'daily', name:'每日任务' }];
   function taskRewardLabel(t) {
-    var r = t.reward;
-    if (r.skin) return '赠送 ' + charName(r.skin);
-    if (r.brilliant) return ICONS.star + ' ' + r.brilliant + ' 璀璨便便';
-    if (r.raw || r.items) {
-      var parts = [];
-      if (r.raw) parts.push(coinIcon('xs') + ' ' + fmt(r.raw) + ' 便便币');
-      if (r.items) Object.keys(r.items).forEach(function (k) {
-        var d = bagItemDef(k); parts.push((d ? d.icon : '') + ' ' + r.items[k]);
-      });
-      return parts.join(' + ');
-    }
-    return '奖励';
+    var r = t.reward, parts = [];
+    if (r.skin) parts.push('赠送 ' + charName(r.skin));
+    if (r.brilliant) parts.push(brilliantIcon('xs') + ' ' + r.brilliant);
+    if (r.raw) parts.push(coinIcon('xs') + ' ' + fmt(r.raw));
+    if (r.items) Object.keys(r.items).forEach(function (k) {
+      var d = bagItemDef(k); parts.push((d ? d.icon : '') + '×' + r.items[k]);
+    });
+    return parts.length ? parts.join(' · ') : '奖励';
   }
   function taskReadyCountForCat(cat) {
     if (cat === 'signin') return signinReady() ? 1 : 0;
@@ -7638,7 +7637,7 @@
       });
       var allDone = plan.every(function (t) { return daily.claimed[t.id]; });
       html += '<div class="task-card daily-bonus' + (daily.bonusClaimed ? ' done' : '') + '">' +
-        '<div class="task-head">' + uiBadge(ICONS.star, 'gold', 'task-badge') +
+        '<div class="task-head">' + uiBadge(brilliantIcon(), 'gold', 'task-badge') +
         '<div class="task-main"><b>全勤奖励</b><span class="task-desc">每日全勤 · 额外 1 颗璀璨便便</span></div>' +
         (daily.bonusClaimed ? '<span class="task-tag">已领取</span>' :
           allDone ? '<button type="button" class="primary" data-daily-bonus="1">领取</button>' :
@@ -8752,7 +8751,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.6.45';
+  var LS_VER = '2026.12.8.58';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {

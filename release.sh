@@ -13,6 +13,9 @@ echo "[1/5] 语法检查"
 node -e "new Function(require('fs').readFileSync('game.js','utf8'))"
 node -e "new Function(require('fs').readFileSync('cloud.v5.js','utf8'))"
 
+echo "[2/5] 版本号写入脚本"
+sed -i "s/var LS_VER = '[0-9.]*'/var LS_VER = '$VER'/" game.js
+
 echo "[2/5] 生成新文件"
 cp game.js "game.${VER}.js"
 cp cloud.v5.js "cloud.${VER}.js"

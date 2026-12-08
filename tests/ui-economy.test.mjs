@@ -360,3 +360,11 @@ test('首页保留常驻按住提示，研究效率不显示负零', () => {
   assert.match(html, /class="poop-hint" id="poopHint">按住 · 挤便便/);
   assert.match(code, /rspdLv\(\) > 0 \? '−'/);
 });
+
+test('璀璨奖励统一使用自身 Logo，不再用星星代用', () => {
+  assert.match(code, /assets\/art\/brilliant\.webp/, '应引用璀璨便便素材');
+  assert.match(code, /function brilliantIcon/, '应有璀璨图标 helper');
+  assert.doesNotMatch(code, /if \(r\.brilliant\) return ICONS\.star/, '任务奖励不应再用星星');
+  assert.doesNotMatch(code, /parts\.push\(ICONS\.star \+ '×' \+ r\.brilliant\)/, '签到奖励不应再用星星');
+  assert.match(code, /uiBadge\(brilliantIcon\(\), 'gold', 'task-badge'\)/, '全勤徽章应使用璀璨图标');
+});
