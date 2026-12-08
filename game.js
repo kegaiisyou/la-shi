@@ -7937,7 +7937,7 @@
         if (tt && tt.cost) takeRaw(tt.cost);
         actionQueue.push({ k: 'research', id: id });
         researchPending = true;
-        persist(); renderTechPanel();
+        persist(); pumpActions(); renderTechPanel(); renderBagPanel(); renderQueueDock();
         toast('已排队 · 等当前探索/战斗结束后开始');
       }
     });
@@ -9467,7 +9467,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.8.73';
+  var LS_VER = '2026.12.8.74';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
