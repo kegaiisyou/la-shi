@@ -1682,7 +1682,7 @@
     if (interrupt) {
       abortActivityForResearch();
       if (t.cost) takeRaw(t.cost);
-      techResearch = { id: t.id, t0: Date.now(), dur: researchDur(t) };
+      techResearch = { id: t.id, t0: Date.now(), dur: Math.max(1, a.dur || researchDur(t)) };
       persist(); renderTechPanel(); renderBagPanel();
       banner('开始研究 · ' + t.name);
       toast('研究台运转中 · ' + fmtSec(techResearch.dur));
@@ -4571,7 +4571,7 @@
         if (Array.isArray(o.aq)) o.aq.forEach(function (a) {
           if (!a || !a.k || actionQueue.length >= queueCap()) return;
           if (a.k === 'craft' && recipeById(a.rid)) actionQueue.push({ k: 'craft', rid: a.rid, n: Math.max(1, numOf(a.n)), dur: Math.max(2, numOf(a.dur)) });
-          if (a.k === 'research' && techById(a.id) && !tech[a.id]) actionQueue.push({ k: 'research', id: a.id });
+          if (a.k === 'research' && techById(a.id) && !tech[a.id]) actionQueue.push({ k: 'research', id: a.id, dur: numOf(a.dur) || 0, paused: a.paused ? 1 : 0 });
           if (a.k === 'explore' && regionById(a.id)) actionQueue.push({ k: 'explore', id: a.id });
           if (a.k === 'tower' && typeof a.fIdx === 'number') actionQueue.push({ k: 'tower', fIdx: a.fIdx, opts: a.opts || {} });
         });
@@ -4772,7 +4772,7 @@
       npc: npcData,
       research: techResearch ? { id: techResearch.id, t0: techResearch.t0, dur: techResearch.dur } : null,
       rq: techQueue.slice(), rp: researchPending ? 1 : 0,
-      aq: actionQueue.map(function (a) { return a.k === 'craft' ? { k: a.k, rid: a.rid, n: a.n, dur: a.dur } : a.k === 'research' ? { k: a.k, id: a.id } : a.k === 'explore' ? { k: a.k, id: a.id } : { k: 'tower', fIdx: a.fIdx, opts: a.opts }; }),
+      aq: actionQueue.map(function (a) { return a.k === 'craft' ? { k: a.k, rid: a.rid, n: a.n, dur: a.dur } : a.k === 'research' ? { k: a.k, id: a.id, dur: a.dur || 0, paused: a.paused ? 1 : 0 } : a.k === 'explore' ? { k: a.k, id: a.id } : { k: 'tower', fIdx: a.fIdx, opts: a.opts }; }),
       wish: { pity: wishPity, total: wishTotal },
       rb: RB,
       res: { earned: resEarned, spent: resSpent, itemEarned: itemEarned, itemSpent: itemSpent } };
@@ -7590,7 +7590,7 @@
     actionQueue.forEach(function (a, i) {
       var tgt = a.k === 'craft' ? 'craft' : (a.k === 'research' ? 'tech' : 'tower');
       rows.push({ kind:'queued', icon:ICONS.clock, label:actionLabel(a), pct:null,
-        time:'排队 ' + (i + 1), target:tgt, pending:true, pi:i });
+        time:'排队 ' + (i + 1), target:tgt, pending:true, pi:i, paused:!!a.paused });
     });
     return rows;
   }
@@ -7706,118 +7706,203 @@
     renderLive();
   }
 
-  /* ---- 全局行动队列：屏幕右侧常驻小签，点开看完整队列 ----
-     面板 / 主界面 / 聊天都共用这一处，不再各面板重复放队列状态 */
-  var queueDockEl = null, queueDockSig = '', queueDPrev = 0, queueHitT = 0;
+  /* ---- 队列：左侧导航入口 + 独立队列页 ----
+     不再有全局浮层；队列页和所有面板共用同一份 actionQueue / exploreQueue */
+  var queuePrevPending = -1, queueHitT = 0, queuePanelSig = '', queuePanelBound = false;
   function queueSignature() {
     return queueRows().map(function (r) { return r.kind + '|' + r.label + '|' + r.target + '|' + (r.pending ? 1 : 0); }).join('#');
   }
-  function queueDockBlocked() {
-    if (typeof btOpen !== 'undefined' && btOpen) return true;
-    var ovs = document.querySelectorAll('.overlay.show');
-    for (var i = 0; i < ovs.length; i++) if (ovs[i].id !== 'menuOverlay') return true;
-    return false;
+  function queuePendingCount() {
+    return actionQueue.length + Math.max(0, exploreQueue.length - (exploreView ? 1 : 0));
   }
-  function flashQueueDock() {
-    if (!queueDockEl) return;
-    queueDockEl.classList.remove('qd-hit');
-    void queueDockEl.offsetWidth;
-    queueDockEl.classList.add('qd-hit');
+  function queueTopPct() {
+    var rows = queueRows();
+    for (var i = 0; i < rows.length; i++) if (rows[i].pct != null) return rows[i].pct;
+    return 0;
+  }
+  function queuePulse(newest) {
+    ['#tabbar [data-tab="queue"]', '#menuRail [data-panel="queue"]'].forEach(function (sel) {
+      var btn = document.querySelector(sel);
+      if (!btn) return;
+      btn.classList.remove('tb-hit');
+      void btn.offsetWidth;
+      btn.classList.add('tb-hit');
+    });
     clearTimeout(queueHitT);
-    queueHitT = setTimeout(function () { queueDockEl.classList.remove('qd-hit'); }, 850);
+    queueHitT = setTimeout(function () {
+      ['#tabbar [data-tab="queue"]', '#menuRail [data-panel="queue"]'].forEach(function (sel) {
+        var btn = document.querySelector(sel);
+        if (btn) btn.classList.remove('tb-hit');
+      });
+    }, 900);
+    if (typeof toast === 'function' && typeof curPanel !== 'undefined' && curPanel !== 'queue') {
+      toast('已加入队列 · ' + (newest ? newest.label : '新行动'));
+    }
   }
-  function _mkQueueDock() {
-    if (queueDockEl) return queueDockEl;
-    queueDockEl = document.createElement('div');
-    queueDockEl.id = 'queueDock';
-    queueDockEl.className = 'queue-dock';
-    queueDockEl.addEventListener('click', function (e) {
-      if (e.target === queueDockEl) { queueDockEl.classList.remove('open'); return; }
-      var qc = e.target.closest ? e.target.closest('[data-qclose]') : null;
-      if (qc) { queueDockEl.classList.remove('open'); return; }
-      var tg = e.target.closest ? e.target.closest('[data-qdock-toggle]') : null;
-      if (tg) {
-        e.preventDefault();
-        /* 按钮点击时改变面板状态在部分浏览器/App WebView 会卡住点击事件；延后一帧再展开 */
-        setTimeout(function () { if (queueDockEl) queueDockEl.classList.toggle('open'); }, 0);
+  function updateQueueEntry() {
+    var rows = queueRows();
+    var pend = queuePendingCount();
+    var pct = queueTopPct();
+    var txt = pend > 0 ? (pend > 9 ? '9+' : String(pend)) : '';
+    var list = ['#tabbar [data-tab="queue"]', '#menuRail [data-panel="queue"]'];
+    list.forEach(function (sel) {
+      var btn = document.querySelector(sel);
+      if (!btn) return;
+      btn.style.setProperty('--qp', (pct || 0).toFixed(1) + '%');
+      btn.classList.toggle('q-busy', !!rows.length);
+      var badge = btn.querySelector('.q-badge');
+      if (!badge) {
+        badge = document.createElement('b');
+        badge.className = 'q-badge';
+        btn.appendChild(badge);
+      }
+      badge.hidden = !txt;
+      badge.textContent = txt;
+    });
+  }
+  function queuePanelRow(r, i) {
+    var active = !r.pending;
+    var state = active ? '进行中' : (r.paused ? '已暂停' : (r.xq ? '轮换' : '排队'));
+    var bar = active && r.pct != null
+      ? '<i class="qp-bar"><b id="qpbar' + i + '" style="width:' + (r.pct || 0).toFixed(1) + '%"></b></i>'
+      : '';
+    var time = '<span class="qp-time" id="qptime' + i + '">' + esc(r.time || '') + '</span>';
+    var ops = '';
+    if (r.pi != null) {
+      ops = '<div class="qp-ops">' +
+        '<button type="button" class="qp-btn" data-qmove="' + r.pi + ':-1" aria-label="上移">↑</button>' +
+        '<button type="button" class="qp-btn" data-qmove="' + r.pi + ':1" aria-label="下移">↓</button>' +
+        '<button type="button" class="qp-pin" data-qpin="' + r.pi + '" title="置顶并打断当前行动">置顶</button>' +
+        '<button type="button" class="qp-btn qp-x" data-qcancel="' + r.pi + '" aria-label="删除">×</button>' +
+        '</div>';
+    } else if (r.xq) {
+      ops = '<button type="button" class="qp-btn qp-x" data-qxdel="' + esc(r.xq) + '" aria-label="删除">×</button>';
+    }
+    return '<div class="qp-row ' + (active ? 'active' : 'pending') + '">' +
+      '<span class="qp-ico">' + (r.icon || ICONS.clock) + '</span>' +
+      '<span class="qp-main"><span class="qp-name">' + esc(r.label) + '</span>' +
+        '<span class="qp-sub"><em class="qp-state">' + state + '</em>' +
+        (active && r.pct == null ? time : '') + '</span>' + bar + '</span>' +
+      (active && r.pct != null ? time : '') + ops + '</div>';
+  }
+  function paintQueuePanel(rows) {
+    rows.forEach(function (r, i) {
+      var bar = document.getElementById('qpbar' + i);
+      var tm = document.getElementById('qptime' + i);
+      if (bar && r.pct != null) bar.style.width = (r.pct || 0).toFixed(1) + '%';
+      if (tm && r.time != null) tm.textContent = r.time;
+    });
+    var st = $('qpStatus');
+    if (st) st.textContent = queueStatusText();
+  }
+  function renderQueuePanel(force) {
+    var body = $('queueBody');
+    if (!body) return;
+    var rows = queueRows();
+    var sig = queueSignature() + '|p:' + queuePendingCount() + '|o:' +
+      actionQueue.map(function (a) { return (a.k || '') + ':' + (a.id || a.rid || a.fIdx || '') + ':' + (a.dur || 0); }).join(',');
+    if (!force && sig === queuePanelSig && body.querySelector('.qp-list')) { paintQueuePanel(rows); return; }
+    queuePanelSig = sig;
+    var active = queueActiveCount(), pending = queuePendingCount(), cap = queueCap();
+    var list = rows.length ? rows.map(function (r, i) { return queuePanelRow(r, i); }).join('') :
+      '<div class="qp-empty"><b>队列是空的</b><span>去科技 / 制作 / 探索里点「加入队列」</span></div>';
+    body.innerHTML = '<div class="queue-page">' +
+      '<div class="qp-sum"><div class="qp-sum-main"><b>队列概览</b><span id="qpStatus">' + esc(queueStatusText()) + '</span>' +
+        '<em>进行 ' + active + ' · 排队 ' + pending + ' · 上限 ' + cap + '</em></div>' +
+        '<i class="qp-sum-bar"><b style="width:' + Math.min(100, queuePos() / Math.max(1, cap) * 100).toFixed(1) + '%"></b></i></div>' +
+      '<div class="qp-list">' + list + '</div>' +
+      queueAuxHtml() +
+      (actionQueue.length ? '<div class="qp-foot"><button type="button" class="qp-clear" data-qclear="1">清空排队</button></div>' : '') +
+      '<div class="qp-note">置顶会打断当前研究 / 制作，并把剩余进度放回队列；探索和战斗进行中不能打断。</div>' +
+      '</div>';
+    bindQueuePanel();
+    paintQueuePanel(rows);
+  }
+  function moveQueueItem(pi, dir) {
+    var j = pi + dir;
+    if (pi < 0 || pi >= actionQueue.length || j < 0 || j >= actionQueue.length) return;
+    var tmp = actionQueue[pi]; actionQueue[pi] = actionQueue[j]; actionQueue[j] = tmp;
+    queuePanelSig = ''; persist(); renderQueueDock(); renderCraftPanel(); renderTechPanel();
+  }
+  function pauseCurrentForPin() {
+    var paused = false;
+    if (techResearch) {
+      var left = researchLeft();
+      var rid = techResearch.id;
+      techResearch = null;
+      if (left > 1) actionQueue.unshift({ k: 'research', id: rid, dur: left, paused: 1 });
+      paused = true;
+    }
+    if (craftJobs.length) {
+      var jobs = craftJobs.slice();
+      craftJobs = [];
+      jobs.forEach(function (j) {
+        var left = craftJobLeft(j);
+        if (left > 1) actionQueue.unshift({ k: 'craft', rid: j.rid, n: j.n, dur: left, paused: 1 });
+      });
+      paused = true;
+    }
+    return paused;
+  }
+  function pinQueueItem(pi) {
+    if (pi < 0 || pi >= actionQueue.length) return;
+    var a = actionQueue.splice(pi, 1)[0];
+    var paused = pauseCurrentForPin();
+    actionQueue.unshift(a);
+    queuePanelSig = ''; persist();
+    pumpActions();
+    renderQueueDock(); renderCraftPanel(); renderTechPanel();
+    toast(paused ? '已置顶并暂停当前行动' : (busyNow() ? '已置顶，当前行动结束后执行' : '已置顶'));
+  }
+  function bindQueuePanel() {
+    var body = $('queueBody');
+    if (!body || queuePanelBound) return;
+    queuePanelBound = true;
+    body.addEventListener('click', function (e) {
+      var mv = e.target.closest ? e.target.closest('[data-qmove]') : null;
+      if (mv) {
+        var parts = mv.getAttribute('data-qmove').split(':');
+        moveQueueItem(+parts[0], +parts[1]);
         return;
       }
-      var qx = e.target.closest ? e.target.closest('[data-qdelx]') : null;
-      if (qx) {
-        var xid = qx.getAttribute('data-qdelx'), xi = exploreQueue.indexOf(xid);
-        if (xi >= 0) exploreQueue.splice(xi, 1);
-        queueDockSig = ''; persist();
-        if (typeof curPanel !== 'undefined' && curPanel === 'tower') renderTowerPanel();
-        renderLive();
-        return;
-      }
-      var cc = e.target.closest ? e.target.closest('[data-qcancel]') : null;
-      if (cc) {
-        var pi = +cc.getAttribute('data-qcancel');
+      var pin = e.target.closest ? e.target.closest('[data-qpin]') : null;
+      if (pin) { pinQueueItem(+pin.getAttribute('data-qpin')); return; }
+      var del = e.target.closest ? e.target.closest('[data-qcancel]') : null;
+      if (del) {
+        var pi = +del.getAttribute('data-qcancel');
         if (pi >= 0 && pi < actionQueue.length) actionQueue.splice(pi, 1);
-        queueDockSig = ''; persist(); renderCraftPanel(); renderTechPanel(); renderLive();
+        queuePanelSig = ''; persist(); renderQueueDock(); renderCraftPanel(); renderTechPanel();
+        return;
+      }
+      var xd = e.target.closest ? e.target.closest('[data-qxdel]') : null;
+      if (xd) {
+        var xi = exploreQueue.indexOf(xd.getAttribute('data-qxdel'));
+        if (xi >= 0) exploreQueue.splice(xi, 1);
+        if (!exploreQueue.length) exploreLeave();
+        queuePanelSig = ''; persist(); renderQueueDock(); if (curPanel === 'tower') renderTowerPanel();
         return;
       }
       if (e.target.closest && e.target.closest('[data-qclear]')) {
         actionQueue = [];
         exploreQueue = exploreView ? [exploreView] : [];
-        queueDockSig = ''; persist(); renderCraftPanel(); renderTechPanel(); renderLive();
+        queuePanelSig = ''; persist(); renderQueueDock(); renderCraftPanel(); renderTechPanel();
+        toast('已清空排队');
         return;
       }
       var go = e.target.closest ? e.target.closest('[data-qgo]') : null;
-      if (!go) return;
-      queueDockEl.classList.remove('open');
-      openMenu(go.getAttribute('data-qgo'));
+      if (go) openMenu(go.getAttribute('data-qgo'));
     });
-    document.addEventListener('click', function (e) {
-      if (queueDockEl && queueDockEl.classList.contains('open') && !queueDockEl.contains(e.target)) queueDockEl.classList.remove('open');
-    }, true);
-    document.body.appendChild(queueDockEl);
-    return queueDockEl;
   }
   function renderQueueDock() {
-    if (queueDockBlocked()) {
-      if (queueDockEl) queueDockEl.classList.remove('show', 'open');
-      return;
+    var pending = queuePendingCount();
+    if (queuePrevPending < 0) queuePrevPending = pending;
+    else if (pending > queuePrevPending) {
+      var newestRows = queueRows();
+      queuePulse(newestRows[newestRows.length - 1]);
     }
-    var rows = queueRows();
-    var grew = rows.length > queueDPrev;
-    queueDPrev = rows.length;
-    var idle = !rows.length;
-    var el = _mkQueueDock();
-    var top = rows[0];
-    var sig = queueSignature() + '|n:' + rows.length + '|idle:' + (idle ? 1 : 0);
-    if (sig !== queueDockSig || !el.querySelector('.qd-panel')) {
-      queueDockSig = sig;
-      var pill, panel;
-      if (idle) {
-        pill = '<button type="button" class="qd-pill idle" data-qdock-toggle aria-label="行动队列">' +
-          '<span class="qd-ico">' + ICONS.clock + '</span>' +
-          '<span class="qd-time" id="qdTime">空闲</span></button>';
-        panel = '<div class="qd-panel"><div class="qd-head"><b>行动队列</b><span id="qdStatus">空闲</span><button type="button" class="qd-close" data-qclose aria-label="收起">×</button></div>' +
-          '<div class="qd-empty">当前没有进行中的行动<span>在科技 / 制作 / 探索里点「加入队列」</span></div>' +
-          queueAuxHtml() + '</div>';
-      } else {
-        pill = '<button type="button" class="qd-pill" data-qdock-toggle aria-label="行动队列">' +
-          '<span class="qd-ico">' + (top.icon || ICONS.clock) + '</span>' +
-          '<span class="qd-time" id="qdTime">' + (top.pending ? '排队' : (top.time || '')) + '</span>' +
-          '<b class="qd-n" id="qdCount">' + rows.length + '</b></button>';
-        panel = '<div class="qd-panel"><div class="qd-head"><b>行动队列</b><span id="qdStatus">' + queueStatusText() + '</span><button type="button" class="qd-close" data-qclose aria-label="收起">×</button></div>' +
-          rows.map(function (r, i) { return queueRowHtml(r, i, 'qd', 'qd-row'); }).join('') +
-          queueAuxHtml() +
-          (actionQueue.length ? '<div class="qd-foot"><button type="button" class="qd-clear" data-qclear="1">清空排队</button></div>' : '') +
-          '</div>';
-      }
-      el.innerHTML = pill + panel;
-      if (grew) flashQueueDock();
-    } else {
-      if ($('qdCount')) $('qdCount').textContent = rows.length;
-      if ($('qdTime')) $('qdTime').textContent = idle ? '空闲' : (top.pending ? '排队' : (top.time || ''));
-      if ($('qdStatus')) $('qdStatus').textContent = queueStatusText();
-    }
-    el.classList.toggle('idle', idle);
-    el.classList.add('show');
-    paintQueueVisuals();
+    queuePrevPending = pending;
+    updateQueueEntry();
+    if (typeof curPanel !== 'undefined' && curPanel === 'queue') renderQueuePanel();
   }
   function renderLive() { if (typeof document !== 'undefined') { renderQueueDock(); } }
 
@@ -8906,6 +8991,7 @@
     { id: 'equip',  icon: ICONS.equip, label: '装备', title: '装备栏',   render: renderEquipPanel },
     { id: 'skin',   icon: ICONS.skin, label: '便灵', title: '便灵面板',     render: renderSkins },
     { id: 'tech',   icon: ICONS.tech, label: '科技', title: '科技树',   render: renderTechPanel },
+    { id: 'queue',  icon: ICONS.clock, label: '队列', title: '行动队列', render: renderQueuePanel },
     { id: 'task',   icon: ICONS.task, label: '任务', title: '任务中心', render: renderTaskPanel },
     { id: 'craft',  icon: ICONS.craft, label: '制作', title: '制作',     render: renderCraftPanel },
     { id: 'tower',  icon: ICONS.map,  label: '探索', title: '探索地图',    render: renderTowerPanel },
@@ -9332,8 +9418,6 @@
   function openMenu(id) {
     var p = panelById(id || curPanel);
     if (!panelAllowed(p)) p = panelById('bag');
-    if (queueDockEl) queueDockEl.classList.remove('open');
-    /* 队列签固定贴在右侧，面板打开时也不收起；只关掉展开列表 */
 
     curPanel = p.id;
     paintTabs();
@@ -9383,11 +9467,16 @@
     if (edge) edge.classList.toggle('show', more);
     if (edgeL) edgeL.classList.toggle('show', rail.scrollLeft > 12);
   }
+  function queueNavIcon() {
+    return '<span class="ic q-ic"><i class="q-ring"></i>' + ICONS.clock + '</span>';
+  }
   function buildRail() {
     var readyN = taskReadyCount();
     $('menuRail').innerHTML = PANELS.filter(panelAllowed).map(function (p) {
+      var q = p.id === 'queue';
       return '<button type="button" data-panel="' + p.id + '" aria-label="' + p.label + '">' +
-        '<span class="ic">' + p.icon + '</span>' + p.label +
+        (q ? queueNavIcon() : '<span class="ic">' + p.icon + '</span>') + p.label +
+        (q ? '<b class="q-badge" hidden></b>' : '') +
         (p.id === 'task' && readyN ? '<i class="rail-count">' + (readyN > 9 ? '9+' : readyN) + '</i>' : '') +
         '</button>';
     }).join('');
@@ -9412,7 +9501,7 @@
   /* 底部主导航：四个高频面板 + 更多 */
   var TAB_IDS = ['bag', 'skin', 'tech', 'tower'];
   /* 侧边栏只放最常用的六个入口，其余收进「更多」 */
-  var RAIL_IDS = ['bag', 'equip', 'skin', 'tech', 'task', 'craft', 'tower', 'wish', 'rank'];
+  var RAIL_IDS = ['bag', 'equip', 'skin', 'tech', 'queue', 'task', 'craft', 'tower', 'wish', 'rank'];
   var TAB_INTRO = {};
   /* 任务入口红点：有签到可领，或任意新手/主线任务达标 */
   function taskReadyCount() {
@@ -9444,8 +9533,11 @@
     var list = PANELS.filter(function (p) { return panelAllowed(p) && RAIL_IDS.indexOf(p.id) >= 0; });
     var dot = taskDotOn();
     list.forEach(function (p) {
+      var q = p.id === 'queue';
       html += '<button type="button" data-tab="' + p.id + '" aria-label="' + p.label + '" title="' + p.label +
-        '"><span class="ic">' + p.icon + '</span>' + (bare ? '' : '<span class="lb">' + p.label + '</span>') +
+        '">' + (q ? queueNavIcon() : '<span class="ic">' + p.icon + '</span>') +
+        (bare ? '' : '<span class="lb">' + p.label + '</span>') +
+        (q ? '<b class="q-badge" hidden></b>' : '') +
         (p.id === 'task' && dot ? '<i class="tb-dot"></i>' : '') +
         '</button>';
     });
@@ -9475,7 +9567,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.8.76';
+  var LS_VER = '2026.12.8.77';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
