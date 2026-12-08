@@ -9436,7 +9436,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.8.70';
+  var LS_VER = '2026.12.8.71';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -10006,7 +10006,8 @@
   }
 
   /* 拉云端：本地与云端都存在时，按更新时间选较新一方；时间接近且另一台设备刚写过才确认 */
-  function doCloudPull(u) {
+  function doCloudPull(u, switching) {
+    if (switching) ownerSet(u);
     /* 刚重置过：跳过旧云档，只把本机空档强制写回云端；推成功后再撤护栏 */
     try {
       if (localStorage.getItem(RESET_CLOUD_GUARD_KEY)) {
@@ -10039,7 +10040,7 @@
             return ok ? 'local-protected' : 'local-protected-failed';
           }, function () { return 'local-protected-failed'; });
         }
-        var sameOwner = (ownerGet() === u) || (!ownerGet() && !!bootMeUser && bootMeUser === u);
+        var sameOwner = !switching && ((ownerGet() === u) || (!ownerGet() && !!bootMeUser && bootMeUser === u));
         /* 用启动时读到的原时间，避免启动期间的自动保存把本地时间刷成“现在”，导致永远判本地新 */
         var localTime = { updatedAt: bootSaveAt || saveTimeOf(lr) };
         var choice = (lr && sameOwner) ? chooseNewerSave(localTime, d) : 'remote';
@@ -10111,8 +10112,9 @@
     if ((owner && owner !== u) || (!owner && bootMeUser && bootMeUser !== u)) {
       try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
       saveExtras = {};
-      cloudSwitchTo(u);
-      doCloudPull(u);
+      /* 先别写空白档：先拉云端；云端有档就直接载入，只有确认没有档才新建 */
+      ownerSet('');
+      doCloudPull(u, true);
       return;
     }
     ownerSet(u);
