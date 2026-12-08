@@ -7056,7 +7056,7 @@
 
     var head = map + '<div class="tech-overview">' + ov + '</div>' +
       '<div class="tech-sum"><span>可用便便币 ' + coinIcon('xs') + ' <b>' + fmt(rawPoop) + '</b></span>' +
-      '<span>研究效率 <b>−' + (rspdLv() * 10) + '%</b></span></div>' +
+      '<span>研究效率 <b>' + (rspdLv() > 0 ? '−' + (rspdLv() * 10) + '%' : '0%') + '</b></span></div>' +
       researchConsoleHtml();
 
     /* 顶部小卡片就是分类入口：只渲染当前分类，底部不再重复分组标题 */
@@ -7639,7 +7639,7 @@
       var allDone = plan.every(function (t) { return daily.claimed[t.id]; });
       html += '<div class="task-card daily-bonus' + (daily.bonusClaimed ? ' done' : '') + '">' +
         '<div class="task-head">' + uiBadge(ICONS.star, 'gold', 'task-badge') +
-        '<div class="task-main"><b>全清奖励</b><span class="task-desc">所有每日任务领完 · 额外 ' + ICONS.star + ' 1 璀璨便便</span></div>' +
+        '<div class="task-main"><b>全勤奖励</b><span class="task-desc">每日全勤 · 额外 1 颗璀璨便便</span></div>' +
         (daily.bonusClaimed ? '<span class="task-tag">已领取</span>' :
           allDone ? '<button type="button" class="primary" data-daily-bonus="1">领取</button>' :
           '<span class="task-state">差 ' + (plan.length - claimedN) + ' 个</span>') + '</div></div>';
@@ -7725,7 +7725,12 @@
 
   var tutEl = null, tutSpotEl = null, tutArrowEl = null;
   function tutCurrent() { return TUT_STEPS[tutStep] || null; }
+  function syncPoopHint() {
+    var el = $('poopHint');
+    if (el) el.classList.toggle('on', !!tutDone);
+  }
   function tutRender() {
+    syncPoopHint();
     if (!tutEl) return;
     if (window.__gdHide) { tutEl.classList.remove('on'); tutEl.innerHTML = ''; document.body.classList.remove('tut-on'); tutSpot(); return; }
     if (tutDone || !tutCurrent()) {
@@ -7817,7 +7822,7 @@
     tutSpotEl = document.createElement('div'); tutSpotEl.className = 'tut-spot'; tutSpotEl.style.display = 'none';
     tutArrowEl = document.createElement('div'); tutArrowEl.className = 'tut-arrow'; tutArrowEl.style.display = 'none';
     document.body.appendChild(tutSpotEl); document.body.appendChild(tutArrowEl);
-    syncHelperVisible();
+    syncHelperVisible(); syncPoopHint();
     tutEl.addEventListener('click', function (e) {
       var t = e.target;
       if (t.closest('[data-gd-skip]')) { tutSkip(); return; }
@@ -8625,6 +8630,7 @@
             rail.scrollLeft = Math.max(0, left - 64);
           }
           rail.classList.toggle('scrolled', rail.scrollLeft > 2);
+          updateRailEdge();
         }, 0);
       }
     });
@@ -8647,6 +8653,13 @@
     if (window.__gdHold) window.__gdHold(true);
     updBattleMini();
   }
+  function updateRailEdge() {
+    var rail = $('menuRail'), edge = $('railEdge'), edgeL = $('railEdgeL');
+    if (!rail) return;
+    var more = rail.scrollWidth - rail.clientWidth - rail.scrollLeft > 12;
+    if (edge) edge.classList.toggle('show', more);
+    if (edgeL) edgeL.classList.toggle('show', rail.scrollLeft > 12);
+  }
   function buildRail() {
     var readyN = taskReadyCount();
     $('menuRail').innerHTML = PANELS.filter(panelAllowed).map(function (p) {
@@ -8664,8 +8677,11 @@
       mr._lsScrollBound = true;
       mr.addEventListener('scroll', function () {
         mr.classList.toggle('scrolled', mr.scrollLeft > 2);
+        updateRailEdge();
       }, { passive: true });
+      window.addEventListener('resize', updateRailEdge);
     }
+    updateRailEdge();
   }
   if ($('menuBtn')) $('menuBtn').onclick = function () { openMenu(); };
   if ($('battleMini')) $('battleMini').onclick = function () { openMenu('tower'); };

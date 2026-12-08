@@ -3997,8 +3997,8 @@ button.eq-info:active { box-shadow: none; }
 
 .menu-rail {
   padding: 2px 12px 6px;
-  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 94%, transparent 100%);
-          mask-image: linear-gradient(90deg, #000 0%, #000 94%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 90%, transparent 100%);
+          mask-image: linear-gradient(90deg, #000 0%, #000 90%, transparent 100%);
 }
 .menu-rail.scrolled {
   -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 60px, #000 calc(100% - 14px), transparent 100%);
@@ -4071,6 +4071,84 @@ button.eq-info:active { box-shadow: none; }
 .tm-node .tm-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 8.8px; }
 .rank-tip.rank-login { width: 100%; margin: 0 0 9px; padding: 8px 10px; border-radius: 10px; border: 1px solid #E2C99F; background: #FFF8EA; color: #8A5A2A; font-size: 10.5px; font-weight: 700; box-shadow: none; }
 
+/* ================= v2026.12.8.57：主操作提示、顶部边缘提示、装备身体感 ================= */
+.rail-wrap { position: relative; }
+.rail-edge {
+  position: absolute; right: 3px; top: 50%; z-index: 12;
+  width: 18px; height: 28px; margin-top: -14px; border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  color: #8A5F2E; font-size: 17px; font-weight: 800; line-height: 1;
+  background: linear-gradient(90deg, rgba(255,248,234,.2), rgba(255,248,234,.94) 45%);
+  box-shadow: -5px 0 10px rgba(255,247,230,.65);
+  opacity: 0; transform: translateX(4px); pointer-events: none;
+  transition: opacity .18s ease, transform .18s ease;
+}
+.rail-edge.show { opacity: .92; transform: translateX(0); }
+
+.poop-hint {
+  position: absolute; left: 50%; top: 48%; z-index: 3;
+  transform: translate(-50%, -50%);
+  padding: 4px 10px 5px; border-radius: 999px;
+  color: #8A5F2E; font-size: 10.5px; font-weight: 700; letter-spacing: .4px;
+  white-space: nowrap; background: rgba(255,251,242,.72);
+  border: 1px solid rgba(214,185,145,.7);
+  box-shadow: 0 2px 8px rgba(120,80,40,.08);
+  opacity: 0; transition: opacity .18s ease;
+  pointer-events: none;
+}
+.poop-hint.on { opacity: .78; }
+.hint.burst .poop-hint { opacity: 0; }
+
+/* 身体轮廓放到卡片上方一点，让头/武器/护甲/鞋的位置读得出来；不挡点击 */
+.eq-body-ghost {
+  width: 118px; opacity: .46; z-index: 3; mix-blend-mode: multiply;
+  filter: blur(.15px);
+}
+.eq-body-ghost circle, .eq-body-ghost rect, .eq-body-ghost path {
+  fill: rgba(171,137,96,.06);
+  stroke: rgba(126,92,55,.34); stroke-width: 1.65;
+}
+
+/* 全清奖励的星标收一档，别比任务标题还抢 */
+.daily-bonus .task-head { align-items: center; }
+.daily-bonus .task-badge { width: 30px; height: 30px; flex-basis: 30px; border-radius: 9px; }
+.daily-bonus .task-badge svg { width: 17px; height: 17px; }
+.daily-bonus .task-desc svg { width: 10px; height: 10px; vertical-align: -2px; }
+
+/* 小字再抬半档；套装两档仍按两行收 */
+.task-desc { font-size: 10px; }
+.task-meta { font-size: 10px; }
+.eq-info .eqi-tier { font-size: 9px; line-height: 1.24; }
+.eq-info .eqi-line { font-size: 9.2px; }
+.eq-tile-tag b { font-size: 8.8px; }
+
+
+/* .57：每日任务的奖励图标收成行内尺寸，别把卡片撑成一整条 */
+.task-head .task-meta { display: flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; overflow: hidden; }
+.task-meta .fp-ico { width: 13px; height: 13px; flex: 0 0 13px; }
+.task-meta .fp-ico .ii { width: 100%; height: 100%; }
+/* .57：左右两侧都提示还能滑，避免只看到半截页签 */
+.rail-edge.rail-edge-l {
+  left: 3px; right: auto;
+  background: linear-gradient(270deg, rgba(255,248,234,.2), rgba(255,248,234,.94) 45%);
+  box-shadow: 5px 0 10px rgba(255,247,230,.65);
+  transform: translateX(-4px);
+}
+.rail-edge.rail-edge-l.show { transform: translateX(0); }
+/* .57：身体轮廓只在卡片缝隙里露出，不压住装备文字 */
+.eq-doll-map .eq-tile, .eq-doll-map .eq-info { z-index: 2; }
+.eq-body-ghost { opacity: .72 !important; z-index: 0 !important; }
+.eq-body-ghost circle, .eq-body-ghost rect, .eq-body-ghost path {
+  fill: rgba(171,137,96,.10) !important;
+  stroke: rgba(126,92,55,.40) !important;
+}
+/* .57：常驻的按住提示再稍亮一点 */
+.poop-hint.on { opacity: .86; }
+/* .57：零碎小字统一抬到 10px 附近 */
+.task-state, .task-tag { font-size: 10px; }
+.sd-st { font-size: 9.5px; }
+.bag-name { font-size: 10px; }
+.eq-tile-tag b { font-size: 9px; }
 </style>
 </head>
 <body>
@@ -4205,6 +4283,7 @@ try {
                   stroke-width="2.4" stroke-dasharray="8 7"/>
         </svg>
         <div class="hint-dot"></div>
+        <div class="poop-hint" id="poopHint">按住 · 挤便便</div>
       </div>
       <div class="ground-glow" id="groundGlow"></div>
       <div class="char-shadow" id="charShadow"></div>
@@ -4357,7 +4436,11 @@ try {
         <h2 id="menuTitle">背包</h2>
         <button id="menuClose" class="menu-close" aria-label="关闭面板"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6.6 6.6l10.8 10.8M17.4 6.6L6.6 17.4"/></svg></button>
       </div>
-      <nav class="menu-rail" id="menuRail" aria-label="面板导航"></nav>
+      <div class="rail-wrap">
+        <nav class="menu-rail" id="menuRail" aria-label="面板导航"></nav>
+        <span class="rail-edge rail-edge-l" id="railEdgeL" aria-hidden="true">‹</span>
+        <span class="rail-edge" id="railEdge" aria-hidden="true">›</span>
+      </div>
       <div class="panel-scroll" id="panelScroll">
         <section class="panel-pane on" id="panel-bag"><div id="bagBody"></div></section>
         <section class="panel-pane" id="panel-equip"><div id="equipBody"></div></section>
@@ -4427,7 +4510,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.8.56</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.8.57</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -4522,9 +4605,9 @@ try {
 
 <div id="equipUpMask" class="equip-up-mask" aria-hidden="true"></div>
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.8.56.js"></script>
-<script src="cloud.2026.12.8.56.js"></script>
-<script src="game.2026.12.8.56.js"></script>
+<script src="config.2026.12.8.57.js"></script>
+<script src="cloud.2026.12.8.57.js"></script>
+<script src="game.2026.12.8.57.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {

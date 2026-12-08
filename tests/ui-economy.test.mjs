@@ -337,3 +337,26 @@ test('面板返回支持浏览器返回键与下滑收起', () => {
   assert.match(code, /closeMenuInternal\(true\)/);
   assert.match(code, /bindMenuSwipe/);
 });
+
+test('每日全勤奖励不再用大星撑高卡片', () => {
+  assert.match(code, /<b>全勤奖励<\/b>/);
+  assert.match(code, /每日全勤 · 额外 1 颗璀璨便便/);
+  assert.doesNotMatch(code, /额外 ' \+ ICONS\.star \+ ' 1 璀璨便便/);
+});
+
+test('每日任务奖励图标被约束在行内尺寸', () => {
+  assert.match(html, /\.task-head \.task-meta \{ display: flex/);
+  assert.match(html, /\.task-meta \.fp-ico \{ width: 13px; height: 13px; flex: 0 0 13px; \}/);
+});
+
+test('顶部导航左右两侧都有可滑动提示', () => {
+  assert.match(html, /id="railEdgeL"/);
+  assert.match(html, /id="railEdge"/);
+  assert.match(code, /railEdgeL/);
+  assert.match(code, /rail\.scrollLeft > 12/);
+});
+
+test('首页保留常驻按住提示，研究效率不显示负零', () => {
+  assert.match(html, /class="poop-hint" id="poopHint">按住 · 挤便便/);
+  assert.match(code, /rspdLv\(\) > 0 \? '−'/);
+});
