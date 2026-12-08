@@ -9436,7 +9436,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.8.69';
+  var LS_VER = '2026.12.8.70';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -10092,6 +10092,8 @@
       res: { earned: 0, spent: 0, itemEarned: {}, itemSpent: {} } };
     saveExtras = {};
     cloudBaseRev = -1;
+    /* 关键：空档不是“刚更新”，否则切到老账号时会把空白当成较新存档推上云端 */
+    saveRev = 0; saveAt = 0; bootSaveAt = 0;
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(blank)); } catch (e) {}
     applySaveToMemory(blank);
     refreshSaveView();
