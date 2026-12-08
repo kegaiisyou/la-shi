@@ -1692,7 +1692,7 @@
     var wasBusy = busyNow();
     if (t.cost) takeRaw(t.cost);
     actionQueue.push({ k: 'research', id: t.id });
-    persist(); pumpActions(); renderTechPanel(); renderBagPanel(); renderPanelQueueBar();
+    persist(); pumpActions(); renderTechPanel(); renderBagPanel(); renderQueueDock();
     if (wasBusy) toast('已排队 · 研究 ' + t.name + ' · 第 ' + queuePos() + ' 位');
   }
   function tickResearch() {
@@ -3837,17 +3837,6 @@
           html += '<button type="button" class="sm rv-go" data-start="1">' +
             (inQ ? '切到这张图跑' : (exploreQueue.length >= exploreSlots() ? '队列已满（' + exploreQueue.length + '/' + exploreSlots() + '）' : '开始探索')) + '</button>';
         }
-        var qRows = exploreQueue.map(function (qid, i2) {
-          var q = regionById(qid);
-          if (!q) return '';
-          return '<div class="ex-q-row' + (qid === exploreView ? ' on' : '') + '">' +
-            '<span class="ex-q-n">' + (i2 + 1) + '</span><b>' + q.name + '</b>' +
-            (qid === exploreView ? '<i class="ex-q-live">跑着</i>' : '') +
-            '<button type="button" class="ex-q-del" data-qdel="' + qid + '" aria-label="移出队列">×</button></div>';
-        }).join('');
-        html += '<div class="ex-q"><div class="ex-q-head"><b>探索队列</b><span>' + exploreQueue.length + ' / ' + exploreSlots() + ' 格</span></div>' +
-          (qRows || '<p class="ex-q-empty">队列还空着</p>') +
-          '<p class="ex-q-note">跑完自动接下一张</p></div>';
       }
       html += '<div class="ex-boss-line' + (bossDone ? ' done' : '') + '">' +
         '<b>区域 Boss · ' + boss.name + '</b>' +
@@ -7493,19 +7482,6 @@
     return html || '<div class="tech-empty">暂无科技</div>';
   }
 
-  function researchConsoleHtml() {
-    var t = techResearch ? techById(techResearch.id) : null;
-    var pct = t ? Math.min(100, (techResearch.dur - researchLeft()) / techResearch.dur * 100) : 0;
-    var row = t
-      ? '<div class="rs-now"><span class="rs-ico">' + t.icon + '</span>' +
-        '<div class="rs-main"><b>' + t.name + '</b><i class="rs-bar"><b id="rsBar" style="width:' + pct.toFixed(1) + '%"></b></i></div>' +
-        '<span class="rs-left" id="rsLeft">' + fmtSec(researchLeft()) + '</span></div>'
-      : (craftJobs.length ? '<div class="rs-idle">制作中 · ' + (recipeById(craftJobs[0].rid) || {}).name + ' 完成后自动接研究</div>'
-        : (exploreView ? '<div class="rs-idle">探索中</div>'
-        : '<div class="rs-idle">队列空闲</div>'));
-    return '<div class="rs-console"><div class="rs-head"><b>研究台</b><span>单队列</span></div>' + row + '</div>';
-  }
-
   function techGroupVisible(gid) {
     if (gid === 'squeeze' || gid === 'vessel' || gid === 'craft') return true;
     if (gid === 'combo') return bag >= 100 || techUnlocked('combo_1');
@@ -7538,8 +7514,7 @@
 
     var head = map + '<div class="tech-overview">' + ov + '</div>' +
       '<div class="tech-sum"><span>可用便便币 ' + coinIcon('xs') + ' <b>' + fmt(rawPoop) + '</b></span>' +
-      '<span>研究效率 <b>' + (rspdLv() > 0 ? '−' + (rspdLv() * 10) + '%' : '0%') + '</b></span></div>' +
-      researchConsoleHtml();
+      '<span>研究效率 <b>' + (rspdLv() > 0 ? '−' + (rspdLv() * 10) + '%' : '0%') + '</b></span></div>';
 
     /* 顶部小卡片就是分类入口：只渲染当前分类，底部不再重复分组标题 */
     var active = visGroups.filter(function (g) { return g.id === techActive; })[0];
@@ -7599,6 +7574,12 @@
       var rg = regionById(exploreView);
       rows.push({ kind:'explore', icon:ICONS.map, label:'探索 · ' + (rg ? rg.name : exploreView),
         pct:Math.min(100, exploreProgress), time:Math.round(exploreProgress) + '%', target:'tower', pending:false });
+      exploreQueue.forEach(function (id, i) {
+        if (id === exploreView) return;
+        var rq = regionById(id);
+        rows.push({ kind:'exploreq', icon:ICONS.map, label:'探索轮换 · ' + (rq ? rq.name : id),
+          pct:null, time:'第 ' + (i + 1) + ' 张', target:'tower', pending:true, xq:id });
+      });
     }
     if (towerBattle) {
       var b = towerBattle;
@@ -7615,8 +7596,9 @@
   }
   function queueActiveCount() { return (craftJobs.length ? 1 : 0) + (techResearch ? 1 : 0) + ((exploreView && !towerBattle) ? 1 : 0) + (towerBattle ? 1 : 0); }
   function queueStatusText() {
-    if (!actionQueue.length && !queueActiveCount()) return '空闲';
-    return '排队 ' + actionQueue.length + ' / ' + queueCap() + (queueActiveCount() ? ' · 进行 ' + queueActiveCount() : '');
+    var rows = queueRows();
+    if (!rows.length) return '空闲';
+    return rows.length + ' 项' + (queueActiveCount() ? ' · 进行 ' + queueActiveCount() : '');
   }
   function executeAction(a) {
     if (!a) return;
@@ -7669,12 +7651,16 @@
   function queueRowHtml(r, i, prefix, cls) {
     var bar = r.pending ? '<span class="cq-sub">' + r.time + '</span>' :
       '<i class="cq-bar"><b id="' + prefix + 'bar' + i + '" style="width:' + (r.pct || 0).toFixed(1) + '%"></b></i>';
-    var tail = r.pending
-      ? (prefix === 'qd' ? '<button type="button" class="qd-del" data-qcancel="' + r.pi + '" aria-label="取消">×</button>' : '')
-      : '<span class="cq-time" id="' + prefix + 'time' + i + '">' + r.time + '</span>';
+    var del = '';
+    if (r.pending && prefix === 'qd') {
+      del = r.xq ? '<button type="button" class="qd-del" data-qdelx="' + esc(r.xq) + '" aria-label="取消">×</button>' :
+        (r.pi != null ? '<button type="button" class="qd-del" data-qcancel="' + r.pi + '" aria-label="取消">×</button>' : '');
+    }
+    var tail = r.pending ? del :
+      '<span class="cq-time" id="' + prefix + 'time' + i + '">' + r.time + '</span>';
     return '<div class="' + (cls || 'cq-row') + (r.pending ? ' queued' : '') + '"' +
       (prefix === 'qd' ? ' data-qgo="' + r.target + '"' : '') + '>' +
-      '<span class="cq-ico">' + (r.pending ? ICONS.clock : r.icon) + '</span>' +
+      '<span class="cq-ico">' + (r.icon || ICONS.clock) + '</span>' +
       '<span class="cq-main"><span class="cq-name">' + r.label + '</span>' + bar + '</span>' + tail +
       '</div>';
   }
@@ -7699,18 +7685,25 @@
     renderLive();
   }
 
-  /* ---- 统一队列浮标：屏幕边缘一个小圆，点开看完整队列 ---- */
-  var queueDockEl = null, queueDockSig = '';
+  /* ---- 全局行动队列：屏幕右侧常驻小签，点开看完整队列 ----
+     面板 / 主界面 / 聊天都共用这一处，不再各面板重复放队列状态 */
+  var queueDockEl = null, queueDockSig = '', queueDPrev = 0, queueHitT = 0;
   function queueSignature() {
     return queueRows().map(function (r) { return r.kind + '|' + r.label + '|' + r.target + '|' + (r.pending ? 1 : 0); }).join('#');
   }
   function queueDockBlocked() {
     if (typeof btOpen !== 'undefined' && btOpen) return true;
-    /* 面板打开时收起浮窗，避免压住面板内容；回到主界面会自动出现 */
-    if ($('menuOverlay') && $('menuOverlay').classList.contains('show')) return true;
     var ovs = document.querySelectorAll('.overlay.show');
     for (var i = 0; i < ovs.length; i++) if (ovs[i].id !== 'menuOverlay') return true;
     return false;
+  }
+  function flashQueueDock() {
+    if (!queueDockEl) return;
+    queueDockEl.classList.remove('qd-hit');
+    void queueDockEl.offsetWidth;
+    queueDockEl.classList.add('qd-hit');
+    clearTimeout(queueHitT);
+    queueHitT = setTimeout(function () { queueDockEl.classList.remove('qd-hit'); }, 850);
   }
   function _mkQueueDock() {
     if (queueDockEl) return queueDockEl;
@@ -7720,6 +7713,15 @@
     queueDockEl.addEventListener('click', function (e) {
       var tg = e.target.closest ? e.target.closest('[data-qdock-toggle]') : null;
       if (tg) { queueDockEl.classList.toggle('open'); return; }
+      var qx = e.target.closest ? e.target.closest('[data-qdelx]') : null;
+      if (qx) {
+        var xid = qx.getAttribute('data-qdelx'), xi = exploreQueue.indexOf(xid);
+        if (xi >= 0) exploreQueue.splice(xi, 1);
+        queueDockSig = ''; persist();
+        if (typeof curPanel !== 'undefined' && curPanel === 'tower') renderTowerPanel();
+        renderLive();
+        return;
+      }
       var cc = e.target.closest ? e.target.closest('[data-qcancel]') : null;
       if (cc) {
         var pi = +cc.getAttribute('data-qcancel');
@@ -7728,7 +7730,9 @@
         return;
       }
       if (e.target.closest && e.target.closest('[data-qclear]')) {
-        actionQueue = []; queueDockSig = ''; persist(); renderCraftPanel(); renderTechPanel(); renderLive();
+        actionQueue = [];
+        exploreQueue = exploreView ? [exploreView] : [];
+        queueDockSig = ''; persist(); renderCraftPanel(); renderTechPanel(); renderLive();
         return;
       }
       var go = e.target.closest ? e.target.closest('[data-qgo]') : null;
@@ -7743,73 +7747,40 @@
     return queueDockEl;
   }
   function renderQueueDock() {
-    if (queueDockBlocked()) { if (queueDockEl) queueDockEl.classList.remove('show', 'open'); return; }
+    if (queueDockBlocked()) {
+      if (queueDockEl) queueDockEl.classList.remove('show', 'open');
+      return;
+    }
     var rows = queueRows();
+    var grew = rows.length > queueDPrev;
+    queueDPrev = rows.length;
+    if (!rows.length) {
+      if (queueDockEl) queueDockEl.classList.remove('show', 'open');
+      return;
+    }
     var el = _mkQueueDock();
-    var sig = queueSignature() + '|empty:' + (rows.length ? 0 : 1);
+    var top = rows[0];
+    var sig = queueSignature() + '|n:' + rows.length;
     if (sig !== queueDockSig || !el.querySelector('.qd-panel')) {
       queueDockSig = sig;
-      el.innerHTML = '<button type="button" class="qd-pill' + (rows.length ? '' : ' idle') + '" data-qdock-toggle aria-label="行动队列">' +
-        '<span class="qd-ico">' + ICONS.clock + '</span><b class="qd-n" id="qdCount">' + rows.length + '</b></button>' +
+      el.innerHTML = '<button type="button" class="qd-pill" data-qdock-toggle aria-label="行动队列">' +
+        '<span class="qd-ico">' + (top.icon || ICONS.clock) + '</span>' +
+        '<span class="qd-time" id="qdTime">' + (top.pending ? '排队' : (top.time || '')) + '</span>' +
+        '<b class="qd-n" id="qdCount">' + rows.length + '</b></button>' +
         '<div class="qd-panel"><div class="qd-head"><b>行动队列</b><span id="qdStatus">' + queueStatusText() + '</span></div>' +
-        (rows.length ? rows.map(function (r, i) { return queueRowHtml(r, i, 'qd', 'qd-row'); }).join('') :
-          '<div class="qd-empty">现在没有行动<br><span>去制作、研究或探索</span></div>') +
+        rows.map(function (r, i) { return queueRowHtml(r, i, 'qd', 'qd-row'); }).join('') +
         (actionQueue.length ? '<div class="qd-foot"><button type="button" class="qd-clear" data-qclear="1">清空排队</button></div>' : '') +
         '</div>';
+      if (grew) flashQueueDock();
     } else {
       if ($('qdCount')) $('qdCount').textContent = rows.length;
+      if ($('qdTime')) $('qdTime').textContent = top.pending ? '排队' : (top.time || '');
       if ($('qdStatus')) $('qdStatus').textContent = queueStatusText();
-      el.querySelector('.qd-pill').classList.toggle('idle', !rows.length);
     }
     el.classList.add('show');
     paintQueueVisuals();
   }
-  /* ---- 面板内常驻队列条：解决「点完排队不知道有没有成功」 ---- */
-  var panelQBarsig = '', panelQCount = null, panelQHitT = 0;
-  function flashPanelQueueBar() {
-    var el = $('panelQueueBar');
-    if (!el || el.hidden) return;
-    el.classList.remove('pq-hit');
-    void el.offsetWidth;
-    el.classList.add('pq-hit');
-    clearTimeout(panelQHitT);
-    panelQHitT = setTimeout(function () {
-      el.classList.remove('pq-hit');
-    }, 1000);
-  }
-  function renderPanelQueueBar() {
-    var el = $('panelQueueBar');
-    if (!el) return;
-    var rows = queueRows();
-    var grew = panelQCount !== null && rows.length > panelQCount;
-    panelQCount = rows.length;
-    if (!rows.length) {
-      if (!el.hidden) { el.hidden = true; el.innerHTML = ''; panelQBarsig = ''; }
-      return;
-    }
-    var active = null, pending = 0;
-    for (var i = 0; i < rows.length; i++) {
-      if (rows[i].pending) pending++;
-      else if (!active) active = rows[i];
-    }
-    var show = active || rows[0];
-    var sig = rows.length + '|' + show.label + '|' + (show.pending ? 'q' + pending : 'r') + '|' + queueCap();
-    if (sig !== panelQBarsig) {
-      panelQBarsig = sig;
-      el.hidden = false;
-      el.innerHTML = '<div class="pq-line"><span class="pq-dot"></span>' +
-        '<span class="pq-name">' + show.label + '</span>' +
-        '<span class="pq-time" id="pqTime">' + (show.pending ? '排队中' : show.time) + '</span>' +
-        '<span class="pq-queue">' + (pending ? '＋' + pending + ' 排队' : '进行中') + '</span></div>' +
-        '<div class="pq-bar"><i id="pqFill" style="width:' + (show.pending ? 0 : (show.pct || 0)) + '%"></i></div>';
-      if (grew) flashPanelQueueBar();
-    } else {
-      var fill = $('pqFill'), tm = $('pqTime');
-      if (fill && !show.pending) fill.style.width = (show.pct || 0).toFixed(1) + '%';
-      if (tm) tm.textContent = show.pending ? '排队中' : show.time;
-    }
-  }
-  function renderLive() { if (typeof document !== 'undefined') { renderPanelQueueBar(); renderQueueDock(); } }
+  function renderLive() { if (typeof document !== 'undefined') { renderQueueDock(); } }
 
   var craftTab = 'all';
   function craftCat(r) { return r.alch ? 'alch' : (r.equip ? 'equip' : (r.id === 'towerkey' ? 'key' : 'mat')); }
@@ -9322,8 +9293,8 @@
   function openMenu(id) {
     var p = panelById(id || curPanel);
     if (!panelAllowed(p)) p = panelById('bag');
-    if (queueDockEl) queueDockEl.classList.remove('show', 'open');
-    /* 离开战斗面板不再中断：战斗在后台继续，队列浮标显示战况 */
+    if (queueDockEl) queueDockEl.classList.remove('open');
+    /* 队列签固定贴在右侧，面板打开时也不收起；只关掉展开列表 */
 
     curPanel = p.id;
     paintTabs();
@@ -9356,7 +9327,7 @@
       toast('上次的战斗已恢复，继续打');
     }
     p.render();
-    renderPanelQueueBar();
+    renderQueueDock();
     if (p.id === 'set') syncFeedbackAdmin();
     $('menuOverlay').classList.add('show');
     if (!menuHistoryActive) {
@@ -9465,7 +9436,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.8.68';
+  var LS_VER = '2026.12.8.69';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
