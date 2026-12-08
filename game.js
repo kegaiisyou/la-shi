@@ -7600,6 +7600,26 @@
     if (!rows.length) return '空闲';
     return rows.length + ' 项' + (queueActiveCount() ? ' · 进行 ' + queueActiveCount() : '');
   }
+  function queueSpiritText() {
+    if (typeof helperShouldShow === 'function' && !helperShouldShow()) return '未上阵';
+    var nm = charName(curSkin) + (helperCount() > 1 ? ' ×' + helperCount() : '');
+    if (!autoOn) return nm + ' · 休息中';
+    if (toilet >= currentVessel().cap) return nm + ' · 容器满';
+    var rate = helperCount() * (1 + helperYieldLv()) * rbYieldMul() * 60000 / autoStep();
+    var rt = rate >= 10 ? Math.round(rate) : Math.round(rate * 10) / 10;
+    return nm + ' · +' + rt + '/分';
+  }
+  function queueAuxHtml() {
+    return '<div class="qd-aux">' +
+      '<span class="qd-ax"><em>便灵</em><span id="qdAuxSpirit">' + esc(queueSpiritText()) + '</span></span>' +
+      '<span class="qd-ax"><em>马桶</em><b id="qdAuxToilet">' + fmt(toilet) + ' / ' + fmt(currentVessel().cap) + '</b></span>' +
+      '</div>';
+  }
+  function paintQueueAux() {
+    var a = $('qdAuxSpirit'), b = $('qdAuxToilet');
+    if (a) a.textContent = queueSpiritText();
+    if (b) b.textContent = fmt(toilet) + ' / ' + fmt(currentVessel().cap);
+  }
   function executeAction(a) {
     if (!a) return;
     if (a.k === 'craft') {
@@ -7667,6 +7687,7 @@
   function craftJobPaint() { paintQueueVisuals(); }
   function paintQueueVisuals() {
     var rows = queueRows();
+    paintQueueAux();
     rows.forEach(function (r, i) {
       ['cq', 'qd'].forEach(function (prefix) {
         var bar = document.getElementById(prefix + 'bar' + i);
@@ -7754,29 +7775,39 @@
     var rows = queueRows();
     var grew = rows.length > queueDPrev;
     queueDPrev = rows.length;
-    if (!rows.length) {
-      if (queueDockEl) queueDockEl.classList.remove('show', 'open');
-      return;
-    }
+    var idle = !rows.length;
     var el = _mkQueueDock();
     var top = rows[0];
-    var sig = queueSignature() + '|n:' + rows.length;
+    var sig = queueSignature() + '|n:' + rows.length + '|idle:' + (idle ? 1 : 0);
     if (sig !== queueDockSig || !el.querySelector('.qd-panel')) {
       queueDockSig = sig;
-      el.innerHTML = '<button type="button" class="qd-pill" data-qdock-toggle aria-label="行动队列">' +
-        '<span class="qd-ico">' + (top.icon || ICONS.clock) + '</span>' +
-        '<span class="qd-time" id="qdTime">' + (top.pending ? '排队' : (top.time || '')) + '</span>' +
-        '<b class="qd-n" id="qdCount">' + rows.length + '</b></button>' +
-        '<div class="qd-panel"><div class="qd-head"><b>行动队列</b><span id="qdStatus">' + queueStatusText() + '</span></div>' +
-        rows.map(function (r, i) { return queueRowHtml(r, i, 'qd', 'qd-row'); }).join('') +
-        (actionQueue.length ? '<div class="qd-foot"><button type="button" class="qd-clear" data-qclear="1">清空排队</button></div>' : '') +
-        '</div>';
+      var pill, panel;
+      if (idle) {
+        pill = '<button type="button" class="qd-pill idle" data-qdock-toggle aria-label="行动队列">' +
+          '<span class="qd-ico">' + ICONS.clock + '</span>' +
+          '<span class="qd-time" id="qdTime">空闲</span></button>';
+        panel = '<div class="qd-panel"><div class="qd-head"><b>行动队列</b><span id="qdStatus">空闲</span></div>' +
+          '<div class="qd-empty">当前没有进行中的行动<span>在科技 / 制作 / 探索里点「加入队列」</span></div>' +
+          queueAuxHtml() + '</div>';
+      } else {
+        pill = '<button type="button" class="qd-pill" data-qdock-toggle aria-label="行动队列">' +
+          '<span class="qd-ico">' + (top.icon || ICONS.clock) + '</span>' +
+          '<span class="qd-time" id="qdTime">' + (top.pending ? '排队' : (top.time || '')) + '</span>' +
+          '<b class="qd-n" id="qdCount">' + rows.length + '</b></button>';
+        panel = '<div class="qd-panel"><div class="qd-head"><b>行动队列</b><span id="qdStatus">' + queueStatusText() + '</span></div>' +
+          rows.map(function (r, i) { return queueRowHtml(r, i, 'qd', 'qd-row'); }).join('') +
+          queueAuxHtml() +
+          (actionQueue.length ? '<div class="qd-foot"><button type="button" class="qd-clear" data-qclear="1">清空排队</button></div>' : '') +
+          '</div>';
+      }
+      el.innerHTML = pill + panel;
       if (grew) flashQueueDock();
     } else {
       if ($('qdCount')) $('qdCount').textContent = rows.length;
-      if ($('qdTime')) $('qdTime').textContent = top.pending ? '排队' : (top.time || '');
+      if ($('qdTime')) $('qdTime').textContent = idle ? '空闲' : (top.pending ? '排队' : (top.time || ''));
       if ($('qdStatus')) $('qdStatus').textContent = queueStatusText();
     }
+    el.classList.toggle('idle', idle);
     el.classList.add('show');
     paintQueueVisuals();
   }
@@ -9436,7 +9467,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.8.72';
+  var LS_VER = '2026.12.8.73';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
