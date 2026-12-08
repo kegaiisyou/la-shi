@@ -34,7 +34,8 @@ test('背包不重复显示便便币与便便', () => {
 test('重置后存在旧云档/旧云榜回灌护栏', () => {
   assert.match(code, /RESET_GUARD_KEY/);
   assert.match(code, /RESET_CLOUD_GUARD_KEY/);
-  assert.match(code, /savePush\(buildSaveObj\(\), \{ force: true, replace: true \}\)/);
+  assert.match(code, /var blank = buildSaveObj\(\);[\s\S]*?savePush\(blank, \{ force: true, replace: true \}\)/);
+  assert.match(code, /resetAt/);
 });
 
 test('行动队列只保留右下悬浮窗，不再内联到制作/探索/研究面板', () => {
@@ -402,4 +403,11 @@ test('空档判定只看真实进度，不会被云端 rev 骗过', () => {
   assert.equal(fn({ v: 4, bag: 50 }), true);
   assert.equal(fn({ v: 4, items: { shards: 1 } }), true);
   assert.equal(fn({ v: 4, tech: { compress1: true } }), true);
+});
+
+test('主动重置空档带 resetAt，跨设备可以识别并清旧档', () => {
+  assert.match(code, /blank\.resetAt = resetMarkerAt \|\| Date\.now\(\)/);
+  assert.match(code, /remoteResetAt > localResetAt \+ 2000/);
+  assert.match(code, /return 'reset-pulled'/);
+  assert.match(code, /clearTutDone\(\);\s*applyRemoteSave\(d, '账号已在另一台设备重置'\)/);
 });

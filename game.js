@@ -898,6 +898,7 @@
   var RES_MAX = 1000000000000000;
   var resEarned = 0, resSpent = 0, itemEarned = {}, itemSpent = {};
   var saveRev = 0, saveAt = 0, bootSaveAt = 0;   /* bootSaveAt：本次启动时本地档的原始更新时间 */
+  var resetMarkerAt = 0;   /* 账号重置时间戳：空档也必须带这个标记，跨设备才认得出是“主动归零” */
   /* 结伴系统：璀璨是唯一抽卡货币；便灵只能从结伴抽到（任务另有直送），累计便便/连击不再解锁 */
   var brilliant = 0;
   var skinGranted = null;                  /* 已获得的便灵：结伴抽到或任务直送 */
@@ -4258,6 +4259,7 @@
         saveRev = clampInt(o.rev, 0, RES_MAX);
         bootSaveAt = numOf(o.updatedAt);
         saveAt = bootSaveAt;
+        resetMarkerAt = numOf(o.resetAt);
         bag = clampInt(o.bag, 0, 1000000000000000);
         toilet = clampInt(o.toilet, 0, 1000000000000000);
         toiletBatches = [];
@@ -4498,7 +4500,7 @@
     return o;
   }
   function buildSaveObj() {
-    return { v: 4, rev: saveRev, updatedAt: saveAt, bag: bag, toilet: toilet, vesselLevel: vesselLevel,
+    return { v: 4, rev: saveRev, updatedAt: saveAt, resetAt: resetMarkerAt, bag: bag, toilet: toilet, vesselLevel: vesselLevel,
       autoOn: autoOn, lastAutoAt: lastAutoAt,
       tb: toiletBatches.map(function (b) { return { s: b.s, n: b.n, w: b.w }; }), autoOfflineMs: autoOfflineMs, holdSince: holdSince,
       jobs: craftJobs.map(function (j) { return { r: j.rid, n: j.n, d: j.dur, t: j.t0 }; }),
@@ -5668,20 +5670,21 @@
   /* 清云端档：先删旧行，再用 replace 写入完整空档。任何一步失败都保留护栏，下次启动继续清。 */
   function resetCloudProgress(epoch) {
     var ca = window.CloudAuth;
-    if (!ca || !ca.saveClear) return Promise.resolve(false);
-    return ca.saveClear().then(function (cleared) {
+    if (!ca || !ca.savePush) return Promise.resolve(false);
+    /* 不删行：删掉后云端只剩 null，别的设备无法分辨“主动重置”和“空档 bug”。
+       直接 replace 写一份带 resetAt 的空档，让所有设备都认同一件事：这是主动归零。 */
+    var blank = buildSaveObj();
+    blank.resetAt = resetMarkerAt || Date.now();
+    return ca.savePush(blank, { force: true, replace: true }).then(function (r) {
       if (epoch !== resetEpoch) return false;
-      if (!cleared || !ca.savePush) return !!cleared;
-      return ca.savePush(buildSaveObj(), { force: true, replace: true }).then(function (r) {
-        if (epoch !== resetEpoch) return false;
-        return !!(r && r.ok);
-      });
+      return !!(r && r.ok);
     }).catch(function () { return false; });
   }
 
   /* 重置账号：所有会进存档的进度统一归零；本地、云端、排行榜三处一起清 */
   function doReset() {
     resetEpoch++;                       /* 让所有在途云端回调作废，避免旧分数回灌 */
+    resetMarkerAt = Date.now();         /* 主动重置标记：随空档一起进云端 */
     var epoch = resetEpoch;
     try { localStorage.setItem(RESET_GUARD_KEY, '1'); localStorage.setItem(RESET_CLOUD_GUARD_KEY, '1'); } catch (e) {}
     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
@@ -8804,7 +8807,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.8.59';
+  var LS_VER = '2026.12.8.60';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -9094,6 +9097,7 @@
   function applySaveToMemory(d) {
     if (!d) return;
     /* 新手引导一旦在本机完成过，就不因为云端旧档缺失 tutDone 而重新弹出 */
+    if (d.resetAt !== undefined) resetMarkerAt = numOf(d.resetAt);
     if (d.tutDone) markTutDone();
     if (typeof d.tutStep === 'number') tutStep = clampInt(d.tutStep, 0, 9);
     bag = numOf(d.bag); vesselLevel = numOf(d.vesselLevel);
@@ -9206,7 +9210,7 @@
   var SAVE_KNOWN_KEYS = ['v','rev','updatedAt','bag','toilet','vesselLevel','autoOn','lastAutoAt',
     'tb','jobs','autoOfflineMs','holdSince','items','equipped','equipLv','spiritLv','constel','rawPoop','tech','daily','brilliant','acquired','quests',
     'towerBest','towerStars','towerCleared','towerFight','res','healed','explore','npc','wish','skin','skinOn','rf','tn','ss',
-    'tutDone','tutStep','life','sg','unlockV2'];
+    'tutDone','tutStep','life','sg','unlockV2','resetAt'];
 
   /* 版本迁移：按 v 逐级补默认值，只补不删 */
   function migrateSave(d) {
@@ -9382,6 +9386,15 @@
     return CloudAuth.savePull().then(function (d) {
       if (d) {
         var lr = localRawSave();
+        /* 主动重置优先：云端 resetAt 比本机新，说明另一台设备执行了“归零”，
+           即使云端是空档或本机还有旧进度，也要按重置结果落档。 */
+        var remoteResetAt = numOf(d.resetAt);
+        var localResetAt = numOf(lr && lr.resetAt);
+        if (remoteResetAt > localResetAt + 2000) {
+          clearTutDone();
+          applyRemoteSave(d, '账号已在另一台设备重置');
+          return 'reset-pulled';
+        }
         /* 云端是空档、本机有真实进度：绝不静默覆盖本机，直接强制推本机档。
            这是“登录后刷新反复归零 + 重新弹新手引导”的最后一道防线。 */
         if (saveHasProgress(lr) && !saveHasProgress(d)) {
