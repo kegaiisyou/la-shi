@@ -1682,7 +1682,7 @@
     if (interrupt) {
       abortActivityForResearch();
       if (t.cost) takeRaw(t.cost);
-      techResearch = { id: t.id, t0: Date.now(), dur: Math.max(1, a.dur || researchDur(t)) };
+      techResearch = { id: t.id, t0: Date.now(), dur: researchDur(t) };
       persist(); renderTechPanel(); renderBagPanel();
       banner('开始研究 · ' + t.name);
       toast('研究台运转中 · ' + fmtSec(techResearch.dur));
@@ -7631,7 +7631,7 @@
     }
     if (a.k === 'research') {
       var t = techById(a.id); if (!t || techUnlocked(t.id)) return;
-      techResearch = { id: t.id, t0: Date.now(), dur: researchDur(t) };
+      techResearch = { id: t.id, t0: Date.now(), dur: Math.max(1, a.dur || researchDur(t)) };
       persist(); renderTechPanel(); renderBagPanel();
       banner('开始研究 · ' + t.name);
       toast('研究台运转中 · ' + fmtSec(researchDur(t)));
@@ -9567,7 +9567,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.8.77';
+  var LS_VER = '2026.12.8.78';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
