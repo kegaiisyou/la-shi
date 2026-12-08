@@ -368,3 +368,38 @@ test('璀璨奖励统一使用自身 Logo，不再用星星代用', () => {
   assert.doesNotMatch(code, /parts\.push\(ICONS\.star \+ '×' \+ r\.brilliant\)/, '签到奖励不应再用星星');
   assert.match(code, /uiBadge\(brilliantIcon\(\), 'gold', 'task-badge'\)/, '全勤徽章应使用璀璨图标');
 });
+
+test('云存档空档不覆盖本机进度，教程完成状态保持', () => {
+  assert.match(code, /function saveHasProgress/);
+  assert.match(code, /saveHasProgress\(lr\) && !saveHasProgress\(d\)/);
+  assert.match(code, /local-protected/);
+  assert.match(code, /bootMeUser/);
+  assert.match(code, /if \(d\.tutDone\) markTutDone\(\)/);
+  assert.match(code, /'tutDone','tutStep'/);
+});
+
+test('排行榜请求有超时重试，不会永远停在加载中', () => {
+  assert.match(code, /排行榜加载超时/);
+  assert.match(code, /data-rank-retry/);
+  assert.match(code, /var slow = setTimeout/);
+  assert.match(code, /6000/);
+});
+
+test('制作空态改用配方卷轴图标，不再用超大盒子图标', () => {
+  assert.match(code, /recipe: ico/);
+  assert.match(code, /ICONS\.recipe/);
+  assert.match(html, /\.empty-state\.craft-empty \.recipe-em/);
+  assert.match(html, /\.empty-state \.em svg/);
+});
+
+test('空档判定只看真实进度，不会被云端 rev 骗过', () => {
+  const m = code.match(/function saveHasProgress\(o\) \{[\s\S]*?\n  \}/);
+  assert.ok(m, 'saveHasProgress missing');
+  const numOf = (v) => (typeof v === 'number' && isFinite(v)) ? v : (Number(v) || 0);
+  const fn = new Function('numOf', 'return ' + m[0])(numOf);
+  assert.equal(fn(null), false);
+  assert.equal(fn({ v: 4, rev: 999, updatedAt: Date.now() }), false, '空档即使 rev 很高也算空');
+  assert.equal(fn({ v: 4, bag: 50 }), true);
+  assert.equal(fn({ v: 4, items: { shards: 1 } }), true);
+  assert.equal(fn({ v: 4, tech: { compress1: true } }), true);
+});

@@ -15,6 +15,7 @@
     tech:  ico('<circle cx="12" cy="12" r="3.1"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>'),
     task:  ico('<path d="M6.6 4.4h10.8v15.2H6.6z"/><path d="M9.4 8.4h5.2M9.4 12h5.2M9.4 15.6h3.2"/>'),
     craft: ico('<path d="M4 8.4l8-4 8 4v7.2l-8 4-8-4V8.4Z"/><path d="M4 8.4l8 4 8-4M12 12.4v7.2"/>'),
+    recipe: ico('<path d="M7.4 5.2h9.2v13.6H7.4z"/><path d="M7.4 5.2c-1.4 0-2.2.8-2.2 2v9.6c0 1.2.8 2 2.2 2"/><path d="M16.6 5.2c1.4 0 2.2.8 2.2 2v9.6c0 1.2-.8 2-2.2 2"/><path d="M9.8 9.4h4.4M9.8 12.2h3.2"/><circle cx="16.4" cy="16.4" r="2.4"/><path d="M16.4 15.2v2.4M15.2 16.4h2.4"/>'),
     tower: ico('<path d="M4.4 6.6l5-2 5.2 2 5-2v12.8l-5 2-5.2-2-5 2V6.6Z"/><path d="M9.4 4.6v12.8M14.6 6.6v12.8"/>'),
     rank:  ico('<path d="M8.2 4h7.6v4.8a3.8 3.8 0 0 1-7.6 0V4Z"/><path d="M8.2 5H5.2v1.6a3 3 0 0 0 3 3M15.8 5h3v1.6a3 3 0 0 1-3 3"/><path d="M12 12.8v3.4M9.2 18.4h5.6"/>'),
     set:   ico('<circle cx="12" cy="12" r="3.4"/><path d="M12 3.4v2.6M12 18v2.6M3.4 12h2.6M18 12h2.6"/>'),
@@ -4369,9 +4370,10 @@
             if (equipItemDef(k)) equipLv[k] = clampInt(o.equipLv[k], 1, 90);
           });
         }
-        if (o.tutDone) tutDone = true;
+        try { if (localStorage.getItem(TUT_DONE_KEY) === '1') tutDone = true; } catch (e) {}
+        if (o.tutDone) markTutDone();
         if (typeof o.tutStep === 'number') tutStep = clampInt(o.tutStep, 0, 9);
-        if (!o.tutDone && bag > 2000) tutDone = true;   /* 老玩家不打扰 */
+        if (!tutDone && bag > 2000) markTutDone();   /* 老玩家不打扰，并记住已经完成过 */
         constelMap = {};
         if (o.constel && typeof o.constel === 'object') {
           Object.keys(o.constel).forEach(function (k) {
@@ -5705,7 +5707,7 @@
     daily = freshDaily();
     skinGranted = null; brilliant = 0; questClaimed = {}; curSkin = 'classic'; spiritOn = true;
     lifeCraft = 0; lifeBattle = 0; signin = { last: '', days: 0 };
-    tutDone = false; tutStep = 0;
+    clearTutDone();
     spiritLvMap = {}; constelMap = {}; equipLv = {};
     npcData = { date:'', bought:{}, done:{} }; wishPity = 0; wishTotal = 0;
     combo = 0; comboBest = 0; comboBuffUntil = 0; comboBuffLv = 0; updateComboBuffHud();
@@ -5942,6 +5944,10 @@
   try {
     window.__lsTech = { start: function (id) { startResearch(techById(id), true); }, state: function () { return { r: techResearch, q: techQueue.slice(), pending: researchPending, tech: tech }; }, speed: rspdLv, dur: function (id) { return researchDur(techById(id)); }, choice: function (id) { openResearchChoice(id); }, queue: function () { return { actions: actionQueue.slice(), busy: busyNow(), explore: exploreView, craft: craftJobs.length, research: techResearch && techResearch.id }; }, qstart: function (id) { startResearch(techById(id), false); }, startExplore: function (id) { exploreEnter(id); }, leave: function () { exploreLeave(); }, craft: function (rid, n) { var r = recipeById(rid); actionQueue.push({k:'craft',rid:rid,n:n||1,dur:craftDur(r,n||1)}); pumpActions(); }, pump: pumpActions };
     window.__lsOpenMenu = function (p) { try { openMenu(p); } catch (e) {} };
+    /* 存档排查用：管理猿/协作者可在控制台检查云拉取结果，不参与正常玩法 */
+    window.__lsCloudPull = function (u) { try { return doCloudPull(u || cloudUser()); } catch (e) { return Promise.resolve('error'); } };
+    window.__lsCloudState = function () { return { owner: ownerGet(), user: cloudUser(), rev: cloudRevSafe() }; };
+    function cloudRevSafe() { try { return cloudBaseRev; } catch (e) { return -1; } }
     window.__lsGive = function (n) { addRaw(n); render(); renderTechPanel(); persist(); };
     window.__lsToilet = function (s, n) { addToilet(n, s); render(); persist(); };
     window.__lsFlush = function () { flushToilet(); };
@@ -6030,7 +6036,7 @@
           try { if (window.CloudAuth.clearCred) CloudAuth.clearCred(); } catch (e) {}
           window.CloudAuth.logout();
           /* 不管推没推上，本机一律清干净：退出就该是不留痕迹的数据 */
-          ['ls_save_v1', 'ls_best', 'ls_combo_best', 'ls_skin', 'ls_save_owner', 'ls_me', 'ls_cred'].forEach(function (k) {
+          ['ls_save_v1', 'ls_best', 'ls_combo_best', 'ls_skin', 'ls_save_owner', 'ls_me', 'ls_cred', TUT_DONE_KEY].forEach(function (k) {
             try { localStorage.removeItem(k); } catch (e) {}
           });
           try { sessionStorage.clear(); } catch (e) {}
@@ -6409,32 +6415,58 @@
   /* ============================================================
      12. 排行榜 UI
      ============================================================ */
+  var rankSeq = 0;
+  function bindRankActions() {
+    var lb2 = document.querySelector('[data-rank-login]');
+    if (lb2) lb2.onclick = openAuth;
+    var rt = document.querySelector('[data-rank-retry]');
+    if (rt) rt.onclick = function () { renderRank(); };
+    var rh2 = document.querySelector('[data-rank-home]');
+    if (rh2) rh2.onclick = function () { closeMenuInternal(true); };
+  }
+  function rankFailHtml(msg) {
+    var me = (window.CloudAuth && CloudAuth.me) ? CloudAuth.me() : null;
+    return '<div class="rank-empty">' + msg + '</div>' +
+      (me ? '' : '<button type="button" class="rank-tip rank-login" data-rank-login="1">未登录 · 点此登录，背包才会上榜</button>') +
+      '<div class="panel-next"><button type="button" class="ghost" data-rank-retry="1">重试</button>' +
+      '<button type="button" class="ghost" data-rank-home="1">去挤便便</button></div>';
+  }
   function renderRank() {
     if (lv < RANK_UNLOCK_LV) {
       $('rankList').innerHTML = '<div class="rank-empty">Lv.' + RANK_UNLOCK_LV + ' 解锁排行榜</div>';
       return;
     }
     bootCloud();
-    $('rankList').innerHTML = '<div class="rank-empty">' + (cloudOn ? '加载中…' : '云端功能加载中，请稍候') + '</div>';
     if (!cloudOn) {
       $('rankList').innerHTML = '<div class="rank-empty">未启用云端模式，暂无排行榜</div>';
       return;
     }
-    ensureLoggedIn(function () { renderRankRows(); });
+    var seq = ++rankSeq;
+    $('rankList').innerHTML = '<div class="rank-empty">加载中…</div>';
+    /* 云端请求没有超时控制时，网络一慢就会永远停在“加载中”。6 秒后给重试出口。 */
+    var slow = setTimeout(function () {
+      if (seq !== rankSeq) return;
+      $('rankList').innerHTML = rankFailHtml('排行榜加载超时 · 网络慢或云端忙');
+      bindRankActions();
+    }, 6000);
+    ensureLoggedIn(function () {
+      if (seq !== rankSeq) return;
+      renderRankRows(seq, slow);
+    });
   }
-  function renderRankRows() {
-    var me = window.CloudAuth.me();
-    function renderRows(rows) {
+  function renderRankRows(seq, slow) {
+    function done(rows) {
+      if (seq && seq !== rankSeq) return;
+      if (slow) clearTimeout(slow);
+      var me = window.CloudAuth.me();
       /* 只把真玩过的人上榜，避免一堆 0 分新号占位 */
       rows = (rows || []).filter(function (r) { return Number(r.best || 0) > 0; });
       if (!rows.length) {
         $('rankList').innerHTML = '<div class="rank-empty">暂无云端记录</div>' +
           (me ? '' : '<button type="button" class="rank-tip rank-login" data-rank-login="1">未登录 · 点此登录，背包才会上榜</button>') +
-          '<div class="panel-next"><button type="button" class="ghost" data-rank-home="1">去挤便便</button></div>';
-        var lb0 = document.querySelector('[data-rank-login]');
-        if (lb0) lb0.onclick = openAuth;
-        var rh = document.querySelector('[data-rank-home]');
-        if (rh) rh.onclick = function () { closeMenuInternal(true); };
+          '<div class="panel-next"><button type="button" class="ghost" data-rank-retry="1">刷新</button>' +
+          '<button type="button" class="ghost" data-rank-home="1">去挤便便</button></div>';
+        bindRankActions();
         return;
       }
       var tip = me ? '' : '<button type="button" class="rank-tip rank-login" data-rank-login="1">未登录 · 点此登录，背包才会上榜</button>';
@@ -6443,21 +6475,30 @@
         return '<div class="' + cls + '"><span class="no">' + (i + 1) + '</span>' +
           '<span class="nm">' + r.nickname + '</span><span class="sc">' + itemPic('poop') + ' ' + r.best + '</span></div>';
       }).join('');
-      var lb = document.querySelector('[data-rank-login]');
-      if (lb) lb.onclick = openAuth;
+      bindRankActions();
     }
-    window.CloudAuth.ranking(20).then(function (rows) {
-      renderRows(rows);
-      /* 打开榜单时补一次同步：冲水后哪怕没等防抖，也能马上看到自己 */
-      if (me) {
-        syncBagToCloud();
-        setTimeout(function () {
-          window.CloudAuth.ranking(20).then(function (rows2) {
-            if (JSON.stringify(rows2) !== JSON.stringify(rows)) renderRows(rows2);
-          });
-        }, 1200);
-      }
-    });
+    function fail() {
+      if (seq && seq !== rankSeq) return;
+      if (slow) clearTimeout(slow);
+      $('rankList').innerHTML = rankFailHtml('排行榜加载失败 · 网络或云端暂不可用');
+      bindRankActions();
+    }
+    try {
+      window.CloudAuth.ranking(20).then(function (rows) {
+        done(rows);
+        /* 打开榜单时补一次同步：冲水后哪怕没等防抖，也能马上看到自己 */
+        if (window.CloudAuth.me()) {
+          syncBagToCloud();
+          setTimeout(function () {
+            if (seq && seq !== rankSeq) return;
+            window.CloudAuth.ranking(20).then(function (rows2) {
+              if (seq && seq !== rankSeq) return;
+              if (JSON.stringify(rows2) !== JSON.stringify(rows)) done(rows2);
+            }, function () {});
+          }, 1200);
+        }
+      }, fail).catch(fail);
+    } catch (e) { fail(); }
   }
 
   /* ============================================================
@@ -7329,8 +7370,11 @@
     if (craftTab === 'up') { $('craftBody').innerHTML = tabs + craftUpgradeHtml(); return; }
     if (!list.length) {
       $('craftBody').innerHTML = tabs +
-        '<div class="empty-state"><span class="em">' + ICONS.craft + '</span>' +
-        (all.length ? '这一类暂无配方' : '暂无已解锁配方') + '</div>';
+        '<div class="empty-state craft-empty"><span class="em recipe-em">' + ICONS.recipe + '</span>' +
+        (all.length ? '这一类暂无配方' : '暂无已解锁配方') +
+        (all.length ? '' : '<div class="panel-next"><button type="button" class="ghost" data-craft-tech="1">去科技树解锁</button></div>') + '</div>';
+      var ct = document.querySelector('[data-craft-tech]');
+      if (ct) ct.onclick = function () { openMenu('tech'); };
       return;
     }
     var note = craftTab === 'alch'
@@ -7702,6 +7746,15 @@
      状态存在存档里（tutDone / tutStep），做过的事自动跳过
      ============================================================ */
   var tutDone = false, tutStep = 0;
+  var TUT_DONE_KEY = 'ls_tut_done';
+  function markTutDone() {
+    tutDone = true;
+    try { localStorage.setItem(TUT_DONE_KEY, '1'); } catch (e) {}
+  }
+  function clearTutDone() {
+    tutDone = false; tutStep = 0;
+    try { localStorage.removeItem(TUT_DONE_KEY); } catch (e) {}
+  }
   var TUT_STEPS = [
     { id: 'tap', title: '按住中间挤便便',
       desc: '按住中间虚线圆圈，夜壶条涨满再松手。', target: '#poop', tip: '按住这里', round: true,
@@ -7803,7 +7856,7 @@
   function tutSkip() {
     setTimeout(syncHelperVisible, 0);
     grantStarterWeapon(true);   /* 跳过引导也补齐武器，不少发奖励 */
-    tutDone = true; persist(); tutRender();
+    markTutDone(); persist(); tutRender();
     toast('已跳过新手引导 · 新手武器已补到背包');
   }
   function tutTick() {
@@ -7829,7 +7882,7 @@
         grantStarterWeapon(false); tutAdvance(); persist(); return;
       }
       if (t.closest('[data-gd-next]')) { tutAdvance(); return; }
-      if (t.closest('[data-gd-end]')) { grantStarterWeapon(true); tutDone = true; persist(); tutRender(); syncHelperVisible(); banner('出发！'); return; }
+      if (t.closest('[data-gd-end]')) { grantStarterWeapon(true); markTutDone(); persist(); tutRender(); syncHelperVisible(); banner('出发！'); return; }
       var go = t.closest('[data-gd-go]');
       if (go) {
         var cur = tutCurrent();
@@ -8554,7 +8607,7 @@
       rb.type = 'button'; rb.className = 'sm ghost tut-replay';
       rb.textContent = '重看新手引导';
       rb.onclick = function () {
-        tutDone = false; tutStep = 0; persist();
+        clearTutDone(); persist();
         $('menuClose').click(); tutRender();
         toast('新手引导重新开始了');
       };
@@ -8751,7 +8804,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.8.58';
+  var LS_VER = '2026.12.8.59';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -8861,6 +8914,10 @@
   /* ===================== 云存档（防丢档 + 账号隔离） ===================== */
   var cloudSaveTimer = 0, curSyncUser = '', accWatchTimer = 0;
   var SAVE_OWNER_KEY = 'ls_save_owner';     /* 本地这份档属于哪个账号 */
+  /* 启动时上一次登录的账号：用来区分“同一账号恢复”和“真换号”，避免把旧号进度错绑到新号 */
+  var bootMeUser = (function () {
+    try { var m = JSON.parse(localStorage.getItem('ls_me') || 'null'); return (m && m.user) ? m.user : ''; } catch (e) { return ''; }
+  })();
 
   function cloudUser() {
     var m = window.CloudAuth && CloudAuth.me && CloudAuth.me();
@@ -8876,6 +8933,17 @@
       (o.tech ? Object.keys(o.tech).length * 20 : 0) +
       (o.items ? Object.keys(o.items).length * 4 : 0) +
       numOf(o.towerBest) * 6;
+  }
+  /* 空档判定不能看 rev / updatedAt：云端空档也会涨 rev。只看玩家真正拥有的东西。 */
+  function saveHasProgress(o) {
+    if (!o || typeof o !== 'object') return false;
+    if (numOf(o.bag) > 0 || numOf(o.rawPoop) > 0 || numOf(o.toilet) > 0 || numOf(o.towerBest) > 0) return true;
+    if (o.tech && Object.keys(o.tech).length) return true;
+    if (o.items && Object.keys(o.items).some(function (k) { return numOf(o.items[k]) > 0; })) return true;
+    if (o.acquired && Object.keys(o.acquired).length > 1) return true;
+    if (o.equipped && Object.keys(o.equipped).length) return true;
+    if (o.sg && numOf(o.sg.days) > 0) return true;
+    return false;
   }
   function localRawSave() {
     try { return JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { return null; }
@@ -9025,6 +9093,9 @@
   }
   function applySaveToMemory(d) {
     if (!d) return;
+    /* 新手引导一旦在本机完成过，就不因为云端旧档缺失 tutDone 而重新弹出 */
+    if (d.tutDone) markTutDone();
+    if (typeof d.tutStep === 'number') tutStep = clampInt(d.tutStep, 0, 9);
     bag = numOf(d.bag); vesselLevel = numOf(d.vesselLevel);
     toilet = Math.min(numOf(d.toilet), currentVessel().cap);
     toiletBatches = [];
@@ -9133,8 +9204,9 @@
   var cloudBaseRev = 0, pushingSave = false, saveDirty = false, conflicting = false;
   var saveExtras = {};   /* 云端档里有、当前逻辑还不认识的字段，原样留着重推回去 */
   var SAVE_KNOWN_KEYS = ['v','rev','updatedAt','bag','toilet','vesselLevel','autoOn','lastAutoAt',
-    'autoOfflineMs','holdSince','items','equipped','rawPoop','tech','daily','brilliant','acquired','quests',
-    'towerBest','towerStars','towerCleared','towerFight','res','healed','explore','npc','wish','skin','skinOn','rf','tn','ss'];
+    'tb','jobs','autoOfflineMs','holdSince','items','equipped','equipLv','spiritLv','constel','rawPoop','tech','daily','brilliant','acquired','quests',
+    'towerBest','towerStars','towerCleared','towerFight','res','healed','explore','npc','wish','skin','skinOn','rf','tn','ss',
+    'tutDone','tutStep','life','sg','unlockV2'];
 
   /* 版本迁移：按 v 逐级补默认值，只补不删 */
   function migrateSave(d) {
@@ -9287,6 +9359,7 @@
   /* 存档换人后就地重画：不再整页刷新，玩家只看到一次加载页 */
   function refreshSaveView() {
     try { clearLanded(); restorePile(); } catch (e) {}
+    try { if (typeof tutRender === 'function') tutRender(); } catch (e) {}
     try { render(); } catch (e) {}
     try { renderSkins(); } catch (e) {}
     try { renderBagPanel(); } catch (e) {}
@@ -9309,7 +9382,17 @@
     return CloudAuth.savePull().then(function (d) {
       if (d) {
         var lr = localRawSave();
-        var sameOwner = (ownerGet() === u);
+        /* 云端是空档、本机有真实进度：绝不静默覆盖本机，直接强制推本机档。
+           这是“登录后刷新反复归零 + 重新弹新手引导”的最后一道防线。 */
+        if (saveHasProgress(lr) && !saveHasProgress(d)) {
+          ownerSet(u);
+          cloudBaseRev = numOf(d.rev);
+          return cloudPush(true).then(function (ok) {
+            if (ok) toast('云端是空档 · 已用本机进度覆盖');
+            return ok ? 'local-protected' : 'local-protected-failed';
+          }, function () { return 'local-protected-failed'; });
+        }
+        var sameOwner = (ownerGet() === u) || (!ownerGet() && !!bootMeUser && bootMeUser === u);
         /* 用启动时读到的原时间，避免启动期间的自动保存把本地时间刷成“现在”，导致永远判本地新 */
         var localTime = { updatedAt: bootSaveAt || saveTimeOf(lr) };
         var choice = (lr && sameOwner) ? chooseNewerSave(localTime, d) : 'remote';
@@ -9376,7 +9459,7 @@
     curSyncUser = u;
     if (!u) { if (prev) ownerSet(prev); return; }
     var owner = ownerGet();
-    if (owner && owner !== u) {
+    if ((owner && owner !== u) || (!owner && bootMeUser && bootMeUser !== u)) {
       try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
       saveExtras = {};
       cloudSwitchTo(u);
