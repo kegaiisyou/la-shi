@@ -9436,7 +9436,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.8.71';
+  var LS_VER = '2026.12.8.72';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -9932,6 +9932,11 @@
     if (!window.CloudAuth || !CloudAuth.isCloud || !CloudAuth.isCloud()) return Promise.resolve(false);
     var u = cloudUser();
     if (!u) return Promise.resolve(false);
+    /* 空白档（rev 0 / bag 0）永远不主动覆盖已有云档；真正重置走 resetCloudProgress */
+    if (!force && numOf(bag) <= 0 && numOf(saveRev) <= 0 && numOf(cloudBaseRev) > 0) {
+      saveDirty = false;
+      return Promise.resolve(false);
+    }
     if (pushingSave) { saveDirty = true; return Promise.resolve(false); }
     pushingSave = true;
     var payload = buildSaveObj();
@@ -9953,6 +9958,11 @@
   function onSaveConflict(remote) {
     if (!remote || conflicting) return;
     var now = { updatedAt: saveAt, bag: bag };
+    /* 本地是空档、云端有进度：直接载入云端，绝不把 0 覆盖上去 */
+    if (numOf(remote.bag) > 0 && numOf(bag) <= 0 && numOf(saveRev) <= 0) {
+      applyRemoteSave(remote, '已载入云端存档');
+      return;
+    }
     var choice = chooseNewerSave(now, remote);
     if (choice === 'remote') {
       applyRemoteSave(remote, '已按较新时间载入云端存档');
@@ -10043,7 +10053,9 @@
         var sameOwner = !switching && ((ownerGet() === u) || (!ownerGet() && !!bootMeUser && bootMeUser === u));
         /* 用启动时读到的原时间，避免启动期间的自动保存把本地时间刷成“现在”，导致永远判本地新 */
         var localTime = { updatedAt: bootSaveAt || saveTimeOf(lr) };
-        var choice = (lr && sameOwner) ? chooseNewerSave(localTime, d) : 'remote';
+        /* 空档绝不能覆盖有进度的云档：切号/启动期间产生的空白本地档一律以云端为准 */
+        var localEmpty = !lr || numOf(lr.bag) <= 0;
+        var choice = (lr && sameOwner && !(localEmpty && numOf(d.bag) > 0)) ? chooseNewerSave(localTime, d) : 'remote';
         /* 本机明显更新：直接覆盖云端，别让旧云档把刚玩的进度洗掉 */
         if (choice === 'local') {
           cloudBaseRev = numOf(d.rev);
@@ -10054,6 +10066,7 @@
         }
         /* 云端明显更新：直接载入，不再弹“另一台设备”确认 */
         if (choice === 'remote') {
+          ownerSet(u);
           applyRemoteSave(d, '已同步较新的云端存档');
           return 'pulled';
         }
