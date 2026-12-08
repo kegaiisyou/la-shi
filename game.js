@@ -6069,7 +6069,7 @@
     var se = $('setEmail'), seb = $('setEmailBox');
     if (se) {
       se.hidden = !me;
-      se.textContent = me && me.email ? '更换邮箱' : '绑定邮箱';
+      se.textContent = me && me.email ? '更换' : '绑定';
       if (!se._b) { se._b = 1; se.onclick = function () {
         if (!me) return toast('先登录再绑定邮箱');
         if (seb) { seb.hidden = !seb.hidden; if (!seb.hidden) { if ($('setEmailInput')) $('setEmailInput').value = (me && me.email) || ''; if ($('setEmailMsg')) $('setEmailMsg').textContent = ''; } }
@@ -8843,7 +8843,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.8.62';
+  var LS_VER = '2026.12.8.63';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
