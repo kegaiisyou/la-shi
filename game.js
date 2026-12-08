@@ -720,7 +720,7 @@
       holdSince = 0;
       persist();
     }
-    var step = autoStep(), n = Math.floor(elapsed / step) * helperCount() * (1 + helperYieldLv()) * rbYieldMul() * idleTechMul(), made = Math.min(n, room);
+    var step = autoStep(), n = Math.floor(elapsed / step) * helperCount() * (1 + helperYieldLv()) * rbYieldMul() * idleTechMul() * foodWindowMul(lastAutoAt, now), made = Math.min(n, room);
     if (made > 0) {
       var steal = backlineOf(curSkin).eff.steal;
       if (steal > 0 && Math.random() < steal) {
@@ -1068,6 +1068,21 @@
   var lastAutoAt = Date.now();          /* 上次结算的墙钟时刻 */
   var holdSince = 0;                    /* 容器满/助手关闭而暂停的起点，冲水后顺延而不是重置倒计时 */
   var autoFlushing = false;             /* 防止自动冲水在 settleAuto 里递归 */
+  /* 料理加成：同一时间只保留一份，可续时长；只影响挂机产量，不碰点击/战斗 */
+  var foodBuff = { name: '', mult: 1, start: 0, until: 0 };
+  function foodBuffAt(now) { return (foodBuff.until > now && foodBuff.mult > 1) ? foodBuff : null; }
+  function foodWindowMul(from, to) {
+    if (!foodBuff.until || foodBuff.mult <= 1) return 1;
+    var a = Math.max(from, foodBuff.start || 0), b = Math.min(to, foodBuff.until);
+    if (b <= a) return 1;
+    var frac = (b - a) / Math.max(1, to - from);
+    return 1 + (foodBuff.mult - 1) * Math.max(0, Math.min(1, frac));
+  }
+  function foodBuffText() {
+    var b = foodBuffAt(Date.now());
+    if (!b) return '';
+    return (b.name || '料理') + ' · 挂机 ×' + b.mult.toFixed(2) + ' · 剩 ' + Math.max(1, Math.ceil((b.until - Date.now()) / 60000)) + ' 分';
+  }
 
   /* 连击增益：达到档位后给一段短时蓄力加速，只影响节奏，不碰累计分 */
   var COMBO_CFG = (window.LS_CONFIG && window.LS_CONFIG.COMBO) || {};
@@ -1800,7 +1815,16 @@
     { id: 'alch_ghost',  name: '炼金 · 幽灵味便便', icon: itemPic('poop'), out: 20, outItem: 'fp_ghost',  alch: true, flavor: 'ghost',  cost: 400000, mat: { gold: 10, essence: 20, crystal: 10, brilliant: 5 }, lvNeed: 40, dur: 300,
       desc: '黄金便便 ×10 + 精华 ×20 + 虚空结晶 ×10 + 璀璨便便 ×5 抽离实体，炼出 20 份幽灵味便便' },
     { id: 'alch_void',   name: '炼金 · 虚空味便便', icon: itemPic('poop'), out: 20, outItem: 'fp_void',   alch: true, flavor: 'void',   cost: 700000, mat: { gold: 20, essence: 30, crystal: 20, brilliant: 12 }, lvNeed: 45, dur: 300,
-      desc: '黄金便便 ×20 + 精华 ×30 + 虚空结晶 ×20 + 璀璨便便 ×12 在空处开一个口子，炼出 20 份虚空味便便' }
+      desc: '黄金便便 ×20 + 精华 ×30 + 虚空结晶 ×20 + 璀璨便便 ×12 在空处开一个口子，炼出 20 份虚空味便便' },
+    /* ---- 烹饪：Lv.18 开放，做限时料理，给便灵挂机加产；和炼金分开一栏 ---- */
+    { id: 'cook_tea', name: '热便便茶', icon: itemPic('flush'), out: 1, outItem: 'dish_tea', cook: true, lvNeed: 18, dur: 45,
+      cost: 800, mat: { compressed: 2, dry: 1 }, desc: '压缩便便 ×2 + 干粪砖 ×1，小火煮成一壶；喝下 20 分钟挂机 +20%' },
+    { id: 'cook_soup', name: '发酵浓汤', icon: itemPic('fertilizer'), out: 1, outItem: 'dish_soup', cook: true, lvNeed: 20, dur: 75,
+      cost: 2500, mat: { fertilizer: 1, tissue: 2 }, desc: '有机肥 ×1 + 面巾纸 ×2，熬到冒绿泡；喝下 30 分钟挂机 +35%' },
+    { id: 'cook_feast', name: '便便盛宴', icon: itemPic('goldpoop'), out: 1, outItem: 'dish_feast', cook: true, lvNeed: 24, dur: 105,
+      cost: 8000, mat: { gold: 1, fertilizer: 2, dry: 3 }, desc: '黄金便便 ×1 + 有机肥 ×2 + 干粪砖 ×3；吃下 45 分钟挂机 +50%' },
+    { id: 'cook_dessert', name: '虚空甜点', icon: itemPic('s_diamond'), out: 1, outItem: 'dish_dessert', cook: true, lvNeed: 28, dur: 150,
+      cost: 20000, mat: { essence: 1, diamond: 2, crystal: 1 }, desc: '精华 ×1 + 钻石 ×2 + 虚空结晶 ×1；吃下 60 分钟挂机 +75%' }
   ];
   /* 炼金台开得晚：Lv.16 才出现，作为缺风味材料时的定向转化路线，不直接给便灵 */
   var ALCH_LV = 16;
@@ -1880,7 +1904,11 @@
     { id: 'crystal', name: '虚空结晶', icon: itemPic('crystal'), tip: '深层遗迹里结晶化的便便 · 装备 +7 以上强化必需' },
     { id: 'flush', name: '通便冲剂', icon: itemPic('flush'), tip: '一包下去立刻畅通 · 用掉后药理冲刺冷却归零', use: 'flush' },
     { id: 'wishcoin', name: '结伴符', icon: itemPic('wishcoin'), tip: '刻着便便纹的金符 · 免费用一次结伴，必得一位你还没有的史诗或传说便灵；便灵全收齐后转为共鸣 / 返还璀璨', use: 'wishcoin' },
-    { id: 'gearbox', name: '成长装备箱', icon: ICONS.box, tip: '按当前进度开出一件适合你的未拥有装备 · 不会开出过时的低级货', use: 'gearbox' }
+    { id: 'gearbox', name: '成长装备箱', icon: ICONS.box, tip: '按当前进度开出一件适合你的未拥有装备 · 不会开出过时的低级货', use: 'gearbox' },
+    { id: 'dish_tea', name: '热便便茶', icon: itemPic('flush'), tip: '料理 · 喝下后 20 分钟挂机产出 +20%', use: 'food', food: { mult: 1.2, dur: 1200, name: '热便便茶' } },
+    { id: 'dish_soup', name: '发酵浓汤', icon: itemPic('fertilizer'), tip: '料理 · 喝下后 30 分钟挂机产出 +35%', use: 'food', food: { mult: 1.35, dur: 1800, name: '发酵浓汤' } },
+    { id: 'dish_feast', name: '便便盛宴', icon: itemPic('goldpoop'), tip: '料理 · 吃下后 45 分钟挂机产出 +50%', use: 'food', food: { mult: 1.5, dur: 2700, name: '便便盛宴' } },
+    { id: 'dish_dessert', name: '虚空甜点', icon: itemPic('s_diamond'), tip: '料理 · 吃下后 60 分钟挂机产出 +75%', use: 'food', food: { mult: 1.75, dur: 3600, name: '虚空甜点' } }
   ];
   /* 风味便便：每种便灵独有的材料。可 1:1 换成便便币，也是该便灵升阶的指定材料。 */
   SKINS.forEach(function (sk) {
@@ -1892,7 +1920,8 @@
       flavor: sk.id
     });
   });
-  var ITEM_USE_BTN = { flush: '立即冲开', wishcoin: '凭符结伴 · 必得新伙伴', gearbox: '打开装备箱' };
+  var ITEM_USE_BTN = { flush: '立即冲开', wishcoin: '凭符结伴 · 必得新伙伴', gearbox: '打开装备箱',
+    dish_tea: '喝下 · 挂机 +20% / 20分', dish_soup: '喝下 · 挂机 +35% / 30分', dish_feast: '吃下 · 挂机 +50% / 45分', dish_dessert: '吃下 · 挂机 +75% / 60分' };
   var bagItems = {};
   function bagCount(id) { return id === 'poop' ? rawPoop : (id === 'coin' ? rawPoop : (id === 'brilliant' ? brilliant : (bagItems[id] || 0))); }
 
@@ -4880,6 +4909,7 @@
     return { v: 4, rev: saveRev, updatedAt: saveAt, resetAt: resetMarkerAt, bag: bag, toilet: toilet, vesselLevel: vesselLevel,
       autoOn: autoOn, lastAutoAt: lastAutoAt,
       tb: toiletBatches.map(function (b) { return { s: b.s, n: b.n, w: b.w }; }), autoOfflineMs: autoOfflineMs, holdSince: holdSince,
+      food: { n: foodBuff.name, m: foodBuff.mult, s: foodBuff.start, u: foodBuff.until },
       jobs: craftJobs.map(function (j) { return { r: j.rid, n: j.n, d: j.dur, t: j.t0 }; }),
       items: bagItems, equipped: equipped, equipLv: equipLv, equipV: EQUIP_V, spiritLv: spiritLvMap, constel: constelMap,
       skin: curSkin, skinOn: spiritOn ? 1 : 0,
@@ -6100,6 +6130,7 @@
     autoOfflineMs = cfgNum(AUTO.OFFLINE_CAP_MS, 600000, 0, 604800000);
     autoIntervalMs = cfgNum(AUTO.INTERVAL_MS, 120000, 1000, 86400000);
     lastAutoAt = Date.now(); holdSince = 0; lastOfflineRes = null; lastSpiritFlush = 0;
+    foodBuff = { name: '', mult: 1, start: 0, until: 0 };
     pile = 0; drop = 0; pq = 0; pressing = false;
     lastPile = -1; lastGrow = -1;
 
@@ -6952,6 +6983,23 @@
   }
   function useBagItem(id) {
     if (bagCount(id) <= 0) return;
+    var useDef = bagDef(id);
+    if (useDef && useDef.use === 'food' && useDef.food) {
+      var fd = useDef.food, now = Date.now();
+      takeItem(id, 1);
+      if (now < foodBuff.until) {
+        foodBuff.mult = Math.max(foodBuff.mult, fd.mult);
+        foodBuff.until = Math.max(foodBuff.until, now + fd.dur * 1000);
+        foodBuff.name = fd.name;
+      } else {
+        foodBuff = { name: fd.name, mult: fd.mult, start: now, until: now + fd.dur * 1000 };
+      }
+      bagPopId = null;
+      persist(); renderBagPanel(); renderCraftPanel(); renderLive();
+      banner('料理生效 · ' + fd.name);
+      toast('挂机产出 ×' + fd.mult.toFixed(2) + ' · ' + Math.round(fd.dur / 60) + ' 分钟');
+      return;
+    }
     if (id === 'gearbox') {
       if (bagCount('gearbox') <= 0) return;
       takeItem('gearbox', 1);
@@ -7166,6 +7214,7 @@
     }
     bind('[data-bagpop-sell]', function (el) { flavorSell(bagDef(el.getAttribute('data-bagpop-sell')).flavor, bagPopQtyNum()); });
     bind('[data-bagpop-use]', function (el) { useBagItem(el.getAttribute('data-bagpop-use')); });
+    bind('[data-bag-use]', function (el) { useBagItem(el.getAttribute('data-bag-use')); });
     bind('[data-bagpop-equip]', function (el) {
       var it = equipItemDef(el.getAttribute('data-bagpop-equip'));
       if (!it) return;
@@ -7729,9 +7778,9 @@
     var nm = charName(curSkin) + (helperCount() > 1 ? ' ×' + helperCount() : '');
     if (!autoOn) return nm + ' · 休息中';
     if (toilet >= currentVessel().cap) return nm + ' · 容器满';
-    var rate = helperCount() * (1 + helperYieldLv()) * rbYieldMul() * idleTechMul() * 60000 / autoStep();
+    var rate = helperCount() * (1 + helperYieldLv()) * rbYieldMul() * idleTechMul() * 60000 / autoStep() * (foodBuffAt(Date.now()) ? foodBuff.mult : 1);
     var rt = rate >= 10 ? Math.round(rate) : Math.round(rate * 10) / 10;
-    return nm + ' · +' + rt + '/分';
+    return nm + ' · +' + rt + '/分' + (foodBuffAt(Date.now()) ? ' · 料理 ×' + foodBuff.mult.toFixed(2) : '');
   }
   function queueAuxHtml() {
     return '<div class="qd-aux">' +
@@ -8031,7 +8080,8 @@
   function renderLive() { if (typeof document !== 'undefined') { renderQueueDock(); } }
 
   var craftTab = 'all';
-  function craftCat(r) { return r.alch ? 'alch' : (r.equip ? 'equip' : (r.id === 'towerkey' ? 'key' : 'mat')); }
+  function cookOpen() { return lv >= SYSTEM_LV.cook; }
+  function craftCat(r) { return r.cook ? 'cook' : (r.alch ? 'alch' : (r.equip ? 'equip' : (r.id === 'towerkey' ? 'key' : 'mat'))); }
   function craftUpgradeHtml() {
     var rows = EQUIP_ITEMS.filter(function (it) { return equipUnlocked(it) || equipped[it.slot] === it.id; });
     rows.sort(function (a, b) {
@@ -8059,12 +8109,14 @@
     }).join('') + '</div>';
   }
   function renderCraftPanel() {
-    var all = RECIPES.filter(function (r) { return techUnlocked(r.tech) && (!r.alch || alchOpen()); });
+    var all = RECIPES.filter(function (r) { return techUnlocked(r.tech) && (!r.alch || alchOpen()) && (!r.cook || cookOpen()); });
     var hasGear = EQUIP_ITEMS.some(function (it) { return equipUnlocked(it) || equipped[it.slot] === it.id; });
     var cats = [['all','全部'],['mat','材料'],['equip','装备'],['key','门票']];
     if (hasGear) cats.push(['up','强化']);
     if (alchOpen()) cats.push(['alch','炼金']);
+    if (cookOpen()) cats.push(['cook','烹饪']);
     if (craftTab === 'alch' && !alchOpen()) craftTab = 'all';
+    if (craftTab === 'cook' && !cookOpen()) craftTab = 'all';
     if (craftTab === 'up' && !hasGear) craftTab = 'all';
     var list = all.filter(function (r) { return craftTab === 'all' || craftCat(r) === craftTab; });
     var tabs = '<div class="craft-tabs">' + cats.map(function (x) {
@@ -8083,7 +8135,11 @@
     var note = craftTab === 'alch'
       ? '<div class="alch-note"><b>' + ICONS.flask + ' 炼金台</b>' +
         '<span>产出风味便便材料，用于升阶、装备、科技或任务</span></div>'
-      : '';
+      : (craftTab === 'cook'
+        ? '<div class="alch-note cook-note"><b>' + ICONS.recipe + ' 料理台</b>' +
+          '<span>做限时料理，喝下后给便灵挂机加产；同一时间只保留一份，可续时长</span>' +
+          (foodBuffText() ? '<em>' + esc(foodBuffText()) + '</em>' : '') + '</div>'
+        : '');
     $('craftBody').innerHTML = tabs + note +
       list.map(function (r) {
         var mats = r.mat || {}, times = craftTimes(r), can = times >= 1;
@@ -8092,6 +8148,7 @@
         var outName = outDef ? outDef.name : '';
         var outShort = r.alch ? outName.replace('味便便', '味') : outName;
         if (r.alch) can = can && alchOpen();
+        if (r.cook) can = can && cookOpen();
         var formula = (r.cost ? '<span>' + itemPic('poop') + ' ×' + fmt(r.cost) + '</span>' : '') +
           Object.keys(mats).map(function (id) {
             var d = bagItemDef(id);
@@ -8105,10 +8162,10 @@
           if (have < want) own += ' · ' + d.icon + ' 缺 ' + fmt(want - have);
         });
         own += r.alch ? (' · 现有 <b>' + fmt(bagCount(r.outItem || r.id)) + '</b> 份') : (' · 可做 <b>' + fmt(times >= 1000000000 ? 0 : times) + '</b> 次');
-        var verb = r.alch ? '炼成' : (r.id === 'recycle' ? '回收' : (r.cost && !Object.keys(mats).length ? '压缩' : '制作'));
+        var verb = r.cook ? '烹饪' : (r.alch ? '炼成' : (r.id === 'recycle' ? '回收' : (r.cost && !Object.keys(mats).length ? '压缩' : '制作')));
         var allLabel = '全部' + verb + (times > 1 ? ' (' + fmt(times) + ')' : '');
-        return '<div class="craft-card' + (r.alch ? ' alch' : '') + '">' +
-          '<div class="craft-head"><span class="craft-ico">' + (r.alch && outDef ? outDef.icon : r.icon) + '</span>' +
+        return '<div class="craft-card' + (r.alch ? ' alch' : '') + (r.cook ? ' cook' : '') + '">' +
+          '<div class="craft-head"><span class="craft-ico">' + ((r.alch || r.cook) && outDef ? outDef.icon : r.icon) + '</span>' +
           '<div><b>' + r.name + '</b><span class="craft-desc">' + r.desc + '</span></div></div>' +
           '<div class="craft-formula">' + formula + '</div>' +
           '<div class="craft-own">' + own + '</div>' +
@@ -9719,7 +9776,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.8.80';
+  var LS_VER = '2026.12.8.81';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -9923,6 +9980,9 @@
     out.lastAutoAt = pickNum(w, other, 'lastAutoAt');
     out.autoOfflineMs = pickNum(w, other, 'autoOfflineMs');
     out.holdSince = pickNum(w, other, 'holdSince');
+    var lfood = (local && local.food && typeof local.food === 'object') ? local.food : {};
+    var rfood = (remote && remote.food && typeof remote.food === 'object') ? remote.food : {};
+    out.food = (numOf(lfood.u) >= numOf(rfood.u)) ? lfood : rfood;
     /* 材料余额 = max(累计产出) - max(累计消耗)，旧档没有计数时把当前余额视作累计产出 */
     function resOf(o) { return (o && o.res && typeof o.res === 'object') ? o.res : {}; }
     var rl = resOf(local), rr = resOf(remote);
@@ -10025,6 +10085,11 @@
     if (toilet > 0 && !toiletBatches.length) toiletBatches.push({ s: curSkin, n: toilet, w: skinWorth(curSkin) });
     autoOn = d.autoOn !== false; lastAutoAt = numOf(d.lastAutoAt) || Date.now();
     autoOfflineMs = numOf(d.autoOfflineMs) || autoOfflineMs; holdSince = numOf(d.holdSince);
+    var fd = d.food && typeof d.food === 'object' ? d.food : null;
+    if (fd && numOf(fd.u) > 0 && numOf(fd.m) > 1) {
+      foodBuff = { name: String(fd.n || '料理').slice(0, 24), mult: Math.max(1.01, Math.min(4, numOf(fd.m))),
+        start: Math.max(0, numOf(fd.s)), until: Math.max(0, numOf(fd.u)) };
+    } else { foodBuff = { name: '', mult: 1, start: 0, until: 0 }; }
     bagItems = d.items || {}; equipped = d.equipped || {}; equipLv = d.equipLv || {};
     if (d.equipV !== EQUIP_V && equipNeedsLegacyMig(d)) migrateLegacyEquipment();
     equipV = EQUIP_V;
@@ -10127,7 +10192,7 @@
   var SAVE_KNOWN_KEYS = ['v','rev','updatedAt','bag','toilet','vesselLevel','autoOn','lastAutoAt',
     'tb','jobs','autoOfflineMs','holdSince','items','equipped','equipLv','spiritLv','constel','rawPoop','tech','daily','brilliant','acquired','quests',
     'towerBest','towerStars','towerCleared','towerFight','res','healed','explore','npc','wish','skin','skinOn','rf','tn','ss',
-    'tutDone','tutStep','life','sg','unlockV2','resetAt','rb'];
+    'tutDone','tutStep','life','sg','unlockV2','resetAt','rb','food'];
 
   /* 版本迁移：按 v 逐级补默认值，只补不删 */
   function migrateSave(d) {
@@ -10163,6 +10228,7 @@
       if (!/^[a-z0-9_-]+$/i.test(k) || numOf(d.items[k]) <= 0) { delete d.items[k]; fixes.push('items.' + k); }
     });
     if (typeof d.brilliant !== 'number') { d.brilliant = 0; fixes.push('brilliant'); }
+    if (!d.food || typeof d.food !== 'object' || Array.isArray(d.food)) { d.food = { n: '', m: 1, s: 0, u: 0 }; fixes.push('food'); }
     if (d.acquired !== null && (!d.acquired || typeof d.acquired !== 'object' || Array.isArray(d.acquired))) {
       d.acquired = null; fixes.push('acquired');
     }
