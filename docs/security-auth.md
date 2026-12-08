@@ -54,3 +54,10 @@ select * from public.ls_rank limit 3;
 -- 应该能调用
 select public.ls_get_best('管理猿');
 ```
+
+## 2026-12-08 账号切换修复
+
+- 问题：同一台设备只要绑定过一个账号，登录/注册另一个账号会被服务端拒绝（提示“当前设备已绑定其他账号”或“当前设备已注册过账号”）。
+- 修复：`ls_login`、`ls_email_login`、`ls_register`、`ls_claim_device` 在校验通过后先释放当前 `anon_uid` 的旧绑定，再绑定目标账号；仍保证一台设备同一时间只绑定一个账号。新增 `ls_release_device()` 供退出登录时解绑。
+- 迁移文件：`supabase/migrations/0003_allow_account_switch.sql`，已在线上 Supabase 执行。
+- 管理员账号：`管理猿` 的密码已重置，原存档/最高分保留；新密码只在交付消息里给出，不写入仓库。
