@@ -25,7 +25,7 @@
    - 排行榜读取；
    - 云存档写入/拉取；
    - 旧客户端会被拒绝登录，这是预期行为。
-4. 邮箱验证发信仍需在 Supabase → Authentication → Emails → SMTP 配置里接免费 SMTP：
+4. 2026-12-08 已实测 Supabase 默认 SMTP 可发信，Site URL 与 Redirect URLs 已改为线上地址；默认通道限制 2 封/小时。放量前再接免费自定义 SMTP：
    - Brevo 免费 300 封/天；
    - Resend 免费约 3000 封/月；
    - Supabase 自带 SMTP 只有 2 封/小时，不能直接上线用。
