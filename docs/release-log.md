@@ -698,3 +698,11 @@
 - 生涯计数开始记录探索击杀与挂机累计时长，供后续 Boss 重复、批量制作、活动和排行扩展使用。
 - 回归测试从 94 项增加到 98 项，本地与线上 Playwright 均验证收益面板可见、关键字段齐全，0 pageerror / 0 consoleError。
 - 云端静态文件已部署；`ls_meta.version` 因本机缺少 Supabase 写入密钥仍停留在 `.89`，客户端会回退到静态 `version.json`，不影响进入新版本体。
+
+## v2026.12.9.91 · 探索离线补算与 Boss 重复挑战
+- `explore.autoOn/lastAt` 现在真实接线：进入探索开启续跑，离开探索关闭；前台 tick、启动、回前台、云档切换都会更新/结算 `lastAt`，刷新后自动回到原区域继续挂机探索。
+- 新增 `exploreSettleOffline()`：离线探索按现有探索速度折算事件，受 `autoOfflineMs` 与单次最多 60 趟限制；只结算普通战斗/采集，不离线首杀或离线重复 Boss，避免奖励失控。
+- `bossDaily` 升级为按区域计数的 `{date,count,counts}`：首杀仍走原一次性大奖励；已首杀区域每日可再打 3 次 Boss，重复奖励显著降低并写入 `life.bossRepeat`。
+- 收益面板同步显示当前区域、离线续跑状态、当前图 Boss 剩余次数、探索击杀与重复 Boss 次数。
+- 回归测试从 98 项增加到 100 项；本地与线上本体 Playwright 用 10 分钟旧档验证补算（36 趟、21~24 次击杀）、刷新续跑、队列显示探索，0 pageerror / 0 consoleError；短地址 iframe 基础渲染验收同样通过。
+- 云端静态文件已部署；`ls_meta.version` 仍因无 Supabase 写入密钥停留在 `.89`，客户端继续以静态 `version.json` 为准。

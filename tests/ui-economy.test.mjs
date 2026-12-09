@@ -471,3 +471,26 @@ test('重置账号清空挂机总循环计划，面板随实时刷新更新', ()
   assert.match(code, /lifeCraft = 0; lifeBattle = 0; lifeExploreKills = 0; lifeBossRepeat = 0; lifeAutoMs = 0;/);
   assert.match(code, /curPanel === 'idle'\) renderIdlePanel\(\)/);
 });
+
+test('探索离线补算与刷新续跑接线完整', () => {
+  assert.match(code, /var EXPLORE_OFFLINE_MAX_EVENTS = 60;/);
+  assert.match(code, /function exploreSettleOffline\(now, quiet\)/);
+  assert.match(code, /function exploreResumeFromSave\(\)/);
+  assert.match(code, /exploreData\.autoOn = true;/);
+  assert.match(code, /exploreData\.autoOn = false;/);
+  assert.match(code, /exploreSettleOffline\(Date\.now\(\), true\)/);
+  assert.match(code, /exploreSettleOffline\(Date\.now\(\), false\)/);
+  assert.match(code, /exploreResumeFromSave\(\)/);
+});
+
+test('Boss 重复挑战按区域每日三次，首杀与重复奖励分离', () => {
+  assert.match(code, /var BOSS_REPEAT_DAILY = 3;/);
+  assert.match(code, /function bossDailyLeft\(id\)/);
+  assert.match(code, /function bossDailyUse\(id\)/);
+  assert.match(code, /counts: \{\}/);
+  assert.match(code, /function exploreBossWin\(regionId, repeat\)/);
+  assert.match(code, /repeatBoss: isRepeatBoss/);
+  assert.match(code, /exploreBossWin\(b\.region, !!b\.repeatBoss\)/);
+  assert.match(code, /lifeBossRepeat = clampInt\(lifeBossRepeat \+ 1/);
+  assert.match(code, /bossLeft: rg \? bossDailyLeft\(rg\.id\) : 0/);
+});

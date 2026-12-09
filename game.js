@@ -1134,11 +1134,15 @@
       flavor: 0, flavorBy: {}, variety: 0, sell: 0,
       plan: null, bonusClaimed: false, claimed: {} };
   }
-  function freshBossDaily() { return { date: todayKey(), count: 0 }; }
+  function freshBossDaily() { return { date: todayKey(), count: 0, counts: {} }; }
   function normalizeBossDaily(x) {
     var o = (x && typeof x === 'object' && !Array.isArray(x)) ? x : freshBossDaily();
-    if (o.date !== todayKey()) { o.date = todayKey(); o.count = 0; }
-    o.count = clampInt(numOf(o.count), 0, 1000000);
+    if (o.date !== todayKey()) { o = { date: todayKey(), count: 0, counts: {} }; }
+    o.counts = (o.counts && typeof o.counts === 'object' && !Array.isArray(o.counts)) ? o.counts : {};
+    Object.keys(o.counts).forEach(function (k) { o.counts[k] = clampInt(numOf(o.counts[k]), 0, 1000000); });
+    var sum = 0;
+    Object.keys(o.counts).forEach(function (k) { sum += numOf(o.counts[k]); });
+    o.count = clampInt(Math.max(numOf(o.count), sum), 0, 1000000);
     return o;
   }
   function freshCraftPlan() { return { rid: null, left: 0, done: 0 }; }
@@ -2984,8 +2988,20 @@
     /* 有些区域的 Boss 就在普通怪池里，去重后再数，标签数字才和列表对得上 */
     return r.monsters.concat([r.boss]).filter(function (mi, i, arr) { return arr.indexOf(mi) === i; });
   }
+  var BOSS_REPEAT_DAILY = 3;
+  var EXPLORE_OFFLINE_MAX_EVENTS = 60;
   function regionKills(id) { return exploreData.kills[id] || 0; }
   function regionBossDone(id) { return !!exploreData.boss[id]; }
+  function bossDailyLeft(id) {
+    var bd = normalizeBossDaily(exploreData.bossDaily);
+    return Math.max(0, BOSS_REPEAT_DAILY - clampInt(numOf(bd.counts[id]), 0, BOSS_REPEAT_DAILY));
+  }
+  function bossDailyUse(id) {
+    var bd = normalizeBossDaily(exploreData.bossDaily);
+    bd.counts[id] = clampInt(numOf(bd.counts[id]) + 1, 0, BOSS_REPEAT_DAILY);
+    bd.count = clampInt(numOf(bd.count) + 1, 0, 1000000);
+    exploreData.bossDaily = bd;
+  }
   function exploreSpeed() {
     /* 探索速度：基础 3%，每 10 级 +1%，最高 8%（后期靠科技、转生可以再加） */
     return Math.min(20, (5 + Math.floor(lv / 8)) * rbExploreMul());
@@ -3016,6 +3032,8 @@
     regionTab = 'over';
     battlePeek = false;
     exploreData.region = id;
+    exploreData.autoOn = true;
+    exploreData.lastAt = Date.now();
     exploreProgress = exploreData.progress[id] || 0;
     exploreLogPush('进入 ' + r.name + '，开始自动探索…');
     exploreTimerStart();
@@ -3025,6 +3043,8 @@
   }
   function exploreLeave() {
     exploreTimerStop();
+    exploreData.autoOn = false;
+    exploreData.lastAt = Date.now();
     exploreQueue = [];
     explorePendingRotate = false;
     exploreView = '';
@@ -3034,6 +3054,7 @@
   }
   function exploreTimerStart() {
     exploreTimerStop();
+    exploreData.lastAt = Date.now();
     exploreTimer = setInterval(exploreTick, 1000);
   }
   function exploreTimerStop() {
@@ -3049,6 +3070,7 @@
       renderLive();
       var r = regionById(exploreView);
       if (r) {
+        exploreData.lastAt = Date.now();
         exploreProgress += EXPLORE_TICK_MS / 1000 * exploreSpeed();
         exploreData.progress[exploreView] = exploreProgress;
         if (exploreProgress >= 100) {
@@ -3062,6 +3084,7 @@
     }
     var r = regionById(exploreView);
     if (!r) return;
+    exploreData.lastAt = Date.now();
     exploreProgress += exploreSpeed();
     exploreData.progress[exploreView] = exploreProgress;
     if (exploreProgress >= 100) {
@@ -3071,6 +3094,73 @@
       if (exploreQueue.length > 1) explorePendingRotate = true;
     }
     updateExploreProgress();
+  }
+  function exploreOfflineEvent(r) {
+    exploreData.events = exploreData.events || {};
+    exploreData.events[r.id] = (exploreData.events[r.id] || 0) + 1;
+    var roll = Math.random() * 100;
+    if (roll < 52) {
+      var pool = r.monsters.filter(function (mi) { return mi !== r.boss; });
+      if (!pool.length) pool = [r.boss];
+      var mi = pool[Math.floor(Math.random() * pool.length)];
+      var m = TOWER_FLOORS[mi];
+      var n = (roll < 20 && Math.random() < 0.35) ? 2 : 1;
+      if (m) {
+        addRaw(Math.max(1, Math.round((m.rr || 1) * n * 0.6)));
+        if (Math.random() < 0.12 * n) addItem('towerkey', 1);
+      }
+      exploreData.kills[r.id] = regionKills(r.id) + n;
+      lifeExploreKills = clampInt(lifeExploreKills + n, 0, RES_MAX);
+      return;
+    }
+    if (roll < 95) {
+      var wsum = 0, i;
+      for (i = 0; i < r.gatherW.length; i++) wsum += r.gatherW[i][2];
+      var pick = Math.random() * wsum, acc = 0, gi = 0;
+      for (i = 0; i < r.gatherW.length; i++) { acc += r.gatherW[i][2]; if (pick < acc) { gi = i; break; } }
+      var g = r.gatherW[gi], itemId = r.gather[gi];
+      var n2 = Math.max(1, Math.floor((g[0] + Math.floor(Math.random() * (g[1] - g[0] + 1))) * 0.6));
+      if (itemId === 'poop') { addRaw(n2); } else { addItem(itemId, n2); }
+      exploreData.gather[r.id] = numOf(exploreData.gather[r.id]) + n2;
+    }
+  }
+  function exploreSettleOffline(now, quiet) {
+    var res = { ms: 0, events: 0 };
+    now = clampInt(numOf(now) || Date.now(), 0, RES_MAX);
+    if (!exploreData.autoOn || !exploreData.region || !regionById(exploreData.region) || towerBattle) {
+      exploreData.lastAt = now; return res;
+    }
+    var last = clampInt(numOf(exploreData.lastAt) || now, 0, now);
+    var elapsed = now - last;
+    if (!isFinite(elapsed) || elapsed <= 0 || numOf(autoOfflineMs) <= 0) {
+      exploreData.lastAt = now; return res;
+    }
+    var counted = Math.min(elapsed, numOf(autoOfflineMs));
+    var r = regionById(exploreData.region);
+    var per = Math.max(EXPLORE_TICK_MS, Math.round(100 / Math.max(1, exploreSpeed()) * EXPLORE_TICK_MS));
+    var events = Math.min(EXPLORE_OFFLINE_MAX_EVENTS, Math.floor(counted / per));
+    for (var i = 0; i < events; i++) exploreOfflineEvent(r);
+    var extra = counted % per;
+    var prog = numOf(exploreData.progress[r.id]) + extra / per * 100;
+    prog = Math.max(0, Math.min(99.9, prog));
+    exploreData.progress[r.id] = prog;
+    if (exploreView === r.id) exploreProgress = prog;
+    exploreData.lastAt = events >= EXPLORE_OFFLINE_MAX_EVENTS ? now : now - extra;
+    res.ms = counted; res.events = events;
+    if (events > 0) {
+      persist(); renderBagPanel(); renderTowerPanel(); renderLive();
+      if (!quiet) toast('离线探索：结算 ' + events + ' 趟');
+    }
+    return res;
+  }
+  function exploreResumeFromSave() {
+    if (towerBattle || exploreView || !exploreData.autoOn || !exploreData.region) return false;
+    var r = regionById(exploreData.region);
+    if (!r) return false;
+    exploreView = r.id; regionViewId = r.id; regionTab = 'over'; battlePeek = false;
+    exploreProgress = Math.max(0, Math.min(99.9, numOf(exploreData.progress[r.id])));
+    exploreTimerStart(); renderTowerPanel(); renderLive();
+    return true;
   }
   function exploreResolveEvent(r) {
     if (researchPending) {
@@ -3082,14 +3172,15 @@
     var roll = Math.random() * 100;
     var kills = regionKills(r.id);
     var bossDone = regionBossDone(r.id);
-    /* 遇敌 52%（其中精英 15%、Boss 5% 但全区域只出一次）/ 采集 43% / 空手 5% */
+    /* 遇敌 52%（其中精英 15%、Boss 5%；首杀一次，之后每区域每日 3 次）/ 采集 43% / 空手 5% */
     if (roll < 52) {
       var pool = r.monsters.filter(function (mi) { return mi !== r.boss; });
       if (!pool.length) pool = [r.boss];
       var idx = pool[Math.floor(Math.random() * pool.length)];
-      var isBoss = false, isElite = false;
-      if (!bossDone && roll < 5) { idx = r.boss; isBoss = true; }
-      else if (roll < 20) { isElite = true; }
+      var isBoss = false, isElite = false, isRepeatBoss = false;
+      if (roll < 5 && (!bossDone || bossDailyLeft(r.id) > 0)) {
+        idx = r.boss; isBoss = true; isRepeatBoss = !!bossDone;
+      } else if (roll < 20) { isElite = true; }
       if (isElite) {
         /* 精英怪：池子里血最厚的那只（不含 Boss 本体），属性 ×1.3 */
         var best = idx, bestHp = -1;
@@ -3102,7 +3193,7 @@
       }
       var groupN = (!isBoss && !isElite && Math.random() < 0.35) ? (2 + (Math.random() < 0.5 ? 0 : 1)) : 1;
       exploreLogPush('前方有动静… 遇上 ' + (isBoss ? '区域 Boss ' : (isElite ? '精英 ' : (groupN > 1 ? '一群 ' + groupN + ' 只 ' : ''))) + TOWER_FLOORS[idx].name);
-      startEncounter(idx, { region: r.id, elite: isElite, boss: isBoss, groupN: groupN });
+      startEncounter(idx, { region: r.id, elite: isElite, boss: isBoss, repeatBoss: isRepeatBoss, groupN: groupN });
       return;
     }
     if (roll < 95) {
@@ -3479,7 +3570,7 @@
       (enemies.length > 1 ? '群怪 · ' + enemies.length + '只' : enemies[0].name);
     towerBattle = {
       floor: fIdx, floorObj: fl, explore: true, region: opts.region || exploreView, arenaName: er ? er.name : null,
-      isBoss: !!opts.boss, elite: !!opts.elite, killCount: enemies.length,
+      isBoss: !!opts.boss, repeatBoss: !!opts.repeatBoss, elite: !!opts.elite, killCount: enemies.length,
       enemies: enemies,
       name: title, maxHp: maxHp, hp: totalHp, atk: enemies[0].atk, def: enemies[0].def,
       boss: !!fl.boss || !!opts.boss,
@@ -3500,17 +3591,33 @@
     persist();
     updBattleMini();
   }
-  function exploreBossWin(regionId) {
+  function exploreBossWin(regionId, repeat) {
     var r = regionById(regionId); if (!r) return;
+    var got = [], ri = regionIndex(regionId);
+    if (repeat) {
+      if (bossDailyLeft(regionId) <= 0) return;
+      bossDailyUse(regionId);
+      lifeBossRepeat = clampInt(lifeBossRepeat + 1, 0, RES_MAX);
+      var raw = Math.max(1, Math.round((6 + ri * 3) * 0.6));
+      addRaw(raw); got.push('便便币 ×' + raw);
+      addItem('ore', 1); got.push('流光矿 ×1');
+      if (Math.random() < 0.5) { addItem('towerkey', 1); got.push('挑战塔门票 ×1'); }
+      if (Math.random() < 0.2) { addItem('brilliant', 1); got.push('璀璨便便 ×1'); }
+      else { addItem('essence', 1); got.push('精华 ×1'); }
+      if (ri >= 4 && Math.random() < 0.2) { addItem('crystal', 1); got.push('虚空结晶 ×1'); }
+      exploreLogPush('重复击败区域 Boss（今日剩 ' + bossDailyLeft(regionId) + ' 次），掉落 ' + got.join('、'));
+      toast('BOSS 再来一次：' + got.join('、'));
+      persist(); renderBagPanel();
+      return;
+    }
     exploreData.boss[regionId] = true;
     var next = regionNext(r);
-    /* Boss 掉落：稀有材料 + 30% 概率掉璀璨便便 */
-    var got = [];
+    /* 首杀掉落：稀有材料 + 30% 概率掉璀璨便便 */
     addItem('ore', 2); got.push('流光矿 ×2');
     addItem('towerkey', 1); got.push('挑战塔门票 ×1');
     if (Math.random() < 0.35) { addItem('brilliant', 1); got.push('璀璨便便 ×1'); }
     else { addItem('essence', 1); got.push('精华 ×1'); }
-    if (regionIndex(regionId) >= 4) { addItem('crystal', 1); got.push('虚空结晶 ×1'); }
+    if (ri >= 4) { addItem('crystal', 1); got.push('虚空结晶 ×1'); }
     if (Math.random() < 0.3) { addItem('flush', 1); got.push('通便冲剂 ×1'); }
     if (Math.random() < 0.12) { addItem('wishcoin', 1); got.push('结伴符 ×1'); }
     exploreLogPush('击败区域 Boss，掉落 ' + got.join('、'));
@@ -3806,7 +3913,7 @@
       if (Math.random() < 0.12) { addItem('towerkey', 1); exploreLogPush('捡到 挑战塔门票 ×1'); }
       banner('击退 ' + b.name);
       if (b.isBoss && b.region) {
-        exploreBossWin(b.region);
+        exploreBossWin(b.region, !!b.repeatBoss);
       }
       setTimeout(function () {
         if (towerBattle !== b) return;
@@ -6055,7 +6162,10 @@
   document.addEventListener('visibilitychange', function () {
     pageHidden = document.hidden;
     lastT = 0;
-    if (!document.hidden) maybeShowOfflineCard(autoTick(true));   /* 回前台：补算 + 弹结算卡，不靠被暂停的 rAF */
+    if (!document.hidden) {
+      maybeShowOfflineCard(autoTick(true));   /* 回前台：补算 + 弹结算卡，不靠被暂停的 rAF */
+      exploreSettleOffline(Date.now(), false);
+    }
   });
 
   /* 四段软体骨架：越往上弹簧越软、迟滞越大 → 形变像波一样从堆底传到尖 */
@@ -8307,7 +8417,6 @@
     var fillMs = (room > 0 && perMin > 0) ? room / (perMin / 60000) : 0;
     var cp = charProduction() || {};
     var rg = regionById(exploreView || exploreData.region || (exploreQueue[0] || ''));
-    var bd = normalizeBossDaily(exploreData.bossDaily);
     var plan = normalizeCraftPlan(craftPlan);
     var pr = plan.rid ? recipeById(plan.rid) : null;
     return {
@@ -8319,7 +8428,7 @@
       comboBonus: comboBuffBonus(), spiritIdle: numOf(cp.idle) || 1,
       spiritHarvest: numOf(cp.harvest) || 1, spiritSqueeze: numOf(cp.squeeze) || 1,
       regionName: rg ? rg.name : '未进入', exploreSpeed: exploreSpeed(),
-      exploreAutoOn: !!exploreData.autoOn, bossLeft: Math.max(0, 3 - bd.count),
+      exploreAutoOn: !!exploreData.autoOn, bossLeft: rg ? bossDailyLeft(rg.id) : 0,
       craftName: pr ? pr.name : '', craftLeft: plan.left, craftDone: plan.done,
       queueCap: queueCap(), queueText: queueStatusText(),
       lifeAutoMs: lifeAutoMs, lifeExploreKills: lifeExploreKills, lifeBossRepeat: lifeBossRepeat
@@ -8355,12 +8464,12 @@
         '<div class="panel-stat"><label>便灵 · 点击</label><b>×' + dec(s.spiritSqueeze, 2) + '</b></div>' +
         '<div class="panel-stat"><label>累计挂机</label><b>' + fmtCap(s.lifeAutoMs) + '</b></div>' +
       '</div>' +
-      '<div class="rb-sect"><b>探索与制作</b><small>重复 Boss 与批量制作接入后，这里会同步显示</small></div>' +
+      '<div class="rb-sect"><b>探索与制作</b><small>离线探索与重复 Boss 已接入 · 批量制作待下一步</small></div>' +
       '<div class="panel-stat-grid">' +
         '<div class="panel-stat"><label>当前区域</label><b>' + esc(s.regionName) + '</b></div>' +
         '<div class="panel-stat"><label>探索速度</label><b>' + dec(s.exploreSpeed, 1) + ' / tick</b></div>' +
         '<div class="panel-stat"><label>离线续跑</label><b>' + (s.exploreAutoOn ? '已开启' : '未开启') + '</b></div>' +
-        '<div class="panel-stat"><label>Boss 今日</label><b>剩 ' + fmt(s.bossLeft) + ' 次</b></div>' +
+        '<div class="panel-stat"><label>Boss 今日 · 当前图</label><b>剩 ' + fmt(s.bossLeft) + ' 次</b></div>' +
         '<div class="panel-stat"><label>制作计划</label><b>' + plan + '</b></div>' +
         '<div class="panel-stat"><label>行动队列</label><b>' + esc(s.queueText) + '</b></div>' +
       '</div>' +
@@ -11006,7 +11115,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.9.90';
+  var LS_VER = '2026.12.9.91';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -11550,6 +11659,8 @@
     bootSaveAt = saveAt;
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(o)); } catch (e) {}
     applySaveToMemory(o);
+    exploreSettleOffline(Date.now(), true);
+    exploreResumeFromSave();
     refreshSaveView();
     if (msg) toast(msg);
     return true;
@@ -12521,6 +12632,8 @@
   setInterval(renderLive, 1000);         /* 首页「进行中」刷新 */
   tutInit();                            /* 新手引导：老玩家按存档自动跳过 */
   var offlineRes = settleAuto();        /* 离线补算：先算再摆屎堆，视觉直接是最终状态 */
+  exploreSettleOffline(Date.now(), true); /* 探索离线补算：只结算普通事件，不离线打 Boss */
+  exploreResumeFromSave();               /* 上次在探索中刷新/关闭：按存档续跑 */
   restorePile();
   if (offlineRes.made > 0) helperPop('💪');
   maybeShowOfflineCard(offlineRes);   /* 离线归来：结算卡统一交代时长/产量/上限 */
