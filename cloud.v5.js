@@ -651,7 +651,10 @@
     if (!cloud) return Promise.resolve(null);
     return pullSaveRaw().then(function (d) {
       if (d) return d;
-      return repairSaveOwnership().then(function (ok) {
+      /* 刚启动时匿名会话可能还没写进 JWT：稍等再重登，避免 ls_login 拿到 null uid */
+      return new Promise(function (r) { setTimeout(r, 450); }).then(function () {
+        return repairSaveOwnership();
+      }).then(function (ok) {
         return ok ? pullSaveRaw() : null;
       });
     }).catch(function () { return null; });
