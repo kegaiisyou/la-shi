@@ -4451,6 +4451,379 @@
           desc: '魔法伤害 +25%，技能耗蓝 -20%，每回合额外回蓝 +5%' }
       ] }
   ];
+  /* ===== 原有便灵专属套装：23 套 × 5 件（本次接入）===== */
+  EQUIP_SETS.push(
+    {
+      id: 'os_classic', name: '旧时光套装', owner: 'classic', charName: '经典屎', rarity: '普通',
+      core: 'towerdust', coreName: '塔尘',
+      slots: {
+        weapon: { atk: 120 },
+        armor: { hp: 800, def: 65 },
+        head: { hp: 600, def: 45 },
+        shoes: { spd: 6, def: 12 },
+        amulet: { atk: 60, crit: 4 },
+      },
+      tiers: [
+        { n: 2, hpPct: 0.08, desc: '生命 +8%', short: '生+8%' },
+        { n: 4, dmgReduce: 0.06, desc: '受到伤害 -6%', short: '减伤6%' },
+        { n: 5, allPct: 0.06, desc: '全属性 +6%', short: '全属+6%' }
+      ]
+    },
+    {
+      id: 'os_gold', name: '黄金王庭套装', owner: 'gold', charName: '黄金屎', rarity: '普通',
+      core: 'towerdust', coreName: '塔尘',
+      slots: {
+        weapon: { atk: 120 },
+        armor: { hp: 800, def: 65 },
+        head: { hp: 600, def: 45 },
+        shoes: { spd: 6, def: 12 },
+        amulet: { atk: 60, crit: 4 },
+      },
+      tiers: [
+        { n: 2, atkPct: 0.06, desc: '攻击 +6%', short: '攻+6%' },
+        { n: 4, crit: 4, desc: '暴击 +4%', short: '暴+4%' },
+        { n: 5, atkPct: 0.08, desc: '攻击 +8%', short: '攻+8%' }
+      ]
+    },
+    {
+      id: 'os_jade', name: '青玉庭套装', owner: 'jade', charName: '翡翠屎', rarity: '稀有',
+      core: 'towerrune', coreName: '塔纹',
+      slots: {
+        weapon: { atk: 240 },
+        armor: { hp: 1600, def: 130 },
+        head: { hp: 1200, def: 90 },
+        shoes: { spd: 12, def: 24 },
+        amulet: { atk: 120, crit: 8 },
+      },
+      tiers: [
+        { n: 2, hpPct: 0.1, desc: '生命 +10%', short: '生+10%' },
+        { n: 4, dmgReduce: 0.06, desc: '受到伤害 -6%', short: '减伤6%' },
+        { n: 5, hpPct: 0.12, desc: '生命 +12%', short: '生+12%' }
+      ]
+    },
+    {
+      id: 'os_ice', name: '冰霜薄荷套装', owner: 'ice', charName: '冰爽屎', rarity: '稀有',
+      core: 'towerrune', coreName: '塔纹',
+      slots: {
+        weapon: { atk: 240 },
+        armor: { hp: 1600, def: 130 },
+        head: { hp: 1200, def: 90 },
+        shoes: { spd: 12, def: 24 },
+        amulet: { atk: 120, crit: 8 },
+      },
+      tiers: [
+        { n: 2, defPct: 0.12, desc: '防御 +12%', short: '防+12%' },
+        { n: 4, dmgReduce: 0.08, desc: '受到伤害 -8%', short: '减伤8%' },
+        { n: 5, defPct: 0.15, desc: '防御 +15%', short: '防+15%' }
+      ]
+    },
+    {
+      id: 'os_grape', name: '紫晶葡萄套装', owner: 'grape', charName: '紫晶屎', rarity: '稀有',
+      core: 'towerrune', coreName: '塔纹',
+      slots: {
+        weapon: { atk: 240 },
+        armor: { hp: 1600, def: 130 },
+        head: { hp: 1200, def: 90 },
+        shoes: { spd: 12, def: 24 },
+        amulet: { atk: 120, crit: 8 },
+      },
+      tiers: [
+        { n: 2, magicPct: 0.1, desc: '法强 +10%', short: '法强+10%' },
+        { n: 4, crit: 6, desc: '暴击 +6%', short: '暴+6%' },
+        { n: 5, magicAmp: 0.15, desc: '法伤 +15%', short: '法伤+15%' }
+      ]
+    },
+    {
+      id: 'os_lava', name: '熔岩套装', owner: 'lava', charName: '岩浆屎', rarity: '稀有',
+      core: 'towerrune', coreName: '塔纹',
+      slots: {
+        weapon: { atk: 240 },
+        armor: { hp: 1600, def: 130 },
+        head: { hp: 1200, def: 90 },
+        shoes: { spd: 12, def: 24 },
+        amulet: { atk: 120, crit: 8 },
+      },
+      tiers: [
+        { n: 2, atkPct: 0.12, desc: '攻击 +12%', short: '攻+12%' },
+        { n: 4, crit: 6, desc: '暴击 +6%', short: '暴+6%' },
+        { n: 5, lowHpAtk: 0.25, desc: '半血时攻击 +25%', short: '半血攻+25%' }
+      ]
+    },
+    {
+      id: 'os_rainbow', name: '七色虹套装', owner: 'rainbow', charName: '彩虹屎', rarity: '史诗',
+      core: 'towerember', coreName: '塔烬',
+      slots: {
+        weapon: { atk: 360 },
+        armor: { hp: 2400, def: 195 },
+        head: { hp: 1800, def: 135 },
+        shoes: { spd: 18, def: 36 },
+        amulet: { atk: 180, crit: 12 },
+      },
+      tiers: [
+        { n: 2, allPct: 0.05, desc: '全属性 +5%', short: '全属+5%' },
+        { n: 4, crit: 6, desc: '暴击 +6%', short: '暴+6%' },
+        { n: 5, allPct: 0.1, desc: '全属性 +10%', short: '全属+10%' }
+      ]
+    },
+    {
+      id: 'os_shades', name: '黑镜套装', owner: 'shades', charName: '墨镜屎', rarity: '史诗',
+      core: 'towerember', coreName: '塔烬',
+      slots: {
+        weapon: { atk: 360 },
+        armor: { hp: 2400, def: 195 },
+        head: { hp: 1800, def: 135 },
+        shoes: { spd: 18, def: 36 },
+        amulet: { atk: 180, crit: 12 },
+      },
+      tiers: [
+        { n: 2, crit: 8, desc: '暴击 +8%', short: '暴+8%' },
+        { n: 4, dmgReduce: 0.06, desc: '受到伤害 -6%', short: '减伤6%' },
+        { n: 5, crit: 10, desc: '暴击 +10%', short: '暴+10%' }
+      ]
+    },
+    {
+      id: 'os_super', name: '星徽英雄套装', owner: 'super', charName: '超人屎', rarity: '史诗',
+      core: 'towerember', coreName: '塔烬',
+      slots: {
+        weapon: { atk: 360 },
+        armor: { hp: 2400, def: 195 },
+        head: { hp: 1800, def: 135 },
+        shoes: { spd: 18, def: 36 },
+        amulet: { atk: 180, crit: 12 },
+      },
+      tiers: [
+        { n: 2, atkPct: 0.1, desc: '攻击 +10%', short: '攻+10%' },
+        { n: 4, hpPct: 0.12, desc: '生命 +12%', short: '生+12%' },
+        { n: 5, lowHpAtk: 0.3, desc: '半血时攻击 +30%', short: '半血攻+30%' }
+      ]
+    },
+    {
+      id: 'os_candy', name: '糖果罐套装', owner: 'candy', charName: '糖果屎', rarity: '史诗',
+      core: 'towerember', coreName: '塔烬',
+      slots: {
+        weapon: { atk: 360 },
+        armor: { hp: 2400, def: 195 },
+        head: { hp: 1800, def: 135 },
+        shoes: { spd: 18, def: 36 },
+        amulet: { atk: 180, crit: 12 },
+      },
+      tiers: [
+        { n: 2, hpPct: 0.08, desc: '生命 +8%', short: '生+8%' },
+        { n: 4, dmgReduce: 0.08, desc: '受到伤害 -8%', short: '减伤8%' },
+        { n: 5, hpPct: 0.12, desc: '生命 +12%', short: '生+12%' }
+      ]
+    },
+    {
+      id: 'os_neon', name: '霓虹街区套装', owner: 'neon', charName: '霓虹屎', rarity: '史诗',
+      core: 'towerember', coreName: '塔烬',
+      slots: {
+        weapon: { atk: 360 },
+        armor: { hp: 2400, def: 195 },
+        head: { hp: 1800, def: 135 },
+        shoes: { spd: 18, def: 36 },
+        amulet: { atk: 180, crit: 12 },
+      },
+      tiers: [
+        { n: 2, spd: 10, desc: '速度 +10', short: '速+10' },
+        { n: 4, crit: 6, desc: '暴击 +6%', short: '暴+6%' },
+        { n: 5, spd: 10, dmgReduce: 0.08, desc: '速度 +10，受到伤害 -8%', short: '速+10 · 减伤8%' }
+      ]
+    },
+    {
+      id: 'os_galaxy', name: '银河航路套装', owner: 'galaxy', charName: '银河屎', rarity: '传说',
+      core: 'towercore', coreName: '塔核',
+      slots: {
+        weapon: { atk: 480 },
+        armor: { hp: 3200, def: 260 },
+        head: { hp: 2400, def: 180 },
+        shoes: { spd: 24, def: 48 },
+        amulet: { atk: 240, crit: 16 },
+      },
+      tiers: [
+        { n: 2, magicPct: 0.12, desc: '法强 +12%', short: '法强+12%' },
+        { n: 4, crit: 8, desc: '暴击 +8%', short: '暴+8%' },
+        { n: 5, magicAmp: 0.2, desc: '法伤 +20%', short: '法伤+20%' }
+      ]
+    },
+    {
+      id: 'os_diamond', name: '钻石心套装', owner: 'diamond', charName: '钻石屎', rarity: '传说',
+      core: 'towercore', coreName: '塔核',
+      slots: {
+        weapon: { atk: 480 },
+        armor: { hp: 3200, def: 260 },
+        head: { hp: 2400, def: 180 },
+        shoes: { spd: 24, def: 48 },
+        amulet: { atk: 240, crit: 16 },
+      },
+      tiers: [
+        { n: 2, crit: 10, desc: '暴击 +10%', short: '暴+10%' },
+        { n: 4, crit: 8, desc: '暴击 +8%', short: '暴+8%' },
+        { n: 5, crit: 12, desc: '暴击 +12%', short: '暴+12%' }
+      ]
+    },
+    {
+      id: 'os_mecha', name: '铁甲机库套装', owner: 'mecha', charName: '机甲屎', rarity: '传说',
+      core: 'towercore', coreName: '塔核',
+      slots: {
+        weapon: { atk: 480 },
+        armor: { hp: 3200, def: 260 },
+        head: { hp: 2400, def: 180 },
+        shoes: { spd: 24, def: 48 },
+        amulet: { atk: 240, crit: 16 },
+      },
+      tiers: [
+        { n: 2, defPct: 0.15, desc: '防御 +15%', short: '防+15%' },
+        { n: 4, hpPct: 0.12, desc: '生命 +12%', short: '生+12%' },
+        { n: 5, dmgReduce: 0.12, desc: '受到伤害 -12%', short: '减伤12%' }
+      ]
+    },
+    {
+      id: 'os_dragon', name: '龙王宝库套装', owner: 'dragon', charName: '龙王屎', rarity: '传说',
+      core: 'towercore', coreName: '塔核',
+      slots: {
+        weapon: { atk: 480 },
+        armor: { hp: 3200, def: 260 },
+        head: { hp: 2400, def: 180 },
+        shoes: { spd: 24, def: 48 },
+        amulet: { atk: 240, crit: 16 },
+      },
+      tiers: [
+        { n: 2, atkPct: 0.15, desc: '攻击 +15%', short: '攻+15%' },
+        { n: 4, crit: 8, desc: '暴击 +8%', short: '暴+8%' },
+        { n: 5, atkPct: 0.18, desc: '攻击 +18%', short: '攻+18%' }
+      ]
+    },
+    {
+      id: 'os_ghost', name: '幽夜灯笼套装', owner: 'ghost', charName: '幽灵屎', rarity: '传说',
+      core: 'towercore', coreName: '塔核',
+      slots: {
+        weapon: { atk: 480 },
+        armor: { hp: 3200, def: 260 },
+        head: { hp: 2400, def: 180 },
+        shoes: { spd: 24, def: 48 },
+        amulet: { atk: 240, crit: 16 },
+      },
+      tiers: [
+        { n: 2, hpPct: 0.08, desc: '生命 +8%', short: '生+8%' },
+        { n: 4, dmgReduce: 0.08, desc: '受到伤害 -8%', short: '减伤8%' },
+        { n: 5, lifeSteal: 0.1, desc: '攻击吸血 10%', short: '吸血10%' }
+      ]
+    },
+    {
+      id: 'os_popcorn', name: '爆米花影院套装', owner: 'popcorn', charName: '爆米花屎', rarity: '史诗',
+      core: 'towerember', coreName: '塔烬',
+      slots: {
+        weapon: { atk: 360 },
+        armor: { hp: 2400, def: 195 },
+        head: { hp: 1800, def: 135 },
+        shoes: { spd: 18, def: 36 },
+        amulet: { atk: 180, crit: 12 },
+      },
+      tiers: [
+        { n: 2, crit: 8, desc: '暴击 +8%', short: '暴+8%' },
+        { n: 4, atkPct: 0.1, desc: '攻击 +10%', short: '攻+10%' },
+        { n: 5, crit: 10, desc: '暴击 +10%', short: '暴+10%' }
+      ]
+    },
+    {
+      id: 'os_bubble', name: '泡泡糖套装', owner: 'bubble', charName: '泡泡糖屎', rarity: '史诗',
+      core: 'towerember', coreName: '塔烬',
+      slots: {
+        weapon: { atk: 360 },
+        armor: { hp: 2400, def: 195 },
+        head: { hp: 1800, def: 135 },
+        shoes: { spd: 18, def: 36 },
+        amulet: { atk: 180, crit: 12 },
+      },
+      tiers: [
+        { n: 2, spd: 8, desc: '速度 +8', short: '速+8' },
+        { n: 4, hpPct: 0.1, desc: '生命 +10%', short: '生+10%' },
+        { n: 5, dmgReduce: 0.12, desc: '受到伤害 -12%', short: '减伤12%' }
+      ]
+    },
+    {
+      id: 'os_clock', name: '发条钟楼套装', owner: 'clock', charName: '发条屎', rarity: '史诗',
+      core: 'towerember', coreName: '塔烬',
+      slots: {
+        weapon: { atk: 360 },
+        armor: { hp: 2400, def: 195 },
+        head: { hp: 1800, def: 135 },
+        shoes: { spd: 18, def: 36 },
+        amulet: { atk: 180, crit: 12 },
+      },
+      tiers: [
+        { n: 2, spd: 10, desc: '速度 +10', short: '速+10' },
+        { n: 4, dmgReduce: 0.08, desc: '受到伤害 -8%', short: '减伤8%' },
+        { n: 5, spd: 15, desc: '速度 +15', short: '速+15' }
+      ]
+    },
+    {
+      id: 'os_magnet', name: '磁极套装', owner: 'magnet', charName: '磁铁屎', rarity: '传说',
+      core: 'towercore', coreName: '塔核',
+      slots: {
+        weapon: { atk: 480 },
+        armor: { hp: 3200, def: 260 },
+        head: { hp: 2400, def: 180 },
+        shoes: { spd: 24, def: 48 },
+        amulet: { atk: 240, crit: 16 },
+      },
+      tiers: [
+        { n: 2, atkPct: 0.1, desc: '攻击 +10%', short: '攻+10%' },
+        { n: 4, atkPct: 0.12, desc: '攻击 +12%', short: '攻+12%' },
+        { n: 5, lowHpAtk: 0.25, desc: '半血时攻击 +25%', short: '半血攻+25%' }
+      ]
+    },
+    {
+      id: 'os_mirror', name: '镜厅套装', owner: 'mirror', charName: '镜面屎', rarity: '传说',
+      core: 'towercore', coreName: '塔核',
+      slots: {
+        weapon: { atk: 480 },
+        armor: { hp: 3200, def: 260 },
+        head: { hp: 2400, def: 180 },
+        shoes: { spd: 24, def: 48 },
+        amulet: { atk: 240, crit: 16 },
+      },
+      tiers: [
+        { n: 2, defPct: 0.12, desc: '防御 +12%', short: '防+12%' },
+        { n: 4, dmgReduce: 0.06, desc: '受到伤害 -6%', short: '减伤6%' },
+        { n: 5, dmgReduce: 0.1, desc: '受到伤害 -10%', short: '减伤10%' }
+      ]
+    },
+    {
+      id: 'os_orb', name: '星尘套装', owner: 'orb', charName: '星尘屎', rarity: '传说',
+      core: 'towercore', coreName: '塔核',
+      slots: {
+        weapon: { atk: 480 },
+        armor: { hp: 3200, def: 260 },
+        head: { hp: 2400, def: 180 },
+        shoes: { spd: 24, def: 48 },
+        amulet: { atk: 240, crit: 16 },
+      },
+      tiers: [
+        { n: 2, magicPct: 0.12, desc: '法强 +12%', short: '法强+12%' },
+        { n: 4, crit: 8, desc: '暴击 +8%', short: '暴+8%' },
+        { n: 5, magicAmp: 0.2, desc: '法伤 +20%', short: '法伤+20%' }
+      ]
+    },
+    {
+      id: 'os_void', name: '虚空套装', owner: 'void', charName: '虚空屎', rarity: '传说',
+      core: 'towercore', coreName: '塔核',
+      slots: {
+        weapon: { atk: 480 },
+        armor: { hp: 3200, def: 260 },
+        head: { hp: 2400, def: 180 },
+        shoes: { spd: 24, def: 48 },
+        amulet: { atk: 240, crit: 16 },
+      },
+      tiers: [
+        { n: 2, atkPct: 0.15, desc: '攻击 +15%', short: '攻+15%' },
+        { n: 4, crit: 8, desc: '暴击 +8%', short: '暴+8%' },
+        { n: 5, atkPct: 0.18, dmgReduce: 0.05, desc: '攻击 +18%', short: '攻+18%' }
+      ]
+    }
+  );
+
+
   function equipSetById(id) { for (var i = 0; i < EQUIP_SETS.length; i++) if (EQUIP_SETS[i].id === id) return EQUIP_SETS[i]; return null; }
   function equipSetFor(id) {
     for (var i = 0; i < EQUIP_ITEMS.length; i++) if (EQUIP_ITEMS[i].id === id) return equipSetById(EQUIP_ITEMS[i].set);
@@ -4487,6 +4860,124 @@
     { id:'t_shoes',  set:'tissue', slot:'shoes',  name:'面巾软履', icon:itemPic('t_gloves'), need:0, craftOnly:true },
     { id:'t_amulet', set:'tissue', slot:'amulet', name:'面巾法坠', icon:itemPic('e_amulet'), need:0, craftOnly:true }
   ];
+  EQUIP_ITEMS.push(
+    { id:'os_classic_weapon', set:'os_classic', slot:'weapon', name:'复古皮搋杖', icon:itemPic('os_classic_weapon') , need:100 },
+    { id:'os_classic_head', set:'os_classic', slot:'head', name:'搪瓷缸盔', icon:itemPic('os_classic_head') , need:100 },
+    { id:'os_classic_armor', set:'os_classic', slot:'armor', name:'补丁皮围裙', icon:itemPic('os_classic_armor') , need:100 },
+    { id:'os_classic_shoes', set:'os_classic', slot:'shoes', name:'防滑木屐', icon:itemPic('os_classic_shoes') , need:100 },
+    { id:'os_classic_amulet', set:'os_classic', slot:'amulet', name:'黄铜冲水阀', icon:itemPic('os_classic_amulet') , need:100 },
+    { id:'os_gold_weapon', set:'os_gold', slot:'weapon', name:'黄金马桶权杖', icon:itemPic('os_gold_weapon') , need:100 },
+    { id:'os_gold_head', set:'os_gold', slot:'head', name:'黄金便冠', icon:itemPic('os_gold_head') , need:100 },
+    { id:'os_gold_armor', set:'os_gold', slot:'armor', name:'鎏金便甲', icon:itemPic('os_gold_armor') , need:100 },
+    { id:'os_gold_shoes', set:'os_gold', slot:'shoes', name:'金踏靴', icon:itemPic('os_gold_shoes') , need:100 },
+    { id:'os_gold_amulet', set:'os_gold', slot:'amulet', name:'黄金便坠', icon:itemPic('os_gold_amulet') , need:100 },
+    { id:'os_jade_weapon', set:'os_jade', slot:'weapon', name:'翡翠玉如意', icon:itemPic('os_jade_weapon') , need:300 },
+    { id:'os_jade_head', set:'os_jade', slot:'head', name:'玉璧冠', icon:itemPic('os_jade_head') , need:300 },
+    { id:'os_jade_armor', set:'os_jade', slot:'armor', name:'青玉竹甲', icon:itemPic('os_jade_armor') , need:300 },
+    { id:'os_jade_shoes', set:'os_jade', slot:'shoes', name:'碧玉云履', icon:itemPic('os_jade_shoes') , need:300 },
+    { id:'os_jade_amulet', set:'os_jade', slot:'amulet', name:'翡翠平安扣', icon:itemPic('os_jade_amulet') , need:300 },
+    { id:'os_ice_weapon', set:'os_ice', slot:'weapon', name:'冰晶薄荷杖', icon:itemPic('os_ice_weapon') , need:300 },
+    { id:'os_ice_head', set:'os_ice', slot:'head', name:'霜花冰冠', icon:itemPic('os_ice_head') , need:300 },
+    { id:'os_ice_armor', set:'os_ice', slot:'armor', name:'冰棱薄甲', icon:itemPic('os_ice_armor') , need:300 },
+    { id:'os_ice_shoes', set:'os_ice', slot:'shoes', name:'冰爪靴', icon:itemPic('os_ice_shoes') , need:300 },
+    { id:'os_ice_amulet', set:'os_ice', slot:'amulet', name:'霜心吊坠', icon:itemPic('os_ice_amulet') , need:300 },
+    { id:'os_grape_weapon', set:'os_grape', slot:'weapon', name:'紫晶葡萄藤杖', icon:itemPic('os_grape_weapon') , need:300 },
+    { id:'os_grape_head', set:'os_grape', slot:'head', name:'葡萄藤冠', icon:itemPic('os_grape_head') , need:300 },
+    { id:'os_grape_armor', set:'os_grape', slot:'armor', name:'紫晶串珠甲', icon:itemPic('os_grape_armor') , need:300 },
+    { id:'os_grape_shoes', set:'os_grape', slot:'shoes', name:'葡萄藤履', icon:itemPic('os_grape_shoes') , need:300 },
+    { id:'os_grape_amulet', set:'os_grape', slot:'amulet', name:'紫晶葡萄坠', icon:itemPic('os_grape_amulet') , need:300 },
+    { id:'os_lava_weapon', set:'os_lava', slot:'weapon', name:'熔岩铸锤', icon:itemPic('os_lava_weapon') , need:300 },
+    { id:'os_lava_head', set:'os_lava', slot:'head', name:'岩浆角盔', icon:itemPic('os_lava_head') , need:300 },
+    { id:'os_lava_armor', set:'os_lava', slot:'armor', name:'熔岩鳞甲', icon:itemPic('os_lava_armor') , need:300 },
+    { id:'os_lava_shoes', set:'os_lava', slot:'shoes', name:'熔岩踏靴', icon:itemPic('os_lava_shoes') , need:300 },
+    { id:'os_lava_amulet', set:'os_lava', slot:'amulet', name:'熔火核心', icon:itemPic('os_lava_amulet') , need:300 },
+    { id:'os_rainbow_weapon', set:'os_rainbow', slot:'weapon', name:'彩虹糖霜杖', icon:itemPic('os_rainbow_weapon') , need:500 },
+    { id:'os_rainbow_head', set:'os_rainbow', slot:'head', name:'彩虹云冠', icon:itemPic('os_rainbow_head') , need:500 },
+    { id:'os_rainbow_armor', set:'os_rainbow', slot:'armor', name:'彩虹织锦甲', icon:itemPic('os_rainbow_armor') , need:500 },
+    { id:'os_rainbow_shoes', set:'os_rainbow', slot:'shoes', name:'彩虹云靴', icon:itemPic('os_rainbow_shoes') , need:500 },
+    { id:'os_rainbow_amulet', set:'os_rainbow', slot:'amulet', name:'七色虹坠', icon:itemPic('os_rainbow_amulet') , need:500 },
+    { id:'os_shades_weapon', set:'os_shades', slot:'weapon', name:'黑镜消音杖', icon:itemPic('os_shades_weapon') , need:500 },
+    { id:'os_shades_head', set:'os_shades', slot:'head', name:'墨镜礼帽', icon:itemPic('os_shades_head') , need:500 },
+    { id:'os_shades_armor', set:'os_shades', slot:'armor', name:'黑皮风衣', icon:itemPic('os_shades_armor') , need:500 },
+    { id:'os_shades_shoes', set:'os_shades', slot:'shoes', name:'黑鳄皮靴', icon:itemPic('os_shades_shoes') , need:500 },
+    { id:'os_shades_amulet', set:'os_shades', slot:'amulet', name:'墨镜金链', icon:itemPic('os_shades_amulet') , need:500 },
+    { id:'os_super_weapon', set:'os_super', slot:'weapon', name:'星徽战锤', icon:itemPic('os_super_weapon') , need:500 },
+    { id:'os_super_head', set:'os_super', slot:'head', name:'英雄面罩盔', icon:itemPic('os_super_head') , need:500 },
+    { id:'os_super_armor', set:'os_super', slot:'armor', name:'红蓝英雄战衣', icon:itemPic('os_super_armor') , need:500 },
+    { id:'os_super_shoes', set:'os_super', slot:'shoes', name:'火箭飞行靴', icon:itemPic('os_super_shoes') , need:500 },
+    { id:'os_super_amulet', set:'os_super', slot:'amulet', name:'星徽披风扣', icon:itemPic('os_super_amulet') , need:500 },
+    { id:'os_candy_weapon', set:'os_candy', slot:'weapon', name:'棒棒糖法杖', icon:itemPic('os_candy_weapon') , need:500 },
+    { id:'os_candy_head', set:'os_candy', slot:'head', name:'糖果蝴蝶结', icon:itemPic('os_candy_head') , need:500 },
+    { id:'os_candy_armor', set:'os_candy', slot:'armor', name:'糖纸裙甲', icon:itemPic('os_candy_armor') , need:500 },
+    { id:'os_candy_shoes', set:'os_candy', slot:'shoes', name:'棉花糖靴', icon:itemPic('os_candy_shoes') , need:500 },
+    { id:'os_candy_amulet', set:'os_candy', slot:'amulet', name:'糖果心坠', icon:itemPic('os_candy_amulet') , need:500 },
+    { id:'os_neon_weapon', set:'os_neon', slot:'weapon', name:'霓虹光刃', icon:itemPic('os_neon_weapon') , need:500 },
+    { id:'os_neon_head', set:'os_neon', slot:'head', name:'霓虹目镜', icon:itemPic('os_neon_head') , need:500 },
+    { id:'os_neon_armor', set:'os_neon', slot:'armor', name:'荧光夹克', icon:itemPic('os_neon_armor') , need:500 },
+    { id:'os_neon_shoes', set:'os_neon', slot:'shoes', name:'发光厚底靴', icon:itemPic('os_neon_shoes') , need:500 },
+    { id:'os_neon_amulet', set:'os_neon', slot:'amulet', name:'霓虹灯牌', icon:itemPic('os_neon_amulet') , need:500 },
+    { id:'os_galaxy_weapon', set:'os_galaxy', slot:'weapon', name:'星轨长枪', icon:itemPic('os_galaxy_weapon') , need:800 },
+    { id:'os_galaxy_head', set:'os_galaxy', slot:'head', name:'星环头盔', icon:itemPic('os_galaxy_head') , need:800 },
+    { id:'os_galaxy_armor', set:'os_galaxy', slot:'armor', name:'银河星纱甲', icon:itemPic('os_galaxy_armor') , need:800 },
+    { id:'os_galaxy_shoes', set:'os_galaxy', slot:'shoes', name:'流星靴', icon:itemPic('os_galaxy_shoes') , need:800 },
+    { id:'os_galaxy_amulet', set:'os_galaxy', slot:'amulet', name:'星核吊坠', icon:itemPic('os_galaxy_amulet') , need:800 },
+    { id:'os_diamond_weapon', set:'os_diamond', slot:'weapon', name:'钻石晶刃', icon:itemPic('os_diamond_weapon') , need:800 },
+    { id:'os_diamond_head', set:'os_diamond', slot:'head', name:'钻石冠', icon:itemPic('os_diamond_head') , need:800 },
+    { id:'os_diamond_armor', set:'os_diamond', slot:'armor', name:'钻石棱甲', icon:itemPic('os_diamond_armor') , need:800 },
+    { id:'os_diamond_shoes', set:'os_diamond', slot:'shoes', name:'水晶鞋', icon:itemPic('os_diamond_shoes') , need:800 },
+    { id:'os_diamond_amulet', set:'os_diamond', slot:'amulet', name:'钻石心坠', icon:itemPic('os_diamond_amulet') , need:800 },
+    { id:'os_mecha_weapon', set:'os_mecha', slot:'weapon', name:'机甲链锯剑', icon:itemPic('os_mecha_weapon') , need:800 },
+    { id:'os_mecha_head', set:'os_mecha', slot:'head', name:'机甲战术头盔', icon:itemPic('os_mecha_head') , need:800 },
+    { id:'os_mecha_armor', set:'os_mecha', slot:'armor', name:'外骨骼装甲', icon:itemPic('os_mecha_armor') , need:800 },
+    { id:'os_mecha_shoes', set:'os_mecha', slot:'shoes', name:'推进器战靴', icon:itemPic('os_mecha_shoes') , need:800 },
+    { id:'os_mecha_amulet', set:'os_mecha', slot:'amulet', name:'反应堆核心', icon:itemPic('os_mecha_amulet') , need:800 },
+    { id:'os_dragon_weapon', set:'os_dragon', slot:'weapon', name:'龙牙长枪', icon:itemPic('os_dragon_weapon') , need:800 },
+    { id:'os_dragon_head', set:'os_dragon', slot:'head', name:'龙角王冠', icon:itemPic('os_dragon_head') , need:800 },
+    { id:'os_dragon_armor', set:'os_dragon', slot:'armor', name:'龙鳞重甲', icon:itemPic('os_dragon_armor') , need:800 },
+    { id:'os_dragon_shoes', set:'os_dragon', slot:'shoes', name:'龙爪战靴', icon:itemPic('os_dragon_shoes') , need:800 },
+    { id:'os_dragon_amulet', set:'os_dragon', slot:'amulet', name:'龙珠', icon:itemPic('os_dragon_amulet') , need:800 },
+    { id:'os_ghost_weapon', set:'os_ghost', slot:'weapon', name:'幽灵镰刀', icon:itemPic('os_ghost_weapon') , need:800 },
+    { id:'os_ghost_head', set:'os_ghost', slot:'head', name:'幽灵兜帽', icon:itemPic('os_ghost_head') , need:800 },
+    { id:'os_ghost_armor', set:'os_ghost', slot:'armor', name:'幽影披风甲', icon:itemPic('os_ghost_armor') , need:800 },
+    { id:'os_ghost_shoes', set:'os_ghost', slot:'shoes', name:'漂浮鬼足靴', icon:itemPic('os_ghost_shoes') , need:800 },
+    { id:'os_ghost_amulet', set:'os_ghost', slot:'amulet', name:'幽灵灯笼', icon:itemPic('os_ghost_amulet') , need:800 },
+    { id:'os_popcorn_weapon', set:'os_popcorn', slot:'weapon', name:'爆米花喷射杖', icon:itemPic('os_popcorn_weapon') , need:500 },
+    { id:'os_popcorn_head', set:'os_popcorn', slot:'head', name:'条纹影院帽', icon:itemPic('os_popcorn_head') , need:500 },
+    { id:'os_popcorn_armor', set:'os_popcorn', slot:'armor', name:'红绒影院制服', icon:itemPic('os_popcorn_armor') , need:500 },
+    { id:'os_popcorn_shoes', set:'os_popcorn', slot:'shoes', name:'爆米花桶靴', icon:itemPic('os_popcorn_shoes') , need:500 },
+    { id:'os_popcorn_amulet', set:'os_popcorn', slot:'amulet', name:'电影票护符', icon:itemPic('os_popcorn_amulet') , need:500 },
+    { id:'os_bubble_weapon', set:'os_bubble', slot:'weapon', name:'泡泡糖吹泡枪', icon:itemPic('os_bubble_weapon') , need:500 },
+    { id:'os_bubble_head', set:'os_bubble', slot:'head', name:'泡泡糖发箍', icon:itemPic('os_bubble_head') , need:500 },
+    { id:'os_bubble_armor', set:'os_bubble', slot:'armor', name:'粉色糖泡甲', icon:itemPic('os_bubble_armor') , need:500 },
+    { id:'os_bubble_shoes', set:'os_bubble', slot:'shoes', name:'弹跳泡泡靴', icon:itemPic('os_bubble_shoes') , need:500 },
+    { id:'os_bubble_amulet', set:'os_bubble', slot:'amulet', name:'泡泡糖心坠', icon:itemPic('os_bubble_amulet') , need:500 },
+    { id:'os_clock_weapon', set:'os_clock', slot:'weapon', name:'发条齿轮剑', icon:itemPic('os_clock_weapon') , need:500 },
+    { id:'os_clock_head', set:'os_clock', slot:'head', name:'钟表师护目镜盔', icon:itemPic('os_clock_head') , need:500 },
+    { id:'os_clock_armor', set:'os_clock', slot:'armor', name:'黄铜齿轮甲', icon:itemPic('os_clock_armor') , need:500 },
+    { id:'os_clock_shoes', set:'os_clock', slot:'shoes', name:'发条弹簧靴', icon:itemPic('os_clock_shoes') , need:500 },
+    { id:'os_clock_amulet', set:'os_clock', slot:'amulet', name:'怀表心坠', icon:itemPic('os_clock_amulet') , need:500 },
+    { id:'os_magnet_weapon', set:'os_magnet', slot:'weapon', name:'磁力双极锤', icon:itemPic('os_magnet_weapon') , need:800 },
+    { id:'os_magnet_head', set:'os_magnet', slot:'head', name:'磁极头盔', icon:itemPic('os_magnet_head') , need:800 },
+    { id:'os_magnet_armor', set:'os_magnet', slot:'armor', name:'线圈电磁甲', icon:itemPic('os_magnet_armor') , need:800 },
+    { id:'os_magnet_shoes', set:'os_magnet', slot:'shoes', name:'磁悬浮靴', icon:itemPic('os_magnet_shoes') , need:800 },
+    { id:'os_magnet_amulet', set:'os_magnet', slot:'amulet', name:'U型磁铁坠', icon:itemPic('os_magnet_amulet') , need:800 },
+    { id:'os_mirror_weapon', set:'os_mirror', slot:'weapon', name:'镜面棱光剑', icon:itemPic('os_mirror_weapon') , need:800 },
+    { id:'os_mirror_head', set:'os_mirror', slot:'head', name:'镜面面纱冠', icon:itemPic('os_mirror_head') , need:800 },
+    { id:'os_mirror_armor', set:'os_mirror', slot:'armor', name:'镜片反射甲', icon:itemPic('os_mirror_armor') , need:800 },
+    { id:'os_mirror_shoes', set:'os_mirror', slot:'shoes', name:'镜面高跟靴', icon:itemPic('os_mirror_shoes') , need:800 },
+    { id:'os_mirror_amulet', set:'os_mirror', slot:'amulet', name:'镜心坠', icon:itemPic('os_mirror_amulet') , need:800 },
+    { id:'os_orb_weapon', set:'os_orb', slot:'weapon', name:'星尘法球杖', icon:itemPic('os_orb_weapon') , need:800 },
+    { id:'os_orb_head', set:'os_orb', slot:'head', name:'星尘头环', icon:itemPic('os_orb_head') , need:800 },
+    { id:'os_orb_armor', set:'os_orb', slot:'armor', name:'星尘纱衣', icon:itemPic('os_orb_armor') , need:800 },
+    { id:'os_orb_shoes', set:'os_orb', slot:'shoes', name:'星尘云履', icon:itemPic('os_orb_shoes') , need:800 },
+    { id:'os_orb_amulet', set:'os_orb', slot:'amulet', name:'星尘球', icon:itemPic('os_orb_amulet') , need:800 },
+    { id:'os_void_weapon', set:'os_void', slot:'weapon', name:'虚空裂隙刃', icon:itemPic('os_void_weapon') , need:800 },
+    { id:'os_void_head', set:'os_void', slot:'head', name:'虚空兜帽', icon:itemPic('os_void_head') , need:800 },
+    { id:'os_void_armor', set:'os_void', slot:'armor', name:'虚空黑甲', icon:itemPic('os_void_armor') , need:800 },
+    { id:'os_void_shoes', set:'os_void', slot:'shoes', name:'虚空踏靴', icon:itemPic('os_void_shoes') , need:800 },
+    { id:'os_void_amulet', set:'os_void', slot:'amulet', name:'虚空之眼', icon:itemPic('os_void_amulet') , need:800 }
+  );
+
   var equipped = {};
   /* 快捷消耗：装备栏最下面的 2 个药水槽 + 2 个料理槽；只存物品 id，数量仍看背包 */
   var consumables = { potion1: '', potion2: '', food1: '', food2: '' };
@@ -4598,7 +5089,9 @@
   }
   function equipSetDesc(id) {
     var set = equipSetFor(id); if (!set) return '';
-    return set.name + ' ' + equipSetCount(set) + '/5 · ' + set.tiers.map(function(t){ return t.n + '件 ' + t.desc; }).join(' · ');
+    return set.name + ' ' + equipSetCount(set) + '/5' +
+      (set.charName ? ' · 专属 ' + set.charName : '') + ' · ' +
+      set.tiers.map(function(t){ return t.n + '件 ' + t.desc; }).join(' · ');
   }
   function equipUnlocked(it) { return !!it && bagCount(it.id) > 0; }
   function equippedCount(id) {
@@ -7525,7 +8018,7 @@
         ' · 便灵 ×' + (1 + rbZonePct('spirit')).toFixed(2) + '</p></div>';
   }
 
-  var equipSlot = null, equipPopSlot = null, spiritPick = false, quickPickSlot = null;
+  var equipSlot = null, equipPopSlot = null, spiritPick = false, quickPickSlot = null, equipBook = false;
   function slotDef(id) {
     for (var i = 0; i < EQUIP_SLOTS.length; i++) if (EQUIP_SLOTS[i].id === id) return EQUIP_SLOTS[i];
     return null;
@@ -7538,11 +8031,44 @@
       leech:    { 2: '生+10%', 4: '吸血8% 半血攻+15%' },
       tissue:   { 2: '法+20% 法伤+10%', 4: '法伤+25% 耗蓝-20%' }
     };
-    var short = map[setId] && map[setId][t.n] ? map[setId][t.n] : t.desc;
+    var short = (map[setId] && map[setId][t.n]) || t.short || t.desc;
     return t.n + '件 ' + short;
   }
+  /* 套装图鉴：23 套专属套装的 115 件图标全部可浏览，未拥有也能看 */
+  function equipBookHtml() {
+    var sets = EQUIP_SETS.filter(function (s) { return s.id.indexOf('os_') === 0; });
+    var rarCol = { '普通':'#B07A42', '稀有':'#4C9B78', '史诗':'#8A5AC8', '传说':'#C49225' };
+    var ownedAll = 0;
+    var rows = sets.map(function (set) {
+      var items = EQUIP_ITEMS.filter(function (it) { return it.set === set.id; });
+      var have = items.filter(function (it) { return bagCount(it.id) > 0; }).length;
+      ownedAll += have;
+      var on = equipSetCount(set);
+      var icons = ['weapon','head','armor','shoes','amulet'].map(function (slot) {
+        var it = items.filter(function (x) { return x.slot === slot; })[0];
+        if (!it) return '';
+        return '<span class="setbook-ico' + (bagCount(it.id) > 0 ? ' have' : '') + '">' + it.icon +
+          '<i>' + it.name + '</i></span>';
+      }).join('');
+      var tiers = set.tiers.map(function (t) {
+        return '<span class="setbook-tier' + (on >= t.n ? ' on' : '') + '">' + t.n + '件 · ' + (t.short || t.desc) + '</span>';
+      }).join('');
+      return '<div class="setbook-row">' +
+        '<div class="setbook-head"><span class="setbook-dot" style="background:' + (rarCol[set.rarity] || '#C49225') + '"></span>' +
+          '<div><b>' + set.name + '</b><span>' + set.charName + ' · ' + set.rarity + '</span></div>' +
+          '<em>' + have + '/5' + (on ? ' · 已激活 ' + on + '件' : '') + '</em></div>' +
+        '<div class="setbook-icons">' + icons + '</div>' +
+        '<div class="setbook-tiers">' + tiers + '</div>' +
+      '</div>';
+    }).join('');
+    return '<button type="button" class="equip-back" data-back="1">‹ 返回装备栏</button>' +
+      '<div class="setbook-title"><b>套装图鉴</b><span>' + sets.length + ' 套 · ' + ownedAll + '/115 件 · 已拥有高亮 · 每套 2/4/5 件效果</span></div>' +
+      '<div class="setbook-list">' + rows + '</div>';
+  }
+
   function renderEquipPanel() {
     var el = $('equipBody');
+    if (equipBook) { el.innerHTML = equipBookHtml(); return; }
     if (spiritPick) {
       var outNow = skinById(curSkin);
       var owned = SKINS.filter(function (sk) { return unlocked(sk); });
@@ -7650,7 +8176,8 @@
     html += quickBarHtml();
     if (!equipPopSlot) {
       html += '<div class="panel-next">' +
-        '<button type="button" class="ghost" data-eq-craft="1">去制作台强化</button>' +
+        '<button type="button" class="ghost" data-eq-book="1">套装图鉴 · 23 套</button>' +
+        '<button type="button" class="ghost" data-eq-craft="1">去强化</button>' +
         '<button type="button" class="ghost" data-panel-go="tower">去探索</button></div>';
     }
     if (equipPopSlot) html += equipPopHtml();
@@ -7690,7 +8217,9 @@
   }
   $('equipBody').addEventListener('click', function (e) {
     var t = e.target, close = t.closest ? t.closest('[data-back]') : null;
-    if (close) { equipSlot = null; equipPopSlot = null; spiritPick = false; quickPickSlot = null; renderEquipPanel(); return; }
+    if (close) { equipSlot = null; equipPopSlot = null; spiritPick = false; quickPickSlot = null; equipBook = false; renderEquipPanel(); return; }
+    var bookBtn = t.closest ? t.closest('[data-eq-book]') : null;
+    if (bookBtn) { equipBook = true; equipPopSlot = null; spiritPick = false; renderEquipPanel(); return; }
     var epc = t.closest ? (t.closest('button[data-eqp-close]') || (t.classList.contains('equip-pop-mask') ? t : null)) : null;
     if (epc) { equipPopSlot = null; renderEquipPanel(); return; }
     var quse = t.closest ? t.closest('[data-quick-use]') : null;
@@ -9982,7 +10511,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.8.82';
+  var LS_VER = '2026.12.9.83';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {

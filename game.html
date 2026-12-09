@@ -1228,6 +1228,28 @@
   .equip-stat b { display: block; font-size: 12px; color: #7A4A22; font-variant-numeric: tabular-nums; }
   .equip-stat span { font-size: 9px; color: var(--ink2); }
   .equip-back { padding: 5px 10px; font-size: 11px; margin-bottom: 10px; }
+
+  /* 套装图鉴 */
+  .setbook-title { display:flex; align-items:baseline; gap:8px; margin:2px 0 8px; }
+  .setbook-title b { font-size:15px; color:#5A3720; }
+  .setbook-title span { font-size:9.5px; color:#A47C4D; }
+  .setbook-list { display:flex; flex-direction:column; gap:8px; padding-bottom:4px; }
+  .setbook-row { padding:9px 10px 8px; border-radius:13px; background:#FFFBF2; border:1px solid #E9D5B3; }
+  .setbook-head { display:flex; align-items:center; gap:7px; }
+  .setbook-dot { width:4px; align-self:stretch; border-radius:3px; background:#C49225; }
+  .setbook-head div { display:flex; flex-direction:column; min-width:0; flex:1 1 auto; }
+  .setbook-head b { font-size:12px; color:#5A3720; line-height:1.2; }
+  .setbook-head span { font-size:9px; color:#A47C4D; }
+  .setbook-head em { font-style:normal; font-size:9px; color:#8A5A2E; background:#FFF2D9; border:1px solid #EBCB97; border-radius:6px; padding:2px 5px; white-space:nowrap; }
+  .setbook-icons { display:grid; grid-template-columns:repeat(5,1fr); gap:4px; margin:7px 0 6px; }
+  .setbook-ico { position:relative; display:flex; flex-direction:column; align-items:center; gap:1px; padding:4px 2px 3px; border-radius:9px; background:#FFF7E7; border:1px solid #EAD4B0; }
+  .setbook-ico.have { background:#FFF0D2; border-color:#E3B968; }
+  .setbook-ico .ii { width:34px; height:34px; object-fit:contain; }
+  .setbook-ico i { font-style:normal; font-size:7.5px; line-height:1.15; color:#8A5A34; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+  .setbook-tiers { display:flex; flex-wrap:wrap; gap:4px; }
+  .setbook-tier { font-size:8.5px; line-height:1.4; color:#A2855F; background:#FFF6E4; border:1px solid #E7D2AF; border-radius:5px; padding:1px 5px; }
+  .setbook-tier.on { color:#7A4A22; background:#FFE7BB; border-color:#E3B968; }
+
   .equip-list { display: flex; flex-direction: column; gap: 7px; }
   .equip-item {
     display: flex; align-items: center; gap: 9px; padding: 9px 10px; border-radius: 12px;
@@ -4889,7 +4911,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.8.82</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.9.83</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -5002,9 +5024,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.8.82.js"></script>
-<script src="cloud.2026.12.8.82.js"></script>
-<script src="game.2026.12.8.82.js"></script>
+<script src="config.2026.12.9.83.js"></script>
+<script src="cloud.2026.12.9.83.js"></script>
+<script src="game.2026.12.9.83.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {
