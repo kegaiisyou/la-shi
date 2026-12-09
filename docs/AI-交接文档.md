@@ -2,7 +2,7 @@
 
 > 版本：`2026.12.9.85`
 > 更新时间：2026-12-09
-> 文档状态：**静态与本地已对齐；数据库版本待补 `.85`**
+> 文档状态：**本地 / 线上 / 数据库三方一致**
 > 适用对象：接手本项目开发的下一位 AI / 开发者
 > 本文是当前最新交接入口。根目录旧 `HANDOFF.md`（2026-12-05）与 `docs/vault/` 六篇（停在 `.59~.63`）仅作历史参考，不要直接当现状。
 
@@ -15,16 +15,16 @@
 | 游戏代码 | ✅ 一致 | `.85` 版本化文件与线上 SHA-256 相同 |
 | 美术资源 | ✅ 一致 | `assets/art` 340/340 相同（`.85` 未改美术） |
 | 静态版本指针 | ✅ 一致 | `version.json` = `.85` |
-| 数据库版本元数据 | ⚠️ 待补 | `ls_meta.version` 仍是 `.84`，执行第 1 节 SQL 即对齐 |
+| 数据库版本元数据 | ✅ 一致 | `ls_meta.version` = `.85`，`check-consistency.sh` 已 PASS |
 | 本地 git | ✅ 干净 | 队列重构与交接文档已提交 |
-| 发版自动化 | ✅ 已接入 | `release.sh` 自动同步 `ls_meta` 并读回校验；本机缺 service key 时走手工 SQL |
+| 发版自动化 | ✅ 已验证 | `sync-version-meta.sh` 用 service_role 写入成功；本机缺 key 时仍可手工 SQL |
 | 内容接入 | ⚠️ 有缺口 | 10 新便灵 / 50 消耗品 / 10 装备只有素材，代码未引用 |
 | 旧设定文档 | ⚠️ 过时 | `docs/vault/` 仅历史参考 |
 | P0 队列 UI | ✅ 已做 | `.85` 常驻胶囊 + 统一队列 + 入队高亮 |
 | 抽卡仪式感 | ❌ 待做 | 无动画、无稀有度反馈 |
 | 聊天头像 | ❌ 待做 | 聊天列表无头像 |
 
-**结论：代码、美术、静态版本三条线已对齐；数据库版本还差一条 `.85` UPSERT，补完即三方一致。剩下的问题是产品体验与技术债。**
+**结论：代码、美术、静态版本、数据库版本四条线已全部对齐；剩下的问题是产品体验与技术债。**
 
 ### 0.1 一句话说清项目
 
@@ -82,20 +82,29 @@ python3 -m http.server 8080
 | `config.2026.12.9.85.js` | 一致 |
 | `version.json` / `version.js` / `index.html` | 一致 |
 | `vendor/supabase.min.js` | 一致 |
-| `assets/art` 下 340 个美术文件 | `.84` 时 340/340 一致；`.85` 未改动美术 |
+| `assets/art` 下 340 个美术文件 | 340/340 一致；`.85` 未改动美术 |
 | 本地 git | 干净，HEAD 含队列重构提交 |
 
 ### 数据库版本元数据
 
 历史记录：`ls_meta.version` 曾在 `2026-12-09T01:34:18Z` 从 `2026.12.8.65` 修正为 `2026.12.9.84`。
 
-当前状态：静态已到 `.85`，但本次发版时本机没有 `SUPABASE_SERVICE_ROLE_KEY`，数据库仍停在：
+当前状态：数据库已同步到 `.85`。
 
 ```json
-{"v":"2026.12.9.84","main":"/main.2026.12.9.84.html"}
+{"v":"2026.12.9.85","main":"/main.2026.12.9.85.html"}
 ```
 
-所以现在**不是三方一致**，差的就是这一条数据库版本。执行下面 `.85` 的 UPSERT 后，`./scripts/check-consistency.sh` 应变为 `PASS`。
+`2026-12-09T04:16:26Z` 复核值，`./scripts/check-consistency.sh` 输出 `PASS 本地 / 线上 / 数据库三方一致`。
+
+同步方式：本轮用 `npx supabase login` 设备授权后，新增迁移 `0005_version_2026_12_9_85.sql`，再执行：
+
+```bash
+npx supabase link --project-ref onzuouiehptrgpzsdsrt --yes
+npx supabase db push --remote onzuouiehptrgpzsdsrt --yes
+```
+
+这是一次性补历史版本；之后仍优先用 `release.sh` 自动同步。另外 `0006_grant_ls_meta_service_role.sql` 已补上 `service_role` 的 `select/insert/update` 权限，`scripts/sync-version-meta.sh` 已实测写入成功。
 
 ### 为什么之前会落后
 
@@ -118,9 +127,9 @@ set value = excluded.value, updated_at = now();
 
 > 不要写成 `::jsonb`：`ls_meta.value` 字段类型是 `text`，强转会报类型错误。
 
-同一段 SQL 已落到 `supabase/migrations/0004_sync_version_meta.sql`，脚本在无密钥时打印的也是它。
+同一段 SQL 已落到 `supabase/migrations/0004_sync_version_meta.sql`（`.84` 示例）；本轮 `.85` 落在 `supabase/migrations/0005_version_2026_12_9_85.sql`，`0006_grant_ls_meta_service_role.sql` 补齐了 service_role 写权限；脚本在无密钥时打印的也是这类 UPSERT。
 
-**当前待办（一条）**：在 Supabase SQL Editor 执行上面 `.85` 的 UPSERT，然后运行 `./scripts/check-consistency.sh`，应为 `PASS`。
+**当前状态**：`.85` 已写入，`check-consistency.sh` 已 `PASS`。这条 SQL 保留作为无密钥时的兜底。
 
 ### 一次性配置（让发版全自动）
 
@@ -728,7 +737,7 @@ set value = excluded.value, updated_at = now();
 1. ~~行动队列入口重复、被面板遮挡、无点击反馈、无变化提示~~ **已在 `.85` 完成**：常驻胶囊 + 统一 `actionQueue` + 入队高亮 + 自动展开；旧 `techQueue` 已删除。
 2. 抽卡无动画/无仪式感，缺少稀有度反馈与保底可视化。
 3. 聊天列表玩家无头像。
-4. **Supabase `ls_meta.version` 还差 `.85`**：静态已是 `.85`，数据库仍 `.84`；第 1 节 SQL 执行后即一致。`release.sh` 已接入自动同步 + 读回校验，本机没有 service_role key 时会退回手工。
+4. ~~Supabase `ls_meta.version` 落后~~ **已同步 `.85`**：通过 `supabase db push` 应用 `0005` 迁移，三方自检已 `PASS`。`release.sh` 仍保留自动同步 + 读回校验。
 
 **P1**
 5. 23 套装备的独特触发机制未实现，当前只有属性型 2/4/5 件效果。
@@ -787,7 +796,7 @@ cd /home/user/Doubao/chats/38456482980692738/la-shi
 2. 读 `docs/release-log.md` 最近 10 条，确认版本节奏。
 3. 用调试台/测试存档把等级拉到 20+，实际走一遍：装备 → 图鉴 → 探索 → 塔 → 炼金 → 烹饪 → 抽卡 → 队列。
 4. 核对新增美术是否已接入（搜 `SKINS`、`RECIPES`、`os_` 引用）。
-5. 修 `ls_meta.version` 到 `.85`（当前还停在 `.84`）。
+5. ~~修 `ls_meta.version` 到 `.85`~~ **已完成**，`check-consistency.sh` 已 `PASS`。
 
 ### 第 1 周：P0 UI 重构
 1. ~~统一行动队列~~ **已完成 `.85`**：`#queueDock` 固定胶囊 + `actionQueue` 单一数据源 + 展开/收起。
@@ -866,7 +875,7 @@ cd /home/user/Doubao/chats/38456482980692738/la-shi
 - [ ] 能找到并修改：容器容量、科技花费、配方产出、装备属性、塔层怪物。
 - [ ] 能发一次版，并知道 `release.sh` 会自动同步 `ls_meta.version`；无密钥时会打印 SQL，不能忽略。
 - [ ] 能登录账号、推/拉云存档、看到排行榜与聊天。
-- [ ] 知道当前 P0 剩余抽卡反馈、聊天头像；队列已完成 `.85`。版本元数据还差 `.85` UPSERT，补完再验收。
+- [ ] 知道当前 P0 剩余抽卡反馈、聊天头像；队列已完成 `.85`。版本元数据已同步 `.85`，三方自检 `PASS`。
 - [ ] 知道 23 套装备的独特机制尚未实现；10 新便灵 + 50 消耗品 + 10 装备只有素材、未接入（跑 `./scripts/audit-content.sh` 可复现）。
 
 ---
@@ -888,4 +897,4 @@ cd /home/user/Doubao/chats/38456482980692738/la-shi
 
 ## 18. 一句话交接
 
-**代码、美术、静态版本、数据库版本已经全部对齐到 `.84`，线上可用。下一步不要先加内容，先把“队列”这一个入口做对，再补抽卡反馈和聊天头像，最后才扩展便灵、装备独特机制与 100 层塔的平衡。**
+**代码、美术、静态版本、数据库版本已经全部对齐到 `.85`，线上可用。队列入口已在 `.85` 完成；下一步先补抽卡反馈和聊天头像，再扩展便灵、装备独特机制与 100 层塔的平衡。**

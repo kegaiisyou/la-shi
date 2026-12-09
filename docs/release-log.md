@@ -665,3 +665,5 @@
 - 删除旧 `techQueue` 死队列：科技页队列位置改为直接读 `actionQueue`，旧存档 `rq` 自动迁移进统一队列，不再出现两套研究队列。
 - 完整队列页保留排序、置顶打断、单项删除、清空；置顶仍可暂停研究/制作，探索/战斗不打断。
 - 队列只显示任务名/进度/时间/数量，不塞血量蓝量；便灵与马桶摘要留在完整队列页底部。
+- 数据库版本已通过 `supabase db push` 应用 `0005_version_2026_12_9_85.sql` 同步到 `.85`；`scripts/check-consistency.sh` 输出 `PASS 本地 / 线上 / 数据库三方一致`。
+- 新增 `0006_grant_ls_meta_service_role.sql`，补齐 `service_role` 对 `ls_meta` 的读写权限；`scripts/sync-version-meta.sh` 已实测 `service_role 写入成功`。
