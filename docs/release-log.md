@@ -5,11 +5,11 @@
 
 ## 关键地址（当前生效）
 - 游戏短地址：`https://kegaiisyou.github.io/la-shi/`
-- 游戏本体（当前线上）：`https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.9.85.html`
-- **当前线上版本：v2026.12.9.85**（以线上 `version.json` 为准）
+- 游戏本体（当前线上）：`https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.9.86.html`
+- **当前线上版本：v2026.12.9.86**（以线上 `version.json` 为准）
 - 交接文档：`docs/AI-交接文档.md`（当前状态、接口、发版、技术债）
 - 后端：Supabase（ref `onzuouiehptrgpzsdsrt`，新加坡区域）；静态托管仍在 CloudBase
-- 豆包笔记体系：本仓库 `docs/vault/`（总览/版本/联机/数据/踩坑/待办 六篇，仅历史参考，已落后于 `.85`）
+- 豆包笔记体系：本仓库 `docs/vault/`（总览/版本/联机/数据/踩坑/待办 六篇，仅历史参考，已落后于 `.86`）
 
 ## 发版速查表（新在下）
 
@@ -667,3 +667,13 @@
 - 队列只显示任务名/进度/时间/数量，不塞血量蓝量；便灵与马桶摘要留在完整队列页底部。
 - 数据库版本已通过 `supabase db push` 应用 `0005_version_2026_12_9_85.sql` 同步到 `.85`；`scripts/check-consistency.sh` 输出 `PASS 本地 / 线上 / 数据库三方一致`。
 - 新增 `0006_grant_ls_meta_service_role.sql`，补齐 `service_role` 对 `ls_meta` 的读写权限；`scripts/sync-version-meta.sh` 已实测 `service_role 写入成功`。
+
+
+## v2026.12.9.86 · 抽卡仪式感 + 聊天头像
+- 抽卡加入“星辉汇聚 → 揭晓”两段式演出：单抽蓄力 820ms、十连 1050ms、传说 1500ms；蓄力时显示旋转法阵与提示文案。
+- 传说结果触发金色 seal、全屏闪金与舞台震动；揭晓后展示最高稀有度、伙伴/新伙伴数量、距传说保底抽数。
+- 新增 `#wrSkip` 跳过与“蓄力中点击立即揭晓”：蓄力态点收下/遮罩会先揭晓，揭晓态才关闭，避免误触直接吞掉结果。
+- 聊天头像接入公开资料 `ls_profile.skin`：世界/房间消息、私聊列表、玩家卡片统一显示便灵皮肤头像；缺资料时降级 emoji/首字，不再空白。
+- 新增 `CHAT_AV_CACHE` 与 `primeChatAvatars()` 预取（单次最多 8 个 uid），返回后 debounce 刷新，避免聊天列表逐条请求。
+- 数据库版本通过已登录 Supabase 控制台 SQL Editor 更新到 `.86`，并新增 `supabase/migrations/0007_version_2026_12_9_86.sql` 固化同一段 UPSERT。
+- `scripts/check-consistency.sh` 输出 `PASS 本地 / 线上 / 数据库三方一致`。

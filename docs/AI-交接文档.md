@@ -1,6 +1,6 @@
 # 《拉屎大作战》AI 交接文档
 
-> 版本：`2026.12.9.85`
+> 版本：`2026.12.9.86`
 > 更新时间：2026-12-09
 > 文档状态：**本地 / 线上 / 数据库三方一致**
 > 适用对象：接手本项目开发的下一位 AI / 开发者
@@ -12,17 +12,17 @@
 
 | 项目 | 状态 | 说明 |
 |---|---|---|
-| 游戏代码 | ✅ 一致 | `.85` 版本化文件与线上 SHA-256 相同 |
-| 美术资源 | ✅ 一致 | `assets/art` 340/340 相同（`.85` 未改美术） |
-| 静态版本指针 | ✅ 一致 | `version.json` = `.85` |
-| 数据库版本元数据 | ✅ 一致 | `ls_meta.version` = `.85`，`check-consistency.sh` 已 PASS |
-| 本地 git | ✅ 干净 | 队列重构与交接文档已提交 |
+| 游戏代码 | ✅ 一致 | `.86` 版本化文件与线上 SHA-256 相同 |
+| 美术资源 | ✅ 一致 | `assets/art` 340/340 相同（`.86` 未改美术） |
+| 静态版本指针 | ✅ 一致 | `version.json` = `.86` |
+| 数据库版本元数据 | ✅ 一致 | `ls_meta.version` = `.86`，`check-consistency.sh` 已 PASS |
+| 本地 git | ✅ 干净 | `.86` 抽卡/头像改动已提交 |
 | 发版自动化 | ✅ 已验证 | `sync-version-meta.sh` 用 service_role 写入成功；本机缺 key 时仍可手工 SQL |
 | 内容接入 | ⚠️ 有缺口 | 10 新便灵 / 50 消耗品 / 10 装备只有素材，代码未引用 |
 | 旧设定文档 | ⚠️ 过时 | `docs/vault/` 仅历史参考 |
 | P0 队列 UI | ✅ 已做 | `.85` 常驻胶囊 + 统一队列 + 入队高亮 |
-| 抽卡仪式感 | ❌ 待做 | 无动画、无稀有度反馈 |
-| 聊天头像 | ❌ 待做 | 聊天列表无头像 |
+| 抽卡仪式感 | ✅ 已做 | `.86` 加入蓄力前摇、全屏光效、跳过/立即揭晓 |
+| 聊天头像 | ✅ 已做 | `.86` 读取 `ls_profile.skin`，失败降级首字/emoji |
 
 **结论：代码、美术、静态版本、数据库版本四条线已全部对齐；剩下的问题是产品体验与技术债。**
 
@@ -31,7 +31,7 @@
 一个纯前端、单页、可离线运行的“便便主题”放置 + 点击 + 轻度 RPG 游戏。玩家点击 / 挂机产便便，升级容器与科技，解锁便灵、装备、制作、探索、挑战塔、炼金、烹饪、结伴抽卡与联机聊天。后端只负责账号、云存档、排行榜、聊天、组队房间和反馈，不参与战斗结算。
 
 - 工作副本：`/home/user/Doubao/chats/38456482980692738/la-shi`
-- 线上入口：`https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.9.85.html`
+- 线上入口：`https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.9.86.html`
 - 线上根入口：`https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/index.html`
 - 短地址：`https://kegaiisyou.github.io/la-shi/`
 - 代码仓库：`https://github.com/kegaiisyou/la-shi`
@@ -56,7 +56,7 @@ python3 -m http.server 8080
 7. 开一项研究或制作，确认右侧队列胶囊亮起；宽屏会自动展开 1.8 秒，窄屏只闪胶囊。
 8. 打开任意面板，确认队列胶囊仍在原位置，没有压住面板内容。
 
-如果某一步与本文不符，先查 `version.json` 是否指向 `.85`，再看控制台报错。
+如果某一步与本文不符，先查 `version.json` 是否指向 `.86`，再看控制台报错。
 
 ### 0.3 一键体检
 
@@ -70,34 +70,34 @@ python3 -m http.server 8080
 
 ---
 
-## 1. 当前一致性结论（`2026.12.9.85`）
+## 1. 当前一致性结论（`2026.12.9.86`）
 
-`2026-12-09` 发 `.85` 后用 `./scripts/check-consistency.sh` 复核：
+`2026-12-09` 发 `.86` 后用 `./scripts/check-consistency.sh` 复核：
 
 | 对象 | 结果 |
 |---|---|
-| `game.2026.12.9.85.js` | 一致 |
-| `main.2026.12.9.85.html` | 一致 |
-| `cloud.2026.12.9.85.js` | 一致 |
-| `config.2026.12.9.85.js` | 一致 |
+| `game.2026.12.9.86.js` | 一致 |
+| `main.2026.12.9.86.html` | 一致 |
+| `cloud.2026.12.9.86.js` | 一致 |
+| `config.2026.12.9.86.js` | 一致 |
 | `version.json` / `version.js` / `index.html` | 一致 |
 | `vendor/supabase.min.js` | 一致 |
-| `assets/art` 下 340 个美术文件 | 340/340 一致；`.85` 未改动美术 |
-| 本地 git | 干净，HEAD 含队列重构提交 |
+| `assets/art` 下 340 个美术文件 | 340/340 一致；`.86` 未改动美术 |
+| 本地 git | 干净，HEAD 含 `.86` 抽卡/头像提交 |
 
 ### 数据库版本元数据
 
 历史记录：`ls_meta.version` 曾在 `2026-12-09T01:34:18Z` 从 `2026.12.8.65` 修正为 `2026.12.9.84`。
 
-当前状态：数据库已同步到 `.85`。
+当前状态：数据库已同步到 `.86`。
 
 ```json
-{"v":"2026.12.9.85","main":"/main.2026.12.9.85.html"}
+{"v":"2026.12.9.86","main":"/main.2026.12.9.86.html"}
 ```
 
-`2026-12-09T04:16:26Z` 复核值，`./scripts/check-consistency.sh` 输出 `PASS 本地 / 线上 / 数据库三方一致`。
+`2026-12-09T05:22:07Z` 复核值，`./scripts/check-consistency.sh` 输出 `PASS 本地 / 线上 / 数据库三方一致`。
 
-同步方式：本轮用 `npx supabase login` 设备授权后，新增迁移 `0005_version_2026_12_9_85.sql`，再执行：
+同步方式：本轮通过浏览器已登录的 Supabase 控制台执行 SQL Editor UPSERT，并新增迁移 `0007_version_2026_12_9_86.sql` 记录同一段 SQL。CLI 若已有登录态，也可执行：
 
 ```bash
 npx supabase link --project-ref onzuouiehptrgpzsdsrt --yes
@@ -118,7 +118,7 @@ npx supabase db push --remote onzuouiehptrgpzsdsrt --yes
 insert into public.ls_meta (key, value, updated_at)
 values (
   'version',
-  '{"v":"2026.12.9.85","main":"/main.2026.12.9.85.html"}',
+  '{"v":"2026.12.9.86","main":"/main.2026.12.9.86.html"}',
   now()
 )
 on conflict (key) do update
@@ -127,9 +127,9 @@ set value = excluded.value, updated_at = now();
 
 > 不要写成 `::jsonb`：`ls_meta.value` 字段类型是 `text`，强转会报类型错误。
 
-同一段 SQL 已落到 `supabase/migrations/0004_sync_version_meta.sql`（`.84` 示例）；本轮 `.85` 落在 `supabase/migrations/0005_version_2026_12_9_85.sql`，`0006_grant_ls_meta_service_role.sql` 补齐了 service_role 写权限；脚本在无密钥时打印的也是这类 UPSERT。
+同一段 SQL 已落到 `supabase/migrations/0004_sync_version_meta.sql`（`.84` 示例）；`.85` 落在 `0005_version_2026_12_9_85.sql`，`0006_grant_ls_meta_service_role.sql` 补齐 service_role 写权限；`.86` 落在 `0007_version_2026_12_9_86.sql`；脚本在无密钥时打印的也是这类 UPSERT。
 
-**当前状态**：`.85` 已写入，`check-consistency.sh` 已 `PASS`。这条 SQL 保留作为无密钥时的兜底。
+**当前状态**：`.86` 已写入，`check-consistency.sh` 已 `PASS`。这条 SQL 保留作为无密钥时的兜底。
 
 ### 一次性配置（让发版全自动）
 
@@ -391,8 +391,10 @@ python3 -m http.server 8080
 ### 6.9 结伴 / 抽卡
 
 - Lv.10 开放。
-- `WISH_POOL` 抽卡池；当前抽卡**没有动画/炫酷效果**，用户明确反馈“没有仪式感”。
-- 待优化：抽卡前摇、稀有度光效、连抽结果展示、保底进度可视化、首次获得高亮。
+- `WISH_POOL` 抽卡池；`.86` 已加入“星辉汇聚 → 揭晓”的两段式演出。
+- 单抽蓄力 820ms，十连 1050ms，传说 1500ms；蓄力阶段显示旋转法阵与“星辉汇聚”，传说额外金色 seal 与 stage shake。
+- 揭晓阶段逐张显示卡片、最高稀有度、伙伴/新伙伴数量、距传说保底抽数；`#wrSkip` 可在蓄力中立即揭晓，`#wrTake` 收下结果。
+- 尊重系统“减少动态效果”：`prefers-reduced-motion` 时蓄力压缩到 30ms。
 - 不做本地便灵编队/副将；联机只做真人。
 
 ### 6.10 行动队列（v2026.12.9.85 已重构）
@@ -449,29 +451,28 @@ python3 -m http.server 8080
 
 > 核心不是“把更多信息塞进队列”，而是“让玩家永远知道现在在做什么、接下来做什么”。
 
-#### 6.10.2 抽卡仪式感规格（P0）
+#### 6.10.2 抽卡仪式感（`.86` 已实现）
 
-当前抽卡没有前摇、没有稀有度演出、没有保底进度，玩家反馈“没有仪式感”。建议最小可用版本：
+- 入口在 `panel-wish`，`#wishBody` 渲染卡池与 `data-wish="1"` / `data-wish="10"` 按钮。
+- `playWishReveal()` 进入 `charging` 状态，显示 `#wrCharge` 法阵、`#wrChargeTitle`、`#wrChargeSub`；单抽 820ms、十连 1050ms、传说 1500ms。
+- `wishRevealNow()` 揭晓：渲染 `#wrCards`、`#wrTitle`、`#wrSub`、`#wrTake`，并统计 C/R/E/L 数量。
+- 传说演出：`#wishReveal` 加 `legend`，`#wrFlash` 全屏闪金、stage shake，`sfxFlush(2)`。
+- 跳过：`#wrSkip` 在蓄力态立即揭晓；`#wrTake` 与遮罩点击在蓄力态也会立即揭晓，揭晓态才关闭。
+- 性能兜底：`wishFxReduce` 读取 `prefers-reduced-motion`，开启时前摇压到 30ms。
+- 关键 DOM：`#wishReveal`、`#wrCards`、`#wrTitle`、`#wrSub`、`#wrTake`、`#wrKicker`、`#wrSkip`、`#wrCharge`、`#wrChargeTitle`、`#wrChargeSub`、`#wrFlash`。
+- 关键 JS：`playWishReveal`、`wishRevealNow`、`closeWishReveal`、`wishDraw`、`wishRevealCards`、`wishBestRarity`、`wishRarityCounts`。
 
-1. **抽卡前**：卡池封面 + 保底进度条 + 概率入口；按钮按下有 300ms 蓄力。
-2. **单抽**：卡背翻转 600ms → 稀有度光效（普通白 / 稀有蓝 / 史诗紫 / 传说金）→ 便灵立绘从下往上淡入 → 名字与稀有度打字机式出现。
-3. **十连**：先播放一次“星尘汇聚”前摇 1.2s，然后 10 张卡依次翻，最后一张稀有度最高者放大定格；提供“跳过”按钮。
-4. **保底**：进度条 `n/80`，出传说时全屏金色粒子 1.5s；保底触发时额外提示“保底已触发”。
-5. **结果页**：网格展示 10 张卡，重复卡自动标“+碎片”，底部“再抽一次 / 返回”。
-6. **性能**：动画用 CSS transform/opacity，不用 canvas 全屏粒子；移动端保证 60fps，提供“简化动效”设置。
+#### 6.10.3 聊天头像（`.86` 已实现）
 
-#### 6.10.3 聊天头像规格（P0）
-
-- 数据源：`ls_profile.skin`（便灵皮肤 id）或 `ls_profile.avatar`。
-- 列表：每条消息左侧 36px 圆头像；自己右侧，别人左侧。
-- 缺省：没有资料时用当前便灵剪影 + 名字首字，不出现空白方块。
-- 房间：成员列表用同一套头像组件，房主加小皇冠角标。
-- 加载失败：本地缓存最近 50 个头像，失败时降级为剪影，不阻塞聊天。
+- 数据源：公开资料 `ls_profile.skin`（便灵皮肤 id）。
+- `primeChatAvatars()` 通过 `CloudAuth.profileGet(uid)` 预取最多 8 个 uid 的 `skin`，缓存到 `CHAT_AV_CACHE`；返回后 debounce 140ms 刷新聊天。
+- `chatAv()` 对非自己用户优先渲染 `skinIcon(skinById(skinId))`；没有资料时回退到 deterministic emoji + 背景色，不出现空白方块。
+- 世界/房间消息 `chatBubbles()`、私聊列表 `renderDmList()`、玩家卡片 `renderPlayerCard()` 共用同一套头像。
+- CSS：`.cav.cav-sk img`、`.dm-item .cav.cav-sk img`、`.pc-ava.pc-ava-sk img` 让皮肤图填满圆形头像。
 
 ### 6.11 聊天 / 联机
 
 - 后端表 `ls_chat`、`ls_room`；支持世界/房间聊天、私聊收件箱、组队房间（最多 4 人）。
-- 已知问题：聊天列表玩家没有头像。
 - 用户要求“聊天只有一套”，不要多套重复入口。
 - 房间为房主权威，成员轮询同步。
 
@@ -647,7 +648,7 @@ UI 约定（来自用户偏好）：
 - `assets/generated/` 存设计源图、套装总览、`catalog_sets.json`、`sets_flat.csv`、`SETS_README.md`、资产 zip；已加入 `.gitignore`，不进仓库，但线上部署 `assets` 时会带上（游戏不引用）。
 - 图标规范：透明背景、主体居中、留边一致、统一描边与高光；避免文字入图。
 
-### 10.1 已生成、但尚未接入代码的资产（截至 v2026.12.9.85）
+### 10.1 已生成、但尚未接入代码的资产（截至 v2026.12.9.86）
 
 这些文件确实存在，但**代码没有引用**，所以玩家看不到功能。它们在 `assets/generated/` 下，该目录已 gitignore；`release.sh` 部署整个 `assets` 时会带上线上，但 Git 仓库里没有。
 
@@ -686,7 +687,7 @@ UI 约定（来自用户偏好）：
 
 ```bash
 cd /home/user/Doubao/chats/38456482980692738/la-shi
-./release.sh 2026.12.9.85
+./release.sh 2026.12.9.86
 ```
 
 `release.sh` 当前做的事（编号与脚本输出一致）：
@@ -710,7 +711,7 @@ export SUPABASE_SERVICE_ROLE_KEY='<service_role key>'   # 不要提交、不要�
 insert into public.ls_meta (key, value, updated_at)
 values (
   'version',
-  '{"v":"2026.12.9.85","main":"/main.2026.12.9.85.html"}',
+  '{"v":"2026.12.9.86","main":"/main.2026.12.9.86.html"}',
   now()
 )
 on conflict (key) do update
@@ -735,9 +736,9 @@ set value = excluded.value, updated_at = now();
 
 **P0**
 1. ~~行动队列入口重复、被面板遮挡、无点击反馈、无变化提示~~ **已在 `.85` 完成**：常驻胶囊 + 统一 `actionQueue` + 入队高亮 + 自动展开；旧 `techQueue` 已删除。
-2. 抽卡无动画/无仪式感，缺少稀有度反馈与保底可视化。
-3. 聊天列表玩家无头像。
-4. ~~Supabase `ls_meta.version` 落后~~ **已同步 `.85`**：通过 `supabase db push` 应用 `0005` 迁移，三方自检已 `PASS`。`release.sh` 仍保留自动同步 + 读回校验。
+2. ~~抽卡无动画/无仪式感~~ **已在 `.86` 完成**：星辉蓄力前摇、传说闪金、跳过/立即揭晓、保底抽数展示。
+3. ~~聊天列表玩家无头像~~ **已在 `.86` 完成**：读取 `ls_profile.skin`，缺资料时降级 emoji/首字。
+4. ~~Supabase `ls_meta.version` 落后~~ **已同步 `.86`**：SQL Editor UPSERT + `0007_version_2026_12_9_86.sql`，三方自检 `PASS`。`release.sh` 仍保留自动同步 + 读回校验。
 
 **P1**
 5. 23 套装备的独特触发机制未实现，当前只有属性型 2/4/5 件效果。
@@ -761,7 +762,7 @@ set value = excluded.value, updated_at = now();
 | 存档冲突反复弹 | 两台设备同时写，`rev` 基线不一致 | 选“保留云端/保留本地”，确认后只让一台设备继续写 |
 | 排行榜为空 | `ls_best` 没数据、RLS 或 RPC 缺失 | 先看 `ranking()` 返回；再查 `ls_best` 与 `ls_set_best` |
 | 聊天发不出 | `ls_chat` 插入策略被改、房间码无效 | 检查 `ls_chat` policy 与 `room` 字段 |
-| 聊天没头像 | `ls_profile` 无记录或 `skin` 为空 | 补 `profilePush`，前端做剪影降级 |
+| 聊天没头像 | `ls_profile` 无记录或 `skin` 为空 | `.86` 已做 emoji/首字降级；仍无头像时查 `profileGet` 与 `CHAT_AV_CACHE` |
 | 装备图标 404 | `assets/art/os_*` 未部署或命名大小写不一致 | 核对 `assets/art` 与 `EQUIP_ITEMS.icon` 路径 |
 | 挑战塔掉落不更新 | `EQUIP_DROPS` 下标逻辑回退 | 确认 `battleWin()` 用“向后找第一件未拥有” |
 | 队列被面板盖住 | `#queueDock` 被放进 `#game` 内或 `z-index` 低于遮罩 | `.85` 已把胶囊放到 `#game` 外、`z-index:10001`；复现时先查这两点 |
