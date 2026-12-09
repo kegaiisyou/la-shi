@@ -10,9 +10,11 @@
 # 绝不要把 service_role / access token 写进仓库或前端。
 set -euo pipefail
 cd "$(dirname "$0")/.."
+export MSYS_NO_PATHCONV=1
 
 VER="$(python3 -c "import json;print(json.load(open('version.json'))['v'])")"
 MAIN="$(python3 -c "import json;print(json.load(open('version.json'))['main'])")"
+[[ "$MAIN" == /* ]] || { echo "[sync-meta] FAIL main 路径异常: $MAIN"; exit 1; }
 VALUE="$(python3 - "$VER" "$MAIN" <<'PY'
 import json,sys
 print(json.dumps({"v":sys.argv[1],"main":sys.argv[2]},ensure_ascii=False,separators=(',',':')))
