@@ -706,3 +706,10 @@
 - 收益面板同步显示当前区域、离线续跑状态、当前图 Boss 剩余次数、探索击杀与重复 Boss 次数。
 - 回归测试从 98 项增加到 100 项；本地与线上本体 Playwright 用 10 分钟旧档验证补算（36 趟、21~24 次击杀）、刷新续跑、队列显示探索，0 pageerror / 0 consoleError；短地址 iframe 基础渲染验收同样通过。
 - 云端静态文件已部署；`ls_meta.version` 仍因无 Supabase 写入密钥停留在 `.89`，客户端继续以静态 `version.json` 为准。
+
+## v2026.12.9.92 · 自动/批量制作计划
+- `craftPlan` 从存档字段升级为真实计划：`setCraftPlan()` / `cancelCraftPlan()` / `pumpCraftPlan()` 接入统一行动队列，队列空闲时按材料与队列上限自动批量执行；制作台可设「每批」数量并一键停止。
+- 材料守恒：沿用手作制作的入队时扣料链路，计划只在入队时扣一次，停止计划不退料、不重复扣料；计划作业标记 `plan` 随存档保留，完成后累加 `craftPlan.done`。
+- 批量输入改为闭包状态 `craftPlanUiBatch`，输入即保存，避免面板重绘或点击时输入值被重置成默认值。
+- 回归测试从 100 项增加到 103 项；本地真机验证批量 2 次扣料 20、完成产出 2 个压缩便便、`done=2`，线上本体与短地址 iframe 均 0 pageerror / 0 consoleError。
+- 云端静态文件已部署；`release.sh` 仍因已知 `curl: (23)` 在线校验误报未走到提交步骤，已手工核对外网 `version.json`、`main` HTTP 200 与脚本字节一致后补提交。`ls_meta.version` 仍因无写入密钥停留在 `.89`。
