@@ -153,7 +153,9 @@ la-shi/
 ├── release.sh                 发版脚本（部署、校验、提交、同步数据库版本）
 ├── scripts/
 │   ├── sync-version-meta.sh   写并复核 Supabase ls_meta.version
-│   └── check-consistency.sh   本地 / 线上 / 数据库三方一致性自检
+│   ├── check-consistency.sh   本地 / 线上 / 数据库三方一致性自检
+│   ├── audit-content.sh       可玩内容 vs 只有素材的内容盘点
+│   └── fetch-generated-assets.sh 从线上拉回被 gitignore 的生成素材
 ├── supabase/migrations/       数据库迁移 SQL
 ├── assets/
 │   ├── art/                   游戏实际引用的美术资源，340 个文件、约 19MB
@@ -641,7 +643,15 @@ UI 约定（来自用户偏好）：
 
 ### 10.1 已生成、但尚未接入代码的资产（截至 v2026.12.9.84）
 
-这些文件确实存在，但**代码没有引用**，所以玩家看不到功能。它们在 `assets/generated/` 下，该目录已 gitignore；`release.sh` 部署整个 `assets` 时会带上线上，但 Git 仓库里没有，换机器会丢。
+这些文件确实存在，但**代码没有引用**，所以玩家看不到功能。它们在 `assets/generated/` 下，该目录已 gitignore；`release.sh` 部署整个 `assets` 时会带上线上，但 Git 仓库里没有。
+
+**换机器后先拉回本地：**
+
+```bash
+./scripts/fetch-generated-assets.sh
+```
+
+脚本从线上 CloudBase 取 4 个目录 JSON 与 70 张图（10 便灵 + 10 装备 + 50 消耗品），已存在的会跳过。
 
 | 资产 | 数量 | 位置 | 代码状态 |
 |---|---|---|---|

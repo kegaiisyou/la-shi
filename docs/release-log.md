@@ -655,4 +655,5 @@
 - `release.sh` 接入第 4 步自动同步与读回校验；`META_STRICT=1` 可在数据库未同步时中止发版。
 - 新增 `scripts/check-consistency.sh`：本地 / CloudBase / Supabase 三方 SHA 与版本自检。
 - 新增 `scripts/audit-content.sh`：盘点代码可玩内容与只有美术未接入的内容。
+- 新增 `scripts/fetch-generated-assets.sh`：换机器后从线上拉回被 gitignore 的 70 张生成素材与 4 个目录 JSON。
 - 实测口径：便灵 23、装备 140（基础 25 + 套装 115）、套装 28、配方 35；未接入 10 便灵 / 50 消耗品 / 10 装备。
