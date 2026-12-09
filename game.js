@@ -1145,11 +1145,13 @@
     o.count = clampInt(Math.max(numOf(o.count), sum), 0, 1000000);
     return o;
   }
+  var CRAFT_PLAN_MAX = 999;
+  var CRAFT_PLAN_BATCH = 10;
   function freshCraftPlan() { return { rid: null, left: 0, done: 0 }; }
   function normalizeCraftPlan(x) {
     var o = (x && typeof x === 'object' && !Array.isArray(x)) ? x : freshCraftPlan();
     o.rid = (typeof o.rid === 'string' && recipeById(o.rid)) ? o.rid : null;
-    o.left = o.rid ? clampInt(numOf(o.left), 0, 1000000) : 0;
+    o.left = o.rid ? clampInt(numOf(o.left), 0, CRAFT_PLAN_MAX) : 0;
     o.done = clampInt(numOf(o.done), 0, RES_MAX);
     return o;
   }
@@ -5737,7 +5739,7 @@
         actionQueue = [];
         if (Array.isArray(o.aq)) o.aq.forEach(function (a) {
           if (!a || !a.k || actionQueue.length >= queueCap()) return;
-          if (a.k === 'craft' && recipeById(a.rid)) actionQueue.push({ k: 'craft', rid: a.rid, n: Math.max(1, numOf(a.n)), dur: Math.max(2, numOf(a.dur)) });
+          if (a.k === 'craft' && recipeById(a.rid)) actionQueue.push({ k: 'craft', rid: a.rid, n: Math.max(1, numOf(a.n)), dur: Math.max(2, numOf(a.dur)), plan: !!a.plan });
           if (a.k === 'research' && techById(a.id) && !tech[a.id]) actionQueue.push({ k: 'research', id: a.id, dur: numOf(a.dur) || 0, paused: a.paused ? 1 : 0 });
           if (a.k === 'explore' && regionById(a.id)) actionQueue.push({ k: 'explore', id: a.id });
           if (a.k === 'tower' && typeof a.fIdx === 'number') actionQueue.push({ k: 'tower', fIdx: a.fIdx, opts: a.opts || {} });
@@ -5905,7 +5907,7 @@
           }
           if (o.jobs && o.jobs.length) {
             craftJobs = o.jobs.filter(function (j) { return j && recipeById(j.r); }).slice(0, 1).map(function (j) {
-              return { rid: j.r, n: clampInt(j.n, 1, 999), dur: cfgNum(j.d, 4, 1, 300), t0: clampInt(j.t || 0, 0, Date.now()) };
+              return { rid: j.r, n: clampInt(j.n, 1, 999), dur: cfgNum(j.d, 4, 1, 300), t0: clampInt(j.t || 0, 0, Date.now()), plan: !!j.p };
             });
           }
           craftPlan = normalizeCraftPlan(o.craftPlan);
@@ -5941,7 +5943,7 @@
       autoOn: autoOn, lastAutoAt: lastAutoAt,
       tb: toiletBatches.map(function (b) { return { s: b.s, n: b.n, w: b.w }; }), autoOfflineMs: autoOfflineMs, holdSince: holdSince,
       food: { n: foodBuff.name, m: foodBuff.mult, s: foodBuff.start, u: foodBuff.until },
-      jobs: craftJobs.map(function (j) { return { r: j.rid, n: j.n, d: j.dur, t: j.t0 }; }),
+      jobs: craftJobs.map(function (j) { return { r: j.rid, n: j.n, d: j.dur, t: j.t0, p: j.plan ? 1 : 0 }; }),
       items: bagItems, equipped: equipped, equipLv: equipLv, equipV: EQUIP_V, spiritLv: spiritLvMap, constel: constelMap,
       consumables: consumables,
       skin: curSkin, skinOn: spiritOn ? 1 : 0,
@@ -5959,7 +5961,7 @@
       npc: npcData,
       research: techResearch ? { id: techResearch.id, t0: techResearch.t0, dur: techResearch.dur } : null,
       rq: [], rp: researchPending ? 1 : 0,
-      aq: actionQueue.map(function (a) { return a.k === 'craft' ? { k: a.k, rid: a.rid, n: a.n, dur: a.dur } : a.k === 'research' ? { k: a.k, id: a.id, dur: a.dur || 0, paused: a.paused ? 1 : 0 } : a.k === 'explore' ? { k: a.k, id: a.id } : { k: 'tower', fIdx: a.fIdx, opts: a.opts }; }),
+      aq: actionQueue.map(function (a) { return a.k === 'craft' ? { k: a.k, rid: a.rid, n: a.n, dur: a.dur, plan: a.plan ? 1 : 0 } : a.k === 'research' ? { k: a.k, id: a.id, dur: a.dur || 0, paused: a.paused ? 1 : 0 } : a.k === 'explore' ? { k: a.k, id: a.id } : { k: 'tower', fIdx: a.fIdx, opts: a.opts }; }),
       wish: { pity: wishPity, total: wishTotal },
       rb: RB,
       res: { earned: resEarned, spent: resSpent, itemEarned: itemEarned, itemSpent: itemSpent } };
@@ -8443,7 +8445,7 @@
     };
     var fill = (s.fillMs > 0 && isFinite(s.fillMs)) ? fmtDur(s.fillMs) : '—';
     var food = s.foodName ? (esc(s.foodName) + ' ×' + s.foodMul.toFixed(2)) : '无';
-    var plan = s.craftLeft > 0 && s.craftName ? (esc(s.craftName) + ' ×' + fmt(s.craftLeft)) : '未设置';
+    var plan = s.craftName ? (esc(s.craftName) + ' ×' + fmt(s.craftLeft) + ' · 完成 ' + fmt(s.craftDone)) : '未设置';
     box.innerHTML =
       '<div class="panel-stat-grid">' +
         '<div class="panel-stat"><label>点击频率</label><b>' + dec(s.clickPerSec, 2) + ' 次/秒</b></div>' +
@@ -8464,7 +8466,7 @@
         '<div class="panel-stat"><label>便灵 · 点击</label><b>×' + dec(s.spiritSqueeze, 2) + '</b></div>' +
         '<div class="panel-stat"><label>累计挂机</label><b>' + fmtCap(s.lifeAutoMs) + '</b></div>' +
       '</div>' +
-      '<div class="rb-sect"><b>探索与制作</b><small>离线探索与重复 Boss 已接入 · 批量制作待下一步</small></div>' +
+      '<div class="rb-sect"><b>探索与制作</b><small>离线探索与重复 Boss 已接入 · 自动制作已接入</small></div>' +
       '<div class="panel-stat-grid">' +
         '<div class="panel-stat"><label>当前区域</label><b>' + esc(s.regionName) + '</b></div>' +
         '<div class="panel-stat"><label>探索速度</label><b>' + dec(s.exploreSpeed, 1) + ' / tick</b></div>' +
@@ -9029,7 +9031,7 @@
     if (!a) return;
     if (a.k === 'craft') {
       var r = recipeById(a.rid); if (!r) { toast('队列里的制作已失效'); return; }
-      craftJobs.push({ rid: a.rid, n: a.n, dur: a.dur || craftDur(r, a.n), t0: Date.now() });
+      craftJobs.push({ rid: a.rid, n: a.n, dur: a.dur || craftDur(r, a.n), t0: Date.now(), plan: !!a.plan });
       persist(); renderCraftPanel(); renderLive(); renderBagPanel();
       toast('开始制作 · ' + r.name + ' ×' + a.n);
       return;
@@ -9067,11 +9069,54 @@
     var outItem = r.outItem || r.id, outDef = bagItemDef(outItem);
     if (outItem === 'poop') addRaw(r.out * j.n); else addItem(outItem, r.out * j.n);
     ensureDaily(); daily.craft += j.n; lifeCraft = clampInt(lifeCraft + j.n, 0, RES_MAX);
+    if (j.plan && craftPlan.rid === j.rid) craftPlan.done = clampInt(craftPlan.done + j.n, 0, RES_MAX);
     banner('制作完成 · ' + (outDef ? outDef.icon : '') + ' ×' + fmt(r.out * j.n));
     sfxFlush(2);
     toast('做好 ' + fmt(r.out * j.n) + ' ' + (outDef ? outDef.name : outItem));
     if (r.equip) sfxUnlock();
     persist(); renderBagPanel(); renderEquipPanel(); renderCraftPanel(); renderLive();
+  }
+  function setCraftPlan(rid, n) {
+    var r = recipeById(rid);
+    if (!r || !techUnlocked(r.tech) || (r.alch && !alchOpen()) || (r.cook && !cookOpen())) { toast('该制作尚未解锁'); return false; }
+    var add = clampInt(numOf(n), 1, CRAFT_PLAN_MAX);
+    if (craftPlan.rid !== rid) craftPlan = { rid: rid, left: add, done: 0 };
+    else craftPlan.left = clampInt(craftPlan.left + add, 0, CRAFT_PLAN_MAX);
+    craftPlan = normalizeCraftPlan(craftPlan);
+    if (!craftPlan.rid || craftPlan.left <= 0) { toast('制作计划数量无效'); return false; }
+    persist(); renderCraftPanel(); renderBagPanel(); renderLive();
+    toast('制作计划 · ' + r.name + ' ×' + fmt(craftPlan.left));
+    pumpCraftPlan();
+    return true;
+  }
+  function cancelCraftPlan() {
+    if (!craftPlan.rid && !craftPlan.left) { toast('当前没有制作计划'); return; }
+    craftPlan = freshCraftPlan();
+    persist(); renderCraftPanel(); renderLive();
+    toast('已停止自动制作 · 已入队材料不退还');
+  }
+  function pumpCraftPlan() {
+    var plan = normalizeCraftPlan(craftPlan);
+    if (!plan.rid || plan.left <= 0) return;
+    var r = recipeById(plan.rid);
+    if (!r || !techUnlocked(r.tech) || (r.alch && !alchOpen()) || (r.cook && !cookOpen())) {
+      craftPlan = freshCraftPlan();
+      return;
+    }
+    if (actionQueue.length >= queueCap()) return;
+    var can = craftTimes(r);
+    if (can < 1 || can >= 1000000000) return;
+    var n = Math.min(plan.left, can, CRAFT_PLAN_MAX);
+    if (n < 1) return;
+    if (r.cost && rawPoop < r.cost * n) return;
+    if (r.cost) takeRaw(r.cost * n);
+    Object.keys(r.mat || {}).forEach(function (id) { takeItem(id, r.mat[id] * n); });
+    craftPlan.left = clampInt(craftPlan.left - n, 0, CRAFT_PLAN_MAX);
+    actionQueue.push({ k: 'craft', rid: r.id, n: n, dur: craftDur(r, n), plan: true });
+    persist();
+    pumpActions();
+    renderCraftPanel(); renderBagPanel(); renderLive();
+    toast('自动制作 · ' + r.name + ' ×' + n + ' · 剩 ' + fmt(craftPlan.left));
   }
   function queueRowHtml(r, i, prefix, cls) {
     var bar = r.pending ? '<span class="cq-sub">' + r.time + '</span>' :
@@ -9103,11 +9148,12 @@
     });
   }
   function craftTick() {
-    if (!craftJobs.length) return;
+    if (!craftJobs.length) { pumpCraftPlan(); return; }
     var done = [];
     for (var i = craftJobs.length - 1; i >= 0; i--) if (craftJobLeft(craftJobs[i]) <= 0) done.unshift(craftJobs.splice(i, 1)[0]);
     if (done.length) { done.forEach(craftJobDone); pumpActions(); }
     else craftJobPaint();
+    pumpCraftPlan();
     renderLive();
   }
 
@@ -9410,6 +9456,7 @@
   }
 
   var craftTab = 'all';
+  var craftPlanUiBatch = CRAFT_PLAN_BATCH;
   function cookOpen() { return lv >= SYSTEM_LV.cook; }
   function craftCat(r) { return r.cook ? 'cook' : (r.alch ? 'alch' : (r.equip ? 'equip' : (r.id === 'towerkey' ? 'key' : 'mat'))); }
   function craftUpgradeHtml() {
@@ -9459,9 +9506,16 @@
     var tabs = '<div class="craft-tabs">' + cats.map(function (x) {
       return '<button type="button" class="craft-tab' + (craftTab === x[0] ? ' on' : '') + '" data-craft-tab="' + x[0] + '">' + x[1] + '</button>';
     }).join('') + '</div>';
-    if (craftTab === 'up') { $('craftBody').innerHTML = tabs + craftUpgradeHtml(); return; }
+    var cp = normalizeCraftPlan(craftPlan);
+    var cpRecipe = cp.rid ? recipeById(cp.rid) : null;
+    var planBar = '<div class="alch-note craft-plan-bar"><b>' + ICONS.craft + ' 自动制作</b>' +
+      '<span>点配方「自动」把数量加入计划，队列空闲时自动执行；材料在入队时扣除，停止不退还。</span>' +
+      '<label>每批 <input type="number" id="craftPlanBatch" min="1" max="' + CRAFT_PLAN_MAX + '" value="' + craftPlanUiBatch + '" style="width:56px"></label>' +
+      (cp.rid ? '<button type="button" class="ghost" data-plan-cancel>停止计划 · ' + esc(cpRecipe ? cpRecipe.name : cp.rid) + ' ×' + fmt(cp.left) + '</button>' : '') +
+      '</div>';
+    if (craftTab === 'up') { $('craftBody').innerHTML = tabs + planBar + craftUpgradeHtml(); return; }
     if (!list.length) {
-      $('craftBody').innerHTML = tabs +
+      $('craftBody').innerHTML = tabs + planBar +
         '<div class="empty-state craft-empty"><span class="em recipe-em">' + ICONS.recipe + '</span>' +
         (all.length ? '这一类暂无配方' : '暂无已解锁配方') +
         (all.length ? '' : '<div class="panel-next"><button type="button" class="ghost" data-craft-tech="1">去科技树解锁</button></div>') + '</div>';
@@ -9477,7 +9531,7 @@
           '<span>做限时料理，喝下后给便灵挂机加产；同一时间只保留一份，可续时长</span>' +
           (foodBuffText() ? '<em>' + esc(foodBuffText()) + '</em>' : '') + '</div>'
         : '');
-    $('craftBody').innerHTML = tabs + note +
+    $('craftBody').innerHTML = tabs + planBar + note +
       list.map(function (r) {
         var mats = r.mat || {}, times = craftTimes(r), can = times >= 1;
         var outDef = bagItemDef(r.outItem || r.id);
@@ -9510,6 +9564,7 @@
           '<button type="button" class="primary" data-craft="' + r.id + '" data-n="1"' + (can ? '' : ' disabled') + '>' +
           verb + ' 1 次</button>' +
           '<button type="button" class="ghost" data-craft="' + r.id + '" data-n="all"' + (can ? '' : ' disabled') + '>' + allLabel + '</button>' +
+          '<button type="button" class="ghost" data-craft-plan="' + r.id + '">自动 ×' + fmt(CRAFT_PLAN_BATCH) + '</button>' +
           '</div></div>';
       }).join('');
   }
@@ -9589,9 +9644,19 @@
   if ($('techBody')) $('techBody').addEventListener('click', onTechClick);
   if ($('spiritBody')) $('spiritBody').addEventListener('click', onTechClick);
 
+  $('craftBody').addEventListener('input', function (e) {
+    if (e.target && e.target.id === 'craftPlanBatch') craftPlanUiBatch = clampInt(numOf(e.target.value), 1, CRAFT_PLAN_MAX);
+  });
   $('craftBody').addEventListener('click', function (e) {
     var tab = e.target.closest ? e.target.closest('[data-craft-tab]') : null;
     if (tab) { craftTab = tab.getAttribute('data-craft-tab'); renderCraftPanel(); return; }
+    var cancel = e.target.closest ? e.target.closest('[data-plan-cancel]') : null;
+    if (cancel) { cancelCraftPlan(); return; }
+    var planBtn = e.target.closest ? e.target.closest('[data-craft-plan]') : null;
+    if (planBtn) {
+      setCraftPlan(planBtn.getAttribute('data-craft-plan'), craftPlanUiBatch);
+      return;
+    }
     var up = e.target.closest ? e.target.closest('[data-eup]') : null;
     if (up) { openEquipUp(up.getAttribute('data-eup')); return; }
     var btn = e.target.closest ? e.target.closest('[data-craft]') : null;
@@ -11115,7 +11180,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.9.91';
+  var LS_VER = '2026.12.9.92';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -11476,7 +11541,7 @@
     actionQueue = [];
     if (Array.isArray(d.aq)) d.aq.forEach(function (a) {
       if (!a || !a.k || actionQueue.length >= queueCap()) return;
-      if (a.k === 'craft' && recipeById(a.rid)) actionQueue.push({ k: 'craft', rid: a.rid, n: Math.max(1, numOf(a.n)), dur: Math.max(2, numOf(a.dur)) });
+      if (a.k === 'craft' && recipeById(a.rid)) actionQueue.push({ k: 'craft', rid: a.rid, n: Math.max(1, numOf(a.n)), dur: Math.max(2, numOf(a.dur)), plan: !!a.plan });
       if (a.k === 'research' && techById(a.id) && !tech[a.id]) actionQueue.push({ k: 'research', id: a.id });
       if (a.k === 'explore' && regionById(a.id)) actionQueue.push({ k: 'explore', id: a.id });
       if (a.k === 'tower' && typeof a.fIdx === 'number') actionQueue.push({ k: 'tower', fIdx: a.fIdx, opts: a.opts || {} });
@@ -11661,6 +11726,7 @@
     applySaveToMemory(o);
     exploreSettleOffline(Date.now(), true);
     exploreResumeFromSave();
+    pumpCraftPlan();
     refreshSaveView();
     if (msg) toast(msg);
     return true;
@@ -12634,6 +12700,7 @@
   var offlineRes = settleAuto();        /* 离线补算：先算再摆屎堆，视觉直接是最终状态 */
   exploreSettleOffline(Date.now(), true); /* 探索离线补算：只结算普通事件，不离线打 Boss */
   exploreResumeFromSave();               /* 上次在探索中刷新/关闭：按存档续跑 */
+  pumpCraftPlan();                       /* 上次留下的自动制作计划：队列空闲时续跑 */
   restorePile();
   if (offlineRes.made > 0) helperPop('💪');
   maybeShowOfflineCard(offlineRes);   /* 离线归来：结算卡统一交代时长/产量/上限 */

@@ -494,3 +494,33 @@ test('Boss 重复挑战按区域每日三次，首杀与重复奖励分离', () 
   assert.match(code, /lifeBossRepeat = clampInt\(lifeBossRepeat \+ 1/);
   assert.match(code, /bossLeft: rg \? bossDailyLeft\(rg\.id\) : 0/);
 });
+
+test('自动制作计划有设置/取消/泵送并接入制作队列与收益面板', () => {
+  assert.match(code, /var CRAFT_PLAN_MAX = 999;/);
+  assert.match(code, /var CRAFT_PLAN_BATCH = 10;/);
+  assert.match(code, /function setCraftPlan\(rid, n\)/);
+  assert.match(code, /function cancelCraftPlan\(\)/);
+  assert.match(code, /function pumpCraftPlan\(\)/);
+  assert.match(code, /craftPlan\.left = clampInt\(craftPlan\.left - n, 0, CRAFT_PLAN_MAX\)/);
+  assert.match(code, /actionQueue\.push\(\{ k: 'craft', rid: r\.id, n: n, dur: craftDur\(r, n\), plan: true \}\)/);
+  assert.match(code, /craftJobs\.push\(\{ rid: a\.rid, n: a\.n, dur: a\.dur \|\| craftDur\(r, a\.n\), t0: Date\.now\(\), plan: !!a\.plan \}\)/);
+  assert.match(code, /if \(j\.plan && craftPlan\.rid === j\.rid\) craftPlan\.done = clampInt\(craftPlan\.done \+ j\.n, 0, RES_MAX\)/);
+  assert.match(code, /if \(!craftJobs\.length\) \{ pumpCraftPlan\(\); return; \}/);
+  assert.match(code, /data-craft-plan/);
+  assert.match(code, /data-plan-cancel/);
+  assert.match(code, /craftPlanBatch/);
+  assert.match(code, /var craftPlanUiBatch = CRAFT_PLAN_BATCH;/);
+  assert.match(code, /e\.target\.id === 'craftPlanBatch'\) craftPlanUiBatch = clampInt\(numOf\(e\.target\.value\), 1, CRAFT_PLAN_MAX\)/);
+  assert.match(code, /setCraftPlan\(planBtn\.getAttribute\('data-craft-plan'\), craftPlanUiBatch\)/);
+  assert.match(code, /自动制作已接入/);
+  assert.doesNotMatch(code, /批量制作待下一步/);
+});
+
+test('自动制作计划随存档保留，刷新与云档恢复后续跑', () => {
+  assert.match(code, /craftPlan: \{ rid: craftPlan\.rid, left: craftPlan\.left, done: craftPlan\.done \}/);
+  assert.match(code, /jobs: craftJobs\.map\(function \(j\) \{ return \{ r: j\.rid, n: j\.n, d: j\.dur, t: j\.t0, p: j\.plan \? 1 : 0 \}; \}\)/);
+  assert.match(code, /plan: !!j\.p/);
+  assert.match(code, /plan: a\.plan \? 1 : 0/);
+  assert.match(code, /plan: !!a\.plan/);
+  assert.match(code, /exploreResumeFromSave\(\);\s*pumpCraftPlan\(\);/);
+});

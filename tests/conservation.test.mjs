@@ -158,3 +158,15 @@ test('每日任务改为核心循环，且不再全科技自动达标', () => {
   assert.match(src, /daily\.autoFlush \+= 1/);
   assert(!src.includes('daily.tech = Math.max(daily.tech, techGoal)'), '不能再靠全科技解锁白拿任务奖励');
 });
+
+test('自动制作计划只在入队时扣料，停止不退料、不重复扣料', () => {
+  const pump = blockAt('function pumpCraftPlan() {', '\n  function queueRowHtml', 'pumpCraftPlan');
+  assert.match(pump, /if \(r\.cost\) takeRaw\(r\.cost \* n\);/);
+  assert.match(pump, /Object\.keys\(r\.mat \|\| \{\}\)\.forEach\(function \(id\) \{ takeItem\(id, r\.mat\[id\] \* n\); \}\);/);
+  assert.match(pump, /craftPlan\.left = clampInt\(craftPlan\.left - n, 0, CRAFT_PLAN_MAX\)/);
+  assert.match(pump, /actionQueue\.push\(\{ k: 'craft'[\s\S]*?plan: true \}\)/);
+  assert.doesNotMatch(pump, /addRaw\(|addItem\(/, '泵送阶段不能凭空产出材料');
+  const cancel = blockAt('function cancelCraftPlan() {', '\n  function pumpCraftPlan', 'cancelCraftPlan');
+  assert.match(cancel, /craftPlan = freshCraftPlan\(\)/);
+  assert.doesNotMatch(cancel, /addRaw\(|addItem\(|takeRaw\(|takeItem\(/, '停止计划不能退还或再次扣除已入队材料');
+});

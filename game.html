@@ -1663,7 +1663,7 @@
   .alch-note.cook-note em { margin-left: auto; flex: none; font-style: normal; font-size: 9px; font-weight: 800; color: #9A6A2C; }
   .craft-card.cook { border-color: #DCC28C; background: linear-gradient(180deg,#FFFDF6,#FDF6E8); }
   .craft-own b { color: #7A4A22; font-variant-numeric: tabular-nums; }
-  .craft-btns { display: flex; gap: 8px; }
+  .craft-btns { display: flex; gap: 8px; flex-wrap: wrap; }
   .craft-btns button { flex: 1; padding: 7px 6px; font-size: 11px; }
   .craft-tabs { display: flex; gap: 5px; margin: 0 0 8px; padding: 3px; border-radius: 12px; background: #F2E3C8; }
   .craft-tab { flex: 1; padding: 6px 0; border-radius: 9px; font-size: 10.5px; font-weight: 800; color: #8A6038;
@@ -5019,7 +5019,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.9.91</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.9.92</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -5139,9 +5139,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.9.91.js"></script>
-<script src="cloud.2026.12.9.91.js"></script>
-<script src="game.2026.12.9.91.js"></script>
+<script src="config.2026.12.9.92.js"></script>
+<script src="cloud.2026.12.9.92.js"></script>
+<script src="game.2026.12.9.92.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {
