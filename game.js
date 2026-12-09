@@ -2457,10 +2457,56 @@
     }).join('');
   }
   var wishRevealPending = null;
+  var wishRevealData = null;
+  var wishRevealSeq = 0;
+  var wishRevealTimer = 0;
+  var wishFxReduce = false;
+  try { wishFxReduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) {}
+
+  function wishRarityCounts(res) {
+    var c = { C: 0, R: 0, E: 0, L: 0 };
+    res.forEach(function (x) { if (c[x.rarity] != null) c[x.rarity]++; });
+    return c;
+  }
+  function wishRevealNow() {
+    var d = wishRevealData, el = $('wishReveal');
+    if (!d || !el) return;
+    if (wishRevealTimer) { clearTimeout(wishRevealTimer); wishRevealTimer = 0; }
+    var res = d.res, times = d.times, cost = d.cost, best = d.best;
+    var gotSpirit = res.filter(function (x) { return x.spirit; }).length;
+    var neu = res.filter(function (x) { return x.spirit && x.neu; }).length;
+    var rc = wishRarityCounts(res);
+    var cnt = ['C', 'R', 'E', 'L'].filter(function (k) { return rc[k] > 0; }).map(function (k) {
+      return wishPoolOf(k).name + '×' + rc[k];
+    }).join(' ');
+    $('wrCards').className = 'wr-cards ' + (times > 1 ? 'ten' : 'one');
+    $('wrCards').innerHTML = wishRevealCards(res);
+    $('wrKicker').textContent = times > 1 ? '十连结伴 · 星辉汇聚' : '向便便之神祈愿';
+    $('wrTitle').textContent = best === 'L' ? '传说降临' : (best === 'E' ? '史诗共鸣' : '结伴降临');
+    $('wrTitle').classList.toggle('legend', best === 'L');
+    $('wrSub').textContent = (cost > 0 ? '消耗 ' + fmt(cost) + ' 璀璨' : '结伴符 · 必得未拥有伙伴') +
+      ' · 最高 ' + wishPoolOf(best).name + (cnt ? ' · ' + cnt : '') +
+      (gotSpirit ? ' · 伙伴 ' + gotSpirit + ' 位' : '') +
+      (neu ? ' · 新伙伴 ' + neu + ' 位' : '') +
+      ' · 距传说 ' + Math.max(0, 40 - wishPity) + ' 抽';
+    $('wrTake').textContent = times > 1 ? '收下这 10 份结伴' : '收下';
+    $('wrTake').style.display = '';
+    $('wrSkip').textContent = '关闭';
+    el.classList.remove('charging');
+    el.classList.add('revealed');
+    el.classList.toggle('legend', best === 'L');
+    if (best === 'L') sfxFlush(2);
+  }
   function closeWishReveal() {
     var el = $('wishReveal');
     if (!el || !el.classList.contains('show')) return;
-    el.classList.remove('show', 'legend');
+    if (wishRevealTimer) { clearTimeout(wishRevealTimer); wishRevealTimer = 0; }
+    wishRevealSeq++;
+    wishRevealData = null;
+    el.classList.remove('show', 'legend', 'charging', 'revealed');
+    el.setAttribute('aria-hidden', 'true');
+    $('wrTake').style.display = '';
+    $('wrSkip').textContent = '跳过';
     var pending = wishRevealPending;
     wishRevealPending = null;
     renderWishPanel(); renderBagPanel(); renderSkins(); renderEquipPanel();
@@ -2472,20 +2518,30 @@
     var best = wishBestRarity(res);
     var gotSpirit = res.filter(function (x) { return x.spirit; }).length;
     var neu = res.filter(function (x) { return x.spirit && x.neu; }).length;
-    $('wrCards').className = 'wr-cards ' + (times > 1 ? 'ten' : 'one');
-    $('wrCards').innerHTML = wishRevealCards(res);
-    $('wrKicker').textContent = times > 1 ? '十连结伴 · 星辉汇聚' : '向便便之神祈愿';
-    $('wrTitle').textContent = best === 'L' ? '传说降临' : (best === 'E' ? '史诗共鸣' : '结伴降临');
-    $('wrTitle').classList.toggle('legend', best === 'L');
-    $('wrSub').textContent = (cost > 0 ? '消耗 ' + fmt(cost) + ' 璀璨' : '结伴符 · 必得未拥有伙伴') +
-      ' · 最高 ' + wishPoolOf(best).name + (gotSpirit ? ' · 伙伴 ' + gotSpirit + ' 位' : '') +
-      (neu ? ' · 新伙伴 ' + neu + ' 位' : '');
-    $('wrTake').textContent = times > 1 ? '收下这 10 份结伴' : '收下';
-    wishRevealPending = { msg: '结伴 ' + times + ' 次 · 最高 ' + wishPoolOf(best).name + (gotSpirit ? ' · 伙伴 ' + gotSpirit + ' 位' : '') };
-    el.classList.add('show');
+    var seq = ++wishRevealSeq;
+    if (wishRevealTimer) clearTimeout(wishRevealTimer);
+    wishRevealData = { res: res, times: times, cost: cost, best: best };
+    $('wrCards').className = 'wr-cards';
+    $('wrCards').innerHTML = '';
+    $('wrKicker').textContent = '星辉正在汇聚';
+    $('wrTitle').textContent = '祈愿中';
+    $('wrSub').textContent = '……';
+    $('wrTake').style.display = 'none';
+    $('wrSkip').textContent = '跳过';
+    $('wrChargeTitle').textContent = best === 'L' ? '传说气息正在靠近…' :
+      (best === 'E' ? '史诗星辉正在回应…' : '星辉汇聚');
+    $('wrChargeSub').textContent = times > 1 ? '十道星辉正在依次点亮' : '正在回应你的祈愿…';
+    wishRevealPending = { msg: '结伴 ' + times + ' 次 · 最高 ' + wishPoolOf(best).name +
+      (gotSpirit ? ' · 伙伴 ' + gotSpirit + ' 位' : '') + (neu ? ' · 新伙伴 ' + neu + ' 位' : '') };
+    el.classList.remove('revealed');
+    el.classList.add('show', 'charging');
     el.classList.toggle('legend', best === 'L');
+    el.setAttribute('aria-hidden', 'false');
     sfxUnlock();
-    if (best === 'L') setTimeout(function () { if (el.classList.contains('show')) sfxFlush(2); }, 520);
+    var wait = wishFxReduce ? 30 : (best === 'L' ? 1500 : (times > 1 ? 1050 : 820));
+    wishRevealTimer = setTimeout(function () {
+      if (seq === wishRevealSeq) wishRevealNow();
+    }, wait);
     return true;
   }
   function wishDraw(times) {
@@ -2505,10 +2561,25 @@
     }
   }
   var wishTakeBtn = $('wrTake');
-  if (wishTakeBtn) wishTakeBtn.onclick = function (e) { e.stopPropagation(); closeWishReveal(); };
+  if (wishTakeBtn) wishTakeBtn.onclick = function (e) {
+    e.stopPropagation();
+    var el = $('wishReveal');
+    if (el && el.classList.contains('charging')) wishRevealNow();
+    else closeWishReveal();
+  };
+  var wishSkipBtn = $('wrSkip');
+  if (wishSkipBtn) wishSkipBtn.onclick = function (e) {
+    e.stopPropagation();
+    var el = $('wishReveal');
+    if (el && el.classList.contains('charging')) wishRevealNow();
+    else closeWishReveal();
+  };
   var wishRevealEl = $('wishReveal');
   if (wishRevealEl) wishRevealEl.addEventListener('click', function (e) {
-    if (!e.target.closest || !e.target.closest('.wr-take')) closeWishReveal();
+    if (e.target.closest && e.target.closest('.wr-take')) return;
+    if (e.target.closest && e.target.closest('.wr-skip')) return;
+    if (this.classList.contains('charging')) { wishRevealNow(); return; }
+    closeWishReveal();
   });
   function renderWishPanel() {
     var el = $('wishBody'); if (!el) return;
@@ -10613,7 +10684,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.9.85';
+  var LS_VER = '2026.12.9.86';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -11460,7 +11531,8 @@
     var def = d ? d.def : (mem ? mem.def : 0);
     var skin = d ? d.skin : (mem ? mem.skin : 'classic');
     var has = !!(d || mem);
-    var html = '<div class="pc-top"><span class="pc-ava">' + esc(pcName[0] || '玩') + '</span>' +
+    var pcAva = d && d.skin ? skinIcon(skinById(d.skin)) : esc(pcName[0] || '玩');
+    var html = '<div class="pc-top"><span class="pc-ava' + (d && d.skin ? ' pc-ava-sk' : '') + '">' + pcAva + '</span>' +
       '<div class="pc-id"><b>' + esc(pcName) + '</b><span class="set-sub">' + (has ? pcSkinName(skin) + ' · Lv.' + (lv || 1) : '暂无公开资料') + '</span></div>' +
       '<button type="button" class="pc-x" id="pcClose" aria-label="关闭">×</button></div>';
     html += '<div class="pc-grid">' +
@@ -11530,11 +11602,47 @@
     btn.disabled = left > 0;
     btn.textContent = left > 0 ? left + 's' : '发送';
   }
+  var CHAT_AV_CACHE = {}, chatAvBusy = {}, chatAvRefreshTimer = 0;
+  function chatProfileSkin(uid) {
+    var p = uid && CHAT_AV_CACHE[uid];
+    return p && p.skin ? p.skin : '';
+  }
+  function chatAvRefresh() {
+    if (chatAvRefreshTimer) clearTimeout(chatAvRefreshTimer);
+    chatAvRefreshTimer = setTimeout(function () {
+      chatAvRefreshTimer = 0;
+      if (!$('chatPage') || !$('chatPage').classList.contains('show')) return;
+      if (chatTab === 'dm' && !chatPeer) renderDmList();
+      else refreshChat();
+    }, 140);
+  }
+  function primeChatAvatars(uids) {
+    if (!window.CloudAuth || !CloudAuth.profileGet) return;
+    var need = [];
+    (uids || []).forEach(function (uid) {
+      uid = String(uid || '');
+      if (!uid || uid === chatMyUid || uid === chatAnonId || CHAT_AV_CACHE[uid] || chatAvBusy[uid]) return;
+      if (need.indexOf(uid) < 0) need.push(uid);
+    });
+    if (!need.length) return;
+    need.slice(0, 8).forEach(function (uid) {
+      chatAvBusy[uid] = 1;
+      CloudAuth.profileGet(uid).then(function (d) {
+        chatAvBusy[uid] = 0;
+        CHAT_AV_CACHE[uid] = { skin: (d && d.skin) ? String(d.skin) : '', ts: Date.now() };
+        chatAvRefresh();
+      }).catch(function () {
+        chatAvBusy[uid] = 0;
+        CHAT_AV_CACHE[uid] = { skin: '', ts: Date.now() };
+      });
+    });
+  }
   function chatAv(name, uid) {
     var self = (name && chatMine && name === chatMine) ||
       (uid && ((chatMyUid && uid === chatMyUid) || (chatAnonId && uid === chatAnonId)));
     var a = self && typeof avatarGet === 'function' ? avatarGet() : null;
     var emoji = a ? a.e : '', bg = a ? (a.b || '#F3E7CF') : '';
+    var skinId = (!self && uid) ? chatProfileSkin(uid) : '';
     if (!emoji) {
       var seed = String(uid || name || '?'), h = 0;
       for (var i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
@@ -11544,6 +11652,10 @@
       bg = bs[(h >>> 5) % bs.length];
     }
     var attr = (!self && uid) ? ' tap" data-uid="' + esc(uid) + '" data-nm="' + esc(name) + '" title="私聊 ' + esc(name) : '';
+    if (skinId) {
+      var sk = skinById(skinId);
+      return '<span class="cav cav-sk' + attr + '" style="background:' + bg + '">' + skinIcon(sk) + '</span>';
+    }
     return '<span class="cav' + attr + '" style="background:' + bg + '">' + emoji + '</span>';
   }
   function chatPeers() {
@@ -11618,6 +11730,7 @@
     if (!box) return;
     pullChatInbox(function (changed) { if (changed && chatTab === 'dm' && !chatPeer) renderDmList(); });
     var peers = chatPeers();
+    primeChatAvatars(peers.map(function (p) { return p.uid; }));
     box.innerHTML = '<div class="chat-note">私聊记录</div>' + (peers.length ? '<div class="dm-list">' + peers.map(function (p) {
         return '<div class="dm-item" data-dm="' + esc(p.uid) + '" data-nm="' + esc(p.name) + '">' +
           chatAv(p.name, p.uid) + '<b>' + esc(p.name) + '</b><span style="color:#A8763E">进入 ›</span></div>';
@@ -11640,6 +11753,7 @@
   }
   function chatBubbles(list) {
     if (!list.length) return '<div class="chat-note">还没人说话，来第一句？</div>';
+    primeChatAvatars(list.map(function (m) { return m.uid; }));
     /* 一堆历史邀请只让最新那条能点，旧的留文字，免得点进过期房 */
     var lastIv = 0;
     list.forEach(function (m) { if (/房间码\s*[A-Z0-9]{5}/.test(m.body || '')) lastIv = Math.max(lastIv, m.id || 0); });
@@ -11648,7 +11762,7 @@
       var mine = chatLogged && chatAnonId && m.uid === chatAnonId;
       var nm = mine ? chatMine : m.name;
       var self = nm === chatMine;
-      return '<div class="cm' + (self ? ' me' : '') + '">' + chatAv(nm, self || chatTab === 'dm' ? '' : (m.uid || '')) +
+      return '<div class="cm' + (self ? ' me' : '') + '">' + chatAv(nm, self ? '' : (m.uid || '')) +
         '<div class="cbd"><span class="cnm"><button type="button" class="cnm-btn" data-pc="' + esc(self ? '' : (m.uid || '')) + '" data-nm="' + esc(nm) + '">' + esc(nm) + '</button><i class="ct">' + chatTime(m.t) + '</i></span>' +
         '<span class="ctx">' + esc(m.body) + '</span>' +
         (function () { var iv = /房间码\s*([A-Z0-9]{5})/.exec(m.body || ''); return (iv && (m.id || 0) === lastIv) ? '<button type="button" class="chat-join" data-joinroom="' + iv[1] + '">加入队伍</button>' : ''; })() +
