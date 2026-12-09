@@ -5,8 +5,8 @@
 
 ## 关键地址（当前生效）
 - 游戏短地址：`https://kegaiisyou.github.io/la-shi/`
-- 游戏本体（当前线上）：`https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.9.86.html`
-- **当前线上版本：v2026.12.9.86**（以线上 `version.json` 为准）
+- 游戏本体（当前线上）：`https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.9.87.html`
+- **当前线上版本：v2026.12.9.87**（以线上 `version.json` 为准）
 - 交接文档：`docs/AI-交接文档.md`（当前状态、接口、发版、技术债）
 - 后端：Supabase（ref `onzuouiehptrgpzsdsrt`，新加坡区域）；静态托管仍在 CloudBase
 - 豆包笔记体系：本仓库 `docs/vault/`（总览/版本/联机/数据/踩坑/待办 六篇，仅历史参考，已落后于 `.86`）
@@ -677,3 +677,11 @@
 - 新增 `CHAT_AV_CACHE` 与 `primeChatAvatars()` 预取（单次最多 8 个 uid），返回后 debounce 刷新，避免聊天列表逐条请求。
 - 数据库版本通过已登录 Supabase 控制台 SQL Editor 更新到 `.86`，并新增 `supabase/migrations/0007_version_2026_12_9_86.sql` 固化同一段 UPSERT。
 - `scripts/check-consistency.sh` 输出 `PASS 本地 / 线上 / 数据库三方一致`。
+
+## v2026.12.9.87 · 账号恢复 + 内容全量接入
+- 修复刷新/匿名会话变化后“所有账号被重置、从头开始”：`CloudAuth.savePull()` 读空时用 `ls_cred` 静默重登并刷新 `ls_users.anon_uid`，再重读云档；自动重登成功后补拉一次存档。
+- 启动时若本机仍有记住的账号、静默重登未完成，`doCloudPull` 返回 `wait-login`，不再先写空白档；只有确认无凭据或重登失败才走新账号流程。
+- 便灵 `SKINS` 从 23 增至 33；10 只新便灵立绘与四段分层图全部接入，抽卡池、风味便便、后勤原型同步。
+- 装备从 140 增至 150；10 件新便灵专属装备为单件成型套（`max:1`），带独立名称、强化核心、配方与套装图鉴条目。
+- 配方从 35 增至 86：新增 20 药水、21 料理、10 专属装备配方；50 个消耗品物品定义、背包图标、战斗/挂机效果与快捷槽均已接入。
+- 新增 `supabase/migrations/0008_version_2026_12_9_87.sql`；数据库 `ls_meta.version` 更新到 `.87`。

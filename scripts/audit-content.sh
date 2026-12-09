@@ -16,23 +16,32 @@ const ids=b=>(b.match(/id:\s*'[^']+'/g)||[]).map(x=>x.match(/'([^']+)'/)[1]);
 const skins=ids(block('var SKINS = ['));
 const recipes=ids(block('var RECIPES = ['));
 const baseEquip=ids(block('var EQUIP_ITEMS = ['));
+const uniEquip=[...new Set((s.match(/id:\s*'uni_[a-z]+'/g)||[]).map(x=>x.match(/'([^']+)'/)[1]))];
 const osEquip=[...new Set((s.match(/id:\s*'os_[a-z]+_[a-z]+'/g)||[]).map(x=>x.match(/'([^']+)'/)[1]))];
 const osSets=[...new Set(osEquip.map(x=>x.replace(/_(weapon|armor|head|shoes|amulet)$/,'')))];
 console.log('便灵 SKINS:',skins.length,'->',skins.join(', '));
-console.log('装备件数:',baseEquip.length+osEquip.length,'= 基础',baseEquip.length,'+ 套装',osEquip.length);
-console.log('套装数:',5+osSets.length,'= 基础 5 + os',osSets.length);
+console.log('装备件数:',baseEquip.length+uniEquip.length+osEquip.length,'= 基础',baseEquip.length,'+ 专属',uniEquip.length,'+ 套装',osEquip.length);
+console.log('套装数:',5+osSets.length+uniEquip.length,'= 基础 5 + os',osSets.length,'+ 专属',uniEquip.length);
 console.log('配方 RECIPES:',recipes.length);
 JS
 
 echo
 if [ -f assets/generated/catalog_spirits.json ]; then
 python3 - <<'PY'
-import json,glob
+import json,glob,re
+game=open('game.js',encoding='utf-8').read()
+ids=set(re.findall(r"id:\s*'([^']+)'",game))
 s=json.load(open('assets/generated/catalog_spirits.json'))['spirits']
-print('生成但未接入的便灵:',len(s),'->',', '.join(x['name'] for x in s))
+miss=[x['name'] for x in s if x['id'] not in ids or not glob.glob('assets/art/s_%s.webp'%x['id'])]
+print('已接入便灵:',len(s)-len(miss),'/',len(s), ('；未接入: '+', '.join(miss)) if miss else '')
 c=json.load(open('assets/generated/consumables/catalog.json'))
-print('生成但未接入的消耗品:',len(c['potions'])+len(c['dishes']),'= 药水',len(c['potions']),'+ 料理',len(c['dishes']))
-print('便灵装备素材:',len(glob.glob('assets/generated/equipment/*.png')),'件')
+allc=c['potions']+c['dishes']
+miss=[x['name'] for x in allc if x['id'] not in ids]
+print('已接入消耗品:',len(allc)-len(miss),'/',len(allc), ('；未接入: '+', '.join(miss)) if miss else '')
+eq=json.load(open('assets/generated/catalog_equipment.json'))['equipment']
+art={x.split('/')[-1] for x in glob.glob('assets/art/u_*.webp')}
+miss=['u_%s.webp'%x['id'] for x in eq if 'u_%s.webp'%x['id'] not in art]
+print('便灵装备素材:',len(eq),'件；未接入:',len(miss))
 PY
 else
   echo 'assets/generated 不存在（可能被清理或换了机器）'

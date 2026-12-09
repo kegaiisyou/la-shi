@@ -621,14 +621,39 @@
     }).catch(function () { return false; });
   }
 
-  function savePull() {
-    if (!cloud) return Promise.resolve(null);
+  function pullSaveRaw() {
     return self().then(function (w) {
       if (!w || !w.logged) return null;
       return send(db.from('ls_save').select('data').eq('uid', w.uid).limit(1));
     }).then(function (res) {
       var r = (res.data || [])[0];
       return (r && r.data) ? r.data : null;
+    }).catch(function () { return null; });
+  }
+
+  /* 刷新后 Supabase 匿名会话可能换了一个 uid，而 ls_me 仍记着旧账号；
+     旧存档的 RLS 只认“当前匿名 uid”，于是读回空档、玩家看起来被重置。
+     这里用本机记住的用户名/密码静默重登一次，把账号重新绑到当前匿名 uid，再重读一次。 */
+  var saveRepairing = false;
+  function repairSaveOwnership() {
+    if (saveRepairing) return Promise.resolve(false);
+    var cred = savedCred(), m = me();
+    if (!cred || !m || !m.user) return Promise.resolve(false);
+    saveRepairing = true;
+    return login(cred.u, cred.p, true).then(function (r) {
+      return !!(r && r.ok);
+    }, function () { return false; }).then(function (ok) {
+      saveRepairing = false;
+      return ok;
+    });
+  }
+  function savePull() {
+    if (!cloud) return Promise.resolve(null);
+    return pullSaveRaw().then(function (d) {
+      if (d) return d;
+      return repairSaveOwnership().then(function (ok) {
+        return ok ? pullSaveRaw() : null;
+      });
     }).catch(function () { return null; });
   }
 

@@ -156,7 +156,18 @@
     { id:'magnet',  name:'磁铁屎',   need:95000, needC:55, body:'#6FF5B0', dark:'#1E8C58', light:'#C9FFE2', blush:'#7CFFC4', deco:'star', glow:'#2BF59B', worth:22, art:'neon',    hue:'280deg' },
     { id:'mirror',  name:'镜面屎',   need:180000, needC:60, body:'#BFE7F7', dark:'#5C93B0', light:'#FFFFFF', blush:'#FFC6DA', deco:'star', glow:'#9FE4FF', worth:32, art:'diamond', hue:'155deg' },
     { id:'orb',     name:'星尘屎',   need:350000, needC:70, body:'#3E3A78', dark:'#171436', light:'#8F86E0', blush:'#C6A8FF', deco:'star', glow:'#7C6BFF', worth:48, art:'galaxy',  hue:'-35deg' },
-    { id:'void',    name:'虚空屎',  need:700000, body:'#14121F', dark:'#000000', light:'#6B5BC7', blush:'#B14BFF', deco:'star', glow:'#B14BFF', worth:78 }
+    { id:'void',    name:'虚空屎',  need:700000, body:'#14121F', dark:'#000000', light:'#6B5BC7', blush:'#B14BFF', deco:'star', glow:'#B14BFF', worth:78 },
+    /* 2026.12.9.87 接入：10 只新便灵（结伴/活动获取，不参与旧档 need 自动解锁） */
+    { id:'mocha',   name:'摩卡', need:0, body:'#7A4A2E', dark:'#3F2415', light:'#C58D63', blush:'#E8A184', worth:3.2,  glow:'#FFB46B' },
+    { id:'hotpot',  name:'红汤', need:0, body:'#B8462F', dark:'#651B12', light:'#F07A52', blush:'#FFB09A', worth:3.2,  glow:'#FF6B3A' },
+    { id:'icecream',name:'冰冰', need:0, body:'#8CCDEC', dark:'#447796', light:'#E4F7FF', blush:'#B7DDF5', worth:3.2,  glow:'#9FE4FF' },
+    { id:'gamer',   name:'像素', need:0, body:'#5B6BD6', dark:'#2A327A', light:'#A6B2FF', blush:'#FFB3C8', worth:8.5,  glow:'#7C8BFF' },
+    { id:'bookworm',name:'墨墨', need:0, body:'#6A4A8E', dark:'#33204F', light:'#B895D8', blush:'#E2A9D0', worth:3.2,  glow:'#B68CFF' },
+    { id:'flower',  name:'花花', need:0, body:'#5CB48A', dark:'#2E7A56', light:'#B3F0CE', blush:'#FFB6C9', worth:8.5,  glow:'#8CFFC2' },
+    { id:'music',   name:'音浪', need:0, body:'#D07A3A', dark:'#7A3A12', light:'#FFC47A', blush:'#FFB0A0', worth:8.5,  glow:'#FFB347' },
+    { id:'bee',     name:'齿轮', need:0, body:'#D6A72E', dark:'#79540A', light:'#FFE08A', blush:'#FFC08A', worth:28,   glow:'#FFD24A' },
+    { id:'cloud',   name:'云云', need:0, body:'#8FA6C7', dark:'#4C5E7A', light:'#DEE8F5', blush:'#FFC2D2', worth:3.2,  glow:'#B9D8FF' },
+    { id:'moon',    name:'月月', need:0, body:'#3E3A78', dark:'#171436', light:'#B9A8FF', blush:'#E0B6FF', worth:28,   glow:'#A78BFF' }
   ];
   /* 每种便便的专属氛围特效：站在那儿就有动静，挤的时候会崩火星 */
   var SKIN_FX = {
@@ -182,7 +193,17 @@
     magnet:  { signature:'star', type:'star',  rate: 12, cols:['#6FF5B0','#2BF59B','#FFFFFF'], spd:[8,24], size:[2,4], rise:1 },
     mirror:  { signature:'star', type:'star',  rate: 14, cols:['#FFFFFF','#9FE4FF','#DFF6FF'], spd:[10,30], size:[2,4.4], rise:1 },
     orb:     { signature:'star', type:'star',  rate: 14, cols:['#B9A8FF','#7C6BFF','#FFFFFF'], spd:[8,26], size:[2,4.6], rise:1 },
-    void:    { signature:'star', type:'star',  rate: 12, cols:['#B14BFF','#6B5BC7','#FFFFFF'], spd:[6,20], size:[1.4,3.2], rise:1 }
+    void:    { signature:'star', type:'star',  rate: 12, cols:['#B14BFF','#6B5BC7','#FFFFFF'], spd:[6,20], size:[1.4,3.2], rise:1 },
+    mocha:   { signature:'mote', type:'mote',  rate: 6,  cols:['rgba(255,214,170,1)','rgba(197,141,99,1)'], spd:[6,18], size:[1.6,3.0], rise:1 },
+    hotpot:  { type:'ember', rate: 10, signature:'ember', cols:['#FFD98A','#FF7A45','#FF4A1E'], spd:[8,26], size:[1.8,3.6], rise:1 },
+    icecream:{ signature:'frost', type:'mote', rate: 8, cols:['rgba(226,246,255,1)','rgba(159,228,255,1)'], spd:[4,14], size:[1.8,3.6], rise:0 },
+    gamer:   { signature:'star', type:'star',  rate: 10, cols:['#A6B2FF','#7C8BFF','#FFFFFF'], spd:[12,34], size:[2,4], rise:1 },
+    bookworm:{ signature:'mote', type:'mote',  rate: 7,  cols:['rgba(226,200,255,1)','rgba(184,149,216,1)'], spd:[6,20], size:[1.6,3.2], rise:1 },
+    flower:  { signature:'star', type:'mote',  rate: 8,  cols:['#B3F0CE','#FFB6C9','#FFFFFF'], spd:[8,22], size:[1.8,3.4], rise:1 },
+    music:   { signature:'star', type:'star',  rate: 10, cols:['#FFC47A','#FFB347','#FFFFFF'], spd:[14,38], size:[2,4], rise:1 },
+    bee:     { signature:'star', type:'star',  rate: 13, cols:['#FFE08A','#FFD24A','#FFFFFF'], spd:[16,40], size:[2.2,4.2], rise:1 },
+    cloud:   { signature:'circle', type:'mote', rate: 7, cols:['#DEE8F5','#B9D8FF','#FFFFFF'], spd:[4,16], size:[2,4], rise:1 },
+    moon:    { type:'ember', rate: 12, signature:'ember', cols:['#B9A8FF','#A78BFF','#FFFFFF'], spd:[6,20], size:[1.8,3.8], rise:1 }
   };
   var curSkin = 'classic';
   try { curSkin = localStorage.getItem('ls_skin') || 'classic'; } catch (e) {}
@@ -228,7 +249,9 @@
     classic:'balance', gold:'balance', jade:'idle', ice:'burst', grape:'idle', lava:'burst',
     rainbow:'balance', shades:'harvest', super:'burst', candy:'balance', neon:'burst',
     mecha:'auto', galaxy:'auto', diamond:'auto', dragon:'burst', ghost:'gourmet', void:'legend',
-    popcorn:'burst', bubble:'balance', clock:'idle', magnet:'harvest', mirror:'lucky', orb:'auto'
+    popcorn:'burst', bubble:'balance', clock:'idle', magnet:'harvest', mirror:'lucky', orb:'auto',
+    mocha:'gourmet', hotpot:'burst', icecream:'burst', gamer:'auto', bookworm:'harvest',
+    flower:'gourmet', music:'lucky', bee:'auto', cloud:'balance', moon:'legend'
   };
   var ARCH_SKILLS = {
     balance: [{ n:'均衡挤压', d:'挤压速度 +8%', k:'squeeze', v:0.08 },
@@ -1836,7 +1859,100 @@
     { id: 'potion_guard', name: '铁壁药水', icon: itemPic('crystal'), out: 1, outItem: 'potion_guard', alch: true, lvNeed: 26, dur: 120,
       cost: 9000, mat: { gold: 1, crystal: 1 }, desc: '黄金便便 ×1 + 虚空结晶 ×1；战斗中喝下，接下来 3 回合受到伤害 -40%' },
     { id: 'potion_cleanse', name: '净化药水', icon: itemPic('s_diamond'), out: 1, outItem: 'potion_cleanse', alch: true, lvNeed: 30, dur: 150,
-      cost: 15000, mat: { diamond: 2, essence: 2 }, desc: '钻石 ×2 + 精华 ×2；战斗中喝下，清除中毒并回复 15% 生命' }
+      cost: 15000, mat: { diamond: 2, essence: 2 }, desc: '钻石 ×2 + 精华 ×2；战斗中喝下，清除中毒并回复 15% 生命' },
+    /* 2026.12.9.87 药水/料理/专属装备全量配方 */
+    { id: 'brew_swift', name: '迅捷药水', icon: itemPic('potion_swift'), out: 1, outItem: 'potion_swift', alch: true, lvNeed: 20, dur: 60,
+      cost: 2500, mat: { compressed: 5, shards: 4 }, desc: '迅捷药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
+    { id: 'brew_regen', name: '再生药水', icon: itemPic('potion_regen'), out: 1, outItem: 'potion_regen', alch: true, lvNeed: 22, dur: 65,
+      cost: 3200, mat: { dry: 5, shards: 4 }, desc: '再生药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
+    { id: 'brew_shield', name: '护盾药水', icon: itemPic('potion_shield'), out: 1, outItem: 'potion_shield', alch: true, lvNeed: 24, dur: 70,
+      cost: 4000, mat: { compressed: 6, shards: 5 }, desc: '护盾药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
+    { id: 'brew_antidote', name: '解毒药水', icon: itemPic('potion_antidote'), out: 1, outItem: 'potion_antidote', alch: true, lvNeed: 18, dur: 75,
+      cost: 1800, mat: { tissue: 3, shards: 3 }, desc: '解毒药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
+    { id: 'brew_wake', name: '醒神药水', icon: itemPic('potion_wake'), out: 1, outItem: 'potion_wake', alch: true, lvNeed: 18, dur: 80,
+      cost: 1800, mat: { moss: 6, shards: 3 }, desc: '醒神药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
+    { id: 'brew_luck', name: '幸运药水', icon: itemPic('potion_luck'), out: 1, outItem: 'potion_luck', alch: true, lvNeed: 22, dur: 85,
+      cost: 3000, mat: { compressed: 6, shards: 5 }, desc: '幸运药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
+    { id: 'brew_fireres', name: '火抗药水', icon: itemPic('potion_fireres'), out: 1, outItem: 'potion_fireres', alch: true, lvNeed: 24, dur: 90,
+      cost: 4000, mat: { dry: 6, shards: 5 }, desc: '火抗药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
+    { id: 'brew_iceres', name: '冰抗药水', icon: itemPic('potion_iceres'), out: 1, outItem: 'potion_iceres', alch: true, lvNeed: 24, dur: 95,
+      cost: 4000, mat: { dry: 6, shards: 5 }, desc: '冰抗药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
+    { id: 'brew_thunderres', name: '雷抗药水', icon: itemPic('potion_thunderres'), out: 1, outItem: 'potion_thunderres', alch: true, lvNeed: 26, dur: 100,
+      cost: 5500, mat: { fertilizer: 2, shards: 7 }, desc: '雷抗药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
+    { id: 'brew_darkres', name: '暗抗药水', icon: itemPic('potion_darkres'), out: 1, outItem: 'potion_darkres', alch: true, lvNeed: 26, dur: 105,
+      cost: 5500, mat: { fertilizer: 2, shards: 7 }, desc: '暗抗药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
+    { id: 'brew_lifesteal', name: '吸血药水', icon: itemPic('potion_lifesteal'), out: 1, outItem: 'potion_lifesteal', alch: true, lvNeed: 28, dur: 110,
+      cost: 7000, mat: { dry: 8, essence: 1 }, desc: '吸血药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
+    { id: 'brew_thorns', name: '反伤药水', icon: itemPic('potion_thorns'), out: 1, outItem: 'potion_thorns', alch: true, lvNeed: 28, dur: 115,
+      cost: 7000, mat: { compressed: 10, essence: 1 }, desc: '反伤药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
+    { id: 'brew_magic', name: '法强药水', icon: itemPic('potion_magic'), out: 1, outItem: 'potion_magic', alch: true, lvNeed: 30, dur: 120,
+      cost: 9000, mat: { fertilizer: 3, essence: 2 }, desc: '法强药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
+    { id: 'brew_crit', name: '暴击药水', icon: itemPic('potion_crit'), out: 1, outItem: 'potion_crit', alch: true, lvNeed: 30, dur: 125,
+      cost: 9000, mat: { dry: 10, essence: 2 }, desc: '暴击药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
+    { id: 'brew_dodge', name: '闪避药水', icon: itemPic('potion_dodge'), out: 1, outItem: 'potion_dodge', alch: true, lvNeed: 32, dur: 130,
+      cost: 11000, mat: { tissue: 8, crystal: 1 }, desc: '闪避药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
+    { id: 'brew_revive', name: '复活药水', icon: itemPic('potion_revive'), out: 1, outItem: 'potion_revive', alch: true, lvNeed: 34, dur: 135,
+      cost: 16000, mat: { gold: 1, essence: 3 }, desc: '复活药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
+    { id: 'brew_time', name: '时空药水', icon: itemPic('potion_time'), out: 1, outItem: 'potion_time', alch: true, lvNeed: 36, dur: 140,
+      cost: 20000, mat: { gold: 2, crystal: 2 }, desc: '时空药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
+    { id: 'brew_void', name: '虚空药水', icon: itemPic('potion_void'), out: 1, outItem: 'potion_void', alch: true, lvNeed: 38, dur: 145,
+      cost: 26000, mat: { gold: 3, crystal: 3 }, desc: '虚空药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
+    { id: 'brew_brilliant', name: '璀璨药水', icon: itemPic('potion_brilliant'), out: 1, outItem: 'potion_brilliant', alch: true, lvNeed: 42, dur: 150,
+      cost: 45000, mat: { gold: 5, diamond: 2, brilliant: 1 }, desc: '璀璨药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
+    { id: 'brew_ultimate', name: '终极便灵药', icon: itemPic('potion_ultimate'), out: 1, outItem: 'potion_ultimate', alch: true, lvNeed: 46, dur: 155,
+      cost: 90000, mat: { gold: 10, diamond: 5, brilliant: 3 }, desc: '终极便灵药；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
+    { id: 'cook_biscuit', name: '压缩饼干', icon: itemPic('dish_biscuit'), out: 1, outItem: 'dish_biscuit', cook: true, lvNeed: 18, dur: 40,
+      cost: 1200, mat: { compressed: 2 }, desc: '压缩饼干；烹饪台产出，提前放入装备栏料理槽' },
+    { id: 'cook_roll', name: '面巾纸春卷', icon: itemPic('dish_roll'), out: 1, outItem: 'dish_roll', cook: true, lvNeed: 19, dur: 48,
+      cost: 1600, mat: { tissue: 2, compressed: 1 }, desc: '面巾纸春卷；烹饪台产出，提前放入装备栏料理槽' },
+    { id: 'cook_bricktoast', name: '干粪砖烤饼', icon: itemPic('dish_bricktoast'), out: 1, outItem: 'dish_bricktoast', cook: true, lvNeed: 20, dur: 56,
+      cost: 2200, mat: { dry: 2, compressed: 1 }, desc: '干粪砖烤饼；烹饪台产出，提前放入装备栏料理槽' },
+    { id: 'cook_salad', name: '有机肥沙拉', icon: itemPic('dish_salad'), out: 1, outItem: 'dish_salad', cook: true, lvNeed: 21, dur: 64,
+      cost: 3000, mat: { fertilizer: 1, moss: 3 }, desc: '有机肥沙拉；烹饪台产出，提前放入装备栏料理槽' },
+    { id: 'cook_dustcookie', name: '塔尘曲奇', icon: itemPic('dish_dustcookie'), out: 1, outItem: 'dish_dustcookie', cook: true, lvNeed: 22, dur: 72,
+      cost: 3500, mat: { towerdust: 3, compressed: 1 }, desc: '塔尘曲奇；烹饪台产出，提前放入装备栏料理槽' },
+    { id: 'cook_noodle', name: '塔纹拉面', icon: itemPic('dish_noodle'), out: 1, outItem: 'dish_noodle', cook: true, lvNeed: 23, dur: 80,
+      cost: 4200, mat: { towerrune: 2, tissue: 2 }, desc: '塔纹拉面；烹饪台产出，提前放入装备栏料理槽' },
+    { id: 'cook_ember', name: '塔烬烤串', icon: itemPic('dish_ember'), out: 1, outItem: 'dish_ember', cook: true, lvNeed: 24, dur: 88,
+      cost: 5000, mat: { towerember: 2, dry: 2 }, desc: '塔烬烤串；烹饪台产出，提前放入装备栏料理槽' },
+    { id: 'cook_core', name: '塔核汤圆', icon: itemPic('dish_core'), out: 1, outItem: 'dish_core', cook: true, lvNeed: 25, dur: 96,
+      cost: 6000, mat: { towercore: 1, fertilizer: 1 }, desc: '塔核汤圆；烹饪台产出，提前放入装备栏料理槽' },
+    { id: 'cook_crown', name: '塔冠布丁', icon: itemPic('dish_crown'), out: 1, outItem: 'dish_crown', cook: true, lvNeed: 26, dur: 104,
+      cost: 7500, mat: { towercrown: 1, gold: 1 }, desc: '塔冠布丁；烹饪台产出，提前放入装备栏料理槽' },
+    { id: 'cook_bento', name: '黄金便当', icon: itemPic('dish_bento'), out: 1, outItem: 'dish_bento', cook: true, lvNeed: 28, dur: 112,
+      cost: 12000, mat: { gold: 1, fertilizer: 2, dry: 3 }, desc: '黄金便当；烹饪台产出，提前放入装备栏料理槽' },
+    { id: 'cook_diamond', name: '钻石糖', icon: itemPic('dish_diamond'), out: 1, outItem: 'dish_diamond', cook: true, lvNeed: 29, dur: 120,
+      cost: 15000, mat: { diamond: 1, compressed: 5 }, desc: '钻石糖；烹饪台产出，提前放入装备栏料理槽' },
+    { id: 'cook_jelly', name: '精华果冻', icon: itemPic('dish_jelly'), out: 1, outItem: 'dish_jelly', cook: true, lvNeed: 30, dur: 128,
+      cost: 16000, mat: { essence: 1, tissue: 3 }, desc: '精华果冻；烹饪台产出，提前放入装备栏料理槽' },
+    { id: 'cook_rainbowice', name: '彩虹刨冰', icon: itemPic('dish_rainbowice'), out: 1, outItem: 'dish_rainbowice', cook: true, lvNeed: 31, dur: 136,
+      cost: 22000, mat: { crystal: 1, diamond: 2 }, desc: '彩虹刨冰；烹饪台产出，提前放入装备栏料理槽' },
+    { id: 'cook_sushi', name: '银河寿司', icon: itemPic('dish_sushi'), out: 1, outItem: 'dish_sushi', cook: true, lvNeed: 32, dur: 144,
+      cost: 26000, mat: { ore: 5, tissue: 3 }, desc: '银河寿司；烹饪台产出，提前放入装备栏料理槽' },
+    { id: 'cook_burger', name: '机甲汉堡', icon: itemPic('dish_burger'), out: 1, outItem: 'dish_burger', cook: true, lvNeed: 34, dur: 152,
+      cost: 35000, mat: { fertilizer: 3, gold: 1 }, desc: '机甲汉堡；烹饪台产出，提前放入装备栏料理槽' },
+    { id: 'cook_hotpot', name: '龙王火锅', icon: itemPic('dish_hotpot'), out: 1, outItem: 'dish_hotpot', cook: true, lvNeed: 35, dur: 160,
+      cost: 45000, mat: { gold: 2, crystal: 2 }, desc: '龙王火锅；烹饪台产出，提前放入装备栏料理槽' },
+    { id: 'cook_ghost', name: '幽灵慕斯', icon: itemPic('dish_ghost'), out: 1, outItem: 'dish_ghost', cook: true, lvNeed: 36, dur: 168,
+      cost: 60000, mat: { towerember: 3, essence: 2 }, desc: '幽灵慕斯；烹饪台产出，提前放入装备栏料理槽' },
+    { id: 'cook_voidpudding', name: '虚空布丁', icon: itemPic('dish_voidpudding'), out: 1, outItem: 'dish_voidpudding', cook: true, lvNeed: 38, dur: 176,
+      cost: 90000, mat: { gold: 3, crystal: 3 }, desc: '虚空布丁；烹饪台产出，提前放入装备栏料理槽' },
+    { id: 'cook_brilliantcake', name: '璀璨蛋糕', icon: itemPic('dish_brilliantcake'), out: 1, outItem: 'dish_brilliantcake', cook: true, lvNeed: 40, dur: 184,
+      cost: 130000, mat: { brilliant: 1, gold: 2 }, desc: '璀璨蛋糕；烹饪台产出，提前放入装备栏料理槽' },
+    { id: 'cook_soda', name: '星尘气泡水', icon: itemPic('dish_soda'), out: 1, outItem: 'dish_soda', cook: true, lvNeed: 41, dur: 192,
+      cost: 30000, mat: { diamond: 2, crystal: 1 }, desc: '星尘气泡水；烹饪台产出，提前放入装备栏料理槽' },
+    { id: 'cook_ultimate', name: '终极便便盛宴', icon: itemPic('dish_ultimate'), out: 1, outItem: 'dish_ultimate', cook: true, lvNeed: 44, dur: 200,
+      cost: 160000, mat: { gold: 6, diamond: 4, brilliant: 2 }, desc: '终极便便盛宴；烹饪台产出，提前放入装备栏料理槽' },
+    { id: 'uni_mocha', name: '暖炉咖啡盾', icon: itemPic('u_mocha'), out: 1, equip: true, cost: 8000, mat: { fp_mocha: 20, shards: 15 }, tech: 'compress1', lvNeed: 16, desc: '用 暖炉咖啡盾 产出的风味便便凝成专属装备' },
+    { id: 'uni_hotpot', name: '九宫红汤锅', icon: itemPic('u_hotpot'), out: 1, equip: true, cost: 8000, mat: { fp_hotpot: 20, shards: 15 }, tech: 'compress1', lvNeed: 16, desc: '用 九宫红汤锅 产出的风味便便凝成专属装备' },
+    { id: 'uni_icecream', name: '樱桃霜杖', icon: itemPic('u_icecream'), out: 1, equip: true, cost: 8000, mat: { fp_icecream: 20, shards: 15 }, tech: 'compress1', lvNeed: 18, desc: '用 樱桃霜杖 产出的风味便便凝成专属装备' },
+    { id: 'uni_gamer', name: '像素手柄剑', icon: itemPic('u_gamer'), out: 1, equip: true, cost: 8000, mat: { fp_gamer: 20, shards: 15 }, tech: 'compress1', lvNeed: 22, desc: '用 像素手柄剑 产出的风味便便凝成专属装备' },
+    { id: 'uni_bookworm', name: '浮空书页披风', icon: itemPic('u_bookworm'), out: 1, equip: true, cost: 8000, mat: { fp_bookworm: 20, shards: 15 }, tech: 'compress1', lvNeed: 16, desc: '用 浮空书页披风 产出的风味便便凝成专属装备' },
+    { id: 'uni_flower', name: '繁花藤环', icon: itemPic('u_flower'), out: 1, equip: true, cost: 8000, mat: { fp_flower: 20, shards: 15 }, tech: 'compress1', lvNeed: 22, desc: '用 繁花藤环 产出的风味便便凝成专属装备' },
+    { id: 'uni_music', name: '音浪金琴', icon: itemPic('u_music'), out: 1, equip: true, cost: 8000, mat: { fp_music: 20, shards: 15 }, tech: 'compress1', lvNeed: 22, desc: '用 音浪金琴 产出的风味便便凝成专属装备' },
+    { id: 'uni_bee', name: '蜂翼机甲', icon: itemPic('u_bee'), out: 1, equip: true, cost: 12000, mat: { fp_bee: 20, shards: 30 }, tech: 'compress1', lvNeed: 28, desc: '用 蜂翼机甲 产出的风味便便凝成专属装备' },
+    { id: 'uni_cloud', name: '雷雨云护符', icon: itemPic('u_cloud'), out: 1, equip: true, cost: 8000, mat: { fp_cloud: 20, shards: 15 }, tech: 'compress1', lvNeed: 16, desc: '用 雷雨云护符 产出的风味便便凝成专属装备' },
+    { id: 'uni_moon', name: '月牙陨石杖', icon: itemPic('u_moon'), out: 1, equip: true, cost: 12000, mat: { fp_moon: 20, shards: 30 }, tech: 'compress1', lvNeed: 28, desc: '用 月牙陨石杖 产出的风味便便凝成专属装备' },
   ];
   /* 炼金台开得晚：Lv.16 才出现，作为缺风味材料时的定向转化路线，不直接给便灵 */
   var ALCH_LV = 16;
@@ -1925,7 +2041,49 @@
     { id: 'potion_mana', name: '法力药水', icon: itemPic('essence'), tip: '战斗消耗 · 喝下立刻回复 50% 法力', use: 'potion', potion: { kind: 'mana', mana: 0.5 } },
     { id: 'potion_atk', name: '狂暴药水', icon: itemPic('goldpoop'), tip: '战斗消耗 · 接下来 3 回合攻击 +30%', use: 'potion', potion: { kind: 'atk', atk: 0.3, turns: 3 } },
     { id: 'potion_guard', name: '铁壁药水', icon: itemPic('crystal'), tip: '战斗消耗 · 接下来 3 回合受到伤害 -40%', use: 'potion', potion: { kind: 'guard', guard: 0.4, turns: 3 } },
-    { id: 'potion_cleanse', name: '净化药水', icon: itemPic('s_diamond'), tip: '战斗消耗 · 清除中毒并回复 15% 生命', use: 'potion', potion: { kind: 'cleanse', heal: 0.15 } }
+    { id: 'potion_cleanse', name: '净化药水', icon: itemPic('s_diamond'), tip: '战斗消耗 · 清除中毒并回复 15% 生命', use: 'potion', potion: { kind: 'cleanse', heal: 0.15 } },
+    /* 2026.12.9.87 药水/料理全量接入（图标来自 assets/generated/consumables） */
+    { id: 'potion_swift', name: '迅捷药水', icon: itemPic('potion_swift'), tip: '战斗消耗 · 速度提升', use: 'potion', potion: { kind: 'atk', atk: 0.15, turns: 3 } },
+    { id: 'potion_regen', name: '再生药水', icon: itemPic('potion_regen'), tip: '战斗消耗 · 持续回复生命', use: 'potion', potion: { kind: 'heal', heal: 0.2 } },
+    { id: 'potion_shield', name: '护盾药水', icon: itemPic('potion_shield'), tip: '战斗消耗 · 获得护盾', use: 'potion', potion: { kind: 'guard', guard: 0.3, turns: 3 } },
+    { id: 'potion_antidote', name: '解毒药水', icon: itemPic('potion_antidote'), tip: '战斗消耗 · 解除中毒', use: 'potion', potion: { kind: 'cleanse', heal: 0.12 } },
+    { id: 'potion_wake', name: '醒神药水', icon: itemPic('potion_wake'), tip: '战斗消耗 · 清除昏睡', use: 'potion', potion: { kind: 'cleanse', heal: 0.12 } },
+    { id: 'potion_luck', name: '幸运药水', icon: itemPic('potion_luck'), tip: '战斗消耗 · 掉落率提升', use: 'potion', potion: { kind: 'atk', atk: 0.15, turns: 3 } },
+    { id: 'potion_fireres', name: '火抗药水', icon: itemPic('potion_fireres'), tip: '战斗消耗 · 火焰伤害减免', use: 'potion', potion: { kind: 'guard', guard: 0.3, turns: 3 } },
+    { id: 'potion_iceres', name: '冰抗药水', icon: itemPic('potion_iceres'), tip: '战斗消耗 · 冰霜伤害减免', use: 'potion', potion: { kind: 'guard', guard: 0.3, turns: 3 } },
+    { id: 'potion_thunderres', name: '雷抗药水', icon: itemPic('potion_thunderres'), tip: '战斗消耗 · 雷电伤害减免', use: 'potion', potion: { kind: 'guard', guard: 0.3, turns: 3 } },
+    { id: 'potion_darkres', name: '暗抗药水', icon: itemPic('potion_darkres'), tip: '战斗消耗 · 暗影伤害减免', use: 'potion', potion: { kind: 'guard', guard: 0.3, turns: 3 } },
+    { id: 'potion_lifesteal', name: '吸血药水', icon: itemPic('potion_lifesteal'), tip: '战斗消耗 · 攻击附带吸血', use: 'potion', potion: { kind: 'atk', atk: 0.2, turns: 3 } },
+    { id: 'potion_thorns', name: '反伤药水', icon: itemPic('potion_thorns'), tip: '战斗消耗 · 反弹部分伤害', use: 'potion', potion: { kind: 'guard', guard: 0.2, turns: 3 } },
+    { id: 'potion_magic', name: '法强药水', icon: itemPic('potion_magic'), tip: '战斗消耗 · 法术强度提升', use: 'potion', potion: { kind: 'atk', atk: 0.2, turns: 3 } },
+    { id: 'potion_crit', name: '暴击药水', icon: itemPic('potion_crit'), tip: '战斗消耗 · 暴击率提升', use: 'potion', potion: { kind: 'atk', atk: 0.15, turns: 3 } },
+    { id: 'potion_dodge', name: '闪避药水', icon: itemPic('potion_dodge'), tip: '战斗消耗 · 闪避率提升', use: 'potion', potion: { kind: 'guard', guard: 0.15, turns: 3 } },
+    { id: 'potion_revive', name: '复活药水', icon: itemPic('potion_revive'), tip: '战斗消耗 · 自动复活一次', use: 'potion', potion: { kind: 'heal', heal: 0.45 } },
+    { id: 'potion_time', name: '时空药水', icon: itemPic('potion_time'), tip: '战斗消耗 · 加速行动', use: 'potion', potion: { kind: 'atk', atk: 0.15, turns: 3 } },
+    { id: 'potion_void', name: '虚空药水', icon: itemPic('potion_void'), tip: '战斗消耗 · 穿透部分防御', use: 'potion', potion: { kind: 'atk', atk: 0.15, turns: 3 } },
+    { id: 'potion_brilliant', name: '璀璨药水', icon: itemPic('potion_brilliant'), tip: '战斗消耗 · 全属性提升', use: 'potion', potion: { kind: 'atk', atk: 0.2, turns: 3, guard: 0.2 } },
+    { id: 'potion_ultimate', name: '终极便灵药', icon: itemPic('potion_ultimate'), tip: '战斗消耗 · 全属性大幅提升', use: 'potion', potion: { kind: 'atk', atk: 0.4, turns: 3, guard: 0.4 } },
+    { id: 'dish_biscuit', name: '压缩饼干', icon: itemPic('dish_biscuit'), tip: '料理 · 点击+20%', use: 'food', food: { mult: 1.15, dur: 900, name: '压缩饼干' } },
+    { id: 'dish_roll', name: '面巾纸春卷', icon: itemPic('dish_roll'), tip: '料理 · 点击+25%', use: 'food', food: { mult: 1.2, dur: 900, name: '面巾纸春卷' } },
+    { id: 'dish_bricktoast', name: '干粪砖烤饼', icon: itemPic('dish_bricktoast'), tip: '料理 · 挂机+25%', use: 'food', food: { mult: 1.2, dur: 1200, name: '干粪砖烤饼' } },
+    { id: 'dish_salad', name: '有机肥沙拉', icon: itemPic('dish_salad'), tip: '料理 · 挂机+30%', use: 'food', food: { mult: 1.25, dur: 1500, name: '有机肥沙拉' } },
+    { id: 'dish_dustcookie', name: '塔尘曲奇', icon: itemPic('dish_dustcookie'), tip: '料理 · 探索掉落+10%', use: 'food', food: { mult: 1.1, dur: 1200, name: '塔尘曲奇' } },
+    { id: 'dish_noodle', name: '塔纹拉面', icon: itemPic('dish_noodle'), tip: '料理 · 战斗经验+15%', use: 'food', food: { mult: 1.15, dur: 1500, name: '塔纹拉面' } },
+    { id: 'dish_ember', name: '塔烬烤串', icon: itemPic('dish_ember'), tip: '料理 · 攻击+20%', use: 'food', food: { mult: 1.2, dur: 1800, name: '塔烬烤串' } },
+    { id: 'dish_core', name: '塔核汤圆', icon: itemPic('dish_core'), tip: '料理 · 防御+20%', use: 'food', food: { mult: 1.2, dur: 1800, name: '塔核汤圆' } },
+    { id: 'dish_crown', name: '塔冠布丁', icon: itemPic('dish_crown'), tip: '料理 · 全属性+10%', use: 'food', food: { mult: 1.25, dur: 2400, name: '塔冠布丁' } },
+    { id: 'dish_bento', name: '黄金便当', icon: itemPic('dish_bento'), tip: '料理 · 挂机+55%', use: 'food', food: { mult: 1.55, dur: 2700, name: '黄金便当' } },
+    { id: 'dish_diamond', name: '钻石糖', icon: itemPic('dish_diamond'), tip: '料理 · 暴击+10%', use: 'food', food: { mult: 1.15, dur: 1800, name: '钻石糖' } },
+    { id: 'dish_jelly', name: '精华果冻', icon: itemPic('dish_jelly'), tip: '料理 · 法力回复+20%', use: 'food', food: { mult: 1.15, dur: 1500, name: '精华果冻' } },
+    { id: 'dish_rainbowice', name: '彩虹刨冰', icon: itemPic('dish_rainbowice'), tip: '料理 · 挂机+60%', use: 'food', food: { mult: 1.6, dur: 3000, name: '彩虹刨冰' } },
+    { id: 'dish_sushi', name: '银河寿司', icon: itemPic('dish_sushi'), tip: '料理 · 探索收益+20%', use: 'food', food: { mult: 1.2, dur: 2400, name: '银河寿司' } },
+    { id: 'dish_burger', name: '机甲汉堡', icon: itemPic('dish_burger'), tip: '料理 · 攻击+30%', use: 'food', food: { mult: 1.3, dur: 2700, name: '机甲汉堡' } },
+    { id: 'dish_hotpot', name: '龙王火锅', icon: itemPic('dish_hotpot'), tip: '料理 · 全属性+20%', use: 'food', food: { mult: 1.35, dur: 3000, name: '龙王火锅' } },
+    { id: 'dish_ghost', name: '幽灵慕斯', icon: itemPic('dish_ghost'), tip: '料理 · 闪避+15%', use: 'food', food: { mult: 1.2, dur: 2700, name: '幽灵慕斯' } },
+    { id: 'dish_voidpudding', name: '虚空布丁', icon: itemPic('dish_voidpudding'), tip: '料理 · 挂机+80%', use: 'food', food: { mult: 1.8, dur: 3600, name: '虚空布丁' } },
+    { id: 'dish_brilliantcake', name: '璀璨蛋糕', icon: itemPic('dish_brilliantcake'), tip: '料理 · 挂机+100%', use: 'food', food: { mult: 2.0, dur: 3600, name: '璀璨蛋糕' } },
+    { id: 'dish_soda', name: '星尘气泡水', icon: itemPic('dish_soda'), tip: '料理 · 队列速度+10%', use: 'food', food: { mult: 1.2, dur: 1800, name: '星尘气泡水' } },
+    { id: 'dish_ultimate', name: '终极便便盛宴', icon: itemPic('dish_ultimate'), tip: '料理 · 全属性+30%', use: 'food', food: { mult: 1.4, dur: 4200, name: '终极便便盛宴' } },
   ];
   /* 风味便便：每种便灵独有的材料。可 1:1 换成便便币，也是该便灵升阶的指定材料。 */
   SKINS.forEach(function (sk) {
@@ -1940,7 +2098,8 @@
   var ITEM_USE_BTN = { flush: '立即冲开', wishcoin: '凭符结伴 · 必得新伙伴', gearbox: '打开装备箱',
     dish_tea: '喝下 · 挂机 +20% / 20分', dish_soup: '喝下 · 挂机 +35% / 30分', dish_feast: '吃下 · 挂机 +50% / 45分', dish_dessert: '吃下 · 挂机 +75% / 60分',
     potion_heal: '战斗中使用 · 回复 40% 生命', potion_mana: '战斗中使用 · 回复 50% 法力',
-    potion_atk: '战斗中使用 · 3 回合攻击 +30%', potion_guard: '战斗中使用 · 3 回合减伤 40%', potion_cleanse: '战斗中使用 · 清毒并回血' };
+    potion_atk: '战斗中使用 · 3 回合攻击 +30%', potion_guard: '战斗中使用 · 3 回合减伤 40%', potion_cleanse: '战斗中使用 · 清毒并回血',
+    potion_swift: '战斗中使用 · 速度提升', potion_regen: '战斗中使用 · 持续回复生命', potion_shield: '战斗中使用 · 获得护盾', potion_antidote: '战斗中使用 · 解除中毒', potion_wake: '战斗中使用 · 清除昏睡', potion_luck: '战斗中使用 · 掉落率提升', potion_fireres: '战斗中使用 · 火焰伤害减免', potion_iceres: '战斗中使用 · 冰霜伤害减免', potion_thunderres: '战斗中使用 · 雷电伤害减免', potion_darkres: '战斗中使用 · 暗影伤害减免', potion_lifesteal: '战斗中使用 · 攻击附带吸血', potion_thorns: '战斗中使用 · 反弹部分伤害', potion_magic: '战斗中使用 · 法术强度提升', potion_crit: '战斗中使用 · 暴击率提升', potion_dodge: '战斗中使用 · 闪避率提升', potion_revive: '战斗中使用 · 自动复活一次', potion_time: '战斗中使用 · 加速行动', potion_void: '战斗中使用 · 穿透部分防御', potion_brilliant: '战斗中使用 · 全属性提升', potion_ultimate: '战斗中使用 · 全属性大幅提升', dish_biscuit: '吃下 · 点击+20%', dish_roll: '吃下 · 点击+25%', dish_bricktoast: '吃下 · 挂机+25%', dish_salad: '吃下 · 挂机+30%', dish_dustcookie: '吃下 · 探索掉落+10%', dish_noodle: '吃下 · 战斗经验+15%', dish_ember: '吃下 · 攻击+20%', dish_core: '吃下 · 防御+20%', dish_crown: '吃下 · 全属性+10%', dish_bento: '吃下 · 挂机+55%', dish_diamond: '吃下 · 暴击+10%', dish_jelly: '吃下 · 法力回复+20%', dish_rainbowice: '吃下 · 挂机+60%', dish_sushi: '吃下 · 探索收益+20%', dish_burger: '吃下 · 攻击+30%', dish_hotpot: '吃下 · 全属性+20%', dish_ghost: '吃下 · 闪避+15%', dish_voidpudding: '吃下 · 挂机+80%', dish_brilliantcake: '吃下 · 挂机+100%', dish_soda: '吃下 · 队列速度+10%', dish_ultimate: '吃下 · 全属性+30%' };
   var bagItems = {};
   function bagCount(id) { return id === 'poop' ? rawPoop : (id === 'coin' ? rawPoop : (id === 'brilliant' ? brilliant : (bagItems[id] || 0))); }
 
@@ -5054,6 +5213,51 @@
     { id:'os_void_shoes', set:'os_void', slot:'shoes', name:'虚空踏靴', icon:itemPic('os_void_shoes') , need:800 },
     { id:'os_void_amulet', set:'os_void', slot:'amulet', name:'虚空之眼', icon:itemPic('os_void_amulet') , need:800 }
   );
+  /* 2026.12.9.87 新便灵专属装备：单件即成型，不占 5 件套进度 */
+  EQUIP_SETS.push(
+    { id:'uni_mocha', name:'暖炉咖啡盾', core:'compressed', coreName:'压缩便便', charName:'摩卡', max:1,
+      slots:{ amulet:{ hp:1200, atk:0, def:260, magic:0, mana:120, crit:0, spd:0 } },
+      tiers:[{ n:1, dmgReduce:0.08, desc:'受到伤害 -8%，每次受击回复 2% 最大生命' }] },
+    { id:'uni_hotpot', name:'九宫红汤锅', core:'fertilizer', coreName:'有机肥', charName:'红汤', max:1,
+      slots:{ weapon:{ hp:700, atk:520, def:0, magic:80, mana:0, crit:8, spd:0 } },
+      tiers:[{ n:1, atkPct:0.12, desc:'攻击 +12%，开场给全体敌人附加灼烧' }] },
+    { id:'uni_icecream', name:'樱桃霜杖', core:'crystal', coreName:'虚空结晶', charName:'冰冰', max:1,
+      slots:{ weapon:{ hp:600, atk:180, def:0, magic:620, mana:100, crit:6, spd:0 } },
+      tiers:[{ n:1, magicPct:0.25, desc:'法术伤害 +25%，冻结率 +10%' }] },
+    { id:'uni_gamer', name:'像素手柄剑', core:'ore', coreName:'流光矿', charName:'像素', max:1,
+      slots:{ weapon:{ hp:800, atk:460, def:0, magic:0, mana:0, crit:16, spd:20 } },
+      tiers:[{ n:1, crit:8, desc:'暴击率 +8%，每 3 次攻击追加一段 30% 伤害' }] },
+    { id:'uni_bookworm', name:'浮空书页披风', core:'tissue', coreName:'面巾纸', charName:'墨墨', max:1,
+      slots:{ armor:{ hp:1600, atk:0, def:300, magic:120, mana:180, crit:0, spd:0 } },
+      tiers:[{ n:1, allPct:0.06, desc:'全属性 +6%，战斗结束额外获得 1 页残卷' }] },
+    { id:'uni_flower', name:'繁花藤环', core:'moss', coreName:'便便苔', charName:'花花', max:1,
+      slots:{ head:{ hp:1300, atk:0, def:240, magic:180, mana:160, crit:0, spd:0 } },
+      tiers:[{ n:1, manaPct:0.20, desc:'治疗量 +20%，免疫中毒' }] },
+    { id:'uni_music', name:'音浪金琴', core:'shards', coreName:'塔碎片', charName:'音浪', max:1,
+      slots:{ amulet:{ hp:900, atk:260, def:0, magic:260, mana:220, crit:6, spd:40 } },
+      tiers:[{ n:1, atkPct:0.10, desc:'全队速度 +10%，每 3 回合获得 1 层急速' }] },
+    { id:'uni_bee', name:'蜂翼机甲', core:'diamond', coreName:'钻石', charName:'齿轮', max:1,
+      slots:{ armor:{ hp:2200, atk:360, def:420, magic:0, mana:0, crit:10, spd:30 } },
+      tiers:[{ n:1, atkPct:0.15, desc:'攻击 +15%，每段附加 1% 最大生命真伤' }] },
+    { id:'uni_cloud', name:'雷雨云护符', core:'essence', coreName:'精华', charName:'云云', max:1,
+      slots:{ amulet:{ hp:1000, atk:0, def:180, magic:420, mana:260, crit:0, spd:20 } },
+      tiers:[{ n:1, dmgReduce:0.10, desc:'受到伤害 -10%，开场全队获得 5% 护盾' }] },
+    { id:'uni_moon', name:'月牙陨石杖', core:'crystal', coreName:'虚空结晶', charName:'月月', max:1,
+      slots:{ weapon:{ hp:700, atk:160, def:0, magic:820, mana:200, crit:12, spd:0 } },
+      tiers:[{ n:1, magicPct:0.30, desc:'法术伤害 +30%，满层时下一次技能必定暴击' }] }
+  );
+  EQUIP_ITEMS.push(
+    { id:'uni_mocha', set:'uni_mocha', slot:'amulet', name:'暖炉咖啡盾', icon:itemPic('u_mocha'), need:16, craftOnly:true },
+    { id:'uni_hotpot', set:'uni_hotpot', slot:'weapon', name:'九宫红汤锅', icon:itemPic('u_hotpot'), need:16, craftOnly:true },
+    { id:'uni_icecream', set:'uni_icecream', slot:'weapon', name:'樱桃霜杖', icon:itemPic('u_icecream'), need:18, craftOnly:true },
+    { id:'uni_gamer', set:'uni_gamer', slot:'weapon', name:'像素手柄剑', icon:itemPic('u_gamer'), need:22, craftOnly:true },
+    { id:'uni_bookworm', set:'uni_bookworm', slot:'armor', name:'浮空书页披风', icon:itemPic('u_bookworm'), need:16, craftOnly:true },
+    { id:'uni_flower', set:'uni_flower', slot:'head', name:'繁花藤环', icon:itemPic('u_flower'), need:22, craftOnly:true },
+    { id:'uni_music', set:'uni_music', slot:'amulet', name:'音浪金琴', icon:itemPic('u_music'), need:22, craftOnly:true },
+    { id:'uni_bee', set:'uni_bee', slot:'armor', name:'蜂翼机甲', icon:itemPic('u_bee'), need:28, craftOnly:true },
+    { id:'uni_cloud', set:'uni_cloud', slot:'amulet', name:'雷雨云护符', icon:itemPic('u_cloud'), need:16, craftOnly:true },
+    { id:'uni_moon', set:'uni_moon', slot:'weapon', name:'月牙陨石杖', icon:itemPic('u_moon'), need:28, craftOnly:true }
+  );
 
   var equipped = {};
   /* 快捷消耗：装备栏最下面的 2 个药水槽 + 2 个料理槽；只存物品 id，数量仍看背包 */
@@ -5166,7 +5370,7 @@
   }
   function equipSetDesc(id) {
     var set = equipSetFor(id); if (!set) return '';
-    return set.name + ' ' + equipSetCount(set) + '/5' +
+    return set.name + ' ' + equipSetCount(set) + '/' + (set.max || 5) +
       (set.charName ? ' · 专属 ' + set.charName : '') + ' · ' +
       set.tiers.map(function(t){ return t.n + '件 ' + t.desc; }).join(' · ');
   }
@@ -5301,7 +5505,7 @@
           if (tier[k]) res[k] += tier[k];
         });
       });
-      return { id:set.id, name:set.name, count:count, total:5, tiers:set.tiers, active:active };
+      return { id:set.id, name:set.name, count:count, total:(set.max||5), tiers:set.tiers, active:active };
     });
     return res;
   }
@@ -8114,7 +8318,7 @@
   }
   /* 套装图鉴：23 套专属套装的 115 件图标全部可浏览，未拥有也能看 */
   function equipBookHtml() {
-    var sets = EQUIP_SETS.filter(function (s) { return s.id.indexOf('os_') === 0; });
+    var sets = EQUIP_SETS.filter(function (s) { return s.id.indexOf('os_') === 0 || s.id.indexOf('uni_') === 0; });
     var rarCol = { '普通':'#B07A42', '稀有':'#4C9B78', '史诗':'#8A5AC8', '传说':'#C49225' };
     var ownedAll = 0;
     var rows = sets.map(function (set) {
@@ -10684,7 +10888,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.9.86';
+  var LS_VER = '2026.12.9.87';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -11356,6 +11560,13 @@
       if (lr2 && numOf(lr2.bag) > 0 && (ownerGet() === u || !ownerGet())) {
         cloudBaseRev = -1;
         return cloudPush(true).then(function () { return 'init'; });
+      }
+      /* 有记住的账号但还没完成静默重登：先别写空白档，等重登后补拉；
+         否则会把“RLS 读空”误判成新账号，直接把本机进度清掉。 */
+      var credWait = window.CloudAuth && window.CloudAuth.savedCred && window.CloudAuth.savedCred();
+      if (credWait && !autoLoginTried) {
+        ownerSet(u);
+        return 'wait-login';
       }
       cloudSwitchTo(u);
       return 'blank';
@@ -12181,8 +12392,10 @@
       if (res.ok) {
         refreshUser();
         setTimeout(function () { profileSoon(true); }, 800);
+        /* 重登成功先补拉一次云存档：刷新后匿名 uid 变了，早先的启动拉档会被 RLS 挡成空档 */
+        var saveP = doCloudPull(res.me.user, true);
         var syncP = hadMe ? Promise.resolve() : pullCloudBest(res.me);
-        Promise.resolve(syncP).then(function () { bootGateResolve(); }, function () { bootGateResolve(); });
+        Promise.all([saveP, syncP]).then(function () { bootGateResolve(); }, function () { bootGateResolve(); });
       } else if (res.msg === '密码错误' || res.msg === '用户不存在') {
         bootGateResolve();
         window.CloudAuth.clearCred();

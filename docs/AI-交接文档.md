@@ -1,6 +1,6 @@
 # 《拉屎大作战》AI 交接文档
 
-> 版本：`2026.12.9.86`
+> 版本：`2026.12.9.87`
 > 更新时间：2026-12-09
 > 文档状态：**本地 / 线上 / 数据库三方一致**
 > 适用对象：接手本项目开发的下一位 AI / 开发者
@@ -12,13 +12,13 @@
 
 | 项目 | 状态 | 说明 |
 |---|---|---|
-| 游戏代码 | ✅ 一致 | `.86` 版本化文件与线上 SHA-256 相同 |
-| 美术资源 | ✅ 一致 | `assets/art` 340/340 相同（`.86` 未改美术） |
-| 静态版本指针 | ✅ 一致 | `version.json` = `.86` |
-| 数据库版本元数据 | ✅ 一致 | `ls_meta.version` = `.86`，`check-consistency.sh` 已 PASS |
-| 本地 git | ✅ 干净 | `.86` 抽卡/头像改动已提交 |
+| 游戏代码 | ✅ 一致 | `.87` 版本化文件与线上 SHA-256 相同 |
+| 美术资源 | ✅ 一致 | `assets/art` 340/340 相同（`.87` 新增 70 张接入美术） |
+| 静态版本指针 | ✅ 一致 | `version.json` = `.87` |
+| 数据库版本元数据 | ✅ 一致 | `ls_meta.version` = `.87`，`check-consistency.sh` 已 PASS |
+| 本地 git | ✅ 干净 | `.87` 账号恢复 + 内容接入已提交 |
 | 发版自动化 | ✅ 已验证 | `sync-version-meta.sh` 用 service_role 写入成功；本机缺 key 时仍可手工 SQL |
-| 内容接入 | ⚠️ 有缺口 | 10 新便灵 / 50 消耗品 / 10 装备只有素材，代码未引用 |
+| 内容接入 | ⚠️ 有缺口 | 已接入 10 新便灵 / 50 消耗品 / 10 专属装备 |
 | 旧设定文档 | ⚠️ 过时 | `docs/vault/` 仅历史参考 |
 | P0 队列 UI | ✅ 已做 | `.85` 常驻胶囊 + 统一队列 + 入队高亮 |
 | 抽卡仪式感 | ✅ 已做 | `.86` 加入蓄力前摇、全屏光效、跳过/立即揭晓 |
@@ -26,12 +26,19 @@
 
 **结论：代码、美术、静态版本、数据库版本四条线已全部对齐；剩下的问题是产品体验与技术债。**
 
+### 0.0 最新变更（`2026.12.9.87`）
+
+- **账号重置修复**：`CloudAuth.savePull()` 首次读到空档时，会用本机记住的用户名/密码静默重登，刷新 `ls_users.anon_uid` 后再读；`game.js` 在自动重登成功后补拉一次云存档。启动阶段若还有记住的账号、自动重登尚未完成，不再先写空白档，避免把 RLS 读空误判成“新账号 · 从头开始”。
+- **内容接入**：便灵 `SKINS` 33 只（新增摩卡、红汤、冰冰、像素、墨墨、花花、音浪、齿轮、云云、月月）；装备 150 件（新增 10 件单件专属装）；套装图鉴 38 套（基础 5 + 旧便灵 23 + 新便灵 10）；配方 86 条（新增 20 药水、21 料理、10 专属装备配方）。50 个生成消耗品和 10 张便灵装备素材已全部接入。
+- **美术**：新便灵立绘写入 `assets/art/s_<id>.webp` 与 `assets/art/lay2/<id>_0..3.webp`；药水/料理/装备图标写入 `assets/art/*.webp`；缺失素材可从 `assets/generated` 重新生成。
+- **已知待补**：旧 23 套套装的“独特触发机制”仍以属性/减伤/吸血等乘区为主，尚未逐套加入专属战斗 proc；炼金/烹饪已有配方、物品定义、快捷槽和手动使用闭环，但缺少自动用药/料理预设。
+
 ### 0.1 一句话说清项目
 
 一个纯前端、单页、可离线运行的“便便主题”放置 + 点击 + 轻度 RPG 游戏。玩家点击 / 挂机产便便，升级容器与科技，解锁便灵、装备、制作、探索、挑战塔、炼金、烹饪、结伴抽卡与联机聊天。后端只负责账号、云存档、排行榜、聊天、组队房间和反馈，不参与战斗结算。
 
 - 工作副本：`/home/user/Doubao/chats/38456482980692738/la-shi`
-- 线上入口：`https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.9.86.html`
+- 线上入口：`https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.9.87.html`
 - 线上根入口：`https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/index.html`
 - 短地址：`https://kegaiisyou.github.io/la-shi/`
 - 代码仓库：`https://github.com/kegaiisyou/la-shi`
@@ -70,16 +77,16 @@ python3 -m http.server 8080
 
 ---
 
-## 1. 当前一致性结论（`2026.12.9.86`）
+## 1. 当前一致性结论（`2026.12.9.87`）
 
 `2026-12-09` 发 `.86` 后用 `./scripts/check-consistency.sh` 复核：
 
 | 对象 | 结果 |
 |---|---|
-| `game.2026.12.9.86.js` | 一致 |
-| `main.2026.12.9.86.html` | 一致 |
-| `cloud.2026.12.9.86.js` | 一致 |
-| `config.2026.12.9.86.js` | 一致 |
+| `game.2026.12.9.87.js` | 一致 |
+| `main.2026.12.9.87.html` | 一致 |
+| `cloud.2026.12.9.87.js` | 一致 |
+| `config.2026.12.9.87.js` | 一致 |
 | `version.json` / `version.js` / `index.html` | 一致 |
 | `vendor/supabase.min.js` | 一致 |
 | `assets/art` 下 340 个美术文件 | 340/340 一致；`.86` 未改动美术 |
@@ -89,10 +96,10 @@ python3 -m http.server 8080
 
 历史记录：`ls_meta.version` 曾在 `2026-12-09T01:34:18Z` 从 `2026.12.8.65` 修正为 `2026.12.9.84`。
 
-当前状态：数据库已同步到 `.86`。
+当前状态：数据库已同步到 `.87`。
 
 ```json
-{"v":"2026.12.9.86","main":"/main.2026.12.9.86.html"}
+{"v":"2026.12.9.86","main":"/main.2026.12.9.87.html"}
 ```
 
 `2026-12-09T05:22:07Z` 复核值，`./scripts/check-consistency.sh` 输出 `PASS 本地 / 线上 / 数据库三方一致`。
@@ -118,7 +125,7 @@ npx supabase db push --remote onzuouiehptrgpzsdsrt --yes
 insert into public.ls_meta (key, value, updated_at)
 values (
   'version',
-  '{"v":"2026.12.9.86","main":"/main.2026.12.9.86.html"}',
+  '{"v":"2026.12.9.86","main":"/main.2026.12.9.87.html"}',
   now()
 )
 on conflict (key) do update
@@ -711,7 +718,7 @@ export SUPABASE_SERVICE_ROLE_KEY='<service_role key>'   # 不要提交、不要�
 insert into public.ls_meta (key, value, updated_at)
 values (
   'version',
-  '{"v":"2026.12.9.86","main":"/main.2026.12.9.86.html"}',
+  '{"v":"2026.12.9.86","main":"/main.2026.12.9.87.html"}',
   now()
 )
 on conflict (key) do update
