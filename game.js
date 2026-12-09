@@ -1661,9 +1661,7 @@
   }
 
   var techResearch = null;        /* { id, t0, dur } */
-  var techQueue = [];             /* 排队研究的科技 id，最多 3 个 */
   var researchPending = false;    /* 等探索/战斗结束后自动开研究 */
-  var RESEARCH_Q_MAX = 3;
   function rspdLv() {
     var n = 0;
     for (var i = 1; i <= RESEARCH_SPEED_COSTS.length; i++) if (tech['rspd_' + i]) n = i;
@@ -1690,8 +1688,11 @@
   function researchActive() { return !!techResearch; }
   function researchQueued(id) {
     if (techResearch && techResearch.id === id) return true;
-    for (var i = 0; i < actionQueue.length; i++) if (actionQueue[i].k === 'research' && actionQueue[i].id === id) return true;
-    return false;
+    return researchQueuePos(id) >= 0;
+  }
+  function researchQueuePos(id) {
+    for (var i = 0; i < actionQueue.length; i++) if (actionQueue[i].k === 'research' && actionQueue[i].id === id) return i;
+    return -1;
   }
   function fmtSec(sec) {
     sec = Math.max(0, Math.round(sec));
@@ -5314,16 +5315,13 @@
           /* 改版前的老档：门票配方原本已开放，保留，不让更新把功能收走 */
           recipeFlags.towerkey1 = true; towerNpc.gift = 1; towerNpc.stage = TOWER_NPC_QUESTS.length;
         }
-        techResearch = null; techQueue = []; researchPending = false;
+        techResearch = null; researchPending = false;
         if (o.research && typeof o.research === 'object' && o.research.id) {
           var rt = null; TECH_NODES.forEach(function (n) { if (n.id === o.research.id) rt = n; });
           if (rt && !tech[rt.id]) {
             techResearch = { id: rt.id, t0: numOf(o.research.t0) || Date.now(), dur: Math.max(5, numOf(o.research.dur) || researchDur(rt)) };
           }
         }
-        if (Array.isArray(o.rq)) o.rq.forEach(function (id) {
-          if (techQueue.length < RESEARCH_Q_MAX && techById(id) && !tech[id] && id !== (techResearch && techResearch.id)) techQueue.push(id);
-        });
         researchPending = !!o.rp;
         actionQueue = [];
         if (Array.isArray(o.aq)) o.aq.forEach(function (a) {
@@ -5332,6 +5330,10 @@
           if (a.k === 'research' && techById(a.id) && !tech[a.id]) actionQueue.push({ k: 'research', id: a.id, dur: numOf(a.dur) || 0, paused: a.paused ? 1 : 0 });
           if (a.k === 'explore' && regionById(a.id)) actionQueue.push({ k: 'explore', id: a.id });
           if (a.k === 'tower' && typeof a.fIdx === 'number') actionQueue.push({ k: 'tower', fIdx: a.fIdx, opts: a.opts || {} });
+        });
+        /* 旧版独立研究队列 rq：迁移进统一 actionQueue，避免两套队列 */
+        if (Array.isArray(o.rq)) o.rq.forEach(function (id) {
+          if (actionQueue.length < queueCap() && techById(id) && !tech[id] && !researchQueued(id)) actionQueue.push({ k: 'research', id: id });
         });
         bagItems = {};
         if (o.items && typeof o.items === 'object') {
@@ -5535,7 +5537,7 @@
         events: exploreData.events || {}, region: exploreData.region, queue: exploreQueue.slice() },
       npc: npcData,
       research: techResearch ? { id: techResearch.id, t0: techResearch.t0, dur: techResearch.dur } : null,
-      rq: techQueue.slice(), rp: researchPending ? 1 : 0,
+      rq: [], rp: researchPending ? 1 : 0,
       aq: actionQueue.map(function (a) { return a.k === 'craft' ? { k: a.k, rid: a.rid, n: a.n, dur: a.dur } : a.k === 'research' ? { k: a.k, id: a.id, dur: a.dur || 0, paused: a.paused ? 1 : 0 } : a.k === 'explore' ? { k: a.k, id: a.id } : { k: 'tower', fIdx: a.fIdx, opts: a.opts }; }),
       wish: { pity: wishPity, total: wishTotal },
       rb: RB,
@@ -6715,7 +6717,7 @@
     bag = 0; toiletReset(); lv = 1; best = 0; vesselLevel = 0; bagItems = {}; equipped = {}; consumables = { potion1:'', potion2:'', food1:'', food2:'' };
     rawPoop = 0; resEarned = 0; resSpent = 0; itemEarned = {}; itemSpent = {}; saveRev = 0; saveAt = 0; bootSaveAt = 0;
     tech = {}; recipeFlags = {}; techActive = 'squeeze'; techOpen = {}; techCollapsed = {};
-    techResearch = null; techQueue = []; researchPending = false;
+    techResearch = null; researchPending = false;
 
     /* 制作 / 行动队列 / 探索 / 挑战塔 */
     craftJobs = []; actionQueue = []; exploreQueue = [];
@@ -6967,7 +6969,7 @@
 
   try { window.__clogChance = clogChance; } catch (e) {}
   try {
-    window.__lsTech = { start: function (id) { startResearch(techById(id), true); }, state: function () { return { r: techResearch, q: techQueue.slice(), pending: researchPending, tech: tech }; }, speed: rspdLv, dur: function (id) { return researchDur(techById(id)); }, choice: function (id) { openResearchChoice(id); }, queue: function () { return { actions: actionQueue.slice(), busy: busyNow(), explore: exploreView, craft: craftJobs.length, research: techResearch && techResearch.id }; }, qstart: function (id) { startResearch(techById(id), false); }, startExplore: function (id) { exploreEnter(id); }, leave: function () { exploreLeave(); }, craft: function (rid, n) { var r = recipeById(rid); actionQueue.push({k:'craft',rid:rid,n:n||1,dur:craftDur(r,n||1)}); pumpActions(); }, pump: pumpActions };
+    window.__lsTech = { start: function (id) { startResearch(techById(id), true); }, state: function () { return { r: techResearch, q: actionQueue.filter(function (a) { return a.k === 'research'; }).map(function (a) { return a.id; }), pending: researchPending, tech: tech }; }, speed: rspdLv, dur: function (id) { return researchDur(techById(id)); }, choice: function (id) { openResearchChoice(id); }, queue: function () { return { actions: actionQueue.slice(), busy: busyNow(), explore: exploreView, craft: craftJobs.length, research: techResearch && techResearch.id }; }, qstart: function (id) { startResearch(techById(id), false); }, startExplore: function (id) { exploreEnter(id); }, leave: function () { exploreLeave(); }, craft: function (rid, n) { var r = recipeById(rid); actionQueue.push({k:'craft',rid:rid,n:n||1,dur:craftDur(r,n||1)}); pumpActions(); }, pump: pumpActions };
     window.__lsOpenMenu = function (p) { try { openMenu(p); } catch (e) {} };
     /* 存档排查用：管理猿/协作者可在控制台检查云拉取结果，不参与正常玩法 */
     window.__lsCloudPull = function (u) { try { return doCloudPull(u || cloudUser()); } catch (e) { return Promise.resolve('error'); } };
@@ -8359,7 +8361,7 @@
 
   function techCardHtml(t) {
     var done = techUnlocked(t.id), reason = done ? '' : techLockReason(t);
-    var cur = !!(techResearch && techResearch.id === t.id), q = techQueue.indexOf(t.id);
+    var cur = !!(techResearch && techResearch.id === t.id), q = researchQueuePos(t.id);
     var tag = done ? '<span class="tech-tag">✓</span>' :
       cur ? '<span class="tech-tag run">研究中</span>' :
       q >= 0 ? '<span class="tech-tag q">队列 ' + (q + 1) + '</span>' :
@@ -8615,6 +8617,7 @@
   /* ---- 队列：左侧导航入口 + 独立队列页 ----
      不再有全局浮层；队列页和所有面板共用同一份 actionQueue / exploreQueue */
   var queuePrevPending = -1, queueHitT = 0, queuePanelSig = '', queuePanelBound = false;
+  var queueDockSig = '', queueDockAutoT = 0, queueDockBound = false;
   function queueSignature() {
     return queueRows().map(function (r) { return r.kind + '|' + r.label + '|' + r.target + '|' + (r.pending ? 1 : 0); }).join('#');
   }
@@ -8627,6 +8630,14 @@
     return 0;
   }
   function queuePulse(newest) {
+    var dock = $('queueDock');
+    if (dock) {
+      dock.classList.remove('qd-hit');
+      void dock.offsetWidth;
+      dock.classList.add('qd-hit');
+      /* 宽屏自动展开 1.8 秒，让玩家确认已经进队；窄屏只闪胶囊，避免全屏盖住操作 */
+      if (window.innerWidth >= 1100) queueDockSetOpen(true, true);
+    }
     ['#tabbar [data-tab="queue"]', '#menuRail [data-panel="queue"]'].forEach(function (sel) {
       var btn = document.querySelector(sel);
       if (!btn) return;
@@ -8799,6 +8810,69 @@
       if (go) openMenu(go.getAttribute('data-qgo'));
     });
   }
+  function queueDockSetOpen(open, auto) {
+    var d = $('queueDock');
+    if (!d) return;
+    clearTimeout(queueDockAutoT);
+    d.classList.toggle('open', !!open);
+    if (open && auto) {
+      queueDockAutoT = setTimeout(function () { queueDockSetOpen(false, false); }, 1800);
+    }
+  }
+  function queueDockListHtml(rows) {
+    if (!rows.length) return '<div class="qd-empty"><b>队列空闲</b><span>去科技 / 制作 / 探索点「加入队列」</span></div>';
+    return rows.map(function (r, i) { return queueRowHtml(r, i, 'qd', 'qd-row'); }).join('');
+  }
+  function bindQueueDock() {
+    var d = $('queueDock');
+    if (!d || queueDockBound) return;
+    queueDockBound = true;
+    var pill = $('qdPill'), close = $('qdClose'), more = $('qdOpenPage'), list = $('qdList');
+    if (pill) pill.onclick = function (e) {
+      e.stopPropagation();
+      queueDockSetOpen(!d.classList.contains('open'), false);
+    };
+    if (close) close.onclick = function (e) { e.stopPropagation(); queueDockSetOpen(false, false); };
+    if (more) more.onclick = function (e) {
+      e.stopPropagation(); queueDockSetOpen(false, false); openMenu('queue');
+    };
+    d.addEventListener('mouseenter', function () { d.dataset.hover = '1'; });
+    d.addEventListener('mouseleave', function () { delete d.dataset.hover; });
+    if (list) list.addEventListener('click', function (e) {
+      var xd = e.target.closest ? e.target.closest('[data-qcancel]') : null;
+      if (xd) {
+        e.stopPropagation();
+        var pi = +xd.getAttribute('data-qcancel');
+        if (pi >= 0 && pi < actionQueue.length) actionQueue.splice(pi, 1);
+        queuePanelSig = ''; queueDockSig = ''; persist();
+        renderQueueDock(); renderCraftPanel(); renderTechPanel();
+        toast('已从队列删除');
+        return;
+      }
+      var xx = e.target.closest ? e.target.closest('[data-qdelx]') : null;
+      if (xx) {
+        e.stopPropagation();
+        var xi = exploreQueue.indexOf(xx.getAttribute('data-qdelx'));
+        if (xi >= 0) exploreQueue.splice(xi, 1);
+        if (!exploreQueue.length) exploreLeave();
+        queuePanelSig = ''; queueDockSig = ''; persist(); renderQueueDock();
+        return;
+      }
+      var go = e.target.closest ? e.target.closest('[data-qgo]') : null;
+      if (go) {
+        queueDockSetOpen(false, false);
+        openMenu(go.getAttribute('data-qgo'));
+      }
+    });
+    document.addEventListener('pointerdown', function (e) {
+      if (!d.classList.contains('open')) return;
+      if (d.contains(e.target)) return;
+      queueDockSetOpen(false, false);
+    }, true);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && d.classList.contains('open')) queueDockSetOpen(false, false);
+    });
+  }
   function renderQueueDock() {
     var pending = queuePendingCount();
     if (queuePrevPending < 0) queuePrevPending = pending;
@@ -8808,6 +8882,28 @@
     }
     queuePrevPending = pending;
     updateQueueEntry();
+
+    var dock = $('queueDock');
+    if (dock) {
+      dock.classList.add('show');
+      dock.classList.toggle('idle', pending === 0);
+      var rows = queueRows();
+      var activeRow = null;
+      for (var i = 0; i < rows.length; i++) if (!rows[i].pending) { activeRow = rows[i]; break; }
+      var qdN = $('qdN'), qdTime = $('qdTime'), qdIco = $('qdIco'), qdSum = $('qdSum'), qdList = $('qdList');
+      if (qdN) { qdN.hidden = pending <= 0; qdN.textContent = pending > 9 ? '9+' : String(pending); }
+      if (qdTime) qdTime.textContent = activeRow ? (activeRow.time || '进行中') : (pending ? '排队' : '空闲');
+      if (qdIco) qdIco.innerHTML = queueNavIcon();
+      if (qdSum) qdSum.textContent = queueStatusText();
+      var sig = queueSignature() + '|' + pending + '|' + actionQueue.map(function (a) {
+        return (a.k || '') + ':' + (a.id || a.rid || a.fIdx || '') + ':' + (a.dur || 0);
+      }).join(',');
+      if (qdList && sig !== queueDockSig) {
+        queueDockSig = sig;
+        qdList.innerHTML = queueDockListHtml(rows);
+      }
+      paintQueueVisuals();
+    }
     if (typeof curPanel !== 'undefined' && curPanel === 'queue') renderQueuePanel();
   }
   function renderLive() { if (typeof document !== 'undefined') { renderQueueDock(); } }
@@ -8958,6 +9054,7 @@
   }
   setTimeout(bindResearchChoice, 0);
   setTimeout(bindEquipUp, 0);
+  setTimeout(bindQueueDock, 0);
 
   function onTechClick(e) {
     var jump = e.target.closest ? e.target.closest('[data-tree-jump]') : null;
@@ -8984,7 +9081,7 @@
     if (researchQueued(t.id)) { toast('这项研究已在排队 · 不用重复点'); return; }
     var reason = techLockReason(t);
     if (reason) { toast('研究条件未达成：' + reason); return; }
-    if (techResearch || techQueue.length >= RESEARCH_Q_MAX) { startResearch(t, false); return; }
+    if (techResearch || researchBusy()) { openResearchChoice(t.id); return; }
     if (researchBusy()) { openResearchChoice(t.id); return; }
     startResearch(t, false);
   }
@@ -10516,7 +10613,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.9.84';
+  var LS_VER = '2026.12.9.85';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -10868,14 +10965,11 @@
     } else if (!d.rf && !d.tn) {
       recipeFlags.towerkey1 = true; towerNpc.gift = 1; towerNpc.stage = TOWER_NPC_QUESTS.length;
     }
-    techResearch = null; techQueue = []; researchPending = false;
+    techResearch = null; researchPending = false;
     if (d.research && typeof d.research === 'object' && d.research.id) {
       var rt2 = techById(d.research.id);
       if (rt2 && !tech[rt2.id]) techResearch = { id: rt2.id, t0: numOf(d.research.t0) || Date.now(), dur: Math.max(5, numOf(d.research.dur) || researchDur(rt2)) };
     }
-    if (Array.isArray(d.rq)) d.rq.forEach(function (id) {
-      if (techQueue.length < RESEARCH_Q_MAX && techById(id) && !tech[id] && id !== (techResearch && techResearch.id)) techQueue.push(id);
-    });
     researchPending = !!d.rp;
     actionQueue = [];
     if (Array.isArray(d.aq)) d.aq.forEach(function (a) {
@@ -10884,6 +10978,10 @@
       if (a.k === 'research' && techById(a.id) && !tech[a.id]) actionQueue.push({ k: 'research', id: a.id });
       if (a.k === 'explore' && regionById(a.id)) actionQueue.push({ k: 'explore', id: a.id });
       if (a.k === 'tower' && typeof a.fIdx === 'number') actionQueue.push({ k: 'tower', fIdx: a.fIdx, opts: a.opts || {} });
+    });
+    /* 旧版独立研究队列 rq：迁移进统一 actionQueue */
+    if (Array.isArray(d.rq)) d.rq.forEach(function (id) {
+      if (actionQueue.length < queueCap() && techById(id) && !tech[id] && !researchQueued(id)) actionQueue.push({ k: 'research', id: id });
     });
     brilliant = clampInt(numOf(d.brilliant), 0, RES_MAX);
     delete bagItems.brilliant;

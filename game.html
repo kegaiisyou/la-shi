@@ -4805,6 +4805,47 @@ try {
   <div class="vig" aria-hidden="true"></div>
 </div>
 
+<style>
+/* 行动队列常驻胶囊：面板开关都保留位置，不占内容区 */
+.queue-dock { z-index: 10001; }
+.queue-dock.show { display: flex; }
+.queue-dock .qd-pill { cursor: pointer; }
+.queue-dock .qd-pill:active { transform: scale(.96); }
+.queue-dock .qd-list { display: flex; flex-direction: column; gap: 2px; max-height: 38vh; overflow-y: auto; }
+.queue-dock .qd-more {
+  width: 100%; padding: 6px 8px; border-radius: 8px; border: 1px solid #E3CDA8;
+  background: #FFF8EA; color: #8A5A2B; font-size: 10px; font-weight: 700; box-shadow: none;
+}
+.queue-dock .qd-close { cursor: pointer; }
+.queue-dock .qd-empty { padding: 12px 4px 9px; }
+.queue-dock .qd-empty b { display:block; font-size:11px; color:#6B3D16; }
+.queue-dock .qd-empty span { display:block; margin-top:2px; font-size:9px; }
+@media (max-width: 1099px) {
+  .queue-dock { right: max(6px, calc((100vw - 480px) / 2 - 46px)); }
+  .queue-dock.open { z-index: 10002; }
+}
+@media (min-width: 1100px) {
+  .queue-dock { z-index: 10001; }
+}
+</style>
+
+<!-- 常驻行动队列：胶囊 + 展开面板；与队列页共用同一份 actionQueue -->
+<div class="queue-dock" id="queueDock" aria-live="polite">
+  <button type="button" class="qd-pill" id="qdPill" aria-label="行动队列" title="行动队列">
+    <span class="qd-ico" id="qdIco" aria-hidden="true"></span>
+    <span class="qd-time" id="qdTime">空闲</span>
+    <b class="qd-n" id="qdN" hidden>0</b>
+  </button>
+  <div class="qd-panel" id="qdPanel" role="dialog" aria-label="行动队列">
+    <div class="qd-head">
+      <b>行动队列</b><span id="qdSum">空闲</span>
+      <button type="button" class="qd-close" id="qdClose" aria-label="收起">×</button>
+    </div>
+    <div class="qd-list" id="qdList"></div>
+    <div class="qd-foot"><button type="button" class="qd-more" id="qdOpenPage">打开完整队列</button></div>
+  </div>
+</div>
+
 <!-- 内嵌广告（插屏 / 开屏 / 复活共用） -->
 <div class="overlay" id="adOverlay">
   <div class="card ad-card">
@@ -4911,7 +4952,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.9.84</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.9.85</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -5024,9 +5065,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.9.84.js"></script>
-<script src="cloud.2026.12.9.84.js"></script>
-<script src="game.2026.12.9.84.js"></script>
+<script src="config.2026.12.9.85.js"></script>
+<script src="cloud.2026.12.9.85.js"></script>
+<script src="game.2026.12.9.85.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {
