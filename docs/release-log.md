@@ -691,3 +691,10 @@
 - `CloudAuth.savePull()` 首次读空后先等待 450ms，再执行静默重登与重读，避免过早重登。
 - 线上 `.88` 端到端实测：`login` 成功 → 首次 `pull` null → 第二次 `pull` 返回 `bag=12345`；页面显示 Lv.36 / 1.2万坨 / “已同步较新的云端存档”，不再出现“新账号 · 从头开始”。
 - 数据库 `ls_meta.version` 已同步 `.88`，`scripts/check-consistency.sh` 输出 `PASS 本地 / 线上 / 数据库三方一致`。
+
+## v2026.12.9.90 · 挂机增量总循环底座
+- 存档仍保持 `v:4`，新增可选字段 `explore.autoOn/lastAt/bossDaily`、`craftPlan`、`life.exploreKills/bossRepeat/autoMs`，并接入 `buildSaveObj()`、本地读档、云档恢复、`SAVE_KNOWN_KEYS` 与 `selfHealSave()` 自愈；旧档会自动补默认值，不回刷资源。
+- 新增「收益」面板与 `idleSummary()`：汇总点击频率、挂机产量、容器、离线上限、连击/料理/便灵加成、探索区域、Boss 今日次数、制作计划与队列状态；只读取现有结算公式，不额外加速、不重写经济逻辑。
+- 生涯计数开始记录探索击杀与挂机累计时长，供后续 Boss 重复、批量制作、活动和排行扩展使用。
+- 回归测试从 94 项增加到 98 项，本地与线上 Playwright 均验证收益面板可见、关键字段齐全，0 pageerror / 0 consoleError。
+- 云端静态文件已部署；`ls_meta.version` 因本机缺少 Supabase 写入密钥仍停留在 `.89`，客户端会回退到静态 `version.json`，不影响进入新版本体。

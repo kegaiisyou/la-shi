@@ -54,7 +54,7 @@ test('重置账号清空全部进度并清云端，不只清便便', () => {
   assert.match(code, /bag = 0; toiletReset\(\); lv = 1; best = 0; vesselLevel = 0; bagItems = \{\}; equipped = \{\}/);
   assert.match(code, /tech = \{\}; recipeFlags = \{\}; techActive = 'squeeze';/);
   assert.match(code, /craftJobs = \[\]; actionQueue = \[\]; exploreQueue = \[\];/);
-  assert.match(code, /exploreData = \{ region:'', progress:\{\}, kills:\{\}, boss:\{\}, gather:\{\}, enteredAt:0, events:\{\} \}/);
+  assert.match(code, /exploreData = \{ region:'', progress:\{\}, kills:\{\}, boss:\{\}, gather:\{\}, enteredAt:0, events:\{\},\s*autoOn:false/);
   assert.match(code, /spiritLvMap = \{\}; constelMap = \{\}; equipLv = \{\};/);
   assert.match(code, /'ls_skin_on'/);
   assert.match(code, /resetCloudProgress\(/);
@@ -178,12 +178,12 @@ test('五级奖励不再送墨镜屎，改成币与材料', () => {
 test('新手/主线任务覆盖战斗、探索、制作、科技、数量与种类', () => {
   const targets = ['login', 'craft', 'tech', 'battle', 'lv', 'explore', 'types', 'sewer', 'bag', 'tower'];
   targets.forEach((t) => assert.match(code, new RegExp("target:'" + t + "'")));
-  assert.match(code, /var lifeCraft = 0, lifeBattle = 0;/);
+  assert.match(code, /var lifeCraft = 0, lifeBattle = 0, lifeExploreKills = 0, lifeBossRepeat = 0, lifeAutoMs = 0;/);
 });
 
 test('签到与生涯计数进存档、进云合并、进重置', () => {
   assert.match(code, /sg: \{ last: signin\.last, days: signin\.days \}/);
-  assert.match(code, /life: \{ craft: lifeCraft, battle: lifeBattle \}/);
+  assert.match(code, /life: \{ craft: lifeCraft, battle: lifeBattle, exploreKills: lifeExploreKills, bossRepeat: lifeBossRepeat, autoMs: lifeAutoMs \}/);
   assert.match(code, /out\.sg = \(dr > dl\)/);
   assert.match(code, /signin = \{ last: '', days: 0 \};/);
 });
@@ -440,4 +440,34 @@ test('0002 迁移函数有完整 end 且可重复执行', () => {
   assert.match(sql, /'登录成功'[\s\S]*?end;\s*\$\$;/);
   assert.match(sql, /drop policy if exists ls_profile_own_upd/);
   assert.match(sql, /nullif\(lower\(trim\(coalesce\(p_email, ''\)\)\), ''\)/);
+});
+
+test('挂机总循环新增字段进入存档与已知键', () => {
+  assert.match(code, /craftPlan: \{ rid: craftPlan\.rid, left: craftPlan\.left, done: craftPlan\.done \}/);
+  assert.match(code, /autoOn: !!exploreData\.autoOn, lastAt: clampInt\(numOf\(exploreData\.lastAt\)/);
+  assert.match(code, /bossDaily: normalizeBossDaily\(exploreData\.bossDaily\)/);
+  assert.match(code, /'food','consumables','craftPlan'\]/);
+});
+
+test('挂机总循环新增字段有自愈兜底', () => {
+  assert.match(code, /function normalizeBossDaily\(x\)/);
+  assert.match(code, /function normalizeCraftPlan\(x\)/);
+  assert.match(code, /function normalizeLife\(x\)/);
+  assert.match(code, /d\.craftPlan = cp0; fixes\.push\('craftPlan'\)/);
+  assert.match(code, /d\.explore\.bossDaily = normalizeBossDaily\(d\.explore\.bossDaily\)/);
+});
+
+test('挂机收益总览面板接线完整', () => {
+  assert.match(code, /\{ id: 'idle',\s+icon: ICONS\.robot, label: '收益', title: '挂机收益总览', render: renderIdlePanel \}/);
+  assert.match(html, /id="panel-idle"/);
+  assert.match(html, /id="idleBody"/);
+  assert.match(code, /function idleSummary\(\)/);
+  assert.match(code, /var perMin = perTick \* 60000 \/ step;/);
+  assert.match(code, /function renderIdlePanel\(\)/);
+});
+
+test('重置账号清空挂机总循环计划，面板随实时刷新更新', () => {
+  assert.match(code, /craftJobs = \[\]; actionQueue = \[\]; exploreQueue = \[\]; craftPlan = freshCraftPlan\(\);/);
+  assert.match(code, /lifeCraft = 0; lifeBattle = 0; lifeExploreKills = 0; lifeBossRepeat = 0; lifeAutoMs = 0;/);
+  assert.match(code, /curPanel === 'idle'\) renderIdlePanel\(\)/);
 });

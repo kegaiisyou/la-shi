@@ -743,6 +743,7 @@
       holdSince = 0;
       persist();
     }
+    lifeAutoMs = clampInt(lifeAutoMs + elapsed, 0, RES_MAX);
     var step = autoStep(), n = Math.floor(elapsed / step) * helperCount() * (1 + helperYieldLv()) * rbYieldMul() * idleTechMul() * foodWindowMul(lastAutoAt, now), made = Math.min(n, room);
     if (made > 0) {
       var steal = backlineOf(curSkin).eff.steal;
@@ -909,7 +910,8 @@
   }
   var bag = 0, toilet = 0, lv = 1, best = 0, cloudOn = false, saveTimer = null;
   /* 生涯计数：任务用，只增不减 */
-  var lifeCraft = 0, lifeBattle = 0;
+  var lifeCraft = 0, lifeBattle = 0, lifeExploreKills = 0, lifeBossRepeat = 0, lifeAutoMs = 0;
+  var craftPlan = { rid: null, left: 0, done: 0 };
   /* 七日签到：累计签到（不要求连续），每天一次 */
   var signin = { last: '', days: 0 };
   var RANK_UNLOCK_LV = 11;   /* 排行榜只对 Lv.11 以上开放，低等级不写榜 */
@@ -1131,6 +1133,30 @@
     return { date: todayKey(), craft: 0, fullFlush: 0, combo: 0, autoFlush: 0,
       flavor: 0, flavorBy: {}, variety: 0, sell: 0,
       plan: null, bonusClaimed: false, claimed: {} };
+  }
+  function freshBossDaily() { return { date: todayKey(), count: 0 }; }
+  function normalizeBossDaily(x) {
+    var o = (x && typeof x === 'object' && !Array.isArray(x)) ? x : freshBossDaily();
+    if (o.date !== todayKey()) { o.date = todayKey(); o.count = 0; }
+    o.count = clampInt(numOf(o.count), 0, 1000000);
+    return o;
+  }
+  function freshCraftPlan() { return { rid: null, left: 0, done: 0 }; }
+  function normalizeCraftPlan(x) {
+    var o = (x && typeof x === 'object' && !Array.isArray(x)) ? x : freshCraftPlan();
+    o.rid = (typeof o.rid === 'string' && recipeById(o.rid)) ? o.rid : null;
+    o.left = o.rid ? clampInt(numOf(o.left), 0, 1000000) : 0;
+    o.done = clampInt(numOf(o.done), 0, RES_MAX);
+    return o;
+  }
+  function normalizeLife(x) {
+    var o = (x && typeof x === 'object' && !Array.isArray(x)) ? x : {};
+    o.craft = clampInt(numOf(o.craft), 0, RES_MAX);
+    o.battle = clampInt(numOf(o.battle), 0, RES_MAX);
+    o.exploreKills = clampInt(numOf(o.exploreKills), 0, RES_MAX);
+    o.bossRepeat = clampInt(numOf(o.bossRepeat), 0, RES_MAX);
+    o.autoMs = clampInt(numOf(o.autoMs), 0, RES_MAX);
+    return o;
   }
   var daily = freshDaily();
   /* 每日任务按等级 + 当前便灵构成生成；当天不再重抽，避免反复刷新换任务 */
@@ -2912,7 +2938,8 @@
         goods:[{id:'essence',n:20,price:160000},{id:'diamond',n:10,price:220000},{id:'g_weapon',n:1,price:260000},{id:'d_amulet',n:1,price:280000}] }
     ]
   };
-  var exploreData = { region:'', progress:{}, kills:{}, boss:{}, gather:{}, enteredAt:0 };
+  var exploreData = { region:'', progress:{}, kills:{}, boss:{}, gather:{}, enteredAt:0, events:{},
+    autoOn:false, lastAt:Date.now(), bossDaily:freshBossDaily() };
   var exploreView = '';      /* 当前打开的区域 id */
   var exploreProgress = 0;
   var exploreLog = [];
@@ -3337,7 +3364,8 @@
     resEarned = 0; resSpent = 0; itemEarned = {}; itemSpent = {};
     saveRev = 0; saveAt = 0;
     craftJobs = []; actionQueue = []; exploreQueue = [];
-    exploreData = { region:'', progress:{}, kills:{}, boss:{}, gather:{}, enteredAt:0, events:{} };
+    exploreData = { region:'', progress:{}, kills:{}, boss:{}, gather:{}, enteredAt:0, events:{},
+      autoOn:false, lastAt:Date.now(), bossDaily:freshBossDaily() };
     var eq = {};
     Object.keys(equipLv).forEach(function (k) { eq[k] = keepGear ? clampInt(equipLv[k], 1, EQUIP_MAX_LV) : 1; });
     equipLv = eq;
@@ -3773,6 +3801,7 @@
     renderTowerPanel();
     toast('打赢了！+' + b.rr + ' 便便');
     if (b.explore) {
+      lifeExploreKills = clampInt(lifeExploreKills + Math.max(1, numOf(b.killCount)), 0, RES_MAX);
       if (b.region) exploreData.kills[b.region] = regionKills(b.region) + (b.killCount || 1);
       if (Math.random() < 0.12) { addItem('towerkey', 1); exploreLogPush('捡到 挑战塔门票 ×1'); }
       banner('击退 ' + b.name);
@@ -5627,10 +5656,13 @@
             if (skinById(k).id === k && o.acquired[k]) skinGranted[k] = true;
           });
         }
-        lifeCraft = 0; lifeBattle = 0;
+        lifeCraft = 0; lifeBattle = 0; lifeExploreKills = 0; lifeBossRepeat = 0; lifeAutoMs = 0;
         if (o.life && typeof o.life === 'object') {
           lifeCraft = clampInt(o.life.craft, 0, RES_MAX);
           lifeBattle = clampInt(o.life.battle, 0, RES_MAX);
+          lifeExploreKills = clampInt(o.life.exploreKills, 0, RES_MAX);
+          lifeBossRepeat = clampInt(o.life.bossRepeat, 0, RES_MAX);
+          lifeAutoMs = clampInt(o.life.autoMs, 0, RES_MAX);
         }
         if (o.sg && typeof o.sg === 'object') {
           signin.last = typeof o.sg.last === 'string' ? o.sg.last : '';
@@ -5759,6 +5791,9 @@
             exploreData.gather = o.explore.gather || {};
             exploreData.events = o.explore.events || {};
             exploreData.region = o.explore.region || '';
+            exploreData.autoOn = !!o.explore.autoOn;
+            exploreData.lastAt = clampInt(numOf(o.explore.lastAt), 0, Date.now());
+            exploreData.bossDaily = normalizeBossDaily(o.explore.bossDaily);
             exploreQueue = (o.explore.queue || []).filter(function (id) { return !!regionById(id); }).slice(0, 3);
           }
           if (o.jobs && o.jobs.length) {
@@ -5766,6 +5801,7 @@
               return { rid: j.r, n: clampInt(j.n, 1, 999), dur: cfgNum(j.d, 4, 1, 300), t0: clampInt(j.t || 0, 0, Date.now()) };
             });
           }
+          craftPlan = normalizeCraftPlan(o.craftPlan);
           if (o.npc && typeof o.npc === 'object') { npcData = o.npc; npcRollover(); }
         } catch (e2) {}
       }
@@ -5806,10 +5842,13 @@
       rf: recipeFlags, tn: { gift: towerNpc.gift ? 1 : 0, stage: towerNpc.stage, claimed: towerNpc.claimed },
       ss: { tech: sysSeen.tech ? 1 : 0, craft: sysSeen.craft ? 1 : 0, spirit: sysSeen.spirit ? 1 : 0 }, daily: daily,
       brilliant: brilliant, acquired: skinGranted, quests: questClaimed,
-      life: { craft: lifeCraft, battle: lifeBattle }, sg: { last: signin.last, days: signin.days },
+      life: { craft: lifeCraft, battle: lifeBattle, exploreKills: lifeExploreKills, bossRepeat: lifeBossRepeat, autoMs: lifeAutoMs },
+      sg: { last: signin.last, days: signin.days },
       towerClimb: true, towerBest: towerBest, towerStars: towerStars, towerCleared: towerCleared, towerFight: towerFightSnap(),
       explore: { pro: exploreData.progress, kills: exploreData.kills, boss: exploreData.boss, gather: exploreData.gather,
-        events: exploreData.events || {}, region: exploreData.region, queue: exploreQueue.slice() },
+        events: exploreData.events || {}, region: exploreData.region, queue: exploreQueue.slice(),
+        autoOn: !!exploreData.autoOn, lastAt: clampInt(numOf(exploreData.lastAt), 0, RES_MAX), bossDaily: normalizeBossDaily(exploreData.bossDaily) },
+      craftPlan: { rid: craftPlan.rid, left: craftPlan.left, done: craftPlan.done },
       npc: npcData,
       research: techResearch ? { id: techResearch.id, t0: techResearch.t0, dur: techResearch.dur } : null,
       rq: [], rp: researchPending ? 1 : 0,
@@ -6995,8 +7034,9 @@
     techResearch = null; researchPending = false;
 
     /* 制作 / 行动队列 / 探索 / 挑战塔 */
-    craftJobs = []; actionQueue = []; exploreQueue = [];
-    exploreData = { region:'', progress:{}, kills:{}, boss:{}, gather:{}, enteredAt:0, events:{} };
+    craftJobs = []; actionQueue = []; exploreQueue = []; craftPlan = freshCraftPlan();
+    exploreData = { region:'', progress:{}, kills:{}, boss:{}, gather:{}, enteredAt:0, events:{},
+      autoOn:false, lastAt:Date.now(), bossDaily:freshBossDaily() };
     towerNpc = { gift: 0, stage: 0, claimed: {} };
     towerBest = 0; towerStars = 0; towerCleared = {}; towerBattle = null; towerRafId = null;
     towerPendingResume = false; towerAutoChain = true;
@@ -7005,7 +7045,8 @@
     sysSeen = { tech: 0, craft: 0, spirit: 0 };
     daily = freshDaily();
     skinGranted = null; brilliant = 0; questClaimed = {}; curSkin = 'classic'; spiritOn = true;
-    lifeCraft = 0; lifeBattle = 0; signin = { last: '', days: 0 };
+    lifeCraft = 0; lifeBattle = 0; lifeExploreKills = 0; lifeBossRepeat = 0; lifeAutoMs = 0;
+    signin = { last: '', days: 0 };
     clearTutDone();
     tutReplay = false;
     try { localStorage.removeItem('ls_tut_replay'); } catch (e0) {}
@@ -8254,6 +8295,78 @@
     });
   }
 
+  function idleSummary() {
+    var now = Date.now();
+    var step = Math.max(1, autoStep());
+    var cap = currentVessel().cap;
+    var room = Math.max(0, cap - toilet);
+    var food = foodBuffAt(now);
+    var foodMul = foodWindowMul(Math.max(lastAutoAt, now - 1000), now);
+    var perTick = helperCount() * (1 + helperYieldLv()) * rbYieldMul() * idleTechMul() * foodMul;
+    var perMin = perTick * 60000 / step;
+    var fillMs = (room > 0 && perMin > 0) ? room / (perMin / 60000) : 0;
+    var cp = charProduction() || {};
+    var rg = regionById(exploreView || exploreData.region || (exploreQueue[0] || ''));
+    var bd = normalizeBossDaily(exploreData.bossDaily);
+    var plan = normalizeCraftPlan(craftPlan);
+    var pr = plan.rid ? recipeById(plan.rid) : null;
+    return {
+      clickPerSec: squeezeRate(), clickMult: holdMult(),
+      autoOn: !!autoOn, autoStepMs: step, room: room, cap: cap,
+      perTick: perTick, perMin: perMin, fillMs: fillMs,
+      offlineMs: autoOfflineMs, holdSince: holdSince,
+      foodName: food ? (food.name || '料理') : '', foodMul: foodMul,
+      comboBonus: comboBuffBonus(), spiritIdle: numOf(cp.idle) || 1,
+      spiritHarvest: numOf(cp.harvest) || 1, spiritSqueeze: numOf(cp.squeeze) || 1,
+      regionName: rg ? rg.name : '未进入', exploreSpeed: exploreSpeed(),
+      exploreAutoOn: !!exploreData.autoOn, bossLeft: Math.max(0, 3 - bd.count),
+      craftName: pr ? pr.name : '', craftLeft: plan.left, craftDone: plan.done,
+      queueCap: queueCap(), queueText: queueStatusText(),
+      lifeAutoMs: lifeAutoMs, lifeExploreKills: lifeExploreKills, lifeBossRepeat: lifeBossRepeat
+    };
+  }
+  function renderIdlePanel() {
+    var box = $('idleBody'); if (!box) return;
+    var s = idleSummary();
+    var dec = function (v, d) {
+      var p = Math.pow(10, d || 0);
+      return fmt(Math.round((Number(v) || 0) * p) / p);
+    };
+    var fill = (s.fillMs > 0 && isFinite(s.fillMs)) ? fmtDur(s.fillMs) : '—';
+    var food = s.foodName ? (esc(s.foodName) + ' ×' + s.foodMul.toFixed(2)) : '无';
+    var plan = s.craftLeft > 0 && s.craftName ? (esc(s.craftName) + ' ×' + fmt(s.craftLeft)) : '未设置';
+    box.innerHTML =
+      '<div class="panel-stat-grid">' +
+        '<div class="panel-stat"><label>点击频率</label><b>' + dec(s.clickPerSec, 2) + ' 次/秒</b></div>' +
+        '<div class="panel-stat"><label>单次份数</label><b>×' + dec(s.clickMult, 0) + '</b></div>' +
+        '<div class="panel-stat"><label>挂机状态</label><b>' + (s.autoOn ? '运行中' : '休息中') + '</b></div>' +
+        '<div class="panel-stat"><label>挂机间隔</label><b>' + fmtDur(s.autoStepMs) + '</b></div>' +
+        '<div class="panel-stat"><label>挂机产量</label><b>' + dec(s.perMin, 1) + ' / 分</b></div>' +
+        '<div class="panel-stat"><label>容器</label><b>' + fmt(toilet) + ' / ' + fmt(s.cap) + '</b></div>' +
+        '<div class="panel-stat"><label>填满还需</label><b>' + fill + '</b></div>' +
+        '<div class="panel-stat"><label>离线上限</label><b>' + fmtCap(s.offlineMs) + '</b></div>' +
+      '</div>' +
+      '<div class="rb-sect"><b>收益加成</b><small>全部读取现有结算公式，本页只做汇总展示</small></div>' +
+      '<div class="panel-stat-grid">' +
+        '<div class="panel-stat"><label>连击加速</label><b>+' + dec(s.comboBonus * 100, 0) + '%</b></div>' +
+        '<div class="panel-stat"><label>料理加成</label><b>' + food + '</b></div>' +
+        '<div class="panel-stat"><label>便灵 · 挂机</label><b>×' + dec(s.spiritIdle, 2) + '</b></div>' +
+        '<div class="panel-stat"><label>便灵 · 采集</label><b>×' + dec(s.spiritHarvest, 2) + '</b></div>' +
+        '<div class="panel-stat"><label>便灵 · 点击</label><b>×' + dec(s.spiritSqueeze, 2) + '</b></div>' +
+        '<div class="panel-stat"><label>累计挂机</label><b>' + fmtCap(s.lifeAutoMs) + '</b></div>' +
+      '</div>' +
+      '<div class="rb-sect"><b>探索与制作</b><small>重复 Boss 与批量制作接入后，这里会同步显示</small></div>' +
+      '<div class="panel-stat-grid">' +
+        '<div class="panel-stat"><label>当前区域</label><b>' + esc(s.regionName) + '</b></div>' +
+        '<div class="panel-stat"><label>探索速度</label><b>' + dec(s.exploreSpeed, 1) + ' / tick</b></div>' +
+        '<div class="panel-stat"><label>离线续跑</label><b>' + (s.exploreAutoOn ? '已开启' : '未开启') + '</b></div>' +
+        '<div class="panel-stat"><label>Boss 今日</label><b>剩 ' + fmt(s.bossLeft) + ' 次</b></div>' +
+        '<div class="panel-stat"><label>制作计划</label><b>' + plan + '</b></div>' +
+        '<div class="panel-stat"><label>行动队列</label><b>' + esc(s.queueText) + '</b></div>' +
+      '</div>' +
+      '<p class="panel-note">累计探索击杀 ' + fmt(s.lifeExploreKills) + ' · 重复 Boss ' + fmt(s.lifeBossRepeat) +
+        ' · 队列上限 ' + fmt(s.queueCap) + '。数值为当前公式估算，最终以实际结算为准。</p>';
+  }
   function renderStatPanel() {
     var box = $('statBody'); if (!box) return;
     var v = currentVessel();
@@ -9181,7 +9294,11 @@
     }
     if (typeof curPanel !== 'undefined' && curPanel === 'queue') renderQueuePanel();
   }
-  function renderLive() { if (typeof document !== 'undefined') { renderQueueDock(); } }
+  function renderLive() {
+    if (typeof document === 'undefined') return;
+    renderQueueDock();
+    if (typeof curPanel !== 'undefined' && curPanel === 'idle') renderIdlePanel();
+  }
 
   var craftTab = 'all';
   function cookOpen() { return lv >= SYSTEM_LV.cook; }
@@ -10293,6 +10410,7 @@
     { id: 'skin',   icon: ICONS.skin, label: '便灵', title: '便灵面板',     render: renderSkins },
     { id: 'tech',   icon: ICONS.tech, label: '科技', title: '科技树',   render: renderTechPanel },
     { id: 'queue',  icon: ICONS.clock, label: '队列', title: '行动队列', render: renderQueuePanel },
+    { id: 'idle',   icon: ICONS.robot, label: '收益', title: '挂机收益总览', render: renderIdlePanel },
     { id: 'task',   icon: ICONS.task, label: '任务', title: '任务中心', render: renderTaskPanel },
     { id: 'craft',  icon: ICONS.craft, label: '制作', title: '制作',     render: renderCraftPanel },
     { id: 'tower',  icon: ICONS.map,  label: '探索', title: '探索地图',    render: renderTowerPanel },
@@ -10888,7 +11006,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.9.89';
+  var LS_VER = '2026.12.9.90';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -11258,6 +11376,22 @@
     if (Array.isArray(d.rq)) d.rq.forEach(function (id) {
       if (actionQueue.length < queueCap() && techById(id) && !tech[id] && !researchQueued(id)) actionQueue.push({ k: 'research', id: id });
     });
+    craftPlan = normalizeCraftPlan(d.craftPlan);
+    exploreData = { region:'', progress:{}, kills:{}, boss:{}, gather:{}, enteredAt:0, events:{}, autoOn:false, lastAt:Date.now(), bossDaily:freshBossDaily() };
+    if (d.explore && typeof d.explore === 'object') {
+      exploreData.progress = d.explore.pro || {};
+      exploreData.kills = d.explore.kills || {};
+      exploreData.boss = d.explore.boss || {};
+      exploreData.gather = d.explore.gather || {};
+      exploreData.events = d.explore.events || {};
+      exploreData.region = d.explore.region || '';
+      exploreData.autoOn = !!d.explore.autoOn;
+      exploreData.lastAt = clampInt(numOf(d.explore.lastAt), 0, Date.now());
+      exploreData.bossDaily = normalizeBossDaily(d.explore.bossDaily);
+      exploreQueue = (d.explore.queue || []).filter(function (id) { return !!regionById(id); }).slice(0, 3);
+    } else {
+      exploreQueue = [];
+    }
     brilliant = clampInt(numOf(d.brilliant), 0, RES_MAX);
     delete bagItems.brilliant;
     skinGranted = null;
@@ -11267,10 +11401,13 @@
         if (skinById(k).id === k && d.acquired[k]) skinGranted[k] = true;
       });
     }
-    lifeCraft = 0; lifeBattle = 0;
+    lifeCraft = 0; lifeBattle = 0; lifeExploreKills = 0; lifeBossRepeat = 0; lifeAutoMs = 0;
     if (d.life && typeof d.life === 'object') {
       lifeCraft = clampInt(d.life.craft, 0, RES_MAX);
       lifeBattle = clampInt(d.life.battle, 0, RES_MAX);
+      lifeExploreKills = clampInt(d.life.exploreKills, 0, RES_MAX);
+      lifeBossRepeat = clampInt(d.life.bossRepeat, 0, RES_MAX);
+      lifeAutoMs = clampInt(d.life.autoMs, 0, RES_MAX);
     }
     if (d.sg && typeof d.sg === 'object') {
       signin.last = typeof d.sg.last === 'string' ? d.sg.last : '';
@@ -11313,7 +11450,7 @@
   var SAVE_KNOWN_KEYS = ['v','rev','updatedAt','bag','toilet','vesselLevel','autoOn','lastAutoAt',
     'tb','jobs','autoOfflineMs','holdSince','items','equipped','equipLv','spiritLv','constel','rawPoop','tech','daily','brilliant','acquired','quests',
     'towerBest','towerStars','towerCleared','towerFight','res','healed','explore','npc','wish','skin','skinOn','rf','tn','ss',
-    'tutDone','tutStep','life','sg','unlockV2','resetAt','rb','food','consumables'];
+    'tutDone','tutStep','life','sg','unlockV2','resetAt','rb','food','consumables','craftPlan'];
 
   /* 版本迁移：按 v 逐级补默认值，只补不删 */
   function migrateSave(d) {
@@ -11357,6 +11494,26 @@
     if (!d.quests || typeof d.quests !== 'object' || Array.isArray(d.quests)) { d.quests = {}; fixes.push('quests'); }
     if (!d.tech || typeof d.tech !== 'object' || Array.isArray(d.tech)) { d.tech = {}; fixes.push('tech'); }
     if (!d.equipped || typeof d.equipped !== 'object' || Array.isArray(d.equipped)) { d.equipped = {}; fixes.push('equipped'); }
+    var life0 = normalizeLife(d.life);
+    if (!d.life || typeof d.life !== 'object') { d.life = life0; fixes.push('life'); }
+    else if (life0.craft !== numOf(d.life.craft) || life0.battle !== numOf(d.life.battle) ||
+             life0.exploreKills !== numOf(d.life.exploreKills) || life0.bossRepeat !== numOf(d.life.bossRepeat) ||
+             life0.autoMs !== numOf(d.life.autoMs)) { d.life = life0; fixes.push('life'); }
+    else d.life = life0;
+    if (!d.explore || typeof d.explore !== 'object' || Array.isArray(d.explore)) {
+      d.explore = { region:'', progress:{}, kills:{}, boss:{}, gather:{}, events:{}, queue:[],
+        autoOn:false, lastAt:Date.now(), bossDaily:freshBossDaily() };
+      fixes.push('explore');
+    } else {
+      d.explore.autoOn = !!d.explore.autoOn;
+      d.explore.lastAt = clampInt(numOf(d.explore.lastAt), 0, Date.now());
+      d.explore.bossDaily = normalizeBossDaily(d.explore.bossDaily);
+    }
+    var cp0 = normalizeCraftPlan(d.craftPlan);
+    if (!d.craftPlan || typeof d.craftPlan !== 'object') { d.craftPlan = cp0; fixes.push('craftPlan'); }
+    else if (cp0.rid !== d.craftPlan.rid || cp0.left !== numOf(d.craftPlan.left) || cp0.done !== numOf(d.craftPlan.done)) {
+      d.craftPlan = cp0; fixes.push('craftPlan');
+    } else d.craftPlan = cp0;
     var cap = 0;
     try { cap = currentVessel().cap; } catch (e) { cap = 0; }
     if (cap && numOf(d.toilet) > cap) { d.toilet = cap; fixes.push('toilet>cap'); }
@@ -11483,6 +11640,7 @@
     try { renderSkins(); } catch (e) {}
     try { renderBagPanel(); } catch (e) {}
     try { renderTechPanel(); } catch (e) {}
+    try { renderIdlePanel(); } catch (e) {}
     try { if (typeof refreshChat === 'function') refreshChat(true); } catch (e) {}
   }
 
