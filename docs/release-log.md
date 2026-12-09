@@ -5,10 +5,11 @@
 
 ## 关键地址（当前生效）
 - 游戏短地址：`https://kegaiisyou.github.io/la-shi/`
-- 游戏本体（当前线上）：`https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.8.57.html`
-- **当前线上版本：v2026.12.8.54**（以线上 `version.json` 为准）
+- 游戏本体（当前线上）：`https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.9.84.html`
+- **当前线上版本：v2026.12.9.84**（以线上 `version.json` 为准）
+- 交接文档：`docs/AI-交接文档.md`（当前状态、接口、发版、技术债）
 - 后端：Supabase（ref `onzuouiehptrgpzsdsrt`，新加坡区域）；静态托管仍在 CloudBase
-- 豆包笔记体系：本仓库 `docs/vault/`（总览/版本/联机/数据/踩坑/待办 六篇，由豆包云环境维护）
+- 豆包笔记体系：本仓库 `docs/vault/`（总览/版本/联机/数据/踩坑/待办 六篇，仅历史参考，已落后于 `.84`）
 
 ## 发版速查表（新在下）
 
@@ -642,3 +643,9 @@
 
 ## v2026.12.9.84 · 套装掉落池补全
 - 挑战塔装备掉落改为从当前层对应位置向后找第一件未拥有的装备；此前只取固定下标，115 件新套装中有 35 件永远不会进入掉落。现在 100 层跑完一轮后可继续补收剩余套装。
+
+## v2026.12.9.84-meta1 · 版本元数据修正 + 交接文档
+- Supabase `ls_meta.version` 从 `2026.12.8.65` 修正为 `2026.12.9.84`，`updated_at` 更新为 2026-12-09；匿名 key REST 已复核。
+- 新增 `supabase/migrations/0004_sync_version_meta.sql`，把每次发版后的 UPSERT 固化为可复用 SQL。
+- 新增 `docs/AI-交接文档.md`：覆盖项目状态、系统清单、科技/装备/配方数量、接口、存档、发版、故障排查与 P0 队列/抽卡/头像规格。
+- 根目录旧 `HANDOFF.md` 顶部加“已过时”指引，避免接手 AI 读旧文档。
