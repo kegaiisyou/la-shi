@@ -3528,8 +3528,13 @@
     });
     addRaw(b.rr);
     /* 挑战塔掉落装备：先给未拥有的，重复层数不再刷背包 */
-    var eqDrop = EQUIP_DROPS[(typeof fi === 'number' ? fi : 0) % EQUIP_DROPS.length];
-    if (eqDrop && !bagCount(eqDrop)) grantEquip(eqDrop, 1, '挑战塔');
+    /* 从当前层对应的位置往后找第一件未拥有的，避免后 35 件永远轮不到 */
+    var eqDrop = null, dropStart = (typeof fi === 'number' ? fi : 0) % EQUIP_DROPS.length;
+    for (var di = 0; di < EQUIP_DROPS.length; di++) {
+      var cand = EQUIP_DROPS[(dropStart + di) % EQUIP_DROPS.length];
+      if (!bagCount(cand)) { eqDrop = cand; break; }
+    }
+    if (eqDrop) grantEquip(eqDrop, 1, '挑战塔');
     persist(); renderBagPanel();
     b.ended = 'win';
     b.log.push('胜利！获得 ' + b.rr + ' 可用便便 与 ' +
@@ -10511,7 +10516,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.9.83';
+  var LS_VER = '2026.12.9.84';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
