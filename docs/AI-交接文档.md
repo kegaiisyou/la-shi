@@ -16,7 +16,9 @@
 | 美术资源 | ✅ 一致 | `assets/art` 340/340 相同 |
 | 静态版本指针 | ✅ 一致 | `version.json` = `.84` |
 | 数据库版本元数据 | ✅ 已修正 | `ls_meta.version` 已从 `.65` 更新为 `.84` |
-| 本地 git | ✅ 干净 | 交接文档已提交 |
+| 本地 git | ✅ 干净 | 交接文档与发版脚本已提交 |
+| 发版自动化 | ✅ 已接入 | `release.sh` 自动同步 `ls_meta` 并读回校验 |
+| 内容接入 | ⚠️ 有缺口 | 10 新便灵 / 50 消耗品 / 10 装备只有素材，代码未引用 |
 | 旧设定文档 | ⚠️ 过时 | `docs/vault/` 仅历史参考 |
 | P0 队列 UI | ❌ 待做 | 入口重复、遮挡、无反馈 |
 | 抽卡仪式感 | ❌ 待做 | 无动画、无稀有度反馈 |
@@ -54,6 +56,16 @@ python3 -m http.server 8080
 
 如果某一步与本文不符，先查 `version.json` 是否指向 `.84`，再看控制台报错。
 
+### 0.3 一键体检
+
+```bash
+./scripts/check-consistency.sh   # 本地 / 线上 / 数据库三方一致
+./scripts/audit-content.sh       # 代码可玩内容 vs 只有素材的内容
+./scripts/sync-version-meta.sh   # 只检查/同步 ls_meta.version
+```
+
+三条都应为 `OK` 或明确列出待接入数量；有 `DIFF` 先修环境，再看功能。
+
 ---
 
 ## 1. 当前一致性结论（已修正）
@@ -81,7 +93,9 @@ python3 -m http.server 8080
 
 ### 为什么之前会落后
 
-`release.sh` 只部署静态站和 git，不会自动写 Supabase 的 `ls_meta`。`ls_meta` 的 RLS 只给客户端 `select`，写需要 `service_role` 或 Supabase SQL Editor。所以每次发版后必须手工补一次。
+`release.sh` 以前只部署静态站和 git，不会自动写 Supabase 的 `ls_meta`；而 `ls_meta` 的 RLS 只给客户端 `select`，写需要 `service_role` 或 SQL Editor。所以旧流程必须人工补一次，漏一次就回退。
+
+**v2026.12.9.84 起已接入脚本**：`scripts/sync-version-meta.sh` 会读 `version.json`，优先用 `SUPABASE_SERVICE_ROLE_KEY` 调 REST 写入，其次用 `SUPABASE_ACCESS_TOKEN` 调 Management API；两者都没有时打印可直接粘贴的 SQL 并以退出码 2 提示，最后统一用匿名 key 读回校验。
 
 ### 正确的 UPSERT（注意 `value` 是 text，不是 jsonb）
 
@@ -98,16 +112,26 @@ set value = excluded.value, updated_at = now();
 
 > 不要写成 `::jsonb`：`ls_meta.value` 字段类型是 `text`，强转会报类型错误。
 
-同一段 SQL 已落到 `supabase/migrations/0004_sync_version_meta.sql`，以后每次发版改版本号即可复用。
+同一段 SQL 已落到 `supabase/migrations/0004_sync_version_meta.sql`，脚本在无密钥时打印的也是它。
 
-### 下次发版后的固定动作
+### 一次性配置（让发版全自动）
+
+在本机 shell 里放 service_role key，**不要写进仓库、不要写进 `config.v3.js`、不要发给前端**：
+
+```bash
+export SUPABASE_SERVICE_ROLE_KEY='<service_role key>'
+```
+
+之后每次发版 `release.sh` 会自动写数据库并读回校验；没有配置时脚本会明确打印 SQL，不会静默跳过。
+
+### 每次发版的固定动作
 
 1. 跑 `./release.sh <新版本>`。
-2. 在 Supabase SQL Editor 执行上面的 UPSERT，把版本号换成新版本。
-3. 用匿名 key GET `/rest/v1/ls_meta?key=eq.version` 复核。
+2. 看第 `[4/6]` 步：`[sync-meta] OK` 表示数据库已对齐；若是 `WARN`，按打印的 SQL 手工执行。
+3. 跑 `./scripts/check-consistency.sh` 做三方复核（核心文件 + 数据库版本）。
 4. 再更新本文顶部的版本号与一致性表。
 
-> 长期建议：给 `release.sh` 增加一步“用 service_role key 调 REST 写 `ls_meta`”，或做一个只允许 service_role 调用的 RPC `ls_set_version(v, main)`，彻底消灭手工步骤。
+> `META_STRICT=1 ./release.sh <版本>` 可让数据库未同步时直接中止，适合 CI 或正式发版。
 
 ---
 
@@ -126,7 +150,10 @@ la-shi/
 ├── config.2026.12.9.84.js     发版生成的当版配置
 ├── cloud.v5.js                后端适配层源（Supabase Auth + PostgREST + RPC）
 ├── cloud.2026.12.9.84.js      发版生成的当版后端层
-├── release.sh                 发版脚本
+├── release.sh                 发版脚本（部署、校验、提交、同步数据库版本）
+├── scripts/
+│   ├── sync-version-meta.sh   写并复核 Supabase ls_meta.version
+│   └── check-consistency.sh   本地 / 线上 / 数据库三方一致性自检
 ├── supabase/migrations/       数据库迁移 SQL
 ├── assets/
 │   ├── art/                   游戏实际引用的美术资源，340 个文件、约 19MB
@@ -239,13 +266,13 @@ python3 -m http.server 8080
 
 ### 6.1 便灵（`SKINS`）
 
-- 当前 `SKINS` 共 **23 只**原有便灵。
+- 当前 `SKINS` 共 **23 只**原有便灵（代码内实测 23 个 `id`）。
 - 每只便灵有形象、稀有度、产出/战斗被动、后勤技能等。
 - 便灵可装备 5 个槽位；战斗中锁定装备与便灵，避免中途换装。
 - 已装备道具不留在背包（用户明确要求）。
 - 不做本地便灵编队/副将，只做真人联机。
 
-**注意**：此前生成过 10 位新增便灵的美术，但当前 `SKINS` 仍为 23 只，新增便灵**尚未确认接入**。接手后若要扩展，需要补 `SKINS` 定义、抽取池、图鉴、后勤技能与平衡。
+**注意**：另有 **10 只新便灵**（摩卡、红汤、冰冰、像素、墨墨、花花、音浪、齿轮、云云、月月）只有美术与目录，**尚未写入 `SKINS`、抽取池、图鉴与后勤**；素材在 `assets/generated/spirits/` 与 `catalog_spirits.json`，该目录已 gitignore。
 
 ### 6.2 装备
 
@@ -612,13 +639,30 @@ UI 约定（来自用户偏好）：
 - `assets/generated/` 存设计源图、套装总览、`catalog_sets.json`、`sets_flat.csv`、`SETS_README.md`、资产 zip；已加入 `.gitignore`，不进仓库，但线上部署 `assets` 时会带上（游戏不引用）。
 - 图标规范：透明背景、主体居中、留边一致、统一描边与高光；避免文字入图。
 
-已生成但**接入状态待确认**的美术：
-- 10 位新增便灵立绘；
-- 50 种药水/料理图标；
-- 10 件新增便灵专属装备；
-- 炼金/烹饪面板视觉稿。
+### 10.1 已生成、但尚未接入代码的资产（截至 v2026.12.9.84）
 
-接手后第一步应核对：这些资源是否已在 `game.js` 的 `SKINS`、`RECIPES`、`EQUIP_SETS` 中引用；没有引用就只是素材，不是功能。
+这些文件确实存在，但**代码没有引用**，所以玩家看不到功能。它们在 `assets/generated/` 下，该目录已 gitignore；`release.sh` 部署整个 `assets` 时会带上线上，但 Git 仓库里没有，换机器会丢。
+
+| 资产 | 数量 | 位置 | 代码状态 |
+|---|---|---|---|
+| 新增便灵立绘 | 10 只 | `assets/generated/spirits/*.png` + `catalog_spirits.json` | `SKINS` 仍 23；无抽取池/图鉴/后勤 |
+| 新增便灵专属装备 | 10 件 | `assets/generated/equipment/*.png` | `EQUIP_ITEMS` 未引用 |
+| 药水图标 | 25 个 | `assets/generated/consumables/potion_*.png` | `RECIPES` 只有 5 个药水配方 |
+| 料理图标 | 25 个 | `assets/generated/consumables/dish_*.png` | `RECIPES` 只有 4 个料理配方 |
+| 消耗品目录 | 50 条 | `assets/generated/consumables/catalog.json` | 仅目录，未生成配方数据 |
+| 便灵/套装面板视觉稿 | — | `panel_spirits.html/png`、`sheet_spirits.png` | 设计参考，未接入页面 |
+
+代码实测口径（可直接复核）：
+
+```bash
+./scripts/audit-content.sh
+```
+
+输出应为：便灵 23、装备 140（基础 25 + 套装 115）、套装 28、配方 35；生成未接入 10 便灵、50 消耗品、10 件装备。
+
+当前结论：**23 便灵 / 140 件装备（25 基础 + 115 套装）/ 35 条配方（17 基础 + 9 风味 + 5 药水 + 4 料理）**。新增 10 便灵、10 装备、50 消耗品是“有图无功能”，这是 P1 最大的一块内容债。
+
+接手后第一步应核对：资源是否已在 `game.js` 的 `SKINS`、`RECIPES`、`EQUIP_ITEMS` 中引用；没有引用就只是素材，不是功能。
 
 ---
 
@@ -629,16 +673,22 @@ cd /home/user/Doubao/chats/38456482980692738/la-shi
 ./release.sh 2026.12.9.85
 ```
 
-`release.sh` 当前做的事：
-1. 语法检查（`node --check` 等）。
-2. 写入 `LS_VER`。
-3. 由 `game.js` / `game.html` / `cloud.v5.js` / `config.v3.js` 生成当版 `game.<VER>.js`、`main.<VER>.html`、`cloud.<VER>.js`、`config.<VER>.js`。
-4. 部署到 CloudBase 静态环境 `la-shi-d9g35yrnaef3ef5b9`。
-5. 部署整个 `assets`。
-6. 校验 `version.js` 与脚本字节。
-7. `git commit` + `git push`。
+`release.sh` 当前做的事（编号与脚本输出一致）：
 
-发版后必须手工做：
+1. `[1/6]` 语法检查 `game.js` / `cloud.v5.js`。
+2. `[2/6]` 写入 `LS_VER`，并生成当版 `game.<VER>.js`、`main.<VER>.html`、`cloud.<VER>.js`、`config.<VER>.js`、`version.json`、`version.js`。
+3. `[3/6]` 部署到 CloudBase 静态环境 `la-shi-d9g35yrnaef3ef5b9`，并同步整个 `assets`。
+4. `[4/6]` 调 `scripts/sync-version-meta.sh` 写 `ls_meta.version` 并读回校验；无密钥则打印 SQL 并 `WARN`。
+5. `[5/6]` 校验 `version.js` 与线上脚本字节。
+6. `[6/6]` `git commit` + `git push`。
+
+全自动写入需要先在当前 shell 配一次：
+
+```bash
+export SUPABASE_SERVICE_ROLE_KEY='<service_role key>'   # 不要提交、不要放前端
+```
+
+没有密钥时的兜底 SQL（脚本会原样打印）：
 
 ```sql
 insert into public.ls_meta (key, value, updated_at)
@@ -651,9 +701,9 @@ on conflict (key) do update
 set value = excluded.value, updated_at = now();
 ```
 
-把版本号换成当版，然后在 SQL Editor 点 Run。建议顺手用匿名 key GET 一次 `/rest/v1/ls_meta?key=eq.version` 复核。
+手工执行后务必再跑一次 `./scripts/sync-version-meta.sh` 或 `./scripts/check-consistency.sh`，确认读回是当版。
 
-> `release.sh` 不会写数据库，这是当前流程的已知缺口；长期应把这一步固化进脚本或做成 service_role RPC。
+> 数据库未同步、但静态已部署时，`META_STRICT=1` 会让发版直接失败，避免“静态新、数据库旧”的半成品状态。
 
 ### 回滚
 
@@ -671,11 +721,11 @@ set value = excluded.value, updated_at = now();
 1. 行动队列入口重复、被面板遮挡、无点击反馈、无变化提示。需要统一为一个常驻队列入口，并设计展开/收起。
 2. 抽卡无动画/无仪式感，缺少稀有度反馈与保底可视化。
 3. 聊天列表玩家无头像。
-4. ~~Supabase `ls_meta.version` 落后~~ **已于 2026-12-09 修正为 `.84`**；长期需要把同步步骤固化进发版流程，防止再次回退。
+4. ~~Supabase `ls_meta.version` 落后~~ **已修正为 `.84`，且已接入 `release.sh` 自动同步 + 读回校验**；剩余风险只是本机未配置 service_role key 时会退回手工。
 
 **P1**
 5. 23 套装备的独特触发机制未实现，当前只有属性型 2/4/5 件效果。
-6. 新增 10 位便灵、50 个药水/料理图标、10 件专属装备的接入状态未确认。
+6. **已确认**：10 位新便灵、10 件新装备、50 个药水/料理图标只在 `assets/generated`，代码未引用；`SKINS` 23、`EQUIP_ITEMS` 140、`RECIPES` 35 是当前可玩口径。
 7. 队列是否显示血量/蓝量/便灵挂机未定；当前建议不做全量集成，避免遮挡。
 8. 炼金/烹饪面板与装备栏快捷槽的交互还未形成完整闭环。
 
@@ -702,33 +752,24 @@ set value = excluded.value, updated_at = now();
 | 点击研究没反应 | 队列满 / 材料不足 / 科技未解锁 / 事件未绑定 | 依次看 toast、`canResearch`、`data-*` 委托 |
 | 发版后线上仍旧版 | CloudBase 部署未完成或 CDN 缓存 | 查 `version.json` 与 `main.<VER>.html` 是否 200；必要时刷新 CDN |
 
-### 12.2 一致性自检脚本（可复制）
+### 12.2 一致性自检
 
 ```bash
 cd /home/user/Doubao/chats/38456482980692738/la-shi
-VER=$(python3 -c "import json;print(json.load(open('version.json'))['v'])")
-BASE="https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com"
 
-for f in "game.$VER.js" "main.$VER.html" "cloud.$VER.js" "config.$VER.js" version.json version.js index.html vendor/supabase.min.js; do
-  printf "%-28s " "$f"
-  if [ -f "$f" ]; then
-    l=$(sha256sum "$f" | cut -d' ' -f1)
-    r=$(curl -fsSL "$BASE/$f" | sha256sum | cut -d' ' -f1)
-    [ "$l" = "$r" ] && echo "OK" || echo "DIFF local=$l remote=$r"
-  else
-    echo "MISSING LOCAL"
-  fi
-done
+# 核心文件 + 数据库版本（秒级）
+./scripts/check-consistency.sh
 
-# 数据库版本
-python3 - <<'PY'
-import re,urllib.request
-c=open('config.v3.js').read()
-u=re.search(r"URL: '([^']+)'",c).group(1); k=re.search(r"ANON_KEY: '([^']+)'",c).group(1)
-req=urllib.request.Request(u+'/rest/v1/ls_meta?select=value,updated_at&key=eq.version',headers={'apikey':k,'Authorization':'Bearer '+k})
-print(urllib.request.urlopen(req).read().decode())
-PY
+# 额外逐张校验 assets/art（约 340 个请求，较慢）
+./scripts/check-consistency.sh --assets
 ```
+
+判定标准：
+- 任一核心文件打印 `DIFF` / `MISSING LOCAL` → 静态站没部署全或本地缺文件。
+- `ls_meta` 打印的 `v` / `main` 与 `version.json` 不一致 → 数据库没同步，跑 `./scripts/sync-version-meta.sh`。
+- 末尾 `PASS` 才是三方一致。
+
+`scripts/check-consistency.sh` 已替代早先文档里的复制版命令，以后改校验逻辑只改脚本，不要再手抄。
 
 ---
 
@@ -749,9 +790,9 @@ PY
 5. 聊天头像：接 `ls_profile.skin` 或便灵头像，列表/消息/房间统一。
 
 ### 第 2 周：P1 内容补齐
-1. 确认并接入 10 位新便灵（`SKINS` + 池 + 图鉴 + 后勤）。
-2. 确认并接入 50 个药水/料理图标与配方。
-3. 确认并接入 10 件新增专属装备。
+1. 接入 10 位新便灵（`SKINS` + 抽取池 + 图鉴 + 后勤），素材已在 `assets/generated/spirits/`，需要先转成正式 `assets/art` 命名并纳入 Git。
+2. 接入 50 个药水/料理：扩 `RECIPES` 与掉落/商店，素材在 `assets/generated/consumables/`。
+3. 接入 10 件新便灵专属装备，并入 `EQUIP_ITEMS` 与塔掉落池，素材在 `assets/generated/equipment/`。
 4. 给 23 套装备补“可结算的独特机制”，优先做不破坏战斗循环的：半血触发、回合计数、吸血溢出、护盾破裂。
 5. 炼金/烹饪快捷槽与战斗中使用流程闭环。
 
@@ -816,10 +857,10 @@ PY
 - [ ] 能在调试台给自己加资源、改等级、跳塔层。
 - [ ] 能完整走一遍“点击 → 冲水 → 科技 → 制作 → 装备 → 探索 → 塔”。
 - [ ] 能找到并修改：容器容量、科技花费、配方产出、装备属性、塔层怪物。
-- [ ] 能发一次版，并知道发版后要手工更新 `ls_meta.version`。
+- [ ] 能发一次版，并知道 `release.sh` 会自动同步 `ls_meta.version`；无密钥时会打印 SQL，不能忽略。
 - [ ] 能登录账号、推/拉云存档、看到排行榜与聊天。
 - [ ] 知道当前 P0 是队列 UI、抽卡反馈、聊天头像；版本元数据已修复，但要防止回退。
-- [ ] 知道 23 套装备的独特机制尚未实现，新增 10 便灵尚未确认接入。
+- [ ] 知道 23 套装备的独特机制尚未实现；10 新便灵 + 50 消耗品 + 10 装备只有素材、未接入（跑 `./scripts/audit-content.sh` 可复现）。
 
 ---
 
@@ -830,7 +871,7 @@ PY
 1. **改版本**：更新顶部版本号、第 0 节看板、第 1 节一致性结论。
 2. **改系统**：更新第 6 节对应子系统、第 15 节快速索引。
 3. **改接口**：更新第 9 节表格，并在 `supabase/migrations/` 留 SQL。
-4. **改发版**：更新第 11 节流程；若 `release.sh` 新增自动写 `ls_meta`，删掉手工步骤。
+4. **改发版**：更新第 11 节流程；自动同步逻辑在 `scripts/sync-version-meta.sh`，改写入方式时同步改脚本与第 1 节。
 5. **修 P0**：更新第 12 节优先级与第 13 节路线，不要让已完成项继续挂在 P0。
 6. **每次发版**：在 `docs/release-log.md` 追加一条，本文只保留“当前状态”。
 

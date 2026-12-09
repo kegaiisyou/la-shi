@@ -649,3 +649,10 @@
 - 新增 `supabase/migrations/0004_sync_version_meta.sql`，把每次发版后的 UPSERT 固化为可复用 SQL。
 - 新增 `docs/AI-交接文档.md`：覆盖项目状态、系统清单、科技/装备/配方数量、接口、存档、发版、故障排查与 P0 队列/抽卡/头像规格。
 - 根目录旧 `HANDOFF.md` 顶部加“已过时”指引，避免接手 AI 读旧文档。
+
+## v2026.12.9.84-tool1 · 发版自动化与交接体检
+- 新增 `scripts/sync-version-meta.sh`：有 `SUPABASE_SERVICE_ROLE_KEY` 时自动 UPSERT `ls_meta.version`，有 `SUPABASE_ACCESS_TOKEN` 时走 Management API；都没有则打印可粘贴 SQL 并明确告警。
+- `release.sh` 接入第 4 步自动同步与读回校验；`META_STRICT=1` 可在数据库未同步时中止发版。
+- 新增 `scripts/check-consistency.sh`：本地 / CloudBase / Supabase 三方 SHA 与版本自检。
+- 新增 `scripts/audit-content.sh`：盘点代码可玩内容与只有美术未接入的内容。
+- 实测口径：便灵 23、装备 140（基础 25 + 套装 115）、套装 28、配方 35；未接入 10 便灵 / 50 消耗品 / 10 装备。
