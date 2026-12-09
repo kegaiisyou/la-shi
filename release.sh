@@ -3,11 +3,29 @@
 # 做四件事：生成新文件名（绕开 CDN 路径缓存）→ 同步版本描述文件 → 部署 → 线上校验
 set -euo pipefail
 cd "$(dirname "$0")"
+export MSYS_NO_PATHCONV=1
 
 VER="${1:?用法: ./release.sh 2026.12.03.1}"
 CLOUD="https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com"
 ENV_ID="la-shi-d9g35yrnaef3ef5b9"
-TCB="npx --yes --package=@cloudbase/cli@3.9.5 tcb"
+TCB="npm exec --yes --package=@cloudbase/cli@3.9.5 -- tcb"
+
+echo "[0/6] 发版前检查"
+[[ "$VER" =~ ^[0-9]{4}\.[0-9]{1,2}\.[0-9]{1,2}\.[0-9]+$ ]] || { echo "  FAIL 版本号格式应为 YYYY.M.D.N"; exit 1; }
+if ! git fetch origin main --quiet; then
+  echo "  FAIL 无法获取远端 main，请检查网络后重试"; exit 1
+fi
+LOCAL_HEAD=$(git rev-parse HEAD)
+REMOTE_HEAD=$(git rev-parse origin/main)
+if [ "$LOCAL_HEAD" != "$REMOTE_HEAD" ]; then
+  echo "  FAIL 本地不是远端最新（local=$LOCAL_HEAD remote=$REMOTE_HEAD）"
+  echo "  先执行 git pull --ff-only origin main，或处理分叉后再发版"; exit 1
+fi
+CUR_VER=$(git show HEAD:version.json | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).v))")
+if [ "$CUR_VER" = "$VER" ] || [ "$(printf '%s\n%s\n' "$CUR_VER" "$VER" | sort -V | tail -n1)" != "$VER" ]; then
+  echo "  FAIL 新版本必须大于当前版本 $CUR_VER"; exit 1
+fi
+echo "  ok 本地与远端一致，$CUR_VER -> $VER"
 
 echo "[1/6] 语法检查"
 node -e "new Function(require('fs').readFileSync('game.js','utf8'))"
@@ -64,13 +82,24 @@ elif [ "$META_RC" -ne 0 ]; then
 fi
 
 echo "[5/6] 线上校验"
-got=$(curl -s "$CLOUD/version.js?t=$(date +%s)")
+if ! got=$(curl -fsS --retry 2 "$CLOUD/version.js?t=$(date +%s)"); then
+  echo "  WARN version.js 读取失败，继续校验版本化文件"
+  got=""
+fi
 echo "  $got"
-echo "$got" | grep -q "$VER" || { echo "  版本文件没更新，检查部署"; exit 1; }
-size=$(curl -s "$CLOUD/game.${VER}.js" | wc -c)
+if ! echo "$got" | grep -q "$VER"; then
+  echo "  WARN version.js 尚未返回目标版本（CDN 缓存或网络）；短地址可能滞后 5–10 分钟"
+fi
+if ! main_code=$(curl -fsS --retry 2 -o /dev/null -w '%{http_code}' "$CLOUD/main.${VER}.html"); then
+  echo "  FAIL 无法读取 main.${VER}.html，请检查网络后重试"; exit 1
+fi
+[ "$main_code" = "200" ] || { echo "  FAIL main.${VER}.html 不存在或未部署（HTTP $main_code）"; exit 1; }
+if ! size=$(curl -fsS --retry 2 "$CLOUD/game.${VER}.js" | wc -c); then
+  echo "  FAIL 无法读取 game.${VER}.js，请检查网络后重试"; exit 1
+fi
 local_size=$(wc -c < "game.${VER}.js")
 [ "$size" -eq "$local_size" ] || { echo "  脚本大小不一致: 线上 $size / 本地 $local_size"; exit 1; }
-echo "  ok 脚本 $size 字节"
+echo "  ok main.${VER}.html HTTP 200，脚本 $size 字节"
 
 echo "[6/6] 提交"
 git add -A && git -c user.email=dev@local -c user.name=dev commit -q -m "release: $VER" && git push -q origin main && echo "  pushed"

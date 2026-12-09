@@ -650,7 +650,7 @@
   }
   .pile-count.show { display: block; }
   button.flush {
-    padding: 9px 12px; font-size: 12px; border-radius: 12px; white-space: nowrap;
+    min-height: 44px; padding: 9px 12px; font-size: 12px; border-radius: 12px; white-space: nowrap;
     max-width: 190px; overflow: hidden; text-overflow: ellipsis;
     background: linear-gradient(180deg, #FFF6E3 0%, #EFD6A9 100%);
     color: #7C4A18; border: 1px solid #E0C79B;
@@ -2491,6 +2491,7 @@
     -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
   }
   .icon svg { width: 17px; height: 17px; }
+  .hud-acts .icon { width: 44px; height: 44px; }
 
   .score-row { margin-top: 4px; }
   .score-inline { display: flex; align-items: flex-end; justify-content: center; gap: 3px; }
@@ -3377,9 +3378,13 @@
   .gd-head { display: flex; align-items: center; gap: 8px; }
   .gd-head b { font-size: 11.5px; color: #6B4222; letter-spacing: .02em; }
   .gd-head span { font-size: 9px; color: #C0671C; flex: 1; font-variant-numeric: tabular-nums; }
-  .gd-skip { border: 1px solid rgba(192,103,28,.24); background: #FFF7E8; color: #A2560F; font-size: 8.5px;
-    padding: 2px 7px; border-radius: 7px; box-shadow: none; transform: none; font-family: inherit;
-    line-height: 1.2; height: auto; min-height: 0; text-decoration: none; white-space: nowrap; }
+  .gd-skip { position: relative; z-index: 0; width: 44px; height: 44px; padding: 0; margin: -10px -4px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 0; background: transparent; color: #A2560F; font-size: 8.5px;
+    box-shadow: none; transform: none; font-family: inherit; line-height: 1.2;
+    text-decoration: none; white-space: nowrap; }
+  .gd-skip::before { content: ''; position: absolute; z-index: -1; inset: 9px 4px;
+    border: 1px solid rgba(192,103,28,.24); border-radius: 7px; background: #FFF7E8; }
   .gd-bar { height: 2px; border-radius: 2px; background: #EFDFC8; margin: 5px 0 6px; overflow: hidden; }
   .gd-bar i { display: block; height: 100%; background: linear-gradient(90deg,#F2C063,#C0671C); transition: width .25s; }
   .gd-body b { display: block; font-size: 12px; color: var(--ink); margin-bottom: 1px; }
@@ -3924,7 +3929,7 @@
   }
   .menu-rail::-webkit-scrollbar { display: none; }
   .menu-rail button {
-    width: 56px; min-width: 56px; flex: 0 0 56px; height: 42px; min-height: 42px;
+    width: 56px; min-width: 56px; flex: 0 0 56px; height: 44px; min-height: 44px;
     padding: 4px 2px; gap: 3px; border-radius: 11px;
   }
   .menu-rail button .ic svg { width: 16px; height: 16px; }
@@ -4039,6 +4044,13 @@
     transform: translate(-50%, 10px); padding: 11px 13px 12px; border-radius: 16px;
   }
   .guide-card.on { transform: translate(-50%, 0); }
+  @media (max-width: 600px) {
+    .guide-card {
+      left: 70px; right: 8px; width: auto; max-width: 356px;
+      transform: translateY(10px);
+    }
+    .guide-card.on { transform: translateY(0); }
+  }
   .gd-head { align-items: center; gap: 9px; }
   .gd-head .gd-sig { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 9px; }
   .gd-head .gd-sig svg { width: 17px; height: 17px; }
@@ -5004,7 +5016,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.9.88</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.9.89</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -5124,9 +5136,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.9.88.js"></script>
-<script src="cloud.2026.12.9.88.js"></script>
-<script src="game.2026.12.9.88.js"></script>
+<script src="config.2026.12.9.89.js"></script>
+<script src="cloud.2026.12.9.89.js"></script>
+<script src="game.2026.12.9.89.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {

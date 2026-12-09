@@ -121,8 +121,8 @@ test('背包物品改为就地操作卡，不再跳详情页', () => {
 });
 
 test('行动队列空闲时也显示悬浮窗', () => {
-  assert.match(code, /function queueStatusText\(\) \{\s*if \(!actionQueue\.length && !queueActiveCount\(\)\) return '空闲';/);
-  assert.match(code, /class="qd-empty"[\s\S]*现在没有行动/);
+  assert.match(code, /function queueStatusText\(\) \{\s*var rows = queueRows\(\);\s*if \(!rows\.length\) return '空闲';/);
+  assert.match(code, /class="qd-empty"[\s\S]*队列空闲/);
   assert.doesNotMatch(code, /if \(!rows\.length \|\| queueDockBlocked\(\)\)/);
 });
 
@@ -135,9 +135,9 @@ test('组队收进探索小面板，不再单独占导航', () => {
 });
 
 test('主界面侧栏改为图标加标签，入口不再需要先点一次', () => {
-  assert.match(code, /var RAIL_IDS = \['bag', 'equip', 'skin', 'tech', 'task', 'craft', 'tower', 'wish', 'rank'\]/);
+  assert.match(code, /var RAIL_IDS = \['bag', 'equip', 'skin', 'tech', 'queue', 'task', 'craft', 'tower', 'wish', 'rank'\]/);
   assert.match(code, /var bare = false;/);
-  assert.match(html, /\.side-rail button \{\s*width: 44px; height: 46px;/);
+  assert.match(html, /\.menu-rail button \{[^}]*height: 44px; min-height: 44px;/s);
 });
 
 test('面板顶部导航改成单行横向滑动，调试项再多也不换行', () => {
@@ -146,10 +146,10 @@ test('面板顶部导航改成单行横向滑动，调试项再多也不换行',
   assert.match(html, /\.menu-rail \{[^}]*overflow: auto hidden;/s);
 });
 
-test('浮窗避开底栏并在面板打开时收起', () => {
-  assert.match(html, /\.queue-dock \{ right: 8px; bottom: 120px; \}/);
-  assert.match(code, /menuOverlay'\)\.classList\.contains\('show'\)\) return true/);
-  assert.match(html, /M12 20\.2C12 20\.2 4\.2 15\.4/);
+test('浮窗避开底栏，引导期间收起', () => {
+  assert.match(html, /\.queue-dock \{[^}]*top: 50%;/s);
+  assert.match(html, /body\.tut-on \.queue-dock \{[^}]*pointer-events: none;/s);
+  assert.match(code, /function queueDockSetOpen\(/);
 });
 
 test('检查更新不被旧的数据库版本回退', () => {
@@ -233,22 +233,21 @@ test('成长装备箱按当前进度挑未拥有装备，签到第 4 / 6 天发�
   assert.doesNotMatch(block, /glove:1|lid:1/);
 });
 
-test('开局送新手套装，但整套不含武器；武器由引导单独发', () => {
+test('新手套装配额不含武器，武器由引导与签到补齐', () => {
   assert.match(code, /var STARTER_SET = \['n_armor', 'n_head', 'n_shoes', 'n_amulet'\]/);
   assert.match(code, /var STARTER_WEAPON = 'n_weapon'/);
-  assert.match(code, /function grantStarterSet\(quiet\)/);
-  assert.match(code, /function grantStarterWeapon\(quiet\)/);
-  assert.match(code, /if \(!localStorage\.getItem\(SAVE_KEY\)\) grantStarterSet\(true\)/);
-  assert.match(code, /bagItems = \{\}; equipped = \{\};\s*\n\s*grantStarterSet\(true\)/);
+  assert.match(code, /function grantStarterSet\(quiet, autoEquip\)/);
+  assert.match(code, /function grantStarterWeapon\(quiet, autoEquip\)/);
+  assert.match(code, /if \(SIGNIN_DAYS\[i\]\.reward\.starter\) \{ grantStarterSet\(false\); grantStarterWeapon\(false\); \}/);
   const block = code.split("var EQUIP_SETS = [")[1].split('];')[0];
   assert.match(block, /id: 'starter', name: '新手套'/);
 });
 
 test('引导里有领武器步骤，跳过引导也补发武器', () => {
-  assert.match(code, /id: 'gear', title: '先领一把新手武器'/);
+  assert.match(code, /id: 'weapon', title: '领第一件装备：实习便勺'/);
   assert.match(code, /data-gd-gift/);
-  assert.match(code, /grantStarterWeapon\(false\); tutAdvance\(\)/);
-  assert.match(code, /grantStarterWeapon\(true\);\s*\/\* 跳过引导也补齐武器/);
+  assert.match(code, /grantStarterWeapon\(false, true\)/);
+  assert.match(code, /if \(bagCount\(STARTER_WEAPON\) <= 0\) addItem\(STARTER_WEAPON, 1\);/);
 });
 
 test('签到第 1 天送整套新手装备，且不会重复发', () => {
@@ -276,7 +275,7 @@ test('炼金：Lv.16 解锁，炼的是风味便便材料而不是便灵', () =>
   assert.match(block, /outItem: 'fp_candy'/);
   assert.match(block, /outItem: 'fp_void'/);
   assert.doesNotMatch(block, /skin: '/);
-  assert.match(code, /产出风味便便材料/);
+  assert.match(code, /炼的是便灵产出的「风味便便」/);
 });
 
 test('角色与便灵等级上限统一到 90，且便灵受角色等级限制', () => {
@@ -298,11 +297,11 @@ test('新增六只特色便灵：图鉴、技能、后勤、素材别名都齐',
 });
 
 test('管理员调试台可以一键开全图鉴、全装备和满级', () => {
-  assert.match(code, /case 'unlockAll':/);
-  assert.match(code, /SKINS\.forEach\(function \(s\) \{ skinGranted\[s\.id\] = true; spiritLvMap\[s\.id\] = SPIRIT_MAX;/);
+  assert.match(code, /case 'allSpirit':/);
+  assert.match(code, /SKINS\.forEach\(function \(s\) \{ skinGranted\[s\.id\] = true; spiritLvMap\[s\.id\] = SPIRIT_MAX; constelMap\[s\.id\] = CONSTEL_MAX; \}\)/);
   assert.match(code, /case 'allEquip':/);
   assert.match(code, /case 'maxLevel':/);
-  assert.match(code, /全图鉴 \+ 全便灵 Lv90/);
+  assert.match(code, /全图鉴 · 便灵 Lv\./);
 });
 
 test('任务中心支持一键领取，并同步顶部任务徽标', () => {

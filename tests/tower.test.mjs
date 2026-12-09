@@ -79,10 +79,10 @@ test('门票成本随层数递增', () => {
 });
 
 test('挑战塔是独立楼层表，且所有层都是精英', () => {
-  const m = code.match(/var TOWER_CLIMB = \(function \(\) \{(.*?)return out;\n  \}\)\(\);$/ms);
+  const m = code.match(/var TOWER_CLIMB = \(function \(\) \{([\s\S]*?)return out;\s*\}\)\(\);/);
   assert.ok(m, '缺少 TOWER_CLIMB 楼层生成');
   assert.ok(m[1].includes('elite: true'), '塔层必须全是精英');
-  assert.ok(m[1].includes("nm: '守卫 · '"), '每 3 层要有一个守卫');
+  assert.ok(m[1].includes("'守卫 · '"), '每区最后一层要有守卫');
 });
 
 // ---- HTML UI ----
