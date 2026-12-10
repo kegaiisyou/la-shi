@@ -726,12 +726,126 @@
      此时绝不结算离线、更不许把 lastAutoAt 刷成 now（会把离线收益永久吃掉），
      等 bootGate 打开（云拉取完成）后再补算并弹卡。 */
   var bootSyncing = true;
+
+  /* ============================================================
+     运行记录 / 离线纪事：所有自动推进都写同一份结构化档案。
+     老档没有这些字段时只补默认值，不碰原有存档主体。
+     ============================================================ */
+  var EVENT_LOG_MAX = 200, OFFLINE_REPORT_MAX = 20, OFFLINE_GROUP_MAX = 50;
+  var eventLog = [], offlineReports = [], pendingOfflineReport = null;
+  function normalizeEventLog(arr) {
+    if (!Array.isArray(arr)) return [];
+    var seen = {}, out = [];
+    arr.forEach(function (e) {
+      if (!e || typeof e !== 'object' || Array.isArray(e)) return;
+      var kind = String(e.kind || 'system').slice(0, 24);
+      var title = String(e.title || '').slice(0, 80);
+      var detail = String(e.detail || '').slice(0, 240);
+      var t = clampInt(numOf(e.t), 0, RES_MAX);
+      var id = String(e.id || ('evt-' + t + '-' + kind + '-' + out.length)).slice(0, 120);
+      if (seen[id]) return;
+      seen[id] = 1;
+      out.push({ id: id, t: t, kind: kind, title: title, detail: detail, data: (e.data && typeof e.data === 'object' && !Array.isArray(e.data)) ? e.data : {} });
+    });
+    out.sort(function (a, b) { return a.t - b.t; });
+    return out.slice(-EVENT_LOG_MAX);
+  }
+  function normalizeOfflineReports(arr) {
+    if (!Array.isArray(arr)) return [];
+    var seen = {}, out = [];
+    arr.forEach(function (r) {
+      if (!r || typeof r !== 'object' || Array.isArray(r)) return;
+      var id = String(r.id || ('off-' + numOf(r.to))).slice(0, 120);
+      if (seen[id]) return;
+      seen[id] = 1;
+      var groups = {};
+      ['auto', 'explore', 'craft', 'coop'].forEach(function (g) {
+        var list = (r.groups && Array.isArray(r.groups[g])) ? r.groups[g] : [];
+        groups[g] = list.filter(function (x) { return x && typeof x === 'object'; }).slice(0, OFFLINE_GROUP_MAX).map(function (x) {
+          return { t: clampInt(numOf(x.t), 0, RES_MAX), title: String(x.title || '').slice(0, 80), detail: String(x.detail || '').slice(0, 240) };
+        });
+      });
+      var from = clampInt(numOf(r.from), 0, RES_MAX), to = clampInt(numOf(r.to), 0, RES_MAX);
+      out.push({ id: id, from: from, to: to, awayMs: clampInt(numOf(r.awayMs), 0, RES_MAX),
+        countedMs: clampInt(numOf(r.countedMs), 0, RES_MAX),
+        summary: String(r.summary || '离线期间自动推进完成').slice(0, 120), groups: groups });
+    });
+    out.sort(function (a, b) { return a.to - b.to; });
+    return out.slice(-OFFLINE_REPORT_MAX);
+  }
+  function mergeRecordLists(a, b, max) {
+    var seen = {}, out = [];
+    [].concat(Array.isArray(a) ? a : [], Array.isArray(b) ? b : []).forEach(function (e) {
+      if (!e || typeof e !== 'object') return;
+      var key = String(e.id || JSON.stringify(e));
+      if (seen[key]) return;
+      seen[key] = 1; out.push(e);
+    });
+    out.sort(function (x, y) { return numOf(x.t || x.from) - numOf(y.t || y.from); });
+    return out.slice(-max);
+  }
+  function eventPush(kind, title, detail, data, dedupe) {
+    var t = Date.now();
+    var id = dedupe ? ('evt-' + String(dedupe).replace(/[^a-zA-Z0-9:_-]/g, '') + '-' + t) :
+      ('evt-' + t + '-' + Math.random().toString(36).slice(2, 8));
+    for (var i = 0; i < eventLog.length; i++) if (eventLog[i].id === id) return eventLog[i];
+    var e = { id: id, t: t, kind: String(kind || 'system').slice(0, 24), title: String(title || '').slice(0, 80),
+      detail: String(detail || '').slice(0, 240), data: (data && typeof data === 'object' && !Array.isArray(data)) ? data : {} };
+    eventLog.push(e);
+    if (eventLog.length > EVENT_LOG_MAX) eventLog.splice(0, eventLog.length - EVENT_LOG_MAX);
+    return e;
+  }
+  function eventRecordEntry(e) { return e ? { t: e.t, title: e.title, detail: e.detail } : null; }
+  function offlineReportBegin() {
+    var now = Date.now();
+    var from = Math.min(numOf(lastAutoAt) || now, numOf(exploreData && exploreData.lastAt) || now, now);
+    pendingOfflineReport = { id: 'off-' + now + '-' + Math.random().toString(36).slice(2, 6),
+      from: from, to: now, awayMs: 0, countedMs: 0, summary: '离线期间自动推进完成',
+      groups: { auto: [], explore: [], craft: [], coop: [] } };
+  }
+  function offlineReportDelay(ms) {
+    if (!pendingOfflineReport) return;
+    var t = clampInt(numOf(ms), 0, Date.now());
+    if (t > 0 && t < pendingOfflineReport.from) pendingOfflineReport.from = t;
+  }
+  function offlineReportAdd(group, entry) {
+    if (!pendingOfflineReport || !entry || ['auto', 'explore', 'craft', 'coop'].indexOf(group) < 0) return;
+    var list = pendingOfflineReport.groups[group];
+    if (!list) return;
+    list.push(entry);
+    if (list.length > OFFLINE_GROUP_MAX) list.splice(0, list.length - OFFLINE_GROUP_MAX);
+  }
+  function offlineReportFinish(res) {
+    var rep = pendingOfflineReport;
+    if (!rep) return null;
+    rep.to = Date.now();
+    rep.awayMs = Math.max(0, rep.to - rep.from);
+    rep.countedMs = clampInt(numOf(res && res.countedMs), 0, RES_MAX);
+    var count = rep.groups.auto.length + rep.groups.explore.length + rep.groups.craft.length + rep.groups.coop.length;
+    if (rep.awayMs < 60000 && !(res && res.made) && !count) { pendingOfflineReport = null; return null; }
+    offlineReports.push(rep);
+    if (offlineReports.length > OFFLINE_REPORT_MAX) offlineReports.splice(0, offlineReports.length - OFFLINE_REPORT_MAX);
+    var ev = eventPush('offline', '离线纪事已归档',
+      '离线 ' + fmtAway(rep.awayMs) + ' · 记录 ' + count + ' 条自动推进', { id: rep.id }, 'offline:' + rep.id);
+    pendingOfflineReport = null;
+    persist();
+    return ev;
+  }
+  function fmtLogTime(t) {
+    var d = new Date(clampInt(numOf(t), 0, RES_MAX));
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
   /* made = 本次补出的坨数；clamped = 离线时长撞到上限 */
   function settleAuto() {
     var now = Date.now();
     if (bootSyncing) return { made: 0, clamped: false, full: false, clipped: false, awayMs: now - lastAutoAt, countedMs: 0, capMs: autoOfflineMs, deferred: true };
     /* 小屎崽没露面时不产出，免得引导期间容器被偷偷填满 */
-    if (!helperShouldShow()) { lastAutoAt = now; return { made: 0, clamped: false, full: false, clipped: false, awayMs: 0, countedMs: 0, capMs: autoOfflineMs }; }
+    if (!helperShouldShow()) {
+      var away = Math.max(0, now - lastAutoAt);
+      lastAutoAt = now;
+      return { made: 0, clamped: false, full: false, clipped: false, awayMs: away, countedMs: 0, capMs: autoOfflineMs, paused: true };
+    }
     var elapsed = now - lastAutoAt;
     if (!isFinite(elapsed) || elapsed < 0) { elapsed = 0; lastAutoAt = now; }  /* 用户改过系统时间 */
     var awayMs = elapsed;                 /* 真实离开时长，结算卡要用 */
@@ -809,6 +923,51 @@
     var res = lastOfflineRes; if (!res) return;
     $('offMade').innerHTML = '+' + res.made + ' 坨<small>这次离线收获</small>';
     $('offAway').textContent = fmtAway(res.awayMs);
+    var rec = $('offRecord');
+    if (rec) rec.textContent = offlineReports.length ? (offlineReports.length + ' 次') : '本次未归档';
+  }
+  function chronicleGroupHtml(groups) {
+    var labels = { auto: '自动产出', explore: '自动探索', craft: '自动制作', coop: '组队探索' };
+    var html = '';
+    ['auto', 'explore', 'craft', 'coop'].forEach(function (g) {
+      var list = groups[g] || [];
+      if (!list.length) return;
+      html += '<div class="chronicle-group"><h3>' + labels[g] + ' · ' + list.length + '</h3>';
+      list.forEach(function (x) {
+        html += '<div class="chronicle-item"><span class="chronicle-time">' + esc(fmtLogTime(x.t)) + '</span>' +
+          '<b>' + esc(x.title || labels[g]) + '</b><span>' + esc(x.detail || '') + '</span></div>';
+      });
+      html += '</div>';
+    });
+    return html;
+  }
+  function renderChronicle() {
+    var box = $('chronicleList'); if (!box) return;
+    if (!offlineReports.length && !eventLog.length) {
+      box.innerHTML = '<div class="chronicle-empty">还没有运行记录。离线一会儿或开启自动探索后再回来看看。</div>';
+      return;
+    }
+    var html = '';
+    offlineReports.slice().reverse().forEach(function (r, i) {
+      html += '<section class="chronicle-report"><div class="chronicle-head"><b>' +
+        (i === 0 ? '最近一次离线' : '离线 ' + fmtLogTime(r.to)) + '</b><span>' + esc(fmtAway(r.awayMs)) + '</span></div>' +
+        '<p class="chronicle-summary">' + esc(r.summary || '离线期间自动推进完成') + '</p>' +
+        chronicleGroupHtml(r.groups || {}) + '</section>';
+    });
+    var recent = eventLog.slice(-20).reverse().filter(function (e) { return e.kind !== 'offline'; });
+    if (recent.length) {
+      html += '<section class="chronicle-report"><div class="chronicle-head"><b>最近运行记录</b><span>' + recent.length + ' 条</span></div>';
+      recent.forEach(function (e) {
+        html += '<div class="chronicle-item"><span class="chronicle-time">' + esc(fmtLogTime(e.t)) + '</span>' +
+          '<b>' + esc(e.title || e.kind) + '</b><span>' + esc(e.detail || '') + '</span></div>';
+      });
+      html += '</section>';
+    }
+    box.innerHTML = html;
+  }
+  function openChronicle() {
+    renderChronicle();
+    if ($('chronicleOverlay')) $('chronicleOverlay').classList.add('show');
   }
   function maybeShowOfflineCard(res) {
     if (!res || !autoOn) return;
@@ -819,6 +978,9 @@
     setTimeout(function () { $('offlineOverlay').classList.add('show'); }, 460);
   }
   $('offClose').onclick = function () { $('offlineOverlay').classList.remove('show'); };
+  if ($('offChronicle')) $('offChronicle').onclick = function () { openChronicle(); };
+  if ($('chronicleClose')) $('chronicleClose').onclick = function () { $('chronicleOverlay').classList.remove('show'); };
+  if ($('chronicleOverlay')) $('chronicleOverlay').addEventListener('click', function (e) { if (e.target === this) $('chronicleClose').click(); });
   $('offlineOverlay').addEventListener('click', function (e) { if (e.target === this) $('offClose').click(); });
 
   /* 一坨飞走后，原地回到初始种子状态，等待玩家重新捏下一坨 */
@@ -3138,6 +3300,7 @@
       exploreData.lastAt = now; return res;
     }
     var last = clampInt(numOf(exploreData.lastAt) || now, 0, now);
+    offlineReportDelay(last);
     var elapsed = now - last;
     if (!isFinite(elapsed) || elapsed <= 0 || numOf(autoOfflineMs) <= 0) {
       exploreData.lastAt = now; return res;
@@ -3155,6 +3318,10 @@
     exploreData.lastAt = events >= EXPLORE_OFFLINE_MAX_EVENTS ? now : now - extra;
     res.ms = counted; res.events = events;
     if (events > 0) {
+      var detail = '离线探索结算 ' + events + ' 趟 · ' + (r.name || r.id) +
+        (elapsed > counted ? '（超出离线上限部分未计）' : '');
+      var ev = eventPush('explore', '离线探索', detail, { region: r.id, events: events, ms: counted }, 'explore:' + last + ':' + events);
+      offlineReportAdd('explore', eventRecordEntry(ev));
       persist(); renderBagPanel(); renderTowerPanel(); renderLive();
       if (!quiet) toast('离线探索：结算 ' + events + ' 趟');
     }
@@ -5686,6 +5853,8 @@
     try {
       var o = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
       if (o) {
+        eventLog = normalizeEventLog(o.eventLog);
+        offlineReports = normalizeOfflineReports(o.offlineReports);
         saveRev = clampInt(o.rev, 0, RES_MAX);
         bootSaveAt = numOf(o.updatedAt);
         saveAt = bootSaveAt;
@@ -5968,6 +6137,7 @@
       rq: [], rp: researchPending ? 1 : 0,
       aq: actionQueue.map(function (a) { return a.k === 'craft' ? { k: a.k, rid: a.rid, n: a.n, dur: a.dur, plan: a.plan ? 1 : 0 } : a.k === 'research' ? { k: a.k, id: a.id, dur: a.dur || 0, paused: a.paused ? 1 : 0 } : a.k === 'explore' ? { k: a.k, id: a.id } : { k: 'tower', fIdx: a.fIdx, opts: a.opts }; }),
       wish: { pity: wishPity, total: wishTotal },
+      eventLog: eventLog.slice(-EVENT_LOG_MAX), offlineReports: offlineReports.slice(-OFFLINE_REPORT_MAX),
       rb: RB,
       res: { earned: resEarned, spent: resSpent, itemEarned: itemEarned, itemSpent: itemSpent } };
   }
@@ -8513,7 +8683,10 @@
         '<div class="panel-stat"><label>行动队列</label><b>' + esc(s.queueText) + '</b></div>' +
       '</div>' +
       '<p class="panel-note">累计探索击杀 ' + fmt(s.lifeExploreKills) + ' · 重复 Boss ' + fmt(s.lifeBossRepeat) +
-        ' · 队列上限 ' + fmt(s.queueCap) + '。数值为当前公式估算，最终以实际结算为准。</p>';
+        ' · 队列上限 ' + fmt(s.queueCap) + '。数值为当前公式估算，最终以实际结算为准。</p>' +
+      '<button type="button" class="ghost sm" id="idleChronicleBtn">查看离线纪事 / 运行记录</button>';
+    var chronicleBtn = $('idleChronicleBtn');
+    if (chronicleBtn) chronicleBtn.onclick = openChronicle;
   }
   function renderStatPanel() {
     var box = $('statBody'); if (!box) return;
@@ -9104,7 +9277,11 @@
   function craftJobDone(j) {
     var r = recipeById(j.rid); if (!r) return;
     var outItem = r.outItem || r.id, outDef = bagItemDef(outItem);
-    if (outItem === 'poop') addRaw(r.out * j.n); else addItem(outItem, r.out * j.n);
+    var outN = r.out * j.n;
+    if (outItem === 'poop') addRaw(outN); else addItem(outItem, outN);
+    var cDetail = '制作完成 · ' + (outDef ? outDef.name : outItem) + ' ×' + fmt(outN);
+    var cEv = eventPush('craft', '自动制作完成', cDetail, { rid: j.rid, n: j.n, out: outN }, 'craft:' + j.rid + ':' + j.t0 + ':' + j.n);
+    offlineReportAdd('craft', eventRecordEntry(cEv));
     ensureDaily(); daily.craft += j.n; lifeCraft = clampInt(lifeCraft + j.n, 0, RES_MAX);
     if (j.plan && craftPlan.rid === j.rid) craftPlan.done = clampInt(craftPlan.done + j.n, 0, RES_MAX);
     banner('制作完成 · ' + (outDef ? outDef.icon : '') + ' ×' + fmt(r.out * j.n));
@@ -10545,6 +10722,9 @@
         status: 'wait', state: null, fightState: 'lose',
         startAt: coopRoom.startAt, reward: coopRoom.reward, members: coopRoom.members
       });
+      var tickLoseEv = eventPush('coop', '组队探索失败', '队伍全灭，退出探索队列（队伍保留）',
+        { code: coopRoom.code, startAt: coopRoom.startAt }, 'coop-lose:' + (coopRoom.startAt || 0) + ':tick');
+      offlineReportAdd('coop', eventRecordEntry(tickLoseEv));
       coopReward(coopRoom);
       coopTickStop();  // 停止 tick，队伍保持不解散
       toast('队伍全灭，退出探索队列（队伍保留，可重试）');
@@ -10710,7 +10890,13 @@
       var items = (fl.reward.items || []).map(function (x) { return { id: x.id, n: Math.max(1, Math.round(x.n * 0.7)) }; });
       s.reward = { rr: Math.round(fl.rr * 0.7), items: items };
       s.log.push('通关！每人 +' + s.reward.rr + ' 便便');
-    } else s.log.push('队伍全灭…');
+    } else {
+      s.log.push('队伍全灭…');
+      var loseEv = eventPush('coop', '组队探索失败', '队伍全灭，本次组队探索结束',
+        { code: coopRoom && coopRoom.code, startAt: s.startAt }, 'coop-lose:' + s.startAt);
+      offlineReportAdd('coop', eventRecordEntry(loseEv));
+      persist();
+    }
     coopWrite({ status: 'done', state: s });
     if (kind === 'win') coopReward(s);
     renderCoop();
@@ -10726,6 +10912,9 @@
       if (x.id === 'poop') addRaw(x.n); else addItem(x.id, x.n);
     });
     var names = (s.reward.items || []).map(function (x) { var d = bagItemDef(x.id); return x.n + '×' + (d ? d.name : x.id); });
+    var rDetail = '组队奖励：+' + s.reward.rr + ' 便便' + (names.length ? '、' + names.join('、') : '');
+    var rEv = eventPush('coop', '组队探索奖励', rDetail, { code: coopRoom.code, startAt: s.startAt, rr: s.reward.rr }, 'coop:' + key);
+    offlineReportAdd('coop', eventRecordEntry(rEv));
     persist(); renderBagPanel();
     toast('组队奖励：+' + s.reward.rr + ' 便便' + (names.length ? '、' + names.join('、') : ''));
   }
@@ -11332,7 +11521,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.9.95';
+  var LS_VER = '2026.12.9.96';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -11624,12 +11813,18 @@
       : { last: String(sgl.last || '') >= String(sgr.last || '') ? (sgl.last || '') : (sgr.last || ''), days: dl };
     out.acquired = mergeMap(local.acquired, remote.acquired);
     out.quests = mergeMap(local.quests, remote.quests);
+    /* 运行记录按事件 id 取并集，避免冲突合并掉玩家离线期间发生过的事 */
+    out.eventLog = normalizeEventLog(mergeRecordLists(local.eventLog, remote.eventLog, EVENT_LOG_MAX));
+    out.offlineReports = normalizeOfflineReports(mergeRecordLists(local.offlineReports, remote.offlineReports, OFFLINE_REPORT_MAX));
     /* 轮回只能整份取新的那份：点数会被花掉，不能取 max */
     out.rb = (w === local ? local.rb : remote.rb) || (w.rb || null);
     return out;
   }
   function applySaveToMemory(d) {
     if (!d) return;
+    /* 记录按 id 合并：云档整档覆盖时也不能洗掉刚在本地发生的离线事件 */
+    eventLog = mergeRecordLists(eventLog, normalizeEventLog(d.eventLog), EVENT_LOG_MAX);
+    offlineReports = mergeRecordLists(offlineReports, normalizeOfflineReports(d.offlineReports), OFFLINE_REPORT_MAX);
     /* 新手引导一旦在本机完成过，就不因为云端旧档缺失 tutDone 而重新弹出 */
     if (d.resetAt !== undefined) resetMarkerAt = numOf(d.resetAt);
     if (d.tutDone) markTutDone();
@@ -11776,7 +11971,7 @@
   var SAVE_KNOWN_KEYS = ['v','rev','updatedAt','bag','toilet','vesselLevel','autoOn','lastAutoAt',
     'tb','jobs','autoOfflineMs','holdSince','items','equipped','equipLv','spiritLv','constel','rawPoop','tech','daily','brilliant','acquired','quests',
     'towerBest','towerStars','towerCleared','towerFight','res','healed','explore','npc','wish','skin','skinOn','rf','tn','ss',
-    'tutDone','tutStep','life','sg','unlockV2','resetAt','rb','food','consumables','craftPlan'];
+    'tutDone','tutStep','life','sg','unlockV2','resetAt','rb','food','consumables','craftPlan','eventLog','offlineReports'];
 
   /* ---- 退出待同步队列：断网/超时没推上去的最后一次进度，登录后再补推 ---- */
   var PENDING_PUSH_KEY = 'ls_pending_push';
@@ -11867,6 +12062,12 @@
     else if (cp0.rid !== d.craftPlan.rid || cp0.left !== numOf(d.craftPlan.left) || cp0.done !== numOf(d.craftPlan.done)) {
       d.craftPlan = cp0; fixes.push('craftPlan');
     } else d.craftPlan = cp0;
+    var el0 = normalizeEventLog(d.eventLog);
+    if (!Array.isArray(d.eventLog) || el0.length !== d.eventLog.length) { d.eventLog = el0; fixes.push('eventLog'); }
+    else d.eventLog = el0;
+    var or0 = normalizeOfflineReports(d.offlineReports);
+    if (!Array.isArray(d.offlineReports) || or0.length !== d.offlineReports.length) { d.offlineReports = or0; fixes.push('offlineReports'); }
+    else d.offlineReports = or0;
     var cap = 0;
     try { cap = currentVessel().cap; } catch (e) { cap = 0; }
     if (cap && numOf(d.toilet) > cap) { d.toilet = cap; fixes.push('toilet>cap'); }
@@ -12875,6 +13076,7 @@
   applySkin(false);
   fitCanvas();
   loadSave();
+  offlineReportBegin();                   /* 本次离线纪事归档窗口：从上次挂机/探索时间开始 */
   /* 老玩家已经有存货：不需要「这里按住」的提示，环直接淡下去 */
   (function () {
     var h = $('hint');
@@ -12893,9 +13095,25 @@
   setInterval(coopCheckRevive, 5000);    /* 组队复活倒计时检查：每 5 秒一次 */
   /* 离线卡与代挤动画在 bootGate 打开后统一补，见 bootGateThen */
   function settleOfflineAfterBoot() {
+    var autoFrom = lastAutoAt;
     var res = settleAuto();
     if (res.made > 0) { helperPop('💪'); applyAuto(res, true); }
+    if (res.awayMs >= 60000 || res.made > 0 || res.clamped || res.full || res.paused) {
+      var parts = ['离线 ' + fmtAway(res.awayMs), '计入 ' + fmtAway(res.countedMs), '自动产出 ' + fmt(res.made) + ' 坨'];
+      if (res.clamped) parts.push('已达 ' + fmtCap(res.capMs) + ' 上限');
+      if (res.full) parts.push('容器已满，暂停产出');
+      if (res.clipped) parts.push('背包已满，零散收益未保留');
+      if (res.paused) parts.push('便灵未就位或引导未完成，本次未产出');
+      var aEv = eventPush('auto', '离线自动产出', parts.join(' · '),
+        { made: res.made, awayMs: res.awayMs, countedMs: res.countedMs, clamped: !!res.clamped, full: !!res.full, clipped: !!res.clipped, paused: !!res.paused },
+        'auto:' + autoFrom + ':' + res.awayMs);
+      offlineReportAdd('auto', eventRecordEntry(aEv));
+    }
+    lastOfflineRes = res;
+    renderOfflineCard();
     maybeShowOfflineCard(res);        /* 离线归来：结算卡统一交代时长/产量/上限 */
+    offlineReportFinish(res);         /* 写入本次离线纪事，再落盘 */
+    renderOfflineCard();              /* 归档数量在卡片上同步刷新 */
   }
   $('autoToggle').addEventListener('click', function () {
     autoOn = !autoOn;
