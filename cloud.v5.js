@@ -470,11 +470,13 @@
     room = room || 'world';
     if (!cloud) return Promise.resolve([]);
     return ensureAuth().then(function () {
-      return send(db.from('ls_chat').select('id,name,body,created_at,uid')
+      return send(db.from('ls_chat').select('id,name,body,created_at,uid,kind')
         .eq('room', room).order('created_at', { ascending: false }).limit(limit));
     }).then(function (res) {
       return (res.data || []).slice().reverse().map(function (r) {
-        return { id: r.id, name: r.name || '路人', body: r.body || '', uid: r.uid || '', t: r.created_at };
+        /* 老消息没有 kind 列时按 chat 处理，渲染层不会因此崩 */
+        return { id: r.id, name: r.name || '路人', body: r.body || '', uid: r.uid || '',
+                 kind: r.kind === 'system' ? 'system' : 'chat', t: r.created_at };
       });
     }).catch(function () { return []; });
   }
@@ -485,13 +487,28 @@
     if (!cloud) return Promise.resolve({ ok: false, msg: '云端没连上，刷新一下' });
     return self().then(function (w) {
       return send(db.from('ls_chat').insert([{ room: (room || 'world'), uid: w.uid, name: w.name, body: v,
-          created_at: new Date().toISOString() }]))
+          kind: 'chat', created_at: new Date().toISOString() }]))
         .then(function () { return { ok: true, name: w.name }; });
     }).catch(function (e) {
       var m2 = errMsg(e);
       if (/SLOW_DOWN/.test(m2)) return { ok: false, msg: '上一条还没到 12 秒，喘口气' };
       if (/EMPTY/.test(m2)) return { ok: false, msg: '空消息发不出去' };
       return { ok: false, msg: m2 };
+    });
+  }
+
+  /* 队伍系统事件：申请加入 / 批准 / 拒绝 / 退出 / 移交 / 解散 / 战斗结果。
+     身份由服务端触发器固定为「系统」，这里只管把文本写进队伍频道；
+     不占玩家 12 秒额度，失败也不打断主流程。 */
+  function chatSystem(text, room) {
+    var v = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+    if (!v) return Promise.resolve({ ok: false, msg: '空事件' });
+    if (!cloud) return Promise.resolve({ ok: false, msg: '云端没连上' });
+    return ensureAuth().then(function () {
+      return send(db.from('ls_chat').insert([{ room: String(room || ''), uid: 'system', name: '系统',
+          body: v, kind: 'system', created_at: new Date().toISOString() }]));
+    }).then(function () { return { ok: true }; }).catch(function (e) {
+      return { ok: false, msg: errMsg(e) };
     });
   }
 
@@ -671,9 +688,18 @@
       id: r.id, code: r.code, hostUid: r.host_uid, hostName: r.host_name || '房主',
       mode: r.mode || 'tower', floor: r.floor || 0, status: r.status || 'wait',
       members: r.members || [], state: r.state || null,
+      /* 老房间没有 pending 列时按空列表处理 */
+      pending: Array.isArray(r.pending) ? r.pending : [],
+      /* 0011 补的列：前端一直在写，缺列时整批 patch 会 400 落空 */
+      fightState: r.fightState || null,
+      lastTick: numOr(r.lastTick, 0),
+      turn: numOr(r.turn, 0),
+      startAt: numOr(r.startAt, 0),
+      reward: r.reward || null,
       t: r.updated_at ? new Date(r.updated_at).getTime() : 0
     };
   }
+  function numOr(v, d) { var n = Number(v); return isFinite(n) ? n : d; }
   function roomCreate(mode, floor, member) {
     if (!cloud) return Promise.resolve({ ok: false, msg: '云端没连上，刷新后重试' });
     return self().then(function (w) {
@@ -727,7 +753,7 @@
   function chatInbox(uid) {
     if (!cloud || !uid) return Promise.resolve([]);
     return ensureAuth().then(function () {
-      return send(db.from('ls_chat').select('id,room,uid,name,body,created_at')
+      return send(db.from('ls_chat').select('id,room,uid,name,body,created_at,kind')
         .like('room', 'dm:%' + String(uid).replace(/[%_]/g, '') + '%')
         .order('id', { ascending: false }).limit(20));
     }).then(function (res) { return res.data || []; }).catch(function () { return []; });
@@ -764,7 +790,7 @@
     savedCred: savedCred, clearCred: clearCred, autoLoginAllowed: autoLoginAllowed,
     pullBest: pullBest, pushBest: pushBest, setBest: setBest, resetBest: resetBest,
     claimDevice: claimDevice, ranking: ranking, metaGet: metaGet,
-    chatList: chatList, chatSend: chatSend, chatSelf: self,
+    chatList: chatList, chatSend: chatSend, chatSystem: chatSystem, chatSelf: self,
     fbSend: fbSend, fbList: fbList, fbHandle: fbHandle,
     savePush: savePush, savePull: savePull, saveClear: saveClear, deviceId: deviceId,
     roomCreate: roomCreate, roomGet: roomGet, roomOpen: roomOpen, roomUpdate: roomUpdate, roomSelf: self,

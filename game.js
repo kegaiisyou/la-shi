@@ -10397,6 +10397,7 @@
   var coopUid = '', coopName = '', coopGranted = {};
   var coopLastSig = '';
   var coopTickTimer = null;  // 战斗 tick 定时器
+  var coopApplyCode = '', coopApplyTimer = null;   /* 我发起的入队申请（等队长批准） */
 
   function coopCloudOn() { return !!(window.CloudAuth && CloudAuth.isCloud && CloudAuth.isCloud()); }
   function coopLogged() { return !!cloudUser(); }
@@ -10428,6 +10429,26 @@
   function coopWrite(patch) {
     if (!coopRoom) return;
     try { CloudAuth.roomUpdate(coopRoom.id, patch); } catch (e) {}
+  }
+  /* 兜底显示名：coopName 为空时不再抛 ReferenceError（coopMyName 原本没有定义） */
+  function coopMyName() {
+    try { if (typeof cloudUser === 'function') { var u = cloudUser(); if (u) return String(u.nickname || u.user || '').slice(0, 12); } } catch (e) {}
+    return '队友';
+  }
+  /* 队伍系统事件：写进队伍频道（dm:coop:<房间码>），身份由服务端固定为「系统」。
+     失败只吞掉，不打断主流程；房间已解散时没有频道可写。 */
+  function coopSys(text, code) {
+    var c = String(code || (coopRoom && coopRoom.code) || '').toUpperCase();
+    if (!c) return;
+    if (!window.CloudAuth || !CloudAuth.chatSystem) return;
+    try { CloudAuth.chatSystem(text, 'dm:coop:' + c); } catch (e) {}
+  }
+  function coopPending(room) {
+    var list = (room && Array.isArray(room.pending)) ? room.pending : [];
+    return list.filter(function (p) { return p && p.uid; });
+  }
+  function coopInPending(room) {
+    return coopPending(room).some(function (p) { return p.uid === coopUid; });
   }
 
   function coopLoadSelf(cb) {
@@ -10469,15 +10490,17 @@
   function renderCoopHome(box) {
     var html = '<div class="coop-acts"><button class="sm primary" id="coopNew">创建房间</button></div>' +
       '<div class="coop-join"><input id="coopCodeIn" maxlength="5" placeholder="输入 5 位房间码" value="' + esc(coopJoinCode) + '">' +
-      '<button class="sm" id="coopCodeGo">加入</button></div>';
+      '<button class="sm" id="coopCodeGo">申请加入</button></div>';
+    if (coopApplyCode) html += '<p class="panel-note">已申请加入 ' + esc(coopApplyCode) + '，等队长批准…</p>';
     if (coopErr) html += '<p class="coop-err">' + esc(coopErr) + '</p>';
     html += '<div class="coop-list-title">公开房间</div><div class="coop-list">';
     if (!coopList.length) html += '<p class="panel-note">暂时没有开着的房间。</p>';
     coopList.forEach(function (r) {
       var n = (r.members || []).length;
+      var applied = r.code === coopApplyCode;
       html += '<div class="coop-line"><div><b>' + esc(r.hostName) + ' 的房间</b>' +
         '<span class="set-sub">' + n + '/' + COOP_MAX + ' 人 · 探索 · ' + esc((REGIONS[r.floor] || REGIONS[0]).name) + '</span></div>' +
-        '<button class="sm" data-join="' + r.code + '">加入</button></div>';
+        (applied ? '<span class="set-sub">申请中</span>' : '<button class="sm" data-join="' + r.code + '">申请加入</button>') + '</div>';
     });
     html += '</div>';
     box.innerHTML = html;
@@ -10488,11 +10511,11 @@
     var nb = box.querySelector('#coopNew');
     if (nb) nb.onclick = coopCreate;
     var gb = box.querySelector('#coopCodeGo');
-    if (gb) gb.onclick = function () { coopJoin(coopJoinCode || (box.querySelector('#coopCodeIn') || {}).value); };
+    if (gb) gb.onclick = function () { coopApply(coopJoinCode || (box.querySelector('#coopCodeIn') || {}).value); };
     var inp = box.querySelector('#coopCodeIn');
     if (inp) inp.oninput = function () { coopJoinCode = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); inp.value = coopJoinCode; };
     Array.prototype.forEach.call(box.querySelectorAll('[data-join]'), function (el) {
-      el.onclick = function () { coopJoin(el.getAttribute('data-join')); };
+      el.onclick = function () { coopApply(el.getAttribute('data-join')); };
     });
   }
 
@@ -10531,13 +10554,26 @@
     html += '</div>';
     if (coopErr) html += '<p class="coop-err">' + esc(coopErr) + '</p>';
     var allReady = mem.length >= 2 && mem.every(function (m) { return m.uid === coopUid && host ? true : m.ready; });
+    /* 队长视角：待审批的入队申请 */
+    var pend = host ? coopPending(r) : [];
+    if (pend.length) {
+      html += '<div class="coop-list-title">入队申请</div><div class="coop-list">';
+      pend.forEach(function (p) {
+        html += '<div class="coop-line"><div><b>' + esc(p.name) + '</b>' +
+          '<span class="set-sub">Lv.' + (p.lv || 1) + ' · 攻' + (p.atk || 0) + ' · 申请加入</span></div>' +
+          '<button class="sm" data-ok="' + esc(p.uid) + '">批准</button>' +
+          '<button class="sm ghost" data-no="' + esc(p.uid) + '">拒绝</button></div>';
+      });
+      html += '</div>';
+    }
     html += '<div class="coop-acts">';
     if (host) {
       html += '<button class="sm primary" id="coopStart"' + (allReady ? '' : ' disabled') + '>开始战斗</button>';
-      html += '<button class="sm ghost" id="coopLeave">退出并解散队伍</button>';
+      html += '<button class="sm ghost" id="coopLeave">退出队伍</button>';
+      html += '<button class="sm ghost" id="coopDisband">解散队伍</button>';
     } else {
       html += '<button class="sm' + (mine && mine.ready ? ' ghost' : ' primary') + '" id="coopReady">' + (mine && mine.ready ? '取消准备' : '准备') + '</button>';
-      html += '<button class="sm ghost" id="coopLeave">退出并解散队伍</button>';
+      html += '<button class="sm ghost" id="coopLeave">退出队伍</button>';
     }
     html += '</div>';
     if (!allReady) html += '<p class="panel-note">' + (mem.length < 2 ? '至少 2 人才能开打' : '等待队友准备') + '</p>';
@@ -10562,8 +10598,24 @@
     if (st) st.onclick = coopHostStart;
     var rd = box.querySelector('#coopReady');
     if (rd) rd.onclick = coopToggleReady;
+    Array.prototype.forEach.call(box.querySelectorAll('[data-ok]'), function (el) {
+      el.onclick = function () { coopApprove(el.getAttribute('data-ok')); };
+    });
+    Array.prototype.forEach.call(box.querySelectorAll('[data-no]'), function (el) {
+      el.onclick = function () { coopReject(el.getAttribute('data-no')); };
+    });
     var lv = box.querySelector('#coopLeave');
-    if (lv) lv.onclick = function () { if (confirm('退出会解散整支队伍，确定？')) coopLeave(false); };
+    if (lv) lv.onclick = function () {
+      var msg = host
+        ? (mem.length > 1 ? '你是队长：退出后队长会移交给下一位队友，队伍保留。' : '队伍里只有你一个人：退出即解散。')
+        : '退出后队伍继续，你需要重新申请才能回来。';
+      askConfirm('退出队伍', msg, '退出', '再想想').then(function (yes) { if (yes) coopLeave(false); });
+    };
+    var db = box.querySelector('#coopDisband');
+    if (db) db.onclick = function () {
+      askConfirm('解散队伍', '解散后所有队友都会被移出队伍，房间码失效。', '解散', '取消')
+        .then(function (yes) { if (yes) coopDisband(); });
+    };
   }
 
   function coopBar(pct, color) {
@@ -10611,7 +10663,13 @@
       renderCoop();
     };
     var lf = box.querySelector('#coopLeaveFight');
-    if (lf) lf.onclick = function () { if (confirm('中途退出会解散整支队伍，确定？')) coopLeave(true); };
+    if (lf) lf.onclick = function () {
+      var host = coopIsHost(), mem = (coopRoom && coopRoom.members) || [];
+      var msg = host
+        ? (mem.length > 1 ? '你是队长：退出后本场战斗结束，队长移交给下一位队友，队伍保留。' : '队伍里只有你一个人：退出即解散。')
+        : '退出后本场战斗结束，队伍保留，你需要重新申请才能回来。';
+      askConfirm('退出战斗', msg, '退出', '继续打').then(function (yes) { if (yes) coopLeave(true); });
+    };
   }
 
   /* ---------- 房间操作 ---------- */
@@ -10629,14 +10687,42 @@
         /* 直接进房，不必再回读一次（省掉 2 秒等待） */
         var me = coopSelfMember(true);
         coopRoom = { id: r.id, code: r.code, hostUid: me.uid, hostName: me.name, mode: 'explore',
-          floor: region, status: 'wait', members: [me], state: null, t: Date.now() };
+          floor: region, status: 'wait', members: [me], pending: [], state: null, t: Date.now() };
         coopBattle = null; coopTab = 'room';
+        coopSys(me.name + ' 创建了队伍');
         renderCoop(); coopPollStart(); coopTickStart();
       });
     });
   }
 
-  function coopJoin(code) {
+  /* ---------- 入队申请 / 队长审批 ---------- */
+  function coopApplyPollStart() {
+    coopApplyPollStop();
+    coopApplyTimer = setInterval(coopApplyPoll, 2500);
+  }
+  function coopApplyPollStop() { if (coopApplyTimer) { clearInterval(coopApplyTimer); coopApplyTimer = null; } }
+  function coopApplyPoll() {
+    var code = coopApplyCode;
+    if (!code || coopRoom) { coopApplyPollStop(); return; }
+    CloudAuth.roomGet(code).then(function (r) {
+      if (!r || coopApplyCode !== code) return;
+      if (r.status === 'done') { coopApplyCode = ''; coopApplyPollStop(); toast('房间已解散，申请失效'); renderCoop(); return; }
+      if (coopMeIn(r)) {            /* 队长批准了：进房 */
+        coopApplyCode = ''; coopApplyPollStop();
+        coopRoom = r; coopBattle = r.state || null; coopTab = 'room';
+        renderCoop(); coopPollStart(); coopTickStart();
+        toast('队长批准了你的申请');
+        return;
+      }
+      if (!coopInPending(r)) {      /* 被拒绝或被清掉 */
+        coopApplyCode = ''; coopApplyPollStop();
+        toast('入队申请未通过');
+        renderCoop();
+      }
+    }).catch(function () {});
+  }
+
+  function coopApply(code) {
     code = String(code || '').trim().toUpperCase();
     if (!code || code.length < 4) { coopErr = '房间码不对'; renderCoop(); return; }
     if (coopBusy) return;
@@ -10646,16 +10732,66 @@
         if (!r) { coopBusy = false; coopErr = '没找到房间，或联机服务暂时不可用'; renderCoop(); return; }
         if (r.mode === 'tower') { coopBusy = false; coopErr = '挑战塔只能单人挑战，不能组队'; renderCoop(); return; }
         if (r.status !== 'wait') { coopBusy = false; coopErr = '这间房已经开打了'; renderCoop(); return; }
-        if ((r.members || []).length >= COOP_MAX && !coopMeIn(r)) { coopBusy = false; coopErr = '房间满了'; renderCoop(); return; }
-        var mem = (r.members || []).filter(function (m) { return m.uid !== coopUid; });
-        mem.push(coopSelfMember(false));
-        CloudAuth.roomUpdate(r.id, { members: mem }).then(function () {
+        if (coopMeIn(r)) {          /* 已经在队里：直接进房 */
           coopBusy = false;
-          r.members = mem;
-          coopRoom = r; coopBattle = r.state || null;
-          coopTab = 'room'; renderCoop(); coopPollStart(); coopTickStart();
+          coopRoom = r; coopBattle = r.state || null; coopTab = 'room';
+          renderCoop(); coopPollStart(); coopTickStart();
+          return;
+        }
+        if ((r.members || []).length >= COOP_MAX) { coopBusy = false; coopErr = '房间满了'; renderCoop(); return; }
+        if (coopInPending(r)) { coopBusy = false; coopErr = '已经申请过了，等队长批准'; renderCoop(); return; }
+        var pend = coopPending(r).slice();
+        var me = coopSelfMember(false);
+        me.at = Date.now();
+        pend.push(me);
+        CloudAuth.roomUpdate(r.id, { pending: pend }).then(function (ok) {
+          coopBusy = false;
+          if (!ok) { coopErr = '申请没发出去，稍后再试'; renderCoop(); return; }
+          coopApplyCode = r.code;
+          coopSys(me.name + ' 申请加入队伍', r.code);
+          toast('申请已发出，等队长批准');
+          coopApplyPollStart();
+          renderCoop();
         });
       });
+    });
+  }
+
+  function coopApprove(uid) {
+    if (!coopRoom || !coopIsHost()) return;
+    var r = coopRoom;
+    var pend = coopPending(r);
+    var p = pend.filter(function (x) { return x.uid === uid; })[0];
+    if (!p) return;
+    var mem = (r.members || []).slice();
+    if (mem.length >= COOP_MAX) { toast('房间满了'); return; }
+    if (mem.some(function (m) { return m.uid === uid; })) return;
+    mem.push({
+      uid: p.uid, name: p.name, skin: p.skin, lv: p.lv, atk: p.atk, hp: p.hp, def: p.def,
+      crit: p.crit, spd: p.spd, skill: p.skill, ready: false,
+      maxHp: p.maxHp || p.hp, dead: false, reviveTime: 0
+    });
+    var rest = pend.filter(function (x) { return x.uid !== uid; });
+    CloudAuth.roomUpdate(r.id, { members: mem, pending: rest }).then(function (ok) {
+      if (!ok) { toast('批准没生效，稍后再试'); return; }
+      r.members = mem; r.pending = rest;
+      coopSys('队长批准了 ' + p.name + ' 的加入申请');
+      renderCoop();
+    });
+  }
+
+  function coopReject(uid) {
+    if (!coopRoom || !coopIsHost()) return;
+    var r = coopRoom;
+    var pend = coopPending(r);
+    var p = pend.filter(function (x) { return x.uid === uid; })[0];
+    if (!p) return;
+    var rest = pend.filter(function (x) { return x.uid !== uid; });
+    CloudAuth.roomUpdate(r.id, { pending: rest }).then(function (ok) {
+      if (!ok) { toast('操作没生效，稍后再试'); return; }
+      r.pending = rest;
+      coopSys('队长拒绝了 ' + p.name + ' 的加入申请');
+      renderCoop();
     });
   }
 
@@ -10666,15 +10802,47 @@
     renderCoop();
   }
 
+  /* 只退出自己：普通成员走了队伍继续；队长走了移交给下一位；只剩自己则解散 */
   function coopLeave(inFight) {
     if (!coopRoom) return;
     var r = coopRoom, host = coopIsHost();
+    var me = coopMeIn(r);
+    var myName = (me && me.name) || coopName || coopMyName();
     var mem = (r.members || []).filter(function (m) { return m.uid !== coopUid; });
+    var pend = coopPending(r).filter(function (p) { return p.uid !== coopUid; });
     coopPollStop(); coopTickStop(); coopTimerStop(); coopBattle = null; coopRoom = null; coopTab = 'home';
     if (chatTab === 'room') { chatTab = 'world'; syncChatTabs(); if ($('chatPage') && $('chatPage').classList.contains('show')) refreshChat(); }
-    /* 主动退出（战斗中或房间内）一律解散整支队伍 */
-    try { CloudAuth.roomUpdate(r.id, { status: 'done', members: [], state: null, fightState: null }); } catch (e) {}
-    toast(inFight ? '已退出战斗，队伍已解散' : '已退出组队，队伍已解散');
+    if (!mem.length) {
+      try { CloudAuth.roomUpdate(r.id, { status: 'done', members: [], pending: [], state: null, fightState: null }); } catch (e) {}
+      coopSys(myName + ' 离开了队伍，队伍已解散', r.code);
+      toast(inFight ? '已退出战斗，队伍已解散' : '已退出组队，队伍已解散');
+    } else if (host) {
+      var next = mem[0];
+      var patch = { members: mem, pending: pend, host_uid: next.uid, host_name: next.name };
+      if (inFight || r.status === 'fight') { patch.status = 'wait'; patch.state = null; patch.fightState = null; }
+      try { CloudAuth.roomUpdate(r.id, patch); } catch (e) {}
+      coopSys(myName + ' 离开了队伍，队长已移交给 ' + next.name, r.code);
+      toast('已退出组队，队长已移交给 ' + next.name);
+    } else {
+      try { CloudAuth.roomUpdate(r.id, { members: mem, pending: pend }); } catch (e) {}
+      coopSys(myName + ' 离开了队伍', r.code);
+      toast(inFight ? '已退出战斗' : '已退出组队');
+    }
+    renderCoop(); coopLoadList();
+  }
+
+  /* 仅队长：解散整支队伍 */
+  function coopDisband() {
+    if (!coopRoom) return;
+    if (!coopIsHost()) { toast('只有队长能解散队伍'); return; }
+    var r = coopRoom;
+    var me = coopMeIn(r);
+    var myName = (me && me.name) || coopName || coopMyName();
+    coopPollStop(); coopTickStop(); coopTimerStop(); coopBattle = null; coopRoom = null; coopTab = 'home';
+    if (chatTab === 'room') { chatTab = 'world'; syncChatTabs(); if ($('chatPage') && $('chatPage').classList.contains('show')) refreshChat(); }
+    try { CloudAuth.roomUpdate(r.id, { status: 'done', members: [], pending: [], state: null, fightState: null }); } catch (e) {}
+    coopSys('队长 ' + myName + ' 解散了队伍', r.code);
+    toast('队伍已解散');
     renderCoop(); coopLoadList();
   }
 
@@ -10725,6 +10893,8 @@
       var tickLoseEv = eventPush('coop', '组队探索失败', '队伍全灭，退出探索队列（队伍保留）',
         { code: coopRoom.code, startAt: coopRoom.startAt }, 'coop-lose:' + (coopRoom.startAt || 0) + ':tick');
       offlineReportAdd('coop', eventRecordEntry(tickLoseEv));
+      /* 只有房主写战斗结果，避免多端重复刷系统消息 */
+      if (coopIsHost()) coopSys('组队探索失败：队伍全灭，退出探索队列（队伍保留）');
       coopReward(coopRoom);
       coopTickStop();  // 停止 tick，队伍保持不解散
       toast('队伍全灭，退出探索队列（队伍保留，可重试）');
@@ -10798,6 +10968,7 @@
     CloudAuth.roomGet(coopRoom.code).then(function (r) {
       if (!r) { coopPollStop(); coopRoom = null; coopBattle = null; coopTickStop(); toast('房间已解散'); renderCoop(); return; }
       var prev = coopRoom.status;
+      var prevHost = coopRoom.hostUid;
       coopRoom = r;
       if (r.state && (r.status === 'fight' || r.status === 'done')) {
         /* 房主本地就是权威，别被云端上一次写入的旧快照回退 */
@@ -10805,8 +10976,17 @@
         if (r.state.ended === 'win' && !coopIsHost()) coopReward(r.state);
       }
       if (r.status === 'wait' && prev !== 'wait') coopBattle = null;
-      if (coopMeIn(r) === null && !coopIsHost()) { coopPollStop(); coopRoom = null; coopTickStop(); renderCoop(); return; }
-      var sig = r.status + '|' + (r.state && r.state.turn || '') + '|' + (r.members || []).map(function (m) { return m.uid + m.ready + (m.dead ? 'D' : '') + Math.round(numOf(m.hp)); }).join(',') + '|' + r.floor;
+      /* 队长被移交给别人：提示一下，免得按钮突然变样 */
+      if (prevHost && r.hostUid !== prevHost && prevHost === coopUid) toast('队长已移交给 ' + (r.hostName || '队友'));
+      if (coopMeIn(r) === null && !coopIsHost()) {
+        coopPollStop(); coopRoom = null; coopBattle = null; coopTickStop();
+        if (r.status === 'done') toast('队伍已解散');
+        renderCoop(); return;
+      }
+      var sig = r.status + '|' + (r.state && r.state.turn || '') + '|' +
+        (r.members || []).map(function (m) { return m.uid + m.ready + (m.dead ? 'D' : '') + Math.round(numOf(m.hp)); }).join(',') +
+        '|' + r.floor + '|' + r.hostUid + '|' +
+        coopPending(r).map(function (p) { return p.uid; }).join(',');
       if (sig !== coopLastSig) { coopLastSig = sig; renderCoop(); }
     });
   }
@@ -10843,6 +11023,7 @@
     coopRoom.turn = 0;
     coopRoom.lastTick = Date.now();
     coopWrite({ status: 'fight', state: coopBattle, members: mem, lastTick: coopRoom.lastTick, turn: 0, fightState: 'continue' });
+    coopSys('队长开始了组队探索：' + (REGIONS[coopRoom.floor] || REGIONS[0]).name);
     renderCoop();
     coopTimerStop();
     coopTickStart();  // 启动挂机/离线战斗 tick
@@ -11521,7 +11702,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.9.96';
+  var LS_VER = '2026.12.9.97';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -12503,12 +12684,15 @@
     code = String(code || '').toUpperCase();
     if (!code) return;
     if (coopRoom && coopRoom.code === code) { toast('你已经在这个队伍里'); return; }
-    if (coopRoom && !confirm('你已在队伍「' + coopRoom.code + '」，先离开再加入 ' + code + '？')) return;
-    if (coopRoom) coopLeave(true);
-    if ($('chatPage')) $('chatPage').classList.remove('show');
-    coopOpen = true; towerViewOpen = false; regionViewId = '';
-    openMenu('tower');
-    setTimeout(function () { coopJoin(code); }, 260);
+    var go = function () {
+      if ($('chatPage')) $('chatPage').classList.remove('show');
+      coopOpen = true; towerViewOpen = false; regionViewId = '';
+      openMenu('tower');
+      setTimeout(function () { coopApply(code); }, 260);
+    };
+    if (!coopRoom) { go(); return; }
+    askConfirm('先离开当前队伍', '你已在队伍「' + esc(coopRoom.code) + '」，先离开再申请加入 ' + esc(code) + '？', '离开并申请', '算了')
+      .then(function (yes) { if (!yes) return; coopLeave(true); go(); });
   }
 
   /* ===================== 世界频道 ===================== */
@@ -12650,6 +12834,7 @@
       (list || []).forEach(function (m) {
         var room = String(m.room || '');
         if (room.indexOf('dm:') !== 0 || room.indexOf('dm:coop:') === 0) return;
+        if (chatIsSystem(m)) return;   /* 系统事件不进私聊会话列表 */
         var other = room.slice(3).split('|').filter(function (x) { return x && x !== chatMyUid; })[0];
         if (!other || !m.name) return;
         var have = chatPeers().some(function (p) { return p.uid === other; });
@@ -12685,13 +12870,21 @@
     if (+m[1] === yest.getFullYear() && +m[2] === yest.getMonth() + 1 && +m[3] === yest.getDate()) return '昨天 ' + hhmm;
     return (+m[2]) + '-' + (+m[3]) + ' ' + hhmm;
   }
+  function chatIsSystem(m) { return !!(m && m.kind === 'system'); }
   function chatBubbles(list) {
     if (!list.length) return '<div class="chat-note">还没人说话，来第一句？</div>';
-    primeChatAvatars(list.map(function (m) { return m.uid; }));
+    primeChatAvatars(list.filter(function (m) { return !chatIsSystem(m); }).map(function (m) { return m.uid; }));
     /* 一堆历史邀请只让最新那条能点，旧的留文字，免得点进过期房 */
     var lastIv = 0;
-    list.forEach(function (m) { if (/房间码\s*[A-Z0-9]{5}/.test(m.body || '')) lastIv = Math.max(lastIv, m.id || 0); });
+    list.forEach(function (m) {
+      if (chatIsSystem(m)) return;
+      if (/房间码\s*[A-Z0-9]{5}/.test(m.body || '')) lastIv = Math.max(lastIv, m.id || 0);
+    });
     return list.map(function (m) {
+      /* 系统事件：居中提示条，不显示头像、不可点资料卡、不可私聊、不带加入按钮 */
+      if (chatIsSystem(m)) {
+        return '<div class="cm-system"><div class="cbd"><span class="ctx">' + esc(m.body) + '</span><i class="ct">' + chatTime(m.t) + '</i></div></div>';
+      }
       /* 登录后把本机匿名期发的消息归到自己名下，看起来不割裂 */
       var mine = chatLogged && chatAnonId && m.uid === chatAnonId;
       var nm = mine ? chatMine : m.name;

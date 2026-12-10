@@ -559,12 +559,18 @@ test('组队成员卡片显示血条与复活倒计时', () => {
   assert.match(code, /\(dead \? ' dead' : ''\)/);
 });
 
-test('主动退出组队一律解散整支队伍，满员时拒绝新玩家加入', () => {
-  assert.match(code, /\/\* 主动退出（战斗中或房间内）一律解散整支队伍 \*\//);
-  assert.match(code, /CloudAuth\.roomUpdate\(r\.id, \{ status: 'done', members: \[\], state: null, fightState: null \}\)/);
-  assert.match(code, /toast\(inFight \? '已退出战斗，队伍已解散' : '已退出组队，队伍已解散'\)/);
-  assert.match(code, /confirm\('退出会解散整支队伍，确定？'\)\) coopLeave\(false\)/);
-  assert.match(code, /confirm\('中途退出会解散整支队伍，确定？'\)\) coopLeave\(true\)/);
-  assert.match(code, /\(r\.members \|\| \[\]\)\.length >= COOP_MAX && !coopMeIn\(r\)\)/);
-  assert.match(code, /coopErr = '房间满了'/);
+test('退出组队不再一律解散：队长移交、仅剩自己才解散，解散有独立入口', () => {
+  assert.match(code, /\/\* 只退出自己：普通成员走了队伍继续；队长走了移交给下一位；只剩自己则解散 \*\//);
+  assert.match(code, /function coopDisband\(\)/);
+  assert.match(code, /if \(!mem\.length\) \{/);
+  assert.match(code, /CloudAuth\.roomUpdate\(r\.id, \{ status: 'done', members: \[\], pending: \[\], state: null, fightState: null \}\)/);
+  assert.match(code, /var patch = \{ members: mem, pending: pend, host_uid: next\.uid, host_name: next\.name \}/);
+  assert.match(code, /toast\('已退出组队，队长已移交给 ' \+ next\.name\)/);
+  assert.match(code, /askConfirm\('解散队伍'/);
+  assert.match(code, /askConfirm\('退出队伍'/);
+  assert.match(code, /askConfirm\('退出战斗'/);
+  assert.doesNotMatch(code, /confirm\('退出会解散整支队伍/);
+  assert.doesNotMatch(code, /confirm\('中途退出会解散整支队伍/);
+  /* 满员判断在申请入口，不在退出流程里（残留判断会误阻止退出） */
+  assert.match(code, /if \(\(r\.members \|\| \[\]\)\.length >= COOP_MAX\) \{ coopBusy = false; coopErr = '房间满了'/);
 });

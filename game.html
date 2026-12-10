@@ -801,6 +801,9 @@
   .chat-bar button:disabled { background: linear-gradient(180deg,#DCC4A2,#C4A57F);
     box-shadow: 0 3px 0 #A8855F; color: #F6EBDC; }
   .chat-note { margin-top: 7px; font-size: 10px; color: #B08A55; text-align: center; }
+  .cm-system { display: flex; justify-content: center; margin: 8px 0; }
+  .cm-system .cbd { background: rgba(176,138,85,0.08); border-radius: 4px; padding: 2px 8px; font-size: 11px; color: #B08A55; }
+  .cm-system .cnm { display: none; }
   .statline {
     display: flex; justify-content: space-between; align-items: center;
     max-width: 356px; margin: 0 auto 9px; padding: 0 5px;
@@ -5044,7 +5047,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.9.96</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.9.97</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -5189,9 +5192,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.9.96.js"></script>
-<script src="cloud.2026.12.9.96.js"></script>
-<script src="game.2026.12.9.96.js"></script>
+<script src="config.2026.12.9.97.js"></script>
+<script src="cloud.2026.12.9.97.js"></script>
+<script src="game.2026.12.9.97.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {

@@ -722,3 +722,30 @@
 - 修正两处缺陷：成员对象 `hp` 键重复导致属性血量被覆盖；tick 误用战斗快照字段 `state` 判定战斗状态，改为按生命周期字段 `status` 判定。
 - 回归测试从 103 项增加到 107 项；本地真机验证 tick 扣血、全灭结算、复活倒计时、tick 间隔守卫全部通过，线上本体与短地址 iframe 均 0 pageerror / 0 consoleError。
 - 云端静态文件已部署；`release.sh` 仍因已知 `curl: (23)` 在线校验误报未走到提交步骤，已手工核对外网 `version.json`、`main` HTTP 200 与脚本字节一致后补提交。`ls_meta.version` 仍因无写入密钥停留在 `.89`。
+
+## v2026.12.9.94 · 启动闸门与离线补算时序修正
+- 新增 `bootSyncing`：云登录/云存档未就绪时 `settleAuto()` 返回 `deferred`，不再在登录态「假空」阶段结算离线，避免把 `lastAutoAt` 刷成 now、永久吃掉离线收益。
+- 离线卡片与代挤动画统一挪到 `bootGateThen` 之后的 `settleOfflineAfterBoot()` 补发；新增 `tests/boot-timing.test.mjs` 覆盖该时序。
+- 启动闸门不再由排行榜拉取决定：`pullCloudBest` 只作旁支，闸门一律等 `doCloudPull` 完成（或超时兜底），杜绝首屏「累计便便 0」一闪。
+- 已有登录态但无记住凭据（短地址 iframe 首帧注入）时，主动 `doCloudPull` 并等其结果再开闸。
+
+## v2026.12.9.95 · 游戏内确认框 + 退出进度补推（P0）
+- 新增 `askConfirm(title,msg,yes,no)` 游戏内确认框（Promise\<boolean\>），替代存档冲突、账号在别处游玩等场景的原生 `window.confirm`；移动端样式统一，同一时刻只允许一个确认框。
+- 新增 `ls_pending_push`：退出登录时若最后一次 `cloudPush` 未成功（断网/超时），把完整存档暂存到本机；下次同账号登录在 `doCloudPull` 之前用 `force:true, baseRev:-1` 补推，成功才清除，失败保留。
+- 修复超时放行后 push 才成功却仍标成「未同步」的竞态；补推成功会 toast 提示。新增 `tests/cloud-conflict.test.mjs`。
+- `release.sh` 线上校验改用真实临时文件接收 curl 输出，规避 Git Bash 下 `curl -o /dev/null` 的 exit 23 误报。
+
+## v2026.12.9.96 · 运行记录 / 离线纪事结构化
+- 新增统一结构化档案 `eventLog`（上限 200）与 `offlineReports`（上限 20）：自动产出、探索、制作、组队离线推进都写同一份记录，分组上限 50。
+- 新增 `normalizeEventLog/normalizeOfflineReports/mergeRecordLists/eventPush/offlineReportBegin/Add/Finish` 等；老档缺字段只补默认值，不改写存档主体，合并时按 id 去重并排序。
+- 事件去重键支持 `dedupe`，爬塔/组队结算可用稳定 id 防止重复入账；记录随存档本地持久化并参与云档合并。
+- 新增 `tests/offline-record.test.mjs`；`tests/conservation.test.mjs` 补充守恒回归。
+
+## v2026.12.9.97 · 组队入队审批 + 系统事件 + 房间断链修复
+- **入队改为审批制**：加入房间从「直接塞进 members」改成 `pending` 申请 → 队长批准/拒绝；申请人每 2.5 秒轮询，批准后自动进房、被拒/房间解散则提示并停止。房间满、重复申请都有拦截。
+- **队长/成员退出语义修正**：普通成员退出队伍继续；队长退出把队长移交给下一位队友；只有最后一人退出才解散。新增独立的「解散队伍」按钮与游戏内二次确认；从邀请链接进房也走申请流程。
+- **队伍系统事件**：`ls_chat` 新增 `kind`（chat/system），`cloud.v5.js` 导出 `chatSystem()`，房主建房/审批/开战/全灭/退出/解散都会往 `dm:coop:<房间码>` 写系统事件；服务端触发器固定身份为「系统」、限 80 字、不占玩家 12 秒额度，按房间 10 秒 8 条防洪。聊天页把系统事件渲染为居中提示条，不显示头像、不可点资料卡、不进私聊会话列表、不带邀请按钮。
+- **修复房间断链**：`ls_room` 从 0001 起缺 `fightState/lastTick/turn/startAt/reward` 列，而前端 `roomUpdate` 一直在 patch 这些键，PostgREST 400 导致开战/退出解散/全灭结算整批 patch 落空。新增 `supabase/migrations/0011_room_missing_columns.sql` 补列，`roomRow()` 映射回来；`cloud.v5.js` 同时把 `pending` 及上述列读进房间对象。
+- 数据库迁移：`supabase/migrations/0010_chat_system_kind.sql`（`kind`/`pending`/触发器）、`0011_room_missing_columns.sql`（补列）。线上已核验列与触发器生效。
+- 回归测试 130 项全绿（新增 `tests/coop-apply.test.mjs` 7 项，旧「退出即解散」断言改为新行为），并修正 `coopLeave()` 里与新行为矛盾的残留满员判断。
+- 真机双客户端验收：建房 → 申请 → 批准 → 自动进房 → 队长移交 → 解散全通，3 条系统事件在聊天页正确渲染，0 pageerror / 0 consoleError。
