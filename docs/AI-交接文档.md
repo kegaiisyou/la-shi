@@ -12,13 +12,13 @@
 
 | 项目 | 状态 | 说明 |
 |---|---|---|
-| 游戏代码 | ✅ 一致 | `.97` 版本化文件与线上字节一致；组队入队审批 + 系统事件已上线 |
-| 美术资源 | ✅ 一致 | `assets/art` 340/340 相同（`.87` 新增 70 张接入美术） |
-| 静态版本指针 | ✅ 一致 | `version.json` = `.97` |
+| 游戏代码 | ✅ 一致 | `.98` 版本化文件与线上字节一致；组队审批 + 系统事件 + 窄屏浮窗收敛已上线 |
+| 美术资源 | ✅ 一致 | `assets/art` 全部一致（`.87` 新增 70 张已接入；`.98` 未改动美术） |
+| 静态版本指针 | ✅ 一致 | `version.json` = `.98` |
 | 数据库版本元数据 | ✅ 一致 | `ls_meta.version` 以 `version.json` 为准；`ls_chat.kind`、`ls_room.pending` 及补列已应用 |
-| 本地 git | ✅ 干净 | `.97` 组队审批/断链修复已提交 |
+| 本地 git | ✅ 干净 | `.98` 窄屏队列浮窗收敛已提交 |
 | 发版自动化 | ✅ 已验证 | `sync-version-meta.sh` 用 service_role 写入成功；本机缺 key 时仍可手工 SQL |
-| 内容接入 | ⚠️ 有缺口 | 已接入 10 新便灵 / 50 消耗品 / 10 专属装备 |
+| 内容接入 | ✅ 已全量接入 | 33 便灵 / 150 装备 / 86 配方（`.87` 完成；详见 10.1） |
 | 旧设定文档 | ⚠️ 过时 | `docs/vault/` 仅历史参考 |
 | P0 队列 UI | ✅ 已做 | `.85` 常驻胶囊 + 统一队列 + 入队高亮 |
 | 抽卡仪式感 | ✅ 已做 | `.86` 加入蓄力前摇、全屏光效、跳过/立即揭晓 |
@@ -26,9 +26,12 @@
 
 **结论：代码、美术、静态版本、数据库版本四条线已全部对齐；剩下的问题是产品体验与技术债。**
 
-### 0.0 最新变更（`2026.12.9.88`）
+### 0.0 近期变更（截至 `2026.12.9.98`）
 
-- **线上恢复补强**：`.87` 在真实线上仍会复现“登录成功但两次拉档为空”。根因是启动瞬间匿名会话尚未完整写入 JWT，`ls_login` 拿到 null uid，绑定没有刷新。`.88` 在 `savePull` 首次读空后等待 450ms 再静默重登，等会话稳定后刷新归属并重读。线上实测：自动登录成功 → 首个 pull 空 → 第 2 个 pull 返回 `bag=12345`，页面显示 Lv.36 / 1.2万坨，不再提示“新账号 · 从头开始”。
+- **窄屏队列浮窗收敛（.98）**：窄屏不再常驻 `z-index:10001` 的 fixed 队列胶囊，便灵独占右侧；入队反馈交给侧栏角标 + toast。双屏宽真机验收 9/9 通过。
+- **组队审批与系统事件（.97）**：入队改为申请→队长审批；队长退出移交、末人退出才解散；`ls_chat.kind` 系统事件频道；修复 `ls_room` 缺列导致的开战/解散断链。
+
+- **线上恢复补强（.88）**：`.87` 在真实线上仍会复现“登录成功但两次拉档为空”。根因是启动瞬间匿名会话尚未完整写入 JWT，`ls_login` 拿到 null uid，绑定没有刷新。`.88` 在 `savePull` 首次读空后等待 450ms 再静默重登，等会话稳定后刷新归属并重读。线上实测：自动登录成功 → 首个 pull 空 → 第 2 个 pull 返回 `bag=12345`，页面显示 Lv.36 / 1.2万坨，不再提示“新账号 · 从头开始”。
 - **账号重置修复（.87 首次尝试）**：`CloudAuth.savePull()` 首次读到空档时，会用本机记住的用户名/密码静默重登，刷新 `ls_users.anon_uid` 后再读；`game.js` 在自动重登成功后补拉一次云存档。启动阶段若还有记住的账号、自动重登尚未完成，不再先写空白档，避免把 RLS 读空误判成“新账号 · 从头开始”。
 - **内容接入**：便灵 `SKINS` 33 只（新增摩卡、红汤、冰冰、像素、墨墨、花花、音浪、齿轮、云云、月月）；装备 150 件（新增 10 件单件专属装）；套装图鉴 38 套（基础 5 + 旧便灵 23 + 新便灵 10）；配方 86 条（新增 20 药水、21 料理、10 专属装备配方）。50 个生成消耗品和 10 张便灵装备素材已全部接入。
 - **美术**：新便灵立绘写入 `assets/art/s_<id>.webp` 与 `assets/art/lay2/<id>_0..3.webp`；药水/料理/装备图标写入 `assets/art/*.webp`；缺失素材可从 `assets/generated` 重新生成。
@@ -39,7 +42,7 @@
 一个纯前端、单页、可离线运行的“便便主题”放置 + 点击 + 轻度 RPG 游戏。玩家点击 / 挂机产便便，升级容器与科技，解锁便灵、装备、制作、探索、挑战塔、炼金、烹饪、结伴抽卡与联机聊天。后端只负责账号、云存档、排行榜、聊天、组队房间和反馈，不参与战斗结算。
 
 - 工作副本：`/home/user/Doubao/chats/38456482980692738/la-shi`
-- 线上入口：`https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.9.87.html`
+- 线上入口：`https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.9.98.html`
 - 线上根入口：`https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/index.html`
 - 短地址：`https://kegaiisyou.github.io/la-shi/`
 - 代码仓库：`https://github.com/kegaiisyou/la-shi`
@@ -57,7 +60,7 @@ python3 -m http.server 8080
 
 1. 点“跳过引导”（如果出现）。
 2. 打开底部“科技”，确认能看到 9 组科技。
-3. 打开“装备”，确认底部有“套装图鉴 · 23 套”。
+3. 打开“装备”，确认底部有“套装图鉴 · 38 套”。
 4. 打开“队列”，确认当前只有 1 格。
 5. 打开“制作”，确认能看到压缩、炼金、烹饪分栏。
 6. 用调试台把等级拉到 20，进入“探索”和“挑战塔”确认解锁。
@@ -70,7 +73,7 @@ python3 -m http.server 8080
 
 ```bash
 ./scripts/check-consistency.sh   # 本地 / 线上 / 数据库三方一致
-./scripts/audit-content.sh       # 代码可玩内容 vs 只有素材的内容
+./scripts/audit-content.sh       # 盘点当前可玩内容口径（33/150/38/86）
 ./scripts/sync-version-meta.sh   # 只检查/同步 ls_meta.version
 ```
 
@@ -78,29 +81,29 @@ python3 -m http.server 8080
 
 ---
 
-## 1. 当前一致性结论（`2026.12.9.87`）
+## 1. 当前一致性结论（`2026.12.9.98`）
 
-`2026-12-09` 发 `.86` 后用 `./scripts/check-consistency.sh` 复核：
+`2026-12-10` 发 `.98` 后用 `./scripts/check-consistency.sh` 复核，输出 `PASS`：
 
 | 对象 | 结果 |
 |---|---|
-| `game.2026.12.9.87.js` | 一致 |
-| `main.2026.12.9.87.html` | 一致 |
-| `cloud.2026.12.9.87.js` | 一致 |
-| `config.2026.12.9.87.js` | 一致 |
+| `game.2026.12.9.98.js` | 一致 |
+| `main.2026.12.9.98.html` | 一致 |
+| `cloud.2026.12.9.98.js` | 一致 |
+| `config.2026.12.9.98.js` | 一致 |
 | `version.json` / `version.js` / `index.html` | 一致 |
 | `vendor/supabase.min.js` | 一致 |
-| `assets/art` 下 340 个美术文件 | 340/340 一致；`.86` 未改动美术 |
-| 本地 git | 干净，HEAD 含 `.86` 抽卡/头像提交 |
+| `assets/art` 下美术文件 | 全部一致；`.98` 未改动美术 |
+| 本地 git | 干净，HEAD 含 `.98` 提交 |
 
 ### 数据库版本元数据
 
 历史记录：`ls_meta.version` 曾在 `2026-12-09T01:34:18Z` 从 `2026.12.8.65` 修正为 `2026.12.9.84`。
 
-当前状态：数据库已同步到 `.87`。
+当前状态：数据库已同步到 `.98`。
 
 ```json
-{"v":"2026.12.9.86","main":"/main.2026.12.9.87.html"}
+{"v":"2026.12.9.98","main":"/main.2026.12.9.98.html"}
 ```
 
 `2026-12-09T05:22:07Z` 复核值，`./scripts/check-consistency.sh` 输出 `PASS 本地 / 线上 / 数据库三方一致`。
@@ -126,7 +129,7 @@ npx supabase db push --remote onzuouiehptrgpzsdsrt --yes
 insert into public.ls_meta (key, value, updated_at)
 values (
   'version',
-  '{"v":"2026.12.9.86","main":"/main.2026.12.9.87.html"}',
+  '{"v":"2026.12.9.98","main":"/main.2026.12.9.98.html"}',
   now()
 )
 on conflict (key) do update
@@ -179,11 +182,11 @@ la-shi/
 ├── scripts/
 │   ├── sync-version-meta.sh   写并复核 Supabase ls_meta.version
 │   ├── check-consistency.sh   本地 / 线上 / 数据库三方一致性自检
-│   ├── audit-content.sh       可玩内容 vs 只有素材的内容盘点
+│   ├── audit-content.sh       当前可玩内容口径盘点
 │   └── fetch-generated-assets.sh 从线上拉回被 gitignore 的生成素材
 ├── supabase/migrations/       数据库迁移 SQL
 ├── assets/
-│   ├── art/                   游戏实际引用的美术资源，340 个文件、约 19MB
+│   ├── art/                   游戏实际引用的美术资源，450 个文件
 │   └── generated/             设计源图、套装总览、资产包（已 gitignore）
 └── docs/
     ├── release-log.md         版本流水（最新、最可信）
@@ -293,19 +296,19 @@ python3 -m http.server 8080
 
 ### 6.1 便灵（`SKINS`）
 
-- 当前 `SKINS` 共 **23 只**原有便灵（代码内实测 23 个 `id`）。
+- 当前 `SKINS` 共 **33 只**便灵（代码内实测 33 个 `id`；含 `.87` 新增 10 只）。
 - 每只便灵有形象、稀有度、产出/战斗被动、后勤技能等。
 - 便灵可装备 5 个槽位；战斗中锁定装备与便灵，避免中途换装。
 - 已装备道具不留在背包（用户明确要求）。
 - 不做本地便灵编队/副将，只做真人联机。
 
-**注意**：另有 **10 只新便灵**（摩卡、红汤、冰冰、像素、墨墨、花花、音浪、齿轮、云云、月月）只有美术与目录，**尚未写入 `SKINS`、抽取池、图鉴与后勤**；素材在 `assets/generated/spirits/` 与 `catalog_spirits.json`，该目录已 gitignore。
+**已接入**：`.87` 把 10 只新便灵（摩卡、红汤、冰冰、像素、墨墨、花花、音浪、齿轮、云云、月月）写入 `SKINS`，并接入抽取池、图鉴与后勤；立绘在 `assets/art/s_<id>.webp` 与 `assets/art/lay2/<id>_0..3.webp`。
 
 ### 6.2 装备
 
 - 槽位：`weapon / armor / head / shoes / amulet`（武器 / 防具 / 头饰 / 鞋子 / 护符）。
-- 套装：基础 5 套（`starter`、`compress`、`gold`、`leech`、`tissue`）+ 23 套 `os_*`，合计 **28 套**。
-- 物品：基础 25 件 + 新增 115 件 = **140 件**。
+- 套装：基础 5 套（`starter`、`compress`、`gold`、`leech`、`tissue`）+ 23 套 `os_*` + 10 套新便灵专属，合计 **38 套**。
+- 物品：基础 25 件 + 专属 10 件 + 套装 115 件 = **150 件**。
 - 23 套 `os_*`：每套 5 件，共 115 件；命名 `assets/art/os_<set>_<slot>.webp`，384×384 RGBA WebP。
 - 套装品质：普通 / 稀有 / 史诗 / 传说。
 - 强化核心按品质：普通=塔尘 `towerdust`、稀有=塔纹 `towerrune`、史诗=塔烬 `towerember`、传说=塔核 `towercore`。
@@ -329,7 +332,7 @@ python3 -m http.server 8080
 | `mirror` | 镜厅 | `orb` | 星尘 |
 | `void` | 虚空 |  |  |
 
-套装图鉴：装备栏底部 `data-eq-book` 入口，`equipBook` 状态 + `equipBookHtml()` 渲染；可浏览全部 23 套五件图标、拥有进度、2/4/5 件效果，未拥有也可看；图鉴行按品质着色，已拥有高亮。
+套装图鉴：装备栏底部 `data-eq-book` 入口，`equipBook` 状态 + `equipBookHtml()` 渲染；可浏览全部 38 套五件图标、拥有进度、2/4/5 件效果，未拥有也可看；图鉴行按品质着色，已拥有高亮。
 
 装备掉落：挑战塔 `EQUIP_DROPS` 已从固定下标改为“从当前层位置向后扫描第一件未拥有”，修复了后 35 件永远轮不到的问题（`.84`）。
 
@@ -355,11 +358,12 @@ python3 -m http.server 8080
 
 ### 6.4 制作（`RECIPES`）
 
-共 **35 条输出配方**，分为：
+共 **86 条输出配方**（`.87` 全量接入），分为：
 - 基础材料：压缩便便、高压压缩、干粪砖、有机肥、黄金便便、残渣回收、挑战塔门票。
 - 基础装备：压缩系 5 件、面巾纸系 5 件。
-- 炼金：9 种风味便便 + 5 种药水 = 14 条。
-- 烹饪：4 道料理。
+- 炼金：9 种风味便便 + 25 种药水（原 5 + 新增 20）。
+- 烹饪：25 道料理（原 4 + 新增 21）。
+- 专属装备：10 件新便灵单件装备配方。
 
 制作有耗时队列，和行动队列共用“工作队列”概念；需要重点检查是否存在“研究台队列 / 制作队列 / 行动队列”重复入口的问题。
 
@@ -511,7 +515,7 @@ python3 -m http.server 8080
 | `tech` | 科技 | 科技树 9 组 |
 | `queue` | 队列 | 行动队列 |
 | `task` | 任务 | 任务中心 |
-| `craft` | 制作 | 35 条配方、炼金、烹饪 |
+| `craft` | 制作 | 86 条配方、炼金、烹饪 |
 | `tower` | 探索 | 10 区域地图 |
 | `rb` | 转生 | 轮回转生 |
 | `wish` | 结伴 | 抽卡 |
@@ -649,33 +653,26 @@ UI 约定（来自用户偏好）：
 
 ## 10. 美术资源
 
-- 游戏实际引用目录：`assets/art`，340 个文件、约 19MB。
+- 游戏实际引用目录：`assets/art`，450 个文件（`.87` 接入新素材后由 340 增至 450）。
 - 新增 23 套装备图标：`assets/art/os_<set>_<slot>.webp`，115 张，384×384 RGBA。
 - 命名规则：`os_` 前缀 = original spirit set；`<set>` 为套装 id；`<slot>` 为 `weapon/armor/head/shoes/amulet`。
 - 其他资源按功能前缀：`item_*`、`skin_*`、`rg_*`（区域背景）、`mon_*`（怪物）、`ui_*` 等。
 - `assets/generated/` 存设计源图、套装总览、`catalog_sets.json`、`sets_flat.csv`、`SETS_README.md`、资产 zip；已加入 `.gitignore`，不进仓库，但线上部署 `assets` 时会带上（游戏不引用）。
 - 图标规范：透明背景、主体居中、留边一致、统一描边与高光；避免文字入图。
 
-### 10.1 已生成、但尚未接入代码的资产（截至 v2026.12.9.86）
+### 10.1 美术资产接入状态（截至 v2026.12.9.98：已全部接入）
 
-这些文件确实存在，但**代码没有引用**，所以玩家看不到功能。它们在 `assets/generated/` 下，该目录已 gitignore；`release.sh` 部署整个 `assets` 时会带上线上，但 Git 仓库里没有。
+旧版本曾记录“10 便灵 + 10 专属装备 + 50 消耗品有图无功能”，**该状态已在 `.87` 全部结清**，不要再当内容债处理。
 
-**换机器后先拉回本地：**
-
-```bash
-./scripts/fetch-generated-assets.sh
-```
-
-脚本从线上 CloudBase 取 4 个目录 JSON 与 70 张图（10 便灵 + 10 装备 + 50 消耗品），已存在的会跳过。
-
-| 资产 | 数量 | 位置 | 代码状态 |
+| 资产 | 数量 | 现位置 | 代码状态 |
 |---|---|---|---|
-| 新增便灵立绘 | 10 只 | `assets/generated/spirits/*.png` + `catalog_spirits.json` | `SKINS` 仍 23；无抽取池/图鉴/后勤 |
-| 新增便灵专属装备 | 10 件 | `assets/generated/equipment/*.png` | `EQUIP_ITEMS` 未引用 |
-| 药水图标 | 25 个 | `assets/generated/consumables/potion_*.png` | `RECIPES` 只有 5 个药水配方 |
-| 料理图标 | 25 个 | `assets/generated/consumables/dish_*.png` | `RECIPES` 只有 4 个料理配方 |
-| 消耗品目录 | 50 条 | `assets/generated/consumables/catalog.json` | 仅目录，未生成配方数据 |
-| 便灵/套装面板视觉稿 | — | `panel_spirits.html/png`、`sheet_spirits.png` | 设计参考，未接入页面 |
+| 新便灵立绘 | 10 只 | `assets/art/s_<id>.webp`、`assets/art/lay2/<id>_0..3.webp` | 已写入 `SKINS`，接入抽取池/图鉴/后勤 |
+| 新便灵专属装备 | 10 件 | `assets/art/u_<id>.webp` | 已写入 `EQUIP_ITEMS`，单件即成型 |
+| 药水图标 | 25 个 | `assets/art/potion_*.webp` | `RECIPES` 已含 25 条药水配方 |
+| 料理图标 | 25 个 | `assets/art/dish_*.webp` | `RECIPES` 已含 25 条料理配方 |
+| 消耗品目录 | 50 条 | 配方数据已落 `RECIPES` | 不再是“仅目录未生成” |
+
+`assets/generated/` 是设计源图目录，已 gitignore、本机可能不存在；游戏不引用它，缺素材时可用 `./scripts/fetch-generated-assets.sh` 从线上取回做参考，但功能不依赖它。
 
 代码实测口径（可直接复核）：
 
@@ -683,11 +680,9 @@ UI 约定（来自用户偏好）：
 ./scripts/audit-content.sh
 ```
 
-输出应为：便灵 23、装备 140（基础 25 + 套装 115）、套装 28、配方 35；生成未接入 10 便灵、50 消耗品、10 件装备。
+当前实测：**33 便灵 / 150 件装备（25 基础 + 10 专属 + 115 套装）/ 38 套（5 基础 + 23 `os_*` + 10 专属）/ 86 条配方**。`assets/art` 实存 450 个文件（旧记录的 340 已过时）。
 
-当前结论：**23 便灵 / 140 件装备（25 基础 + 115 套装）/ 35 条配方（17 基础 + 9 风味 + 5 药水 + 4 料理）**。新增 10 便灵、10 装备、50 消耗品是“有图无功能”，这是 P1 最大的一块内容债。
-
-接手后第一步应核对：资源是否已在 `game.js` 的 `SKINS`、`RECIPES`、`EQUIP_ITEMS` 中引用；没有引用就只是素材，不是功能。
+接手后核对口径一律以 `audit-content.sh` 实测为准，不要再引用“23/140/28/35”这组旧数字。
 
 ---
 
@@ -719,7 +714,7 @@ export SUPABASE_SERVICE_ROLE_KEY='<service_role key>'   # 不要提交、不要�
 insert into public.ls_meta (key, value, updated_at)
 values (
   'version',
-  '{"v":"2026.12.9.86","main":"/main.2026.12.9.87.html"}',
+  '{"v":"2026.12.9.98","main":"/main.2026.12.9.98.html"}',
   now()
 )
 on conflict (key) do update
@@ -749,8 +744,8 @@ set value = excluded.value, updated_at = now();
 4. ~~Supabase `ls_meta.version` 落后~~ **已同步 `.86`**：SQL Editor UPSERT + `0007_version_2026_12_9_86.sql`，三方自检 `PASS`。`release.sh` 仍保留自动同步 + 读回校验。
 
 **P1**
-5. 23 套装备的独特触发机制未实现，当前只有属性型 2/4/5 件效果。
-6. **已确认**：10 位新便灵、10 件新装备、50 个药水/料理图标只在 `assets/generated`，代码未引用；`SKINS` 23、`EQUIP_ITEMS` 140、`RECIPES` 35 是当前可玩口径。
+5. 38 套装备中，多数套装的触发型独特机制（首次倒下保 1 血、每 5 回合撒币、龙息等）仍未实现；当前以属性/乘区型 2/4/5 件效果为主，吸血、半血加攻等部分乘区已有雏形（见 6.2）。
+6. ~~10 位新便灵、10 件新装备、50 个药水/料理图标只在素材库、代码未引用~~ **已在 `.87` 完成**：`SKINS` 33、`EQUIP_ITEMS` 150、`RECIPES` 86 是当前可玩口径。
 7. 队列是否显示血量/蓝量/便灵挂机未定；当前建议不做全量集成，避免遮挡。
 8. 炼金/烹饪面板与装备栏快捷槽的交互还未形成完整闭环。
 
@@ -773,7 +768,7 @@ set value = excluded.value, updated_at = now();
 | 聊天没头像 | `ls_profile` 无记录或 `skin` 为空 | `.86` 已做 emoji/首字降级；仍无头像时查 `profileGet` 与 `CHAT_AV_CACHE` |
 | 装备图标 404 | `assets/art/os_*` 未部署或命名大小写不一致 | 核对 `assets/art` 与 `EQUIP_ITEMS.icon` 路径 |
 | 挑战塔掉落不更新 | `EQUIP_DROPS` 下标逻辑回退 | 确认 `battleWin()` 用“向后找第一件未拥有” |
-| 队列被面板盖住 | `#queueDock` 被放进 `#game` 内或 `z-index` 低于遮罩 | `.85` 已把胶囊放到 `#game` 外、`z-index:10001`；复现时先查这两点 |
+| 窄屏队列胶囊挡住便灵 | `#queueDock` 在窄屏仍常驻 | `.98` 已让窄屏浮窗不常驻（`display:none`），状态走侧栏角标 + toast；宽屏仍常驻 |
 | 点击研究没反应 | 队列满 / 材料不足 / 科技未解锁 / 事件未绑定 | 依次看 toast、`canResearch`、`data-*` 委托 |
 | 发版后线上仍旧版 | CloudBase 部署未完成或 CDN 缓存 | 查 `version.json` 与 `main.<VER>.html` 是否 200；必要时刷新 CDN |
 
@@ -785,7 +780,7 @@ cd /home/user/Doubao/chats/38456482980692738/la-shi
 # 核心文件 + 数据库版本（秒级）
 ./scripts/check-consistency.sh
 
-# 额外逐张校验 assets/art（约 340 个请求，较慢）
+# 额外逐张校验 assets/art（约 450 个请求，较慢）
 ./scripts/check-consistency.sh --assets
 ```
 
@@ -818,7 +813,7 @@ cd /home/user/Doubao/chats/38456482980692738/la-shi
 1. 接入 10 位新便灵（`SKINS` + 抽取池 + 图鉴 + 后勤），素材已在 `assets/generated/spirits/`，需要先转成正式 `assets/art` 命名并纳入 Git。
 2. 接入 50 个药水/料理：扩 `RECIPES` 与掉落/商店，素材在 `assets/generated/consumables/`。
 3. 接入 10 件新便灵专属装备，并入 `EQUIP_ITEMS` 与塔掉落池，素材在 `assets/generated/equipment/`。
-4. 给 23 套装备补“可结算的独特机制”，优先做不破坏战斗循环的：半血触发、回合计数、吸血溢出、护盾破裂。
+4. 给 38 套装备补“可结算的独特机制”，优先做不破坏战斗循环的：半血触发、回合计数、吸血溢出、护盾破裂。
 5. 炼金/烹饪快捷槽与战斗中使用流程闭环。
 
 ### 第 3 周：长线内容
@@ -884,8 +879,8 @@ cd /home/user/Doubao/chats/38456482980692738/la-shi
 - [ ] 能找到并修改：容器容量、科技花费、配方产出、装备属性、塔层怪物。
 - [ ] 能发一次版，并知道 `release.sh` 会自动同步 `ls_meta.version`；无密钥时会打印 SQL，不能忽略。
 - [ ] 能登录账号、推/拉云存档、看到排行榜与聊天。
-- [ ] 知道当前 P0 剩余抽卡反馈、聊天头像；队列已完成 `.85`。版本元数据已同步 `.85`，三方自检 `PASS`。
-- [ ] 知道 23 套装备的独特机制尚未实现；10 新便灵 + 50 消耗品 + 10 装备只有素材、未接入（跑 `./scripts/audit-content.sh` 可复现）。
+- [ ] 知道 P0 队列 UI、抽卡反馈、聊天头像均已完成（`.85`/`.86`）；版本已同步 `.98`，三方自检 `PASS`。
+- [ ] 跑 `./scripts/audit-content.sh` 核对口径：33 便灵 / 150 装备 / 38 套 / 86 配方；知道剩余内容债是套装触发型独特机制，不是素材接入。
 
 ---
 
@@ -906,4 +901,4 @@ cd /home/user/Doubao/chats/38456482980692738/la-shi
 
 ## 18. 一句话交接
 
-**代码已到 `.98`，线上可用。组队改为入队审批制 + 队伍系统事件，房间缺列断链已修；下一步继续补装备独特机制、塔层平衡，以及把 `docs/release-log.md` 当作逐版事实来源。**
+**代码已到 `.98`，线上可用；组队审批 + 系统事件、窄屏浮窗收敛均已上线。优先级：文档纠偏 → 新手 1–20 级节奏 → 塔层平衡 → 38 套装备独特机制；好友系统暂缓（线上仅 7 用户，网络效应不足）。`docs/release-log.md` 是逐版事实来源。**
