@@ -35,6 +35,27 @@ EOF
 
 echo "[sync-meta] 目标版本 $VER ($MAIN)"
 
+# 兜底：本机 Obsidian 凭证文件里存着 Access Token（只记录路径，绝不把密钥写进仓库）。
+# 任何 AI / 脚本在本机运行时，只要没有显式 export 密钥，就自动从这里读取。
+# 凭证文件：~/Documents/MyVault/拉屎大作战-Supabase凭证.md
+if [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ] && [ -z "${SUPABASE_ACCESS_TOKEN:-}" ]; then
+  TOKEN_FROM_VAULT="$(python3 - <<'PY'
+import os, re
+p = os.path.join(os.path.expanduser('~'), 'Documents', 'MyVault', '拉屎大作战-Supabase凭证.md')
+try:
+    t = open(p, encoding='utf-8', errors='replace').read()
+    m = re.search('sbp_[A-Za-z0-9]+', t)
+    print(m.group(0) if m else '')
+except Exception:
+    print('')
+PY
+)"
+  if [ -n "$TOKEN_FROM_VAULT" ]; then
+    export SUPABASE_ACCESS_TOKEN="$TOKEN_FROM_VAULT"
+    echo "[sync-meta] 已从本机 Obsidian 凭证文件读取 Access Token（不打印）"
+  fi
+fi
+
 write_via_service_role() {
   local body
   body="$(python3 - "$VER" "$MAIN" <<'PY'

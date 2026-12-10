@@ -36,3 +36,10 @@ test('数据库版本同步也禁止路径转换，并拒绝异常 main 路径',
   assert.match(syncMeta, /\[\[ "\$MAIN" == \/\* \]\]/);
   assert.match(syncMeta, /main 路径异常/);
 });
+
+test('同步脚本能从本机 Obsidian 凭证文件兜底读取令牌，且密钥不入库', () => {
+  assert.match(syncMeta, /Documents.*MyVault.*拉屎大作战-Supabase凭证\.md/s);
+  assert.match(syncMeta, /TOKEN_FROM_VAULT/);
+  assert.match(syncMeta, /export SUPABASE_ACCESS_TOKEN="\$TOKEN_FROM_VAULT"/);
+  assert.doesNotMatch(syncMeta, /sbp_[A-Za-z0-9]{20,}/);
+});
