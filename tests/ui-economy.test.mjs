@@ -106,7 +106,7 @@ test('聊天面板大厅改名为招募', () => {
 
 test('排行榜门槛改为 Lv.11，低等级不写榜不拉榜', () => {
   assert.match(code, /var RANK_UNLOCK_LV = 11;/);
-  assert.match(code, /var crossedRank = \(lv < RANK_UNLOCK_LV && newLv >= RANK_UNLOCK_LV\)/);
+  assert.match(code, /lv: RANK_UNLOCK_LV, name: '排行榜'/);
   assert.match(code, /need: function \(\) \{ return lv >= RANK_UNLOCK_LV; \}/);
   assert.match(code, /if \(lv < RANK_UNLOCK_LV\) \{ syncing = false; return; \}/);
   assert.match(code, /if \(lv < RANK_UNLOCK_LV\) \{ return Promise\.resolve\(\); \}/);
@@ -265,8 +265,8 @@ test('结伴符必出便灵且优先未拥有，面板有使用入口', () => {
   assert.match(code, /data-wishcoin-use/);
 });
 
-test('炼金：Lv.16 解锁，炼的是风味便便材料而不是便灵', () => {
-  assert.match(code, /var ALCH_LV = 16;/);
+test('炼金：Lv.13 解锁，炼的是风味便便材料而不是便灵', () => {
+  assert.match(code, /var ALCH_LV = 13;/);
   assert.match(code, /function alchOpen\(\) \{ return lv >= ALCH_LV; \}/);
   assert.match(code, /cats\.push\(\['alch','炼金'\]\)/);
   const block = code.split('/* ---- 炼金')[1].split('  ];')[0];

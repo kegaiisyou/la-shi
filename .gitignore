@@ -11,6 +11,7 @@ package-lock.json
 nul
 
 .codebuddy/
+.workbuddy/
 
 _syncbak_*/
 
