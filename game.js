@@ -1081,15 +1081,15 @@
   var craftPlan = { rid: null, left: 0, done: 0 };
   /* 七日签到：累计签到（不要求连续），每天一次 */
   var signin = { last: '', days: 0 };
-  var RANK_UNLOCK_LV = 11;   /* 排行榜只对 Lv.11 以上开放，低等级不写榜 */
+  var RANK_UNLOCK_LV = 14;   /* 排行榜 Lv.14 开放，与解锁表对齐，低等级不写榜 */
   /* 系统渐进解锁：先只给核心三件事，等级到了再逐块开，别一开局把十个入口全摊开 */
-  /* 渐进解锁：每 2 级开放一个新系统，填平 Lv.12–15 空窗。equip/craft/spirit 保持低位以兼容新手引导。 */
-  var SYSTEM_LV = { equip: 3, craft: 5, spirit: 7, wish: 10, rank: 11, alch: 13, cook: 15, tower: 17, coop: 9 };
+  /* 渐进解锁：三件套 Lv3/5/7 快速开（玩法地基 + 兼容新手引导），社交/深度系统从 Lv10 起每 2 级一个，避免扎堆。 */
+  var SYSTEM_LV = { equip: 3, craft: 5, spirit: 7, wish: 10, coop: 12, rank: 14, alch: 16, cook: 18, tower: 20 };
   /* 升级跨越的解锁线 → 中文提示。一次升多级（离线补算/老档补正）会全部列出。 */
   var UNLOCK_LABELS = [
     { lv: SYSTEM_LV.equip, name: '装备' }, { lv: SYSTEM_LV.craft, name: '制作' },
-    { lv: SYSTEM_LV.spirit, name: '便灵' }, { lv: SYSTEM_LV.coop, name: '联机' },
-    { lv: SYSTEM_LV.wish, name: '结伴抽卡' }, { lv: RANK_UNLOCK_LV, name: '排行榜' },
+    { lv: SYSTEM_LV.spirit, name: '便灵' }, { lv: SYSTEM_LV.wish, name: '结伴抽卡' },
+    { lv: SYSTEM_LV.coop, name: '联机' }, { lv: RANK_UNLOCK_LV, name: '排行榜' },
     { lv: SYSTEM_LV.alch, name: '炼金' }, { lv: SYSTEM_LV.cook, name: '烹饪' },
     { lv: SYSTEM_LV.tower, name: '挑战塔' }
   ];
@@ -2038,126 +2038,126 @@
     { id: 't_shoes',  name: '面巾软履', icon: itemPic('t_gloves'), out: 1, equip: true, cost: 50, mat: { tissue: 4 }, tech: 'tissue1', lvNeed: 9,  desc: '面巾纸 ×4 + 便便 ×50 缠成软履' },
     { id: 't_amulet', name: '面巾法坠', icon: itemPic('e_amulet'), out: 1, equip: true, cost: 70, mat: { tissue: 5 }, tech: 'tissue1', lvNeed: 10, desc: '面巾纸 ×5 + 便便 ×70 折成法坠' },
     /* ---- 炼金：炼的是便灵产出的「风味便便」，不是便灵本身 ---- */
-    { id: 'alch_candy',  name: '炼金 · 糖果味便便', icon: itemPic('poop'), out: 10, outItem: 'fp_candy',  alch: true, flavor: 'candy',  cost: 6000,   mat: { compressed: 10, shards: 8 },  lvNeed: 13, dur: 120,
+    { id: 'alch_candy',  name: '炼金 · 糖果味便便', icon: itemPic('poop'), out: 10, outItem: 'fp_candy',  alch: true, flavor: 'candy',  cost: 6000,   mat: { compressed: 10, shards: 8 },  lvNeed: 16, dur: 120,
       desc: '压缩便便 ×10 + 塔碎片 ×8 熬成糖浆，炼出 10 份糖果味便便；没有糖果屎也能拿到升阶材料' },
-    { id: 'alch_neon',   name: '炼金 · 霓虹味便便', icon: itemPic('poop'), out: 10, outItem: 'fp_neon',   alch: true, flavor: 'neon',   cost: 12000,  mat: { dry: 6, shards: 15, essence: 1 }, lvNeed: 15, dur: 150,
+    { id: 'alch_neon',   name: '炼金 · 霓虹味便便', icon: itemPic('poop'), out: 10, outItem: 'fp_neon',   alch: true, flavor: 'neon',   cost: 12000,  mat: { dry: 6, shards: 15, essence: 1 }, lvNeed: 18, dur: 150,
       desc: '干粪砖 ×6 + 塔碎片 ×15 + 精华 ×1 通电发亮，炼出 10 份霓虹味便便' },
-    { id: 'alch_rainbow',name: '炼金 · 彩虹味便便', icon: itemPic('poop'), out: 10, outItem: 'fp_rainbow',alch: true, flavor: 'rainbow',cost: 20000,  mat: { compressed: 20, essence: 2, diamond: 2 }, lvNeed: 16, dur: 180,
+    { id: 'alch_rainbow',name: '炼金 · 彩虹味便便', icon: itemPic('poop'), out: 10, outItem: 'fp_rainbow',alch: true, flavor: 'rainbow',cost: 20000,  mat: { compressed: 20, essence: 2, diamond: 2 }, lvNeed: 19, dur: 180,
       desc: '压缩便便 ×20 + 精华 ×2 + 钻石 ×2 折出七色光，炼出 10 份彩虹味便便' },
-    { id: 'alch_galaxy', name: '炼金 · 银河味便便', icon: itemPic('poop'), out: 10, outItem: 'fp_galaxy', alch: true, flavor: 'galaxy', cost: 45000,  mat: { dry: 20, essence: 3, diamond: 5 }, lvNeed: 20, dur: 210,
+    { id: 'alch_galaxy', name: '炼金 · 银河味便便', icon: itemPic('poop'), out: 10, outItem: 'fp_galaxy', alch: true, flavor: 'galaxy', cost: 45000,  mat: { dry: 20, essence: 3, diamond: 5 }, lvNeed: 23, dur: 210,
       desc: '干粪砖 ×20 + 精华 ×3 + 钻石 ×5 封进一小片星云，炼出 10 份银河味便便' },
-    { id: 'alch_diamond',name: '炼金 · 钻石味便便', icon: itemPic('poop'), out: 15, outItem: 'fp_diamond',alch: true, flavor: 'diamond',cost: 90000,  mat: { fertilizer: 10, essence: 5, diamond: 12 }, lvNeed: 23, dur: 240,
+    { id: 'alch_diamond',name: '炼金 · 钻石味便便', icon: itemPic('poop'), out: 15, outItem: 'fp_diamond',alch: true, flavor: 'diamond',cost: 90000,  mat: { fertilizer: 10, essence: 5, diamond: 12 }, lvNeed: 26, dur: 240,
       desc: '有机肥 ×10 + 精华 ×5 + 钻石 ×12 高压结晶，炼出 15 份钻石味便便' },
-    { id: 'alch_mecha',  name: '炼金 · 机甲味便便', icon: itemPic('poop'), out: 15, outItem: 'fp_mecha',  alch: true, flavor: 'mecha',  cost: 160000, mat: { gold: 3, essence: 8, diamond: 20, crystal: 2 }, lvNeed: 27, dur: 270,
+    { id: 'alch_mecha',  name: '炼金 · 机甲味便便', icon: itemPic('poop'), out: 15, outItem: 'fp_mecha',  alch: true, flavor: 'mecha',  cost: 160000, mat: { gold: 3, essence: 8, diamond: 20, crystal: 2 }, lvNeed: 30, dur: 270,
       desc: '黄金便便 ×3 + 精华 ×8 + 钻石 ×20 + 虚空结晶 ×2 浇铸外壳，炼出 15 份机甲味便便' },
-    { id: 'alch_dragon', name: '炼金 · 龙王味便便', icon: itemPic('poop'), out: 15, outItem: 'fp_dragon', alch: true, flavor: 'dragon', cost: 260000, mat: { gold: 6, essence: 12, crystal: 5 }, lvNeed: 30, dur: 300,
+    { id: 'alch_dragon', name: '炼金 · 龙王味便便', icon: itemPic('poop'), out: 15, outItem: 'fp_dragon', alch: true, flavor: 'dragon', cost: 260000, mat: { gold: 6, essence: 12, crystal: 5 }, lvNeed: 33, dur: 300,
       desc: '黄金便便 ×6 + 精华 ×12 + 虚空结晶 ×5 点出龙鳞，炼出 15 份龙王味便便' },
-    { id: 'alch_ghost',  name: '炼金 · 幽灵味便便', icon: itemPic('poop'), out: 20, outItem: 'fp_ghost',  alch: true, flavor: 'ghost',  cost: 400000, mat: { gold: 10, essence: 20, crystal: 10, brilliant: 5 }, lvNeed: 33, dur: 300,
+    { id: 'alch_ghost',  name: '炼金 · 幽灵味便便', icon: itemPic('poop'), out: 20, outItem: 'fp_ghost',  alch: true, flavor: 'ghost',  cost: 400000, mat: { gold: 10, essence: 20, crystal: 10, brilliant: 5 }, lvNeed: 36, dur: 300,
       desc: '黄金便便 ×10 + 精华 ×20 + 虚空结晶 ×10 + 璀璨便便 ×5 抽离实体，炼出 20 份幽灵味便便' },
-    { id: 'alch_void',   name: '炼金 · 虚空味便便', icon: itemPic('poop'), out: 20, outItem: 'fp_void',   alch: true, flavor: 'void',   cost: 700000, mat: { gold: 20, essence: 30, crystal: 20, brilliant: 12 }, lvNeed: 38, dur: 300,
+    { id: 'alch_void',   name: '炼金 · 虚空味便便', icon: itemPic('poop'), out: 20, outItem: 'fp_void',   alch: true, flavor: 'void',   cost: 700000, mat: { gold: 20, essence: 30, crystal: 20, brilliant: 12 }, lvNeed: 41, dur: 300,
       desc: '黄金便便 ×20 + 精华 ×30 + 虚空结晶 ×20 + 璀璨便便 ×12 在空处开一个口子，炼出 20 份虚空味便便' },
     /* ---- 烹饪：Lv.18 开放，做限时料理，给便灵挂机加产；和炼金分开一栏 ---- */
-    { id: 'cook_tea', name: '热便便茶', icon: itemPic('flush'), out: 1, outItem: 'dish_tea', cook: true, lvNeed: 15, dur: 45,
+    { id: 'cook_tea', name: '热便便茶', icon: itemPic('flush'), out: 1, outItem: 'dish_tea', cook: true, lvNeed: 18, dur: 45,
       cost: 800, mat: { compressed: 2, dry: 1 }, desc: '压缩便便 ×2 + 干粪砖 ×1，小火煮成一壶；喝下 20 分钟挂机 +20%' },
-    { id: 'cook_soup', name: '发酵浓汤', icon: itemPic('fertilizer'), out: 1, outItem: 'dish_soup', cook: true, lvNeed: 17, dur: 75,
+    { id: 'cook_soup', name: '发酵浓汤', icon: itemPic('fertilizer'), out: 1, outItem: 'dish_soup', cook: true, lvNeed: 20, dur: 75,
       cost: 2500, mat: { fertilizer: 1, tissue: 2 }, desc: '有机肥 ×1 + 面巾纸 ×2，熬到冒绿泡；喝下 30 分钟挂机 +35%' },
-    { id: 'cook_feast', name: '便便盛宴', icon: itemPic('goldpoop'), out: 1, outItem: 'dish_feast', cook: true, lvNeed: 20, dur: 105,
+    { id: 'cook_feast', name: '便便盛宴', icon: itemPic('goldpoop'), out: 1, outItem: 'dish_feast', cook: true, lvNeed: 23, dur: 105,
       cost: 8000, mat: { gold: 1, fertilizer: 2, dry: 3 }, desc: '黄金便便 ×1 + 有机肥 ×2 + 干粪砖 ×3；吃下 45 分钟挂机 +50%' },
-    { id: 'cook_dessert', name: '虚空甜点', icon: itemPic('s_diamond'), out: 1, outItem: 'dish_dessert', cook: true, lvNeed: 24, dur: 150,
+    { id: 'cook_dessert', name: '虚空甜点', icon: itemPic('s_diamond'), out: 1, outItem: 'dish_dessert', cook: true, lvNeed: 27, dur: 150,
       cost: 20000, mat: { essence: 1, diamond: 2, crystal: 1 }, desc: '精华 ×1 + 钻石 ×2 + 虚空结晶 ×1；吃下 60 分钟挂机 +75%' },
     /* ---- 炼金药水：战斗即时消耗，可在装备栏预约 2 个药水槽 ---- */
-    { id: 'potion_heal', name: '便灵回复药', icon: itemPic('flush'), out: 1, outItem: 'potion_heal', alch: true, lvNeed: 13, dur: 60,
+    { id: 'potion_heal', name: '便灵回复药', icon: itemPic('flush'), out: 1, outItem: 'potion_heal', alch: true, lvNeed: 16, dur: 60,
       cost: 1200, mat: { compressed: 4, shards: 3 }, desc: '压缩便便 ×4 + 塔碎片 ×3；战斗中喝下，立刻回复 40% 最大生命' },
-    { id: 'potion_mana', name: '法力药水', icon: itemPic('essence'), out: 1, outItem: 'potion_mana', alch: true, lvNeed: 15, dur: 75,
+    { id: 'potion_mana', name: '法力药水', icon: itemPic('essence'), out: 1, outItem: 'potion_mana', alch: true, lvNeed: 18, dur: 75,
       cost: 2000, mat: { dry: 4, shards: 4 }, desc: '干粪砖 ×4 + 塔碎片 ×4；战斗中喝下，立刻回复 50% 法力' },
-    { id: 'potion_atk', name: '狂暴药水', icon: itemPic('goldpoop'), out: 1, outItem: 'potion_atk', alch: true, lvNeed: 18, dur: 90,
+    { id: 'potion_atk', name: '狂暴药水', icon: itemPic('goldpoop'), out: 1, outItem: 'potion_atk', alch: true, lvNeed: 21, dur: 90,
       cost: 5000, mat: { fertilizer: 2, essence: 1 }, desc: '有机肥 ×2 + 精华 ×1；战斗中喝下，接下来 3 回合攻击 +30%' },
-    { id: 'potion_guard', name: '铁壁药水', icon: itemPic('crystal'), out: 1, outItem: 'potion_guard', alch: true, lvNeed: 22, dur: 120,
+    { id: 'potion_guard', name: '铁壁药水', icon: itemPic('crystal'), out: 1, outItem: 'potion_guard', alch: true, lvNeed: 25, dur: 120,
       cost: 9000, mat: { gold: 1, crystal: 1 }, desc: '黄金便便 ×1 + 虚空结晶 ×1；战斗中喝下，接下来 3 回合受到伤害 -40%' },
-    { id: 'potion_cleanse', name: '净化药水', icon: itemPic('s_diamond'), out: 1, outItem: 'potion_cleanse', alch: true, lvNeed: 25, dur: 150,
+    { id: 'potion_cleanse', name: '净化药水', icon: itemPic('s_diamond'), out: 1, outItem: 'potion_cleanse', alch: true, lvNeed: 28, dur: 150,
       cost: 15000, mat: { diamond: 2, essence: 2 }, desc: '钻石 ×2 + 精华 ×2；战斗中喝下，清除中毒并回复 15% 生命' },
     /* 2026.12.9.87 药水/料理/专属装备全量配方 */
-    { id: 'brew_swift', name: '迅捷药水', icon: itemPic('potion_swift'), out: 1, outItem: 'potion_swift', alch: true, lvNeed: 16, dur: 60,
+    { id: 'brew_swift', name: '迅捷药水', icon: itemPic('potion_swift'), out: 1, outItem: 'potion_swift', alch: true, lvNeed: 19, dur: 60,
       cost: 2500, mat: { compressed: 5, shards: 4 }, desc: '迅捷药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
-    { id: 'brew_regen', name: '再生药水', icon: itemPic('potion_regen'), out: 1, outItem: 'potion_regen', alch: true, lvNeed: 18, dur: 65,
+    { id: 'brew_regen', name: '再生药水', icon: itemPic('potion_regen'), out: 1, outItem: 'potion_regen', alch: true, lvNeed: 21, dur: 65,
       cost: 3200, mat: { dry: 5, shards: 4 }, desc: '再生药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
-    { id: 'brew_shield', name: '护盾药水', icon: itemPic('potion_shield'), out: 1, outItem: 'potion_shield', alch: true, lvNeed: 20, dur: 70,
+    { id: 'brew_shield', name: '护盾药水', icon: itemPic('potion_shield'), out: 1, outItem: 'potion_shield', alch: true, lvNeed: 23, dur: 70,
       cost: 4000, mat: { compressed: 6, shards: 5 }, desc: '护盾药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
-    { id: 'brew_antidote', name: '解毒药水', icon: itemPic('potion_antidote'), out: 1, outItem: 'potion_antidote', alch: true, lvNeed: 15, dur: 75,
+    { id: 'brew_antidote', name: '解毒药水', icon: itemPic('potion_antidote'), out: 1, outItem: 'potion_antidote', alch: true, lvNeed: 18, dur: 75,
       cost: 1800, mat: { tissue: 3, shards: 3 }, desc: '解毒药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
-    { id: 'brew_wake', name: '醒神药水', icon: itemPic('potion_wake'), out: 1, outItem: 'potion_wake', alch: true, lvNeed: 15, dur: 80,
+    { id: 'brew_wake', name: '醒神药水', icon: itemPic('potion_wake'), out: 1, outItem: 'potion_wake', alch: true, lvNeed: 18, dur: 80,
       cost: 1800, mat: { moss: 6, shards: 3 }, desc: '醒神药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
-    { id: 'brew_luck', name: '幸运药水', icon: itemPic('potion_luck'), out: 1, outItem: 'potion_luck', alch: true, lvNeed: 18, dur: 85,
+    { id: 'brew_luck', name: '幸运药水', icon: itemPic('potion_luck'), out: 1, outItem: 'potion_luck', alch: true, lvNeed: 21, dur: 85,
       cost: 3000, mat: { compressed: 6, shards: 5 }, desc: '幸运药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
-    { id: 'brew_fireres', name: '火抗药水', icon: itemPic('potion_fireres'), out: 1, outItem: 'potion_fireres', alch: true, lvNeed: 20, dur: 90,
+    { id: 'brew_fireres', name: '火抗药水', icon: itemPic('potion_fireres'), out: 1, outItem: 'potion_fireres', alch: true, lvNeed: 23, dur: 90,
       cost: 4000, mat: { dry: 6, shards: 5 }, desc: '火抗药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
-    { id: 'brew_iceres', name: '冰抗药水', icon: itemPic('potion_iceres'), out: 1, outItem: 'potion_iceres', alch: true, lvNeed: 20, dur: 95,
+    { id: 'brew_iceres', name: '冰抗药水', icon: itemPic('potion_iceres'), out: 1, outItem: 'potion_iceres', alch: true, lvNeed: 23, dur: 95,
       cost: 4000, mat: { dry: 6, shards: 5 }, desc: '冰抗药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
-    { id: 'brew_thunderres', name: '雷抗药水', icon: itemPic('potion_thunderres'), out: 1, outItem: 'potion_thunderres', alch: true, lvNeed: 22, dur: 100,
+    { id: 'brew_thunderres', name: '雷抗药水', icon: itemPic('potion_thunderres'), out: 1, outItem: 'potion_thunderres', alch: true, lvNeed: 25, dur: 100,
       cost: 5500, mat: { fertilizer: 2, shards: 7 }, desc: '雷抗药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
-    { id: 'brew_darkres', name: '暗抗药水', icon: itemPic('potion_darkres'), out: 1, outItem: 'potion_darkres', alch: true, lvNeed: 22, dur: 105,
+    { id: 'brew_darkres', name: '暗抗药水', icon: itemPic('potion_darkres'), out: 1, outItem: 'potion_darkres', alch: true, lvNeed: 25, dur: 105,
       cost: 5500, mat: { fertilizer: 2, shards: 7 }, desc: '暗抗药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
-    { id: 'brew_lifesteal', name: '吸血药水', icon: itemPic('potion_lifesteal'), out: 1, outItem: 'potion_lifesteal', alch: true, lvNeed: 23, dur: 110,
+    { id: 'brew_lifesteal', name: '吸血药水', icon: itemPic('potion_lifesteal'), out: 1, outItem: 'potion_lifesteal', alch: true, lvNeed: 26, dur: 110,
       cost: 7000, mat: { dry: 8, essence: 1 }, desc: '吸血药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
-    { id: 'brew_thorns', name: '反伤药水', icon: itemPic('potion_thorns'), out: 1, outItem: 'potion_thorns', alch: true, lvNeed: 23, dur: 115,
+    { id: 'brew_thorns', name: '反伤药水', icon: itemPic('potion_thorns'), out: 1, outItem: 'potion_thorns', alch: true, lvNeed: 26, dur: 115,
       cost: 7000, mat: { compressed: 10, essence: 1 }, desc: '反伤药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
-    { id: 'brew_magic', name: '法强药水', icon: itemPic('potion_magic'), out: 1, outItem: 'potion_magic', alch: true, lvNeed: 25, dur: 120,
+    { id: 'brew_magic', name: '法强药水', icon: itemPic('potion_magic'), out: 1, outItem: 'potion_magic', alch: true, lvNeed: 28, dur: 120,
       cost: 9000, mat: { fertilizer: 3, essence: 2 }, desc: '法强药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
-    { id: 'brew_crit', name: '暴击药水', icon: itemPic('potion_crit'), out: 1, outItem: 'potion_crit', alch: true, lvNeed: 25, dur: 125,
+    { id: 'brew_crit', name: '暴击药水', icon: itemPic('potion_crit'), out: 1, outItem: 'potion_crit', alch: true, lvNeed: 28, dur: 125,
       cost: 9000, mat: { dry: 10, essence: 2 }, desc: '暴击药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
-    { id: 'brew_dodge', name: '闪避药水', icon: itemPic('potion_dodge'), out: 1, outItem: 'potion_dodge', alch: true, lvNeed: 27, dur: 130,
+    { id: 'brew_dodge', name: '闪避药水', icon: itemPic('potion_dodge'), out: 1, outItem: 'potion_dodge', alch: true, lvNeed: 30, dur: 130,
       cost: 11000, mat: { tissue: 8, crystal: 1 }, desc: '闪避药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
-    { id: 'brew_revive', name: '复活药水', icon: itemPic('potion_revive'), out: 1, outItem: 'potion_revive', alch: true, lvNeed: 28, dur: 135,
+    { id: 'brew_revive', name: '复活药水', icon: itemPic('potion_revive'), out: 1, outItem: 'potion_revive', alch: true, lvNeed: 31, dur: 135,
       cost: 16000, mat: { gold: 1, essence: 3 }, desc: '复活药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
-    { id: 'brew_time', name: '时空药水', icon: itemPic('potion_time'), out: 1, outItem: 'potion_time', alch: true, lvNeed: 30, dur: 140,
+    { id: 'brew_time', name: '时空药水', icon: itemPic('potion_time'), out: 1, outItem: 'potion_time', alch: true, lvNeed: 33, dur: 140,
       cost: 20000, mat: { gold: 2, crystal: 2 }, desc: '时空药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
-    { id: 'brew_void', name: '虚空药水', icon: itemPic('potion_void'), out: 1, outItem: 'potion_void', alch: true, lvNeed: 32, dur: 145,
+    { id: 'brew_void', name: '虚空药水', icon: itemPic('potion_void'), out: 1, outItem: 'potion_void', alch: true, lvNeed: 35, dur: 145,
       cost: 26000, mat: { gold: 3, crystal: 3 }, desc: '虚空药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
-    { id: 'brew_brilliant', name: '璀璨药水', icon: itemPic('potion_brilliant'), out: 1, outItem: 'potion_brilliant', alch: true, lvNeed: 35, dur: 150,
+    { id: 'brew_brilliant', name: '璀璨药水', icon: itemPic('potion_brilliant'), out: 1, outItem: 'potion_brilliant', alch: true, lvNeed: 38, dur: 150,
       cost: 45000, mat: { gold: 5, diamond: 2, brilliant: 1 }, desc: '璀璨药水；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
-    { id: 'brew_ultimate', name: '终极便灵药', icon: itemPic('potion_ultimate'), out: 1, outItem: 'potion_ultimate', alch: true, lvNeed: 38, dur: 155,
+    { id: 'brew_ultimate', name: '终极便灵药', icon: itemPic('potion_ultimate'), out: 1, outItem: 'potion_ultimate', alch: true, lvNeed: 41, dur: 155,
       cost: 90000, mat: { gold: 10, diamond: 5, brilliant: 3 }, desc: '终极便灵药；炼金台产出，放入装备栏快捷槽，战斗中即时使用' },
-    { id: 'cook_biscuit', name: '压缩饼干', icon: itemPic('dish_biscuit'), out: 1, outItem: 'dish_biscuit', cook: true, lvNeed: 15, dur: 40,
+    { id: 'cook_biscuit', name: '压缩饼干', icon: itemPic('dish_biscuit'), out: 1, outItem: 'dish_biscuit', cook: true, lvNeed: 18, dur: 40,
       cost: 1200, mat: { compressed: 2 }, desc: '压缩饼干；烹饪台产出，提前放入装备栏料理槽' },
-    { id: 'cook_roll', name: '面巾纸春卷', icon: itemPic('dish_roll'), out: 1, outItem: 'dish_roll', cook: true, lvNeed: 16, dur: 48,
+    { id: 'cook_roll', name: '面巾纸春卷', icon: itemPic('dish_roll'), out: 1, outItem: 'dish_roll', cook: true, lvNeed: 19, dur: 48,
       cost: 1600, mat: { tissue: 2, compressed: 1 }, desc: '面巾纸春卷；烹饪台产出，提前放入装备栏料理槽' },
-    { id: 'cook_bricktoast', name: '干粪砖烤饼', icon: itemPic('dish_bricktoast'), out: 1, outItem: 'dish_bricktoast', cook: true, lvNeed: 17, dur: 56,
+    { id: 'cook_bricktoast', name: '干粪砖烤饼', icon: itemPic('dish_bricktoast'), out: 1, outItem: 'dish_bricktoast', cook: true, lvNeed: 20, dur: 56,
       cost: 2200, mat: { dry: 2, compressed: 1 }, desc: '干粪砖烤饼；烹饪台产出，提前放入装备栏料理槽' },
-    { id: 'cook_salad', name: '有机肥沙拉', icon: itemPic('dish_salad'), out: 1, outItem: 'dish_salad', cook: true, lvNeed: 18, dur: 64,
+    { id: 'cook_salad', name: '有机肥沙拉', icon: itemPic('dish_salad'), out: 1, outItem: 'dish_salad', cook: true, lvNeed: 21, dur: 64,
       cost: 3000, mat: { fertilizer: 1, moss: 3 }, desc: '有机肥沙拉；烹饪台产出，提前放入装备栏料理槽' },
-    { id: 'cook_dustcookie', name: '塔尘曲奇', icon: itemPic('dish_dustcookie'), out: 1, outItem: 'dish_dustcookie', cook: true, lvNeed: 18, dur: 72,
+    { id: 'cook_dustcookie', name: '塔尘曲奇', icon: itemPic('dish_dustcookie'), out: 1, outItem: 'dish_dustcookie', cook: true, lvNeed: 21, dur: 72,
       cost: 3500, mat: { towerdust: 3, compressed: 1 }, desc: '塔尘曲奇；烹饪台产出，提前放入装备栏料理槽' },
-    { id: 'cook_noodle', name: '塔纹拉面', icon: itemPic('dish_noodle'), out: 1, outItem: 'dish_noodle', cook: true, lvNeed: 19, dur: 80,
+    { id: 'cook_noodle', name: '塔纹拉面', icon: itemPic('dish_noodle'), out: 1, outItem: 'dish_noodle', cook: true, lvNeed: 22, dur: 80,
       cost: 4200, mat: { towerrune: 2, tissue: 2 }, desc: '塔纹拉面；烹饪台产出，提前放入装备栏料理槽' },
-    { id: 'cook_ember', name: '塔烬烤串', icon: itemPic('dish_ember'), out: 1, outItem: 'dish_ember', cook: true, lvNeed: 20, dur: 88,
+    { id: 'cook_ember', name: '塔烬烤串', icon: itemPic('dish_ember'), out: 1, outItem: 'dish_ember', cook: true, lvNeed: 23, dur: 88,
       cost: 5000, mat: { towerember: 2, dry: 2 }, desc: '塔烬烤串；烹饪台产出，提前放入装备栏料理槽' },
-    { id: 'cook_core', name: '塔核汤圆', icon: itemPic('dish_core'), out: 1, outItem: 'dish_core', cook: true, lvNeed: 21, dur: 96,
+    { id: 'cook_core', name: '塔核汤圆', icon: itemPic('dish_core'), out: 1, outItem: 'dish_core', cook: true, lvNeed: 24, dur: 96,
       cost: 6000, mat: { towercore: 1, fertilizer: 1 }, desc: '塔核汤圆；烹饪台产出，提前放入装备栏料理槽' },
-    { id: 'cook_crown', name: '塔冠布丁', icon: itemPic('dish_crown'), out: 1, outItem: 'dish_crown', cook: true, lvNeed: 22, dur: 104,
+    { id: 'cook_crown', name: '塔冠布丁', icon: itemPic('dish_crown'), out: 1, outItem: 'dish_crown', cook: true, lvNeed: 25, dur: 104,
       cost: 7500, mat: { towercrown: 1, gold: 1 }, desc: '塔冠布丁；烹饪台产出，提前放入装备栏料理槽' },
-    { id: 'cook_bento', name: '黄金便当', icon: itemPic('dish_bento'), out: 1, outItem: 'dish_bento', cook: true, lvNeed: 24, dur: 112,
+    { id: 'cook_bento', name: '黄金便当', icon: itemPic('dish_bento'), out: 1, outItem: 'dish_bento', cook: true, lvNeed: 27, dur: 112,
       cost: 12000, mat: { gold: 1, fertilizer: 2, dry: 3 }, desc: '黄金便当；烹饪台产出，提前放入装备栏料理槽' },
-    { id: 'cook_diamond', name: '钻石糖', icon: itemPic('dish_diamond'), out: 1, outItem: 'dish_diamond', cook: true, lvNeed: 24, dur: 120,
+    { id: 'cook_diamond', name: '钻石糖', icon: itemPic('dish_diamond'), out: 1, outItem: 'dish_diamond', cook: true, lvNeed: 27, dur: 120,
       cost: 15000, mat: { diamond: 1, compressed: 5 }, desc: '钻石糖；烹饪台产出，提前放入装备栏料理槽' },
-    { id: 'cook_jelly', name: '精华果冻', icon: itemPic('dish_jelly'), out: 1, outItem: 'dish_jelly', cook: true, lvNeed: 25, dur: 128,
+    { id: 'cook_jelly', name: '精华果冻', icon: itemPic('dish_jelly'), out: 1, outItem: 'dish_jelly', cook: true, lvNeed: 28, dur: 128,
       cost: 16000, mat: { essence: 1, tissue: 3 }, desc: '精华果冻；烹饪台产出，提前放入装备栏料理槽' },
-    { id: 'cook_rainbowice', name: '彩虹刨冰', icon: itemPic('dish_rainbowice'), out: 1, outItem: 'dish_rainbowice', cook: true, lvNeed: 26, dur: 136,
+    { id: 'cook_rainbowice', name: '彩虹刨冰', icon: itemPic('dish_rainbowice'), out: 1, outItem: 'dish_rainbowice', cook: true, lvNeed: 29, dur: 136,
       cost: 22000, mat: { crystal: 1, diamond: 2 }, desc: '彩虹刨冰；烹饪台产出，提前放入装备栏料理槽' },
-    { id: 'cook_sushi', name: '银河寿司', icon: itemPic('dish_sushi'), out: 1, outItem: 'dish_sushi', cook: true, lvNeed: 27, dur: 144,
+    { id: 'cook_sushi', name: '银河寿司', icon: itemPic('dish_sushi'), out: 1, outItem: 'dish_sushi', cook: true, lvNeed: 30, dur: 144,
       cost: 26000, mat: { ore: 5, tissue: 3 }, desc: '银河寿司；烹饪台产出，提前放入装备栏料理槽' },
-    { id: 'cook_burger', name: '机甲汉堡', icon: itemPic('dish_burger'), out: 1, outItem: 'dish_burger', cook: true, lvNeed: 29, dur: 152,
+    { id: 'cook_burger', name: '机甲汉堡', icon: itemPic('dish_burger'), out: 1, outItem: 'dish_burger', cook: true, lvNeed: 32, dur: 152,
       cost: 35000, mat: { fertilizer: 3, gold: 1 }, desc: '机甲汉堡；烹饪台产出，提前放入装备栏料理槽' },
-    { id: 'cook_hotpot', name: '龙王火锅', icon: itemPic('dish_hotpot'), out: 1, outItem: 'dish_hotpot', cook: true, lvNeed: 29, dur: 160,
+    { id: 'cook_hotpot', name: '龙王火锅', icon: itemPic('dish_hotpot'), out: 1, outItem: 'dish_hotpot', cook: true, lvNeed: 32, dur: 160,
       cost: 45000, mat: { gold: 2, crystal: 2 }, desc: '龙王火锅；烹饪台产出，提前放入装备栏料理槽' },
-    { id: 'cook_ghost', name: '幽灵慕斯', icon: itemPic('dish_ghost'), out: 1, outItem: 'dish_ghost', cook: true, lvNeed: 30, dur: 168,
+    { id: 'cook_ghost', name: '幽灵慕斯', icon: itemPic('dish_ghost'), out: 1, outItem: 'dish_ghost', cook: true, lvNeed: 33, dur: 168,
       cost: 60000, mat: { towerember: 3, essence: 2 }, desc: '幽灵慕斯；烹饪台产出，提前放入装备栏料理槽' },
-    { id: 'cook_voidpudding', name: '虚空布丁', icon: itemPic('dish_voidpudding'), out: 1, outItem: 'dish_voidpudding', cook: true, lvNeed: 32, dur: 176,
+    { id: 'cook_voidpudding', name: '虚空布丁', icon: itemPic('dish_voidpudding'), out: 1, outItem: 'dish_voidpudding', cook: true, lvNeed: 35, dur: 176,
       cost: 90000, mat: { gold: 3, crystal: 3 }, desc: '虚空布丁；烹饪台产出，提前放入装备栏料理槽' },
-    { id: 'cook_brilliantcake', name: '璀璨蛋糕', icon: itemPic('dish_brilliantcake'), out: 1, outItem: 'dish_brilliantcake', cook: true, lvNeed: 34, dur: 184,
+    { id: 'cook_brilliantcake', name: '璀璨蛋糕', icon: itemPic('dish_brilliantcake'), out: 1, outItem: 'dish_brilliantcake', cook: true, lvNeed: 37, dur: 184,
       cost: 130000, mat: { brilliant: 1, gold: 2 }, desc: '璀璨蛋糕；烹饪台产出，提前放入装备栏料理槽' },
-    { id: 'cook_soda', name: '星尘气泡水', icon: itemPic('dish_soda'), out: 1, outItem: 'dish_soda', cook: true, lvNeed: 35, dur: 192,
+    { id: 'cook_soda', name: '星尘气泡水', icon: itemPic('dish_soda'), out: 1, outItem: 'dish_soda', cook: true, lvNeed: 38, dur: 192,
       cost: 30000, mat: { diamond: 2, crystal: 1 }, desc: '星尘气泡水；烹饪台产出，提前放入装备栏料理槽' },
-    { id: 'cook_ultimate', name: '终极便便盛宴', icon: itemPic('dish_ultimate'), out: 1, outItem: 'dish_ultimate', cook: true, lvNeed: 37, dur: 200,
+    { id: 'cook_ultimate', name: '终极便便盛宴', icon: itemPic('dish_ultimate'), out: 1, outItem: 'dish_ultimate', cook: true, lvNeed: 40, dur: 200,
       cost: 160000, mat: { gold: 6, diamond: 4, brilliant: 2 }, desc: '终极便便盛宴；烹饪台产出，提前放入装备栏料理槽' },
     { id: 'uni_mocha', name: '暖炉咖啡盾', icon: itemPic('u_mocha'), out: 1, equip: true, cost: 8000, mat: { fp_mocha: 20, shards: 15 }, tech: 'compress1', lvNeed: 16, desc: '用 暖炉咖啡盾 产出的风味便便凝成专属装备' },
     { id: 'uni_hotpot', name: '九宫红汤锅', icon: itemPic('u_hotpot'), out: 1, equip: true, cost: 8000, mat: { fp_hotpot: 20, shards: 15 }, tech: 'compress1', lvNeed: 16, desc: '用 九宫红汤锅 产出的风味便便凝成专属装备' },
@@ -2171,7 +2171,7 @@
     { id: 'uni_moon', name: '月牙陨石杖', icon: itemPic('u_moon'), out: 1, equip: true, cost: 12000, mat: { fp_moon: 20, shards: 30 }, tech: 'compress1', lvNeed: 28, desc: '用 月牙陨石杖 产出的风味便便凝成专属装备' },
   ];
   /* 炼金台开得晚：Lv.16 才出现，作为缺风味材料时的定向转化路线，不直接给便灵 */
-  var ALCH_LV = 13;   /* 与 SYSTEM_LV.alch 同步：Lv.13 开放炼金 */
+  var ALCH_LV = 16;   /* 与 SYSTEM_LV.alch 同步：Lv.16 开放炼金 */
   function alchOpen() { return lv >= ALCH_LV; }
   var tech = {};
   var recipeFlags = {};   /* 非研究的配方解锁，例如守塔人任务给的挑战塔门票 */
@@ -5837,8 +5837,9 @@
     return res;
   }
   var PLAYER_MAX_LV = 90;
-  /* 升级曲线：1.7 次方取代平方。前期升级更快、增量更平滑；对任意 lv 新需求 ≤ 旧需求(10n²)，老存档 bag 换算后只升不降，不会掉级。 */
-  function need(n) { return Math.round(10 * Math.pow(n, 1.7)); }
+  /* 升级曲线：14 × n^1.7。系数从 10 提到 14，整体放缓约 40%，让每个系统有体验时间；1.7 次方保持增量平滑。
+     老档按 bag 换算可能掉 0-2 级（测试环境可接受）；Lv20 门槛 1628 → 2280，全解锁从约 14 分钟拉到约 25 分钟。 */
+  function need(n) { return Math.round(14 * Math.pow(n, 1.7)); }
   function levelFrom(n) { var l = 1; while (l < PLAYER_MAX_LV && n >= need(l)) l++; return l; }
   function currentVessel() {
     return VESSELS[Math.max(0, Math.min(VESSELS.length - 1, vesselLevel))];
@@ -11729,7 +11730,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.9.99';
+  var LS_VER = '2026.12.9.100';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
