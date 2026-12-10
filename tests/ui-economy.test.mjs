@@ -524,3 +524,47 @@ test('自动制作计划随存档保留，刷新与云档恢复后续跑', () =>
   assert.match(code, /plan: !!a\.plan/);
   assert.match(code, /exploreResumeFromSave\(\);\s*pumpCraftPlan\(\);/);
 });
+
+test('组队挂机战斗有 tick、复活与全灭退出探索队列', () => {
+  assert.match(code, /var COOP_FIGHT_TICK_INTERVAL = 3000;/);
+  assert.match(code, /var COOP_REVIVE_SECONDS = 60;/);
+  assert.match(code, /var coopTickTimer = null;/);
+  assert.match(code, /function coopTickStart\(\)/);
+  assert.match(code, /function coopTickStop\(\)/);
+  assert.match(code, /function coopTick\(\)/);
+  assert.match(code, /function coopCheckRevive\(\)/);
+  assert.match(code, /function coopFighting\(\)/);
+  assert.match(code, /maxHp: st\.hp, dead: false, reviveTime: 0/);
+  assert.match(code, /mem\.hp = Math\.max\(0, numOf\(mem\.hp\) - 2\)/);
+  assert.match(code, /mem\.reviveTime = now \+ COOP_REVIVE_SECONDS \* 1000/);
+  assert.match(code, /var allDead = \(coopRoom\.members \|\| \[\]\)\.length > 0 && coopRoom\.members\.every\(function \(mem\) \{ return mem\.dead; \}\)/);
+  assert.match(code, /coopRoom\.fightState = 'lose'/);
+  assert.match(code, /coopRoom\.status = 'wait';   \/\* 退出探索队列，回到房间等待，队伍不解散 \*\//);
+  assert.match(code, /coopTickStop\(\);  \/\/ 停止 tick，队伍保持不解散/);
+  assert.match(code, /setInterval\(coopCheckRevive, 5000\)/);
+});
+
+test('组队战斗 tick 只在 lastTick 间隔后执行，且房主重连能同步状态', () => {
+  assert.match(code, /if \(now - numOf\(coopRoom\.lastTick\) < COOP_FIGHT_TICK_INTERVAL\) return;/);
+  assert.match(code, /function coopReconnect\(\)/);
+  assert.match(code, /var mine = coopList\.filter\(function \(r\) \{ return r\.hostUid === coopUid && r\.status !== 'done'; \}\)\[0\]/);
+  assert.match(code, /if \(mine\.status === 'fight'\) coopTickStart\(\);/);
+  assert.match(code, /coopPollStop\(\); coopTickStop\(\); coopTimerStop\(\);/);
+  assert.match(code, /renderCoop\(\); coopPollStart\(\); coopTickStart\(\);/);
+});
+
+test('组队成员卡片显示血条与复活倒计时', () => {
+  assert.match(code, /var dead = m\.dead, reviveText = dead \? \('复活倒计时 ' \+ Math\.ceil\(\(m\.reviveTime - Date\.now\(\)\) \/ 1000\) \+ ' 秒'\)/);
+  assert.match(code, /'<div class="cm-bar">' \+ coopBar\(m\.hp \/ m\.maxHp \* 100, 'linear-gradient\(90deg,#8FD08A,#2E9B55\)'\) \+ '<\/div>'/);
+  assert.match(code, /\(dead \? ' dead' : ''\)/);
+});
+
+test('主动退出组队一律解散整支队伍，满员时拒绝新玩家加入', () => {
+  assert.match(code, /\/\* 主动退出（战斗中或房间内）一律解散整支队伍 \*\//);
+  assert.match(code, /CloudAuth\.roomUpdate\(r\.id, \{ status: 'done', members: \[\], state: null, fightState: null \}\)/);
+  assert.match(code, /toast\(inFight \? '已退出战斗，队伍已解散' : '已退出组队，队伍已解散'\)/);
+  assert.match(code, /confirm\('退出会解散整支队伍，确定？'\)\) coopLeave\(false\)/);
+  assert.match(code, /confirm\('中途退出会解散整支队伍，确定？'\)\) coopLeave\(true\)/);
+  assert.match(code, /\(r\.members \|\| \[\]\)\.length >= COOP_MAX && !coopMeIn\(r\)\)/);
+  assert.match(code, /coopErr = '房间满了'/);
+});

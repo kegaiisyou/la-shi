@@ -3878,11 +3878,14 @@
   }
   .coop-mem-card.on { border-color: #D08A2E; background: #FFF2DC; }
   .coop-mem-card.empty { opacity: .55; border-style: dashed; box-shadow: none; background: #FFFAF0; }
+  .coop-mem-card.dead { border-color: #C9A0A0; background: #F6ECEC; opacity: .82; }
   .cm-art { width: 30px; height: 30px; flex: none; display: flex; align-items: center; justify-content: center; }
   .cm-art svg, .cm-art img { max-width: 100%; max-height: 100%; }
   .cm-info { min-width: 0; }
   .cm-info b { display: block; font-size: 10.5px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cm-info .set-sub { font-size: 7.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cm-bar { flex: 1; min-width: 34px; }
+  .cm-bar .coop-bar { margin: 0; height: 6px; }
   .cm-tag { font-style: normal; font-size: 8px; font-weight: 700; color: #B4651F; background: rgba(180,101,31,.12); border-radius: 5px; padding: 1px 4px; vertical-align: 1px; }
   .cm-ready { position: absolute; top: 6px; right: 6px; font-size: 8px; font-weight: 700; color: var(--ink3); }
   .cm-ready.ok { color: #2E9B55; }
@@ -5019,7 +5022,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.9.92</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.9.93</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -5139,9 +5142,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.9.92.js"></script>
-<script src="cloud.2026.12.9.92.js"></script>
-<script src="game.2026.12.9.92.js"></script>
+<script src="config.2026.12.9.93.js"></script>
+<script src="cloud.2026.12.9.93.js"></script>
+<script src="game.2026.12.9.93.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {
