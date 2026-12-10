@@ -9388,12 +9388,13 @@
   }
   function queuePulse(newest) {
     var dock = $('queueDock');
-    if (dock) {
+    /* 宽屏：胶囊常驻，闪一下并自动展开 1.8 秒确认入队。
+       窄屏：胶囊不常驻便灵独占右侧，入队反馈走侧栏闪烁 + toast，不再操作隐藏浮窗。 */
+    if (dock && window.innerWidth >= 1100) {
       dock.classList.remove('qd-hit');
       void dock.offsetWidth;
       dock.classList.add('qd-hit');
-      /* 宽屏自动展开 1.8 秒，让玩家确认已经进队；窄屏只闪胶囊，避免全屏盖住操作 */
-      if (window.innerWidth >= 1100) queueDockSetOpen(true, true);
+      queueDockSetOpen(true, true);
     }
     ['#tabbar [data-tab="queue"]', '#menuRail [data-panel="queue"]'].forEach(function (sel) {
       var btn = document.querySelector(sel);
@@ -9642,7 +9643,8 @@
 
     var dock = $('queueDock');
     if (dock) {
-      dock.classList.add('show');
+      /* 窄屏不再常驻：便灵独占右侧挂机反馈区；队列状态由侧栏角标/进度环表达 */
+      dock.classList.toggle('show', window.innerWidth >= 1100);
       dock.classList.toggle('idle', pending === 0);
       var rows = queueRows();
       var activeRow = null;
@@ -11702,7 +11704,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.9.97';
+  var LS_VER = '2026.12.9.98';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {

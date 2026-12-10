@@ -98,3 +98,22 @@ test('邀请加入也改为申请流程，并去掉原生 confirm', () => {
   assert.ok(code.includes('function coopPending(room)'));
   assert.ok(code.includes('function coopInPending(room)'));
 });
+
+test('窄屏队列浮窗不常驻：便灵独占右侧，队列状态走侧栏角标', () => {
+  /* 常驻 show 由屏宽决定：<1100 不显示，避免 fixed z10001 压住 stage 内 z3 的便灵 */
+  assert.ok(code.includes("dock.classList.toggle('show', window.innerWidth >= 1100);"));
+  assert.doesNotMatch(code, /dock\.classList\.add\('show'\);/);
+  /* 入队脉冲窄屏不再操作隐藏浮窗，反馈交给侧栏闪烁 + toast */
+  assert.ok(code.includes('if (dock && window.innerWidth >= 1100) {'));
+  assert.ok(code.includes("btn.classList.remove('tb-hit');"));
+  assert.ok(code.includes("toast('已加入队列 · '"));
+  /* 侧栏/菜单轨仍常驻带角标与进度环：队列状态出口不丢 */
+  assert.ok(code.includes("var list = ['#tabbar [data-tab=\"queue\"]', '#menuRail [data-panel=\"queue\"]'];"));
+  assert.ok(code.includes("badge.className = 'q-badge';"));
+  assert.ok(code.includes("btn.style.setProperty('--qp'"));
+  /* 窄屏浮窗默认 display:none，只有 .show 才 flex；宽屏也不再常驻 */
+  assert.ok(html.includes('display: none; width: 48px; height: 56px'));
+  assert.ok(html.includes('.queue-dock.show { display: flex; }'));
+  /* 层级：浮窗仍高于侧栏，但侧栏/便灵本身层级不变 */
+  assert.ok(html.includes('.queue-dock { z-index: 10001; }'));
+});

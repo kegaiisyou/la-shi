@@ -749,3 +749,9 @@
 - 数据库迁移：`supabase/migrations/0010_chat_system_kind.sql`（`kind`/`pending`/触发器）、`0011_room_missing_columns.sql`（补列）。线上已核验列与触发器生效。
 - 回归测试 130 项全绿（新增 `tests/coop-apply.test.mjs` 7 项，旧「退出即解散」断言改为新行为），并修正 `coopLeave()` 里与新行为矛盾的残留满员判断。
 - 真机双客户端验收：建房 → 申请 → 批准 → 自动进房 → 队长移交 → 解散全通，3 条系统事件在聊天页正确渲染，0 pageerror / 0 consoleError。
+
+## v2026.12.9.98 · 窄屏队列浮窗收敛，便灵独占右侧
+- `renderQueueDock()` 的常驻 `show` 改为按屏宽决定：仅 `innerWidth >= 1100` 显示浮窗；窄屏 `display:none`，游戏框右侧的挂机便灵反馈区不再被 `z-index:10001` 的 fixed 胶囊遮挡。
+- `queuePulse()` 入队反馈分流：宽屏仍闪胶囊并自动展开 1.8 秒；窄屏不再操作隐藏浮窗，改由侧栏 `tb-hit` 闪烁 + toast 承担，队列状态由侧栏角标与 `--qp` 进度环持续表达（入口本就存在，点侧栏即开完整队列页）。
+- 新增 `tests/coop-apply.test.mjs` 契约测试锁定「窄屏浮窗不常驻 / 侧栏入口仍在 / 层级不被破坏」。回归 131 项全绿。
+- 双屏宽真机验收：390×844 便灵完整可见且浮窗 `display:none`、无重叠;1440×900 浮窗照常常驻;两种屏宽 0 pageerror / 0 consoleError。
