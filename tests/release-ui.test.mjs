@@ -30,7 +30,7 @@ test('发版命令禁止 Git Bash 路径转换，并容忍 version.js 的 CDN �
   assert.match(release, /WARN version\.js 尚未返回目标版本/);
   assert.match(release, /main\.\$\{VER\}\.html 不存在或未部署/);
   assert.doesNotMatch(release, /^\s*(?:if ! )?\w+=?\(?curl[^\n]*-o \/dev\/null/m);   /* Git Bash 下会 exit 23 误判失败 */
-  assert.match(release, /TMP_CHECK=.*mktemp/);
+  assert.match(release, /TMP_CHECK="\.release_check\.tmp"/);
 });
 
 test('数据库版本同步也禁止路径转换，并拒绝异常 main 路径', () => {

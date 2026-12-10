@@ -1,6 +1,7 @@
 node_modules/
 .DS_Store
 *.log
+.release_check.tmp
 
 # 开发工具产物（supabase CLI / 测试），游戏本身纯静态不依赖
 package.json

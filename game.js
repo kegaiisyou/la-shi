@@ -6673,6 +6673,29 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 1700);
   }
+  /* 游戏内确认框：替代原生 window.confirm（移动端原生弹窗体验差、样式不统一）。
+     返回 Promise<boolean>；同一时刻只允许一个确认框，避免存档冲突和抢档并发弹两次。 */
+  var confirmResolve = null;
+  function askConfirm(title, msg, yesText, noText) {
+    if (confirmResolve) { try { confirmResolve(false); } catch (e) {} }
+    var overlay = $('confirmOverlay');
+    if (!overlay) return Promise.resolve(true);   /* 元素缺失时保守放行，不卡流程 */
+    $('confirmTitle').textContent = title || '请确认';
+    $('confirmMsg').innerHTML = msg || '';
+    $('confirmYes').textContent = yesText || '确定';
+    $('confirmNo').textContent = noText || '取消';
+    overlay.classList.add('show');
+    return new Promise(function (resolve) { confirmResolve = resolve; });
+  }
+  function closeConfirm(answer) {
+    var overlay = $('confirmOverlay');
+    if (overlay) overlay.classList.remove('show');
+    var r = confirmResolve; confirmResolve = null;
+    if (r) { try { r(answer); } catch (e) {} }
+  }
+  $('confirmYes').onclick = function () { closeConfirm(true); };
+  $('confirmNo').onclick = function () { closeConfirm(false); };
+  $('confirmOverlay').addEventListener('click', function (e) { if (e.target === this) closeConfirm(false); });
   function popNum(text, skin, combo) {
     var r = stage.getBoundingClientRect();
     var c = anchor();
@@ -7505,19 +7528,28 @@
         var finish = function (pushed) {
           if (done) return;
           done = true;
+          var who = (window.CloudAuth.me && window.CloudAuth.me()) || {};
+          /* 没推上去：把最后这份进度留进待同步队列，下次登录同一账号自动补推。
+             必须有明确账号归属才存，否则宁可不存也不能把进度错推给别人。 */
+          if (!pushed && raw && who.user) pendingPushSet(who.user, raw);
+          else pendingPushClear();   /* 推成功/无进度/无归属：清掉旧残留，避免下次误推过期档 */
           /* 真退出：连"记住账号"一起清掉，否则刷新后会被自动登录又拉回来 */
           try { if (window.CloudAuth.clearCred) CloudAuth.clearCred(); } catch (e) {}
           window.CloudAuth.logout();
-          /* 不管推没推上，本机一律清干净：退出就该是不留痕迹的数据 */
+          /* 不管推没推上，本机一律清干净：退出就该是不留痕迹的数据（pending 除外，它单独存） */
           ['ls_save_v1', 'ls_best', 'ls_combo_best', 'ls_skin', 'ls_save_owner', 'ls_me', 'ls_cred', TUT_DONE_KEY].forEach(function (k) {
             try { localStorage.removeItem(k); } catch (e) {}
           });
           try { sessionStorage.clear(); } catch (e) {}
-          toast(pushed ? '已退出 · 本机已清空，下次登录自动恢复' : '已退出 · 本机已清空（云端可能少最后一次同步）');
+          toast(pushed ? '已退出 · 下次登录自动恢复' : '已退出 · 最后一次进度已暂存，下次登录补同步');
           setTimeout(function () { location.reload(); }, 900);
         };
         setTimeout(function () { finish(false); }, 4000);   /* 断网也不许把退出卡住 */
-        if (raw) cloudPush(false).then(finish).catch(function () { finish(false); });
+        if (raw) cloudPush(false).then(function (ok) {
+          /* 超时已放行但 push 其实成功了：补清 pending，避免下次登录重复推旧档 */
+          if (ok) pendingPushClear();
+          finish(ok);
+        }).catch(function () { finish(false); });
         else finish(true);
       };
     } else {
@@ -11300,7 +11332,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.9.94';
+  var LS_VER = '2026.12.9.95';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -11746,6 +11778,33 @@
     'towerBest','towerStars','towerCleared','towerFight','res','healed','explore','npc','wish','skin','skinOn','rf','tn','ss',
     'tutDone','tutStep','life','sg','unlockV2','resetAt','rb','food','consumables','craftPlan'];
 
+  /* ---- 退出待同步队列：断网/超时没推上去的最后一次进度，登录后再补推 ---- */
+  var PENDING_PUSH_KEY = 'ls_pending_push';
+  function pendingPushGet() {
+    try {
+      var o = JSON.parse(localStorage.getItem(PENDING_PUSH_KEY) || 'null');
+      return (o && o.u && o.save && typeof o.save === 'object') ? o : null;
+    } catch (e) { return null; }
+  }
+  function pendingPushSet(u, save) {
+    try { localStorage.setItem(PENDING_PUSH_KEY, JSON.stringify({ u: u, save: save, at: Date.now() })); } catch (e) {}
+  }
+  function pendingPushClear() { try { localStorage.removeItem(PENDING_PUSH_KEY); } catch (e) {} }
+  /* 有同账号的待推档就 force 推上去；成功才清，失败保留等下次。
+     在 doCloudPull 之前执行：推送的是退出前的完整档，不能让空档/旧云档把它洗掉。 */
+  function flushPendingPush(u) {
+    var p = pendingPushGet();
+    if (!p || !u || p.u !== u || !window.CloudAuth || !CloudAuth.isCloud || !CloudAuth.isCloud()) return Promise.resolve(false);
+    return CloudAuth.savePush(p.save, { baseRev: -1, force: true }).then(function (r) {
+      if (r && r.ok) {
+        pendingPushClear();
+        toast('上次未同步的进度已补上');
+        return true;
+      }
+      return false;
+    }, function () { return false; });
+  }
+
   /* 版本迁移：按 v 逐级补默认值，只补不删 */
   function migrateSave(d) {
     if (!d || typeof d !== 'object') return null;
@@ -11898,13 +11957,13 @@
       return;
     }
     conflicting = true;
-    var useCloud = true;
-    try {
-      useCloud = window.confirm('这个账号的存档在另一台设备上更新过。\n\n点「确定」载入云端最新进度；点「取消」保留本机这份并覆盖云端。');
-    } catch (e) { useCloud = true; }
-    conflicting = false;
-    if (useCloud) applyRemoteSave(remote, '已载入云端最新存档');
-    else cloudPush(true);
+    askConfirm('存档冲突',
+      '这个账号的存档在另一台设备上更新过。<br><br>点「载入云端」使用最新进度；点「保留本机」用本机这份覆盖云端。',
+      '载入云端', '保留本机').then(function (useCloud) {
+      conflicting = false;
+      if (useCloud) applyRemoteSave(remote, '已载入云端最新存档');
+      else cloudPush(true);
+    });
   }
 
   function cloudSaveNow(force) { return cloudPush(force); }
@@ -11954,7 +12013,11 @@
         }, function () { return 'reset-local'; });
       }
     } catch (e) {}
-    return CloudAuth.savePull().then(function (d) {
+    /* 先补推上一次退出时没同步成功的进度，再做常规拉档；
+       否则空档/旧云档会把它当作过期数据覆盖。失败不影响后续拉档。 */
+    return Promise.resolve(flushPendingPush(u)).then(function () {
+      return CloudAuth.savePull();
+    }).then(function (d) {
       if (d) {
         var lr = localRawSave();
         /* 主动重置优先：云端 resetAt 比本机新，说明另一台设备执行了“归零”，
@@ -12001,12 +12064,16 @@
         var otherPlayed = d._dev && d._dev !== myDev && (Date.now() - numOf(d._at) < 300000);
         if (otherPlayed && !conflicting) {
           conflicting = true;
-          var go = true;
-          try {
-            go = window.confirm('这个账号 5 分钟前还在另一台设备上玩。\n\n点「确定」在这里继续，以云端进度为准；点「取消」先不打开，那台设备照常保存。');
-          } catch (e) { go = true; }
-          conflicting = false;
-          if (!go) { toast('已暂停：先在另一台设备退出再进'); return 'hold'; }
+          /* 弹确认框必须先开闸，否则加载页盖在上面玩家点不到按钮 */
+          bootGateResolve();
+          return askConfirm('账号在别处游玩',
+            '这个账号 5 分钟前还在另一台设备上玩。<br><br>点「在这里继续」以云端进度为准；点「暂不打开」让那台设备照常保存。',
+            '在这里继续', '暂不打开').then(function (go) {
+            conflicting = false;
+            if (!go) { toast('已暂停：先在另一台设备退出再进'); return 'hold'; }
+            applyRemoteSave(d, '已加载云端存档');
+            return 'pulled';
+          });
         }
         applyRemoteSave(d, '已加载云端存档');
         return 'pulled';

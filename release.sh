@@ -92,11 +92,11 @@ if ! echo "$got" | grep -q "$VER"; then
 fi
 # 注意：Git Bash 下 curl -o /dev/null 写入会返回 exit 23，导致 set -e 误判失败。
 # 统一用真实临时文件接收，再读 http_code / 字节数，避免成功部署却卡在校验。
-TMP_CHECK="$(mktemp 2>/dev/null || echo /tmp/ls_release_check.tmp)"
+# 固定文件放项目内并覆盖写，不用 mktemp/rm（safe-delete 会拦 /tmp 路径的删除）。
+TMP_CHECK=".release_check.tmp"
 main_code=$(curl -sS --retry 2 -o "$TMP_CHECK" -w '%{http_code}' "$CLOUD/main.${VER}.html" || echo 000)
-[ "$main_code" = "200" ] || { rm -f "$TMP_CHECK"; echo "  FAIL main.${VER}.html 不存在或未部署（HTTP $main_code）"; exit 1; }
+[ "$main_code" = "200" ] || { echo "  FAIL main.${VER}.html 不存在或未部署（HTTP $main_code）"; exit 1; }
 size=$(curl -sS --retry 2 -o "$TMP_CHECK" -w '%{size_download}' "$CLOUD/game.${VER}.js" || echo 0)
-rm -f "$TMP_CHECK"
 local_size=$(wc -c < "game.${VER}.js")
 [ "$size" -eq "$local_size" ] || { echo "  脚本大小不一致: 线上 $size / 本地 $local_size"; exit 1; }
 echo "  ok main.${VER}.html HTTP 200，脚本 $size 字节"
