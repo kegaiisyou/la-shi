@@ -722,9 +722,14 @@
     var step = autoStep();
     helperTime.textContent = '下坨 ' + fmtDur(step - (elapsed % step));
   }
+  /* 启动阶段：云登录/云存档还没就绪，登录态、背包都可能是「假空」。
+     此时绝不结算离线、更不许把 lastAutoAt 刷成 now（会把离线收益永久吃掉），
+     等 bootGate 打开（云拉取完成）后再补算并弹卡。 */
+  var bootSyncing = true;
   /* made = 本次补出的坨数；clamped = 离线时长撞到上限 */
   function settleAuto() {
     var now = Date.now();
+    if (bootSyncing) return { made: 0, clamped: false, full: false, clipped: false, awayMs: now - lastAutoAt, countedMs: 0, capMs: autoOfflineMs, deferred: true };
     /* 小屎崽没露面时不产出，免得引导期间容器被偷偷填满 */
     if (!helperShouldShow()) { lastAutoAt = now; return { made: 0, clamped: false, full: false, clipped: false, awayMs: 0, countedMs: 0, capMs: autoOfflineMs }; }
     var elapsed = now - lastAutoAt;
@@ -11295,7 +11300,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.9.93';
+  var LS_VER = '2026.12.9.94';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -12812,14 +12817,19 @@
   setInterval(craftTick, 400);           /* 制作队列按时间推进 */
   setInterval(renderLive, 1000);         /* 首页「进行中」刷新 */
   tutInit();                            /* 新手引导：老玩家按存档自动跳过 */
-  var offlineRes = settleAuto();        /* 离线补算：先算再摆屎堆，视觉直接是最终状态 */
+  /* 离线补算延到云端同步完成：登录态没就绪时结算会把收益吃掉、账号信息也是空的 */
+  var offlineRes = { made: 0, deferred: true };
   exploreSettleOffline(Date.now(), true); /* 探索离线补算：只结算普通事件，不离线打 Boss */
   exploreResumeFromSave();               /* 上次在探索中刷新/关闭：按存档续跑 */
   pumpCraftPlan();                       /* 上次留下的自动制作计划：队列空闲时续跑 */
   restorePile();
   setInterval(coopCheckRevive, 5000);    /* 组队复活倒计时检查：每 5 秒一次 */
-  if (offlineRes.made > 0) helperPop('💪');
-  maybeShowOfflineCard(offlineRes);   /* 离线归来：结算卡统一交代时长/产量/上限 */
+  /* 离线卡与代挤动画在 bootGate 打开后统一补，见 bootGateThen */
+  function settleOfflineAfterBoot() {
+    var res = settleAuto();
+    if (res.made > 0) { helperPop('💪'); applyAuto(res, true); }
+    maybeShowOfflineCard(res);        /* 离线归来：结算卡统一交代时长/产量/上限 */
+  }
   $('autoToggle').addEventListener('click', function () {
     autoOn = !autoOn;
     if (autoOn) settleAuto(); else { holdSince = Date.now(); persist(); }
@@ -12861,18 +12871,18 @@
   }
   function pullCloudBest(m) {
     var epoch = resetEpoch;
-    if (!m || !m.user) { bootGateResolve(); return Promise.resolve(); }
-    if (lv < RANK_UNLOCK_LV) { bootGateResolve(); return Promise.resolve(); }   /* 低等级不拉榜，避免旧榜分数灌回背包 */
+    /* 排行榜只用于显示，不能决定首屏闸门：拉档没完成就放人，会看到「累计便便 0」一闪。
+       闸门一律等云存档（doCloudPull）或超时兜底。 */
+    if (!m || !m.user) { return Promise.resolve(); }
+    if (lv < RANK_UNLOCK_LV) { return Promise.resolve(); }   /* 低等级不拉榜，避免旧榜分数灌回背包 */
     try {
       if (localStorage.getItem(RESET_GUARD_KEY)) {
         /* 重置后：不导入旧最高分；等排行榜真正清掉再撤护栏 */
         if (window.CloudAuth.resetBest) {
           return window.CloudAuth.resetBest(m.user).then(function (ok) {
             if (ok) { try { localStorage.removeItem(RESET_GUARD_KEY); } catch (e) {} }
-            bootGateResolve();
-          }, function () { bootGateResolve(); });
+          }, function () {});
         }
-        bootGateResolve();
         return Promise.resolve();
       }
     } catch (e) {}
@@ -12886,8 +12896,10 @@
   function bootGateResolve() {
     if (bootGateDone) return;
     bootGateDone = true;
+    bootSyncing = false;                 /* 云同步结束：现在结算离线收益才算真实状态 */
     var cbs = bootGateCbs.splice(0);
     cbs.forEach(function (f) { try { f(); } catch (e) {} });
+    try { settleOfflineAfterBoot(); } catch (e) {}
   }
   function bootGateThen(fn) {
     if (bootGateDone) { try { fn(); } catch (e) {} return; }
@@ -12901,14 +12913,19 @@
     var epoch = resetEpoch;
     var m = window.CloudAuth.me();
     refreshUser();
-    if (m && epoch === resetEpoch) {
-      var preP = pullCloudBest(m);
-      Promise.resolve(preP).then(bootGateResolve, bootGateResolve);   /* 已有登录态：等这次拉档完成 */
-    }
-    /* 有记住的凭据就静默重登一次：顺带把账号重新绑到当前匿名身份，避免刷新后同步失败 */
+    /* 有记住的凭据就静默重登一次：闸门在 tryAutoLogin 的 doCloudPull 完成时打开。
+       静默重登会换匿名 uid，必须用新身份拉档，所以不能在这里提前拉一次。 */
     var cred = window.CloudAuth.savedCred && window.CloudAuth.savedCred();
-    if (!cred) { bootGateResolve(); return; }   /* 没记住账号：不用等，直接放人 */
-    tryAutoLogin(cred);                         /* 闸门在 tryAutoLogin / 拉档完成时打开 */
+    if (cred) { tryAutoLogin(cred); return; }
+    /* 没有记住的凭据、但已有登录态（短地址 iframe 首帧注入）：等云存档拉完再开闸，
+       否则首屏会先闪一下本地空档的「累计便便 0」。排行榜 best 只是旁支，不决定闸门。 */
+    if (m && epoch === resetEpoch && m.user) {
+      var saveP = doCloudPull(m.user, false);
+      Promise.resolve(saveP).then(bootGateResolve, bootGateResolve);
+      pullCloudBest(m);                         /* 旁支：拉到就更新显示，不阻塞闸门 */
+      return;
+    }
+    bootGateResolve();                          /* 完全没登录：本地玩，直接放人 */
   }
   window.addEventListener('ls-cred-changed', function (e) {
     var c = e && e.detail && e.detail.cred, prev = e && e.detail && e.detail.prev;
