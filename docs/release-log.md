@@ -855,3 +855,16 @@
 - 新增 `tests/busy-progress-boot.test.mjs`（8 项：busy 排除/进度条/跳队列/实时刷/CSS 无强制淡出/闸门 8s/样式）+ 修正 `recipe-gate.test.mjs` 1 处断言（自动按钮条件加 making），全量 **234/234** 全绿。
 - 真机闭包探针：科技 busy 卡显示"研究中 166h40m · 去队列"、无"便便不足"、点卡片跳到 queue 面板；制作 busy 卡显示"制作中·剩余"、无"缺X/可做0次"、按钮"制作中…"；启动页 `animationName=bootFadeIn` 无 autoOut；**0 pageerror**。
 - 发版 `./release.sh 2026.12.9.111` 主体 6/6 成功，线上 HTTP 200、DB `ls_meta.version=.111`，本地=远端 `ffb040d`，`check-consistency.sh` PASS 三方一致。
+
+## v2026.12.9.112 · 统一提示层：领奖乱码 + 提示一闪而过修复
+- **背景**：用户反馈「领取任务奖励和击败怪物会弹出奇怪的乱码提示」「列表已满的提示还没看清就消失」。按提示链路整体排查，不单独打补丁。
+- **乱码根因**：`taskRewardLabel()` 给任务面板生成的是 `brilliantIcon()` / `coinIcon()` / `bagItemDef().icon` 拼出的 SVG HTML；`claimDailyTask()` 把它塞进 `toast()`，而 `toast()` 用 `textContent` 渲染，于是出现源码样式的乱码。同类泄漏：「制作完成」banner 直接拼 `outDef.icon`。
+- **闪退根因**：toast 是单条 DOM + `clearTimeout` 覆盖式计时（1.7 秒）。战斗胜利先弹「打赢了！+X 便便」，紧接着 Boss 掉落又弹一条，前一条瞬间被冲掉；`applyReward()` 每项奖励还各发一条，进一步刷屏。因此「排队已满」这类提示也会被后续提示覆盖，来不及读。
+- **修复**：
+  - 新增 `taskRewardText()` 纯文本版奖励标签，任务面板继续用带图标的 `taskRewardLabel()`；`claimDailyTask()` 改用纯文本版。
+  - `plainNotifyText()` 在 `toast()` / `banner()` 入口兜底剥离 HTML 与常见实体，防止以后再有人把图标拼进纯文本提示。
+  - toast 改 `toastLines` 队列：最多 3 行、每行 3.4 秒、相同文案 800ms 内合并续时；CSS 加 `.toast-line + .toast-line` 分隔。
+  - `applyReward()` 把皮肤/璀璨/便便币/材料合并成一条「获得 · ...」。
+  - 「制作完成」banner 用 `outDef.name` 替代 `outDef.icon`；banner 动画与 JS 计时同步 1.5s→2.2s。
+- 新增 `tests/toast-feedback.test.mjs`（6 项：HTML 兜底清洗 / 纯文本奖励标签 / 发奖合并 / toast 队列时长上限 / banner 文案 / 样式），全量 **240/240** 全绿。
+- 发版 `./release.sh 2026.12.9.112` 主体 6/6 成功，线上 HTTP 200、DB `ls_meta.version=.112`，`check-consistency.sh` PASS 三方一致。

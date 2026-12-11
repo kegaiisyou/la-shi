@@ -1,8 +1,8 @@
 # 《拉屎大作战》AI 交接文档
 
-> 版本：`2026.12.9.111`
+> 版本：`2026.12.9.112`
 > 更新时间：2026-12-11
-> 文档状态：**本地 / 线上 / 数据库三方一致**（`docs/release-log.md` 记录 `.89`~`.111` 的逐版改动）
+> 文档状态：**本地 / 线上 / 数据库三方一致**（`docs/release-log.md` 记录 `.89`~`.112` 的逐版改动）
 > 适用对象：接手本项目开发的下一位 AI / 开发者
 > 本文是当前最新交接入口。根目录旧 `HANDOFF.md`（2026-12-05）与 `docs/vault/` 六篇（停在 `.59~.63`）仅作历史参考，不要直接当现状。
 
@@ -12,11 +12,11 @@
 
 | 项目 | 状态 | 说明 |
 |---|---|---|
-| 游戏代码 | ✅ 一致 | `.111` 版本化文件与线上字节一致；进行中卡片进度条+跳队列、启动空数据闪烁修复已上线，`.110` 激励视频变现闭环，`.109` 成就墙+周常+配方梯度、`.108` 科技锁定原因、`.107` 组队探索入队、`.106` 邀请通知、`.105` 滚动修复、`.104` 机制怪对策提示保留 |
-| 美术资源 | ✅ 一致 | `assets/art` 全部一致（`.87` 新增 70 张已接入；`.107`~`.110` 均未改动美术） |
-| 静态版本指针 | ✅ 一致 | `version.json` = `.111` |
-| 数据库版本元数据 | ✅ 一致 | `ls_meta.version` 以 `version.json` 为准；`ls_chat.kind`、`ls_room.pending` 及补列已应用；`.107`~`.110` 未新增表/列 |
-| 本地 git | ✅ 干净 | `.111` 进行中卡片进度条/启动闸门修复已提交推送 |
+| 游戏代码 | ✅ 一致 | `.112` 版本化文件与线上字节一致；统一提示层（奖励纯文本 + toast 分行队列）已上线，`.111` 进行中卡片进度条+跳队列、启动空数据闪烁修复，`.110` 激励视频变现闭环，`.109` 成就墙+周常+配方梯度、`.108` 科技锁定原因、`.107` 组队探索入队、`.106` 邀请通知、`.105` 滚动修复、`.104` 机制怪对策提示保留 |
+| 美术资源 | ✅ 一致 | `assets/art` 全部一致（`.87` 新增 70 张已接入；`.107`~`.112` 均未改动美术） |
+| 静态版本指针 | ✅ 一致 | `version.json` = `.112` |
+| 数据库版本元数据 | ✅ 一致 | `ls_meta.version` 以 `version.json` 为准；`ls_chat.kind`、`ls_room.pending` 及补列已应用；`.107`~`.112` 未新增表/列 |
+| 本地 git | ✅ 干净 | `.112` 统一提示层修复已提交推送 |
 | 发版自动化 | ✅ 已验证 | `sync-version-meta.sh` 用 service_role 写入成功；本机缺 key 时仍可手工 SQL |
 | 内容接入 | ✅ 已全量接入 | 33 便灵 / 150 装备 / 86 配方（`.87` 完成；详见 10.1） |
 | 旧设定文档 | ⚠️ 过时 | `HANDOFF.md`(80K) 与 `docs/vault/`(40K) 仅历史参考，建议归档；本文是唯一交接入口（详见 12 节 P2） |
@@ -26,8 +26,9 @@
 
 **结论：代码、美术、静态版本、数据库版本四条线已全部对齐；剩下的问题是产品体验与技术债。**
 
-### 0.0 近期变更（截至 `2026.12.9.111`）
+### 0.0 近期变更（截至 `2026.12.9.112`）
 
+- **统一提示层修复乱码与闪退（.112）**：用户反馈领取任务奖励 / 击败怪物弹出"乱码"提示、"列表已满"等提示没看清就消失。根因有两条：① `taskRewardLabel()` 返回的是带 SVG 图标的 HTML，却被 `toast()` 用 `textContent` 当纯文本显示，出现源码样式的乱码；同类泄漏还有「制作完成」banner 直接拼 `outDef.icon`。② toast 是单条覆盖 + 1.7 秒定时，战斗胜利/发奖连续触发多条时后一条直接冲掉前一条。修复：新增 `taskRewardText()` 纯文本版只给 toast 用（面板继续用图标版），banner 改用 `outDef.name`；`plainNotifyText()` 在 toast/banner 入口兜底剥离 HTML；toast 改成分行队列（最多 3 行、3.4 秒、相同文案 800ms 内合并），`applyReward()` 多项奖励合并为一条；banner 时长 1.5s→2.2s。新增 `tests/toast-feedback.test.mjs`（6 项），全量 **240/240** 全绿。
 - **进行中进度可视化 + 启动闪烁修复（.111）**：① 科技/制作卡片"研究中/制作中/排队中"不再误显示"便便不足/缺X/可做0次"（费用入队时已扣），抽出 `techProgressHtml()` 在卡片内渲染真实进度条 + 「去队列 ›」，点卡片经 `cardGotoQueue()` 直达队列面板；单链（容器/挂机）两处同步修。② 制作卡片制作中禁用按钮、隐藏自动按钮、显示"制作中·剩余"。③ **启动空数据闪烁根因**：`#boot` 的 CSS `bootAutoOut .6s ease 7s forwards` 会绕过 JS 闸门强制淡出，云档未到就露空数据——已移除该动画，加载页只由 `bootGate` 控制；兜底超时 4s→8s 且放行前 `refreshSaveView()`。新增 `tests/busy-progress-boot.test.mjs`（8 项），全量 **234/234** 全绿；真机验证科技/制作进度条+跳转+无锁定误报、启动仅 bootFadeIn、0 pageerror。
 
 - **激励视频变现闭环（.110）**：从零搭平台适配层，无现成激励视频代码。①**统一激励位**：4 个配置化奖励（免费结伴×1/日3、挂机加成10分钟产出/日3、复活药水×1/日2、签到翻倍/日1），共用 `rewardGrant` 发奖、`rewardAdConsume` 计数，发奖与计数分离。②**平台适配**：检测 `wx.createRewardedVideoAd`（微信小游戏）走真实流量主，`onClose` 且 `res.isEnded` 才发奖，广告位 ID 从 `config.js 的 ADS.REWARD_UNITS` 读；H5 走演示模式 overlay（5 秒倒计时后才能领，防秒点）。未配广告位 ID 自动降级演示，账号到位填 ID 即切真实、不改代码。③**防刷**：每日上限 + 跨天自动清零 + 存档仅认当天 `rad.day=todayKey()` + 签到翻倍前置校验。④**接入**：任务中心新页签「看视频领奖」，复用页签/红点/点击委托；未计入顶部常亮红点（避免每日 9 次常亮打扰）。⑤**真机发现的层叠 bug 已修**：演示层与 menuOverlay 同为 z-index:200 被挡，给 `#rewardOverlay` 单独提到 260。新增 `tests/reward-ad.test.mjs`（12 项），全量 **226/226** 全绿；真机探针验证渲染/演示倒计时领取/药水到账/防重复/前置校验/跨天重置、0 pageerror。
@@ -97,32 +98,32 @@ python3 -m http.server 8080
 
 ---
 
-## 1. 当前一致性结论（`2026.12.9.111`）
+## 1. 当前一致性结论（`2026.12.9.112`）
 
-`2026-12-11` 发 `.111` 后用 `./scripts/check-consistency.sh` 复核，输出 `PASS`：
+`2026-12-11` 发 `.112` 后用 `./scripts/check-consistency.sh` 复核，输出 `PASS`：
 
 | 对象 | 结果 |
 |---|---|
-| `game.2026.12.9.111.js` | 一致 |
-| `main.2026.12.9.111.html` | 一致 |
-| `cloud.2026.12.9.111.js` | 一致 |
-| `config.2026.12.9.111.js` | 一致 |
+| `game.2026.12.9.112.js` | 一致 |
+| `main.2026.12.9.112.html` | 一致 |
+| `cloud.2026.12.9.112.js` | 一致 |
+| `config.2026.12.9.112.js` | 一致 |
 | `version.json` / `version.js` / `index.html` | 一致 |
 | `vendor/supabase.min.js` | 一致 |
-| `assets/art` 下美术文件 | 全部一致；`.107`~`.111` 均未改动美术 |
-| 本地 git | 干净，本地 = 远端 `ffb040d`（`.111` 发版提交） |
+| `assets/art` 下美术文件 | 全部一致；`.107`~`.112` 均未改动美术 |
+| 本地 git | 干净，本地 = 远端（`.112` 发版提交） |
 
 ### 数据库版本元数据
 
 历史记录：`ls_meta.version` 曾在 `2026-12-09T01:34:18Z` 从 `2026.12.8.65` 修正为 `2026.12.9.84`；`.86` 那轮通过浏览器已登录的 Supabase 控制台 SQL Editor UPSERT 补写，留迁移 `0007_version_2026_12_9_86.sql`，并用 `0006_grant_ls_meta_service_role.sql` 补上 `service_role` 的 `select/insert/update` 权限。
 
-当前状态：数据库已同步到 `.111`（`.107`~`.111` 均为纯前端改动，未新增表/列，仅版本元数据同步）。
+当前状态：数据库已同步到 `.112`（`.107`~`.112` 均为纯前端改动，未新增表/列，仅版本元数据同步）。
 
 ```json
-{"v":"2026.12.9.111","main":"/main.2026.12.9.111.html"}
+{"v":"2026.12.9.112","main":"/main.2026.12.9.112.html"}
 ```
 
-`2026-12-11` 发 `.111` 后复核，`./scripts/check-consistency.sh` 输出 `PASS 本地 / 线上 / 数据库三方一致`。
+`2026-12-11` 发 `.112` 后复核，`./scripts/check-consistency.sh` 输出 `PASS 本地 / 线上 / 数据库三方一致`。
 
 现在 `release.sh` 的 `[4/6]` 会自动调 `scripts/sync-version-meta.sh` 写 `ls_meta.version` 并读回校验；无密钥时打印 SQL 并 `WARN`，不能忽略。CLI 若已有登录态，也可执行：
 
@@ -573,6 +574,13 @@ python3 -m http.server 8080
 - **跳转**：`cardGotoQueue()` 打开队列面板（`openMenu('queue')`），科技/制作面板的 click 委托拦截 `.tech-card.running[data-qgo]` / `.craft-card.making[data-qgo]`，按钮操作优先不误触。`paintQueueVisuals()` 每秒同步卡片内嵌进度条。
 - **启动空数据闪烁**：根因是 `#boot` 的 CSS `bootAutoOut .6s ease 7s forwards` 会绕过 `hideBoot()` 内的 `bootGateDone` 判断强制淡出，云档没到就露「累计便便 0」。已移除该动画（加载页只由 JS 闸门控制），兜底 4s→8s 且放行前 `refreshSaveView()` 重绘。正常路径 `applyRemoteSave` → `refreshSaveView()` 已含全套 `render()`。
 
+### 6.17 统一提示层：纯文本奖励 + 分行队列（`.112`）
+
+- **乱码根因**：`taskRewardLabel()` 给任务面板用的是 `brilliantIcon()` / `coinIcon()` / `bagItemDef().icon` 拼出的 **SVG HTML**；`claimDailyTask()` 把它塞进 `toast('领取 · ' + ...)`，而 `toast()` 用 `textContent` 渲染，结果是源码样式的乱码。同类问题：「制作完成」banner 直接拼 `outDef.icon`。
+- **修复**：新增 `taskRewardText()`，只输出「璀璨便便 ×2 · 便便币 ×150 · 挑战塔门票 ×1」这类纯文本给 toast；任务面板的 `taskRewardLabel()` 保留图标版不变。banner 的制作完成文案改用 `outDef.name`。`plainNotifyText()` 在 toast / banner 入口兜底剥掉 HTML 与常见实体，防止以后再把图标拼进纯文本提示。
+- **闪退根因**：toast 是单一 DOM + `clearTimeout` 覆盖式计时，1.7 秒就淡出；战斗胜利先弹「打赢了！+X 便便」，紧接着 Boss 掉落再弹一条，前一条瞬间被冲掉；`applyReward()` 每项奖励还各发一条，进一步刷屏。
+- **修复**：toast 改成 `toastLines` 队列，最多同时 3 行、每行 3.4 秒、相同文案 800ms 内合并续时；`applyReward()` 把皮肤/璀璨/便便币/材料合并成一条「获得 · ...」；banner 动画与 JS 计时同步延长到 2.2 秒。CSS 加 `.toast-line + .toast-line` 分隔线。契约测试 `tests/toast-feedback.test.mjs` 6 项，全量 240/240 绿。
+
 ---
 
 ## 7. 页面与 UI 结构
@@ -855,6 +863,8 @@ set value = excluded.value, updated_at = now();
 | 发版后线上仍旧版 | CloudBase 部署未完成或 CDN 缓存 | 查 `version.json` 与 `main.<VER>.html` 是否 200；必要时刷新 CDN |
 | 进游戏先闪「累计 0」再刷新 | 启动闸门被绕过（旧版 CSS 7s 强制淡出）；云档拉取晚于放行 | `.111` 已移除 `bootAutoOut`、兜底延到 8s；确认 `#boot` 只由 JS 闸门控制 |
 | 研究中科技显示「便便不足」 | busy 态仍按锁定态渲染（`.108` 遗留） | `.111` 已让 busy 态 reason 为空并显示进度条 |
+| 领奖/掉落提示出现乱码 | 把 SVG 图标 HTML 塞进 `textContent` 的 toast/banner | `.112` 已拆纯文本奖励标签 + 入口兜底剥离 HTML |
+| 队列已满等提示一闪而过 | toast 单条覆盖 + 1.7s 定时，连续提示互相冲掉 | `.112` 已改 3 行队列 / 3.4s / 同文案合并，发奖合并为一条 |
 
 ### 12.2 一致性自检
 
@@ -899,7 +909,7 @@ cd C:/Users/Administrator/CodeBuddy/拉屎
 13. 签到翻倍：未签到时点不动（不弹广告、不扣次数）；已签到后看完再领一份，且不重复发皮肤 / 新手套。
 
 **D. 回归与回滚**
-14. `node --test tests/*.test.mjs` 全绿（基线 **226/226**）；`./scripts/check-consistency.sh` 输出 `PASS`。
+14. `node --test tests/*.test.mjs` 全绿（基线 **240/240**）；`./scripts/check-consistency.sh` 输出 `PASS`。
 15. 确认 H5 浏览器下仍走演示模式（无 `wx` 对象时不受填 ID 影响），老玩家存档 `rad` 正常读取。
 16. **回滚**：把 `ADS.REWARD_UNITS` 4 个值改回空字符串并重新发版，即降级回演示模式；已发放奖励与次数按存档保留，**不回滚玩家数据**。
 
@@ -907,10 +917,10 @@ cd C:/Users/Administrator/CodeBuddy/拉屎
 
 ## 13. 下一步建议（接手路线）
 
-> 本节只记 **当前（`.110`）仍未做的方向**，不是排期表。已完成项一律见 `docs/release-log.md` 与第 0.0 节，不要照旧版路线重做。
+> 本节只记 **当前（`.112`）仍未做的方向**，不是排期表。已完成项一律见 `docs/release-log.md` 与第 0.0 节，不要照旧版路线重做。
 
 ### 接手第一天：先建立事实
-1. 本地起 HTTP 服务进游戏，跑 `./scripts/check-consistency.sh` 与 `node --test tests/*.test.mjs`（当前基线 **226/226**）。
+1. 本地起 HTTP 服务进游戏，跑 `./scripts/check-consistency.sh` 与 `node --test tests/*.test.mjs`（当前基线 **240/240**）。
 2. 读 `docs/release-log.md` 最近 10 条，确认版本节奏与事实来源。
 3. 用调试台把等级拉到 40+，实际走一遍：点击 → 冲水 → 科技 → 制作（含梯度锁定卡）→ 装备 → 探索 → 塔 → 抽卡 → 队列 → 任务中心 7 个页签 → 组队。
 4. 核对 `version.json` 指向的版本与线上 `main.<VER>.html` 一致。
@@ -974,6 +984,7 @@ cd C:/Users/Administrator/CodeBuddy/拉屎
 | 成就 / 周常（`.109`） | `ACH_DEFS`、`achValue()`、`WEEK_POOL`、`weekKey()`、`weekPlan()`、`achReadyCount()` / `weeklyReadyCount()` |
 | 配方梯度（`.109`） | `RECIPE_TIERS`、`RECIPE_GATE`、`recipeGate()`、`recipeUnlocked()`、`recipeLockReason()`、`migrateRecipeGates()`、`rgmV` |
 | 激励视频（`.110`） | `REWARD_SLOTS`、`rewardDaily`、`rewardAdPlay()`、`rewardGrant()`、`rewardAdConsume()`、存档 `rad`、`config.v3.js` 的 `ADS.REWARD_UNITS` |
+| 统一提示层（`.112`） | `toast()` / `banner()`、`plainNotifyText()`、`toastLines` / `TOAST_TTL` / `TOAST_MAX`、`taskRewardText()`（面板图标版仍是 `taskRewardLabel()`）、`applyReward()` 合并发奖提示 |
 | 转生 | `RB_GROUPS` |
 | 云存档 | `cloud.v5.js` 的 `savePush` / `savePull` / `pushHist` |
 | 账号 | `cloud.v5.js` 的 `register` / `login` / `bindEmail` |
@@ -994,7 +1005,7 @@ cd C:/Users/Administrator/CodeBuddy/拉屎
 - [ ] 能找到并修改：容器容量、科技花费、配方产出、装备属性、塔层怪物。
 - [ ] 能发一次版，并知道 `release.sh` 会自动同步 `ls_meta.version`；无密钥时会打印 SQL，不能忽略。
 - [ ] 能登录账号、推/拉云存档、看到排行榜与聊天。
-- [ ] 知道 P0 队列 UI、抽卡反馈、聊天头像均已完成（`.85`/`.86`）；当前版本 `.111`，`./scripts/check-consistency.sh` 三方自检 `PASS`。
+- [ ] 知道 P0 队列 UI、抽卡反馈、聊天头像均已完成（`.85`/`.86`）；当前版本 `.112`，`./scripts/check-consistency.sh` 三方自检 `PASS`。
 - [ ] 跑 `./scripts/audit-content.sh` 核对口径：33 便灵 / 150 装备 / 38 套 / 86 配方；知道套装独特机制（`.101`）、战斗生态统筹（`.102`）、科技锁定原因可见（`.108`）、成就墙/周常/配方梯度（`.109`）、激励视频闭环（`.110`）均已落地，内容债已清空。
 - [ ] 能在任务中心逐个打开 7 个页签，确认成就墙进度、周常轮换目标、配方梯度锁定卡原因、激励位演示层倒计时后才可领取。
 - [ ] 知道真实广告尚未接入（`ADS.REWARD_UNITS` 为空），账号到位后按 **12.3** 验收；知道好友系统暂缓的原因。
@@ -1018,4 +1029,4 @@ cd C:/Users/Administrator/CodeBuddy/拉屎
 
 ## 18. 一句话交接
 
-**代码已到 `.111`，线上可用。最近五版：`.111` 进行中卡片进度条+跳队列/启动空数据闪烁修复、`.107` 组队探索接入队列、`.108` 科技锁定原因可见化、`.109` 留存第二曲线（成就墙 + 周常 + 配方梯度解锁）、`.110` 激励视频变现闭环（平台适配层，H5 演示 / 微信小游戏双适配）。226 项回归全绿、真机探针 0 pageerror、`check-consistency.sh` 三方 PASS。当前唯一「等外部条件」的是 4 个广告位 ID 与微信小游戏环境，按 12.3 清单验收即可切真实变现，不改 `game.js`；好友系统暂缓（线上仅 7 用户）。功能密度已高，继续堆内容的边际收益低于「留存第二曲线 + 变现落地 + 引导可见性」。`docs/release-log.md` 是逐版事实来源，本文只记当前状态、接手路径与待办。**
+**代码已到 `.112`，线上可用。最近五版：`.112` 统一提示层（领奖纯文本 + toast 分行 3.4 秒）、`.111` 进行中卡片进度条+跳队列/启动空数据闪烁修复、`.110` 激励视频变现闭环（平台适配层，H5 演示 / 微信小游戏双适配）、`.109` 留存第二曲线（成就墙 + 周常 + 配方梯度解锁）、`.108` 科技锁定原因可见化。240 项回归全绿、真机探针 0 pageerror、`check-consistency.sh` 三方 PASS。当前唯一「等外部条件」的是 4 个广告位 ID 与微信小游戏环境，按 12.3 清单验收即可切真实变现，不改 `game.js`；好友系统暂缓（线上仅 7 用户）。功能密度已高，继续堆内容的边际收益低于「留存第二曲线 + 变现落地 + 引导可见性」。`docs/release-log.md` 是逐版事实来源，本文只记当前状态、接手路径与待办。**

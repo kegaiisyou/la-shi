@@ -1483,7 +1483,7 @@
     daily.claimed[t.id] = true;
     grantDailyReward(t.reward);
     persist(); renderTaskPanel(); renderBagPanel(); renderTechPanel(); updateRailTaskCount();
-    sfxUnlock(); toast('领取 · ' + taskRewardLabel(t));
+    sfxUnlock(); toast('领取 · ' + taskRewardText(t));
     if (plan.every(function (x) { return daily.claimed[x.id]; })) toast('每日全清 · 记得领额外璀璨便便');
   }
   function claimDailyBonus() {
@@ -1542,21 +1542,24 @@
     if (t.target === 'explore') return (exploreData && exploreData.boss) ? Object.keys(exploreData.boss).length : 0;
     return 0;
   }
-  /* 统一发奖：任务、签到、邮件共用同一套字段 */
+  /* 统一发奖：任务、签到、邮件共用同一套字段。
+     奖励合并成一条提示，避免连续 toast 互相覆盖（原来每项发一条，玩家只看到最后一条）。 */
   function applyReward(r) {
     if (!r) return;
+    var parts = [];
     if (r.skin) {
       if (!skinGranted) skinGranted = {};
       skinGranted[r.skin] = true;
       if (!sysSeen.spirit) { sysSeen.spirit = 1; setTimeout(refreshRail, 0); }
-      toast('获得便灵 · ' + charName(r.skin));
+      parts.push('便灵 · ' + charName(r.skin));
     }
-    if (r.brilliant) { addItem('brilliant', r.brilliant); toast('获得 ' + r.brilliant + ' 璀璨便便'); }
-    if (r.raw) { addRaw(r.raw); toast('获得 ' + fmt(r.raw) + ' 便便币'); }
+    if (r.brilliant) { addItem('brilliant', r.brilliant); parts.push('璀璨便便 ×' + r.brilliant); }
+    if (r.raw) { addRaw(r.raw); parts.push('便便币 ×' + fmt(r.raw)); }
     if (r.items) Object.keys(r.items).forEach(function (k) {
       addItem(k, r.items[k]);
-      var d = bagItemDef(k); toast('获得 ' + (d ? d.name : k) + ' ×' + r.items[k]);
+      var d = bagItemDef(k); parts.push((d ? d.name : k) + ' ×' + r.items[k]);
     });
+    if (parts.length) toast('获得 · ' + parts.join(' · '));
   }
 
   /* .110 激励视频发奖：只发放，不计数（计数在播放完成回调里 rewardAdConsume）；返回实际发放描述 */
@@ -7452,18 +7455,59 @@
      6. 提示 / 飘字
      ============================================================ */
   var bannerEl = $('banner'), toastEl = $('toast'), toastTimer = null;
-  function banner(text) {
-    bannerEl.textContent = text;
-    bannerEl.classList.remove('show'); void bannerEl.offsetWidth;
-    bannerEl.classList.add('show');
-    setTimeout(function () { bannerEl.classList.remove('show'); }, 1600);
+  var TOAST_TTL = 3400, TOAST_MAX = 3;
+  var toastLines = [];
+  /* 防御层：toast/banner 用 textContent，传进来的 SVG/HTML 会变成一坨源码乱码。
+     正常文案不应带标签；这里兜底剥掉，避免以后再有人把一个 icon 直接拼进来。 */
+  function plainNotifyText(v) {
+    var s = String(v == null ? '' : v);
+    if (s.indexOf('<') < 0) return s;
+    return s.replace(/<svg\b[^>]*>[\s\S]*?<\/svg>/gi, '')
+      .replace(/<[^>]*>/g, '')
+      .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+      .replace(/[ \t]{2,}/g, ' ').replace(/·\s*·/g, '·').trim();
+  }
+  function paintToasts() {
+    toastEl.textContent = '';
+    toastLines.forEach(function (item) {
+      var line = document.createElement('div');
+      line.className = 'toast-line';
+      line.textContent = item.text;
+      toastEl.appendChild(line);
+    });
+    toastEl.classList.toggle('show', toastLines.length > 0);
+  }
+  function pruneToasts() {
+    var now = Date.now();
+    toastLines = toastLines.filter(function (x) { return x.until > now; });
+    paintToasts();
+    clearTimeout(toastTimer);
+    if (toastLines.length) toastTimer = setTimeout(pruneToasts, Math.max(120, toastLines[0].until - Date.now()));
   }
   function toast(text) {
-    toastEl.textContent = text;
-    toastEl.classList.add('show');
+    var s = plainNotifyText(text), now = Date.now();
+    if (!s) return;
+    var last = toastLines[toastLines.length - 1];
+    if (last && last.text === s && now - last.at < 800) {
+      last.until = now + TOAST_TTL;
+    } else {
+      toastLines.push({ text: s, at: now, until: now + TOAST_TTL });
+      if (toastLines.length > TOAST_MAX) toastLines.shift();
+    }
+    paintToasts();
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 1700);
+    toastTimer = setTimeout(pruneToasts, Math.max(120, toastLines[0].until - Date.now()));
   }
+  function banner(text) {
+    bannerEl.textContent = plainNotifyText(text);
+    bannerEl.classList.remove('show'); void bannerEl.offsetWidth;
+    bannerEl.classList.add('show');
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(function () { bannerEl.classList.remove('show'); }, 2200);
+  }
+  var bannerTimer = null;
   /* 游戏内确认框：替代原生 window.confirm（移动端原生弹窗体验差、样式不统一）。
      返回 Promise<boolean>；同一时刻只允许一个确认框，避免存档冲突和抢档并发弹两次。 */
   var confirmResolve = null;
@@ -10091,7 +10135,7 @@
     ensureDaily(); daily.craft += j.n; lifeCraft = clampInt(lifeCraft + j.n, 0, RES_MAX);
     recipeFlags[gateFlag(j.rid)] = true;   /* 做出即点亮梯度前置，供后续配方解锁 */
     if (j.plan && craftPlan.rid === j.rid) craftPlan.done = clampInt(craftPlan.done + j.n, 0, RES_MAX);
-    banner('制作完成 · ' + (outDef ? outDef.icon : '') + ' ×' + fmt(r.out * j.n));
+    banner('制作完成 · ' + (outDef ? outDef.name : outItem) + ' ×' + fmt(r.out * j.n));
     sfxFlush(2);
     toast('做好 ' + fmt(r.out * j.n) + ' ' + (outDef ? outDef.name : outItem));
     if (r.equip) sfxUnlock();
@@ -10843,6 +10887,17 @@
     if (r.raw) parts.push(coinIcon('xs') + ' ' + fmt(r.raw));
     if (r.items) Object.keys(r.items).forEach(function (k) {
       var d = bagItemDef(k); parts.push((d ? d.icon : '') + '×' + r.items[k]);
+    });
+    return parts.length ? parts.join(' · ') : '奖励';
+  }
+  /* toast/banner 走 textContent，只能吃纯文本；任务面板才用上面的图标版 */
+  function taskRewardText(t) {
+    var r = t.reward, parts = [];
+    if (r.skin) parts.push('赠送 ' + charName(r.skin));
+    if (r.brilliant) parts.push('璀璨便便 ×' + r.brilliant);
+    if (r.raw) parts.push('便便币 ×' + fmt(r.raw));
+    if (r.items) Object.keys(r.items).forEach(function (k) {
+      var d = bagItemDef(k); parts.push((d ? d.name : k) + ' ×' + r.items[k]);
     });
     return parts.length ? parts.join(' · ') : '奖励';
   }
@@ -12754,7 +12809,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.9.111';
+  var LS_VER = '2026.12.9.112';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
