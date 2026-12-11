@@ -818,3 +818,10 @@
 ## v2026.12.9.107 · 组队探索接入主队列
 - **组队探索"不影响其他内容"修复（用户反馈）**：根因是组队走完全独立的 `coopRoom`/`coopBattle` + 自己的 1.2s 轮询/战斗 tick，而主队列 `queueRows()`/`busyNow()` 只认 craftJobs/techResearch/exploreView/towerBattle/actionQueue，两者零交互——所以组队探索不在队列显示、准备按钮藏在组队面板深处、组队状态不参与队列反馈。修复（纯前端）：新增 `coopQueueRow()`，在 `queueRows()` 战斗行后插入组队行（wait 态显示房间/地图/准备进度、fight 态显示战斗进度与回合）；两处队列渲染（胶囊 + 完整队列页）都带内联快捷按钮（准备/取消准备/开战/查看），复用 `coopToggleReady`/`coopHostStart` 不重造状态机并阻止冒泡误跳转；`queueGoto` 加 coop 分支展开组队区并滚入视野；`queueSignature` 跟踪组队的准备/回合/按钮状态；`coopPoll`/`coopTick` 变化时触发 `renderLive` 实时刷新。**关键约束**：组队不挤占单机队列上限、不进 `busyNow()`（独立房间系统）。
 - 新增 `tests/coop-queue.test.mjs`（7 项：两态构造 / 接入队列但不挤占上限 / 签名跟踪 / 两处渲染带 index / 复用状态机阻止冒泡 / 跳转与刷新 / 样式）；全量 **188/188** 全绿。真机闭包探针 **12/12 PASS、0 pageerror**，覆盖等待态组队行+准备按钮、点按钮复用、准备变化签名、战斗态进度、房主开战按钮、完整队列页渲染、未解锁隐藏。
+
+## v2026.12.9.108 · 科技锁定原因可见化（提示不明确排查）
+- **排查方法**：用本地静态服务 + Playwright 真机遍历 13 个面板（1280×860 / 390×844 两档），DOM 测量「文本溢出 / 灰按钮无原因」并排除滚动容器内正常溢出；结合代码审查找"点了没反应"的困惑点。结论：UI 显示层面 `.105` 已修到位——两档屏宽零溢出、零异常灰按钮、零 pageerror（craft 的灰按钮是材料不足且卡片已写"缺X"，属正常）。
+- **确认问题（科技锁定，3 处同源）**：`techLockReason()` 会算出"需先研究「XX」/可用便便不足"，但 `renderVesselChainCard`/`renderChainCard`/`techCardHtml` 三处的灰按钮 `title` 只写"消耗X币"、卡片正文不显示原因；且 disabled 按钮不触发 click，原先 `10033` 处点击弹的 `toast('研究条件未达成：'+reason)` 成了走不到的死代码。玩家看不出是缺前置还是缺币。
+- **修复**：抽 `techLockTip(reason)` 统一输出 `🔒 原因` 行（复用 `.tech-need`，esc 转义），三处卡片正文都插入；灰按钮 title 前置原因（桌面悬停可见）；CSS 加 `.tech-need.lock-tip` 不截断变体（覆盖 `.tech-info > span` 的 ellipsis）+ 红色醒目。一次改动覆盖三种卡片，不动其他系统。
+- 新增 `tests/tech-lock-tip.test.mjs`（6 项：统一入口 / 三处插入 / title 带原因 / 无原因返回空 / CSS 不截断 / 两种原因文案保留）；全量 **194/194** 全绿。真机探针验证锁定卡片显示 `🔒 可用便便不足`、`scrollWidth==clientWidth` 不截断、title 带原因、0 pageerror，币充足时无多余提示。
+- 发版 `./release.sh 2026.12.9.108` 6/6 成功（含 push + DB 同步），本地=远端 `217b83a`；`check-consistency.sh` PASS 三方一致；`ls_meta.version=.108`。收尾 `reg.exe` 拦截为外部辅助调用，不影响发版。
