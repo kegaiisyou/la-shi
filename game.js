@@ -9706,15 +9706,19 @@
         '<span class="tech-tag">已到最大</span></div>';
     }
     var targetV = VESSELS[next.vesselLevel];
-    var reason = techLockReason(next);
-    return '<div class="tech-card' + (reason ? ' locked' : '') + '">' +
+    var cur = !!(techResearch && techResearch.id === next.id), q = researchQueuePos(next.id);
+    var busy = cur || q >= 0;
+    var reason = busy ? '' : techLockReason(next);
+    return '<div class="tech-card' + (reason ? ' locked' : '') + (busy ? ' running' : '') + '"' +
+      (busy ? ' data-qgo="tech" data-qkind="research" data-qfocus="' + esc(next.id) + '"' : '') + '>' +
       '<span class="tech-ico">' + next.icon + '</span>' +
       '<div class="tech-info"><b>容器扩容 · Lv.' + (vesselLevel + 1) + ' → Lv.' + (next.vesselLevel + 1) + '</b>' +
       '<span>' + curV.icon + ' ' + curV.name + '（' + fmt(curV.cap) + ' 坨）→ ' +
       targetV.icon + ' ' + targetV.name + '（' + fmt(targetV.cap) + ' 坨）</span>' +
-      techLockTip(reason) +
+      techLockTip(reason) + techProgressHtml(next, cur, q) +
       '</div>' +
-      '<button type="button" class="tech-btn ' + (reason ? 'pay' : 'primary') + '" data-tech="' + next.id + '"' + (reason ? ' disabled' : '') + ' title="' + (reason ? esc(reason) + ' · ' : '') + '消耗 ' + fmt(next.cost || 0) + ' 便便币"><span class="tb-cost">' + coinIcon() + '<b>' + fmt(next.cost || 0) + '</b></span><i class="tech-time">' + fmtSec(researchDur(next)) + '</i></button></div>';
+      (busy ? '<span class="tech-tag ' + (cur ? 'run' : 'q') + '">' + (cur ? '研究中' : '队列 ' + (q + 1)) + '</span>' :
+        '<button type="button" class="tech-btn ' + (reason ? 'pay' : 'primary') + '" data-tech="' + next.id + '"' + (reason ? ' disabled' : '') + ' title="' + (reason ? esc(reason) + ' · ' : '') + '消耗 ' + fmt(next.cost || 0) + ' 便便币"><span class="tb-cost">' + coinIcon() + '<b>' + fmt(next.cost || 0) + '</b></span><i class="tech-time">' + fmtSec(researchDur(next)) + '</i></button>') + '</div>';
   }
 
   /* 挂机升级也是单链垂直升级：只显示当前档位和下一级 */
@@ -9729,17 +9733,38 @@
         '<div class="tech-info"><b>' + label + ' · 已满级</b><span>已经是最高档了</span></div>' +
         '<span class="tech-tag">已到最大</span></div>';
     }
-    var reason = techLockReason(next);
-    return '<div class="tech-card' + (reason ? ' locked' : '') + '">' +
+    var cur = !!(techResearch && techResearch.id === next.id), q = researchQueuePos(next.id);
+    var busy = cur || q >= 0;
+    var reason = busy ? '' : techLockReason(next);
+    return '<div class="tech-card' + (reason ? ' locked' : '') + (busy ? ' running' : '') + '"' +
+      (busy ? ' data-qgo="tech" data-qkind="research" data-qfocus="' + esc(next.id) + '"' : '') + '>' +
       '<span class="tech-ico">' + next.icon + '</span>' +
-      '<div class="tech-info"><b>' + next.name + '</b><span>' + next.desc + '</span>' + techLockTip(reason) + '</div>' +
-      '<button type="button" class="tech-btn ' + (reason ? 'pay' : 'primary') + '" data-tech="' + next.id + '"' +
-      (reason ? ' disabled' : '') + ' title="' + (reason ? esc(reason) + ' · ' : '') + '消耗 ' + fmt(next.cost || 0) + ' 便便币"><span class="tb-cost">' + coinIcon() + '<b>' + fmt(next.cost || 0) + '</b></span><i class="tech-time">' + fmtSec(researchDur(next)) + '</i></button></div>';
+      '<div class="tech-info"><b>' + next.name + '</b><span>' + next.desc + '</span>' + techLockTip(reason) + techProgressHtml(next, cur, q) + '</div>' +
+      (busy ? '<span class="tech-tag ' + (cur ? 'run' : 'q') + '">' + (cur ? '研究中' : '队列 ' + (q + 1)) + '</span>' :
+        '<button type="button" class="tech-btn ' + (reason ? 'pay' : 'primary') + '" data-tech="' + next.id + '"' +
+        (reason ? ' disabled' : '') + ' title="' + (reason ? esc(reason) + ' · ' : '') + '消耗 ' + fmt(next.cost || 0) + ' 便便币"><span class="tb-cost">' + coinIcon() + '<b>' + fmt(next.cost || 0) + '</b></span><i class="tech-time">' + fmtSec(researchDur(next)) + '</i></button>') + '</div>';
   }
 
+  /* 进行中/排队中的科技：费用已扣，绝不能再显示"便便不足"——那是 .108 加锁定提示时的状态遗漏。
+     同时给卡片挂进度条 + 跳队列标记，点击直达队列观察。 */
+  function techProgressHtml(t, cur, q) {
+    if (cur && techResearch) {
+      var pct = Math.min(100, Math.max(0, (techResearch.dur - researchLeft()) / techResearch.dur * 100));
+      return '<div class="tech-prog" data-qgo="tech" data-qkind="research" data-qfocus="' + esc(t.id) + '" title="点击去队列看进度">' +
+        '<i style="width:' + pct.toFixed(1) + '%"></i><span>研究中 ' + fmtSec(researchLeft()) + ' · 去队列 ›</span></div>';
+    }
+    if (q >= 0) {
+      return '<div class="tech-prog queued" data-qgo="tech" data-qkind="research" data-qfocus="' + esc(t.id) + '" title="点击去队列看进度">' +
+        '<span>排队中 · 第 ' + (q + 1) + ' 位 · 去队列 ›</span></div>';
+    }
+    return '';
+  }
   function techCardHtml(t) {
-    var done = techUnlocked(t.id), reason = done ? '' : techLockReason(t);
+    var done = techUnlocked(t.id);
     var cur = !!(techResearch && techResearch.id === t.id), q = researchQueuePos(t.id);
+    var busy = cur || q >= 0;
+    /* 关键：进行中/排队中即使余额不足也不算锁定，费用早已扣掉 */
+    var reason = (done || busy) ? '' : techLockReason(t);
     var tag = done ? '<span class="tech-tag">✓</span>' :
       cur ? '<span class="tech-tag run">研究中</span>' :
       q >= 0 ? '<span class="tech-tag q">队列 ' + (q + 1) + '</span>' :
@@ -9747,9 +9772,10 @@
         '" data-tech="' + t.id + '"' + (reason ? ' disabled' : '') +
         ' title="' + (reason ? esc(reason) + ' · ' : '') + '消耗 ' + fmt(t.cost || 0) + ' 便便币"><span class="tb-cost">' + coinIcon() + '<b>' + fmt(t.cost || 0) + '</b></span>' +
         '<i class="tech-time">' + fmtSec(researchDur(t)) + '</i></button>';
-    return '<div class="tech-card' + (done ? ' done' : ' locked') + (cur ? ' running' : '') + '">' +
+    return '<div class="tech-card' + (done ? ' done' : (busy ? ' running' : ' locked')) + (cur ? ' running' : '') + '"' +
+      (busy ? ' data-qgo="tech" data-qkind="research" data-qfocus="' + esc(t.id) + '"' : '') + '>' +
       '<span class="tech-ico">' + t.icon + '</span>' +
-      '<div class="tech-info"><b>' + t.name + '</b><span>' + t.desc + '</span>' + techLockTip(reason) + '</div>' + tag +
+      '<div class="tech-info"><b>' + t.name + '</b><span>' + t.desc + '</span>' + techLockTip(reason) + techProgressHtml(t, cur, q) + '</div>' + tag +
       '</div>';
   }
 
@@ -10142,6 +10168,19 @@
   function paintQueueVisuals() {
     var rows = queueRows();
     paintQueueAux();
+    /* .111 同步科技/制作面板内嵌进度条（若面板正开着），避免卡片进度条卡住不动 */
+    try {
+      var tp = document.querySelector('.tech-prog:not(.queued) i');
+      if (tp && techResearch) tp.style.width = Math.min(100, Math.max(0, (techResearch.dur - researchLeft()) / techResearch.dur * 100)).toFixed(1) + '%';
+      var tps = document.querySelector('.tech-prog:not(.queued) span');
+      if (tps && techResearch) tps.textContent = '研究中 ' + fmtSec(researchLeft()) + ' · 去队列 ›';
+      var cp = document.querySelector('.craft-prog i');
+      if (cp && craftJobs.length) cp.style.width = Math.min(100, Math.max(0, craftJobRun(craftJobs[0]) / craftJobs[0].dur * 100)).toFixed(1) + '%';
+      var cps = document.querySelector('.craft-prog span');
+      if (cps && craftJobs.length) cps.textContent = '制作中 ' + fmtSec(craftJobLeft(craftJobs[0])) + ' · 去队列 ›';
+      var cm = document.querySelector('.craft-making');
+      if (cm && craftJobs.length) cm.textContent = '制作中 · 剩余 ' + fmtSec(craftJobLeft(craftJobs[0]));
+    } catch (e) {}
     rows.forEach(function (r, i) {
       ['cq', 'qd'].forEach(function (prefix) {
         var bar = document.getElementById(prefix + 'bar' + i);
@@ -10575,6 +10614,10 @@
         var outShort = r.alch ? outName.replace('味便便', '味') : outName;
         var g = recipeGate(r), gLocked = !!(g && !gateDone(g));
         var lockTip = recipeLockReason(r);
+        /* 制作中的配方：材料/费用已在入队时扣除，别再显示"缺X/可做0次"，改显进度 */
+        var makingJob = null;
+        for (var ji = 0; ji < craftJobs.length; ji++) { if (craftJobs[ji].rid === r.id) { makingJob = craftJobs[ji]; break; } }
+        var making = !!makingJob;
         if (r.alch) can = can && alchOpen();
         if (r.cook) can = can && cookOpen();
         if (gLocked) can = false;
@@ -10586,24 +10629,32 @@
           '<em>→</em><span class="cf-out">' + outIcon + ' ' + outShort + ' ×' + fmt(r.out) + '</span>';
         var own = (r.lvNeed ? '<span class="craft-lv' + (lv < r.lvNeed ? ' lock' : '') + '">需 Lv.' + r.lvNeed + '</span>' : '') +
           (r.cost ? '可用便便币 ' + coinIcon('xs') + ' <b>' + fmt(rawPoop) + '</b>' : '');
-        Object.keys(mats).forEach(function (id) {
-          var d = bagItemDef(id), have = bagCount(id), want = mats[id];
-          if (have < want) own += ' · ' + d.icon + ' 缺 ' + fmt(want - have);
-        });
-        own += r.alch ? (' · 现有 <b>' + fmt(bagCount(r.outItem || r.id)) + '</b> 份') : (' · 可做 <b>' + fmt(times >= 1000000000 ? 0 : times) + '</b> 次');
+        if (!making) {
+          Object.keys(mats).forEach(function (id) {
+            var d = bagItemDef(id), have = bagCount(id), want = mats[id];
+            if (have < want) own += ' · ' + d.icon + ' 缺 ' + fmt(want - have);
+          });
+        }
+        var makePct = makingJob ? Math.min(100, Math.max(0, craftJobRun(makingJob) / makingJob.dur * 100)) : 0;
+        own += making
+          ? '<span class="craft-making">制作中 · 剩余 ' + fmtSec(craftJobLeft(makingJob)) + '</span>'
+          : (r.alch ? (' · 现有 <b>' + fmt(bagCount(r.outItem || r.id)) + '</b> 份') : (' · 可做 <b>' + fmt(times >= 1000000000 ? 0 : times) + '</b> 次'));
         var verb = r.cook ? '烹饪' : (r.alch ? '炼成' : (r.id === 'recycle' ? '回收' : (r.cost && !Object.keys(mats).length ? '压缩' : '制作')));
         var allLabel = '全部' + verb + (times > 1 ? ' (' + fmt(times) + ')' : '');
-        return '<div class="craft-card' + (r.alch ? ' alch' : '') + (r.cook ? ' cook' : '') + (gLocked ? ' gate-locked' : '') + '">' +
+        return '<div class="craft-card' + (r.alch ? ' alch' : '') + (r.cook ? ' cook' : '') + (gLocked ? ' gate-locked' : '') + (making ? ' making' : '') + '"' +
+          (making ? ' data-qgo="craft" data-qkind="craft" data-qfocus="' + esc(r.id) + '"' : '') + '>' +
           '<div class="craft-head"><span class="craft-ico">' + ((r.alch || r.cook) && outDef ? outDef.icon : r.icon) + '</span>' +
           '<div><b>' + r.name + '</b><span class="craft-desc">' + r.desc + '</span></div></div>' +
           '<div class="craft-formula">' + formula + '</div>' +
           '<div class="craft-own">' + own + '</div>' +
-          (gLocked ? '<div class="craft-lock">' + ICONS.lock + ' <span>' + lockTip + '</span></div>' : '') +
+          (making ? '<div class="craft-prog" data-qgo="craft" data-qkind="craft" data-qfocus="' + esc(r.id) + '" title="点击去队列看进度">' +
+            '<i style="width:' + makePct.toFixed(1) + '%"></i><span>制作中 ' + fmtSec(craftJobLeft(makingJob)) + ' · 去队列 ›</span></div>' : '') +
+          (gLocked && !making ? '<div class="craft-lock">' + ICONS.lock + ' <span>' + lockTip + '</span></div>' : '') +
           '<div class="craft-btns">' +
-          '<button type="button" class="primary" data-craft="' + r.id + '" data-n="1"' + (can ? '' : ' disabled') + '>' +
-          verb + ' 1 次</button>' +
-          '<button type="button" class="ghost" data-craft="' + r.id + '" data-n="all"' + (can ? '' : ' disabled') + '>' + allLabel + '</button>' +
-          (gLocked ? '' : '<button type="button" class="ghost" data-craft-plan="' + r.id + '">自动 ×' + fmt(CRAFT_PLAN_BATCH) + '</button>') +
+          '<button type="button" class="primary" data-craft="' + r.id + '" data-n="1"' + (can && !making ? '' : ' disabled') + '>' +
+          (making ? '制作中…' : verb + ' 1 次') + '</button>' +
+          '<button type="button" class="ghost" data-craft="' + r.id + '" data-n="all"' + (can && !making ? '' : ' disabled') + '>' + allLabel + '</button>' +
+          (gLocked || making ? '' : '<button type="button" class="ghost" data-craft-plan="' + r.id + '">自动 ×' + fmt(CRAFT_PLAN_BATCH) + '</button>') +
           '</div></div>';
       }).join('');
   }
@@ -10652,6 +10703,11 @@
   setTimeout(bindQueueDock, 0);
 
   function onTechClick(e) {
+    /* 进行中的卡片：点卡片跳队列看进度条；但 btn/fold 等具体操作优先，故只拦"非按钮"区 */
+    var busyCard = e.target.closest ? e.target.closest('.tech-card.running[data-qgo]') : null;
+    if (busyCard && !(e.target.closest && e.target.closest('button, [data-fold], [data-tree-jump]'))) {
+      cardGotoQueue(); return;
+    }
     var jump = e.target.closest ? e.target.closest('[data-tree-jump]') : null;
     if (jump) {
       var jg = jump.getAttribute('data-tree-jump');
@@ -10687,6 +10743,9 @@
     if (e.target && e.target.id === 'craftPlanBatch') craftPlanUiBatch = clampInt(numOf(e.target.value), 1, CRAFT_PLAN_MAX);
   });
   $('craftBody').addEventListener('click', function (e) {
+    /* 制作中的卡片：点卡片/进度条跳队列，具体按钮优先 */
+    var qgo = e.target.closest ? e.target.closest('.craft-card.making[data-qgo], .craft-prog[data-qgo]') : null;
+    if (qgo && !(e.target.closest && e.target.closest('button'))) { cardGotoQueue(); return; }
     var tab = e.target.closest ? e.target.closest('[data-craft-tab]') : null;
     if (tab) { craftTab = tab.getAttribute('data-craft-tab'); renderCraftPanel(); return; }
     var cancel = e.target.closest ? e.target.closest('[data-plan-cancel]') : null;
@@ -12544,6 +12603,11 @@
   /* 队列行跳转：开面板前先把面板定位到该任务的具体对象。
      kind+focus 决定落点：探索→具体地图详情、研究/制作→对应分组、战斗→战斗视图。
      只改视图状态，不改任何真实进度；未知 focus 安全退化为面板默认视图。 */
+  /* 卡片 → 队列：从科技/制作卡片点击，直接打开队列面板看进行中的进度条 */
+  function cardGotoQueue() {
+    openMenu('queue');
+    try { renderQueuePanel(true); } catch (e) {}
+  }
   function queueGoto(target, kind, focus) {
     if (target === 'tower') {
       if (kind === 'explore' || kind === 'exploreq') {
@@ -12690,7 +12754,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.9.110';
+  var LS_VER = '2026.12.9.111';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -14633,7 +14697,12 @@
   /* ===== 启动闸门：有记住的账号时，先把云端进度拉下来再放玩家进来 =====
      没记住账号 → 立刻放行；有账号 → 等自动登录 + 拉榜完成，最多等 4 秒（超时也放行，不卡死） */
   var BOOT_T0 = Date.now();
-  setTimeout(bootGateResolve, 4000);   /* 兜底：网络再烂也不能把玩家锁在门外 */
+  /* .111 兜底 8 秒（原来 4 秒太短，云档常在后到导致空数据闪一下）。
+     放行前强制刷新存档视图，确保玩家看到的是已落档的数据而非启动瞬间的"假空"。 */
+  setTimeout(function () {
+    try { refreshSaveView(); } catch (e) {}
+    bootGateResolve();
+  }, 8000);
   /* 加载页排队：3→2→1 由 CSS 动画自己走（不依赖脚本，脚本晚到也不会卡住进度） */
   function bootQueueDone() {
     var kids = Array.prototype.slice.call(document.querySelectorAll('#boot .qkid'));

@@ -2210,7 +2210,7 @@
     position: fixed; inset: 0; z-index: 9999;
     display: flex; align-items: center; justify-content: center;
     background: linear-gradient(165deg, #FCF4E4 0%, #F4E2C4 58%, #E9CBA1 100%);
-    animation: bootFadeIn .32s ease both, bootAutoOut .6s ease 7s forwards;
+    animation: bootFadeIn .32s ease both;   /* .111: 去掉 7s 强制淡出，加载页只由 JS 闸门控制，避免云档没到就露空数据 */
   }
   #boot .boot-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
   #boot .boot-art { width: min(86vw, 340px); height: auto; display: block; }
@@ -2244,7 +2244,6 @@
   #boot .door { transform-box: view-box; transform-origin: 96px 158px; animation: bootDoor 1.25s infinite; }
   #boot .wave { animation: bootWave 1.25s infinite; }
   @keyframes bootFadeIn { from { opacity: 0 } to { opacity: 1 } }
-  @keyframes bootAutoOut { from { opacity: 1 } to { opacity: 0; visibility: hidden } }
   @keyframes bootShiver {
     0%,100% { transform: translate(0,0) }
     25% { transform: translate(.8px,-.4px) }
@@ -5034,6 +5033,13 @@ try {
 .reward-demo-card .primary { width:100%; margin-bottom:7px; }
 .reward-demo-card .primary:disabled { opacity:.55; }
 .reward-demo-card .ghost { width:100%; }
+/* .111 进行中卡片：进度条 + 点击跳队列 */
+.tech-card.running, .craft-card.making { cursor:pointer; }
+.tech-prog, .craft-prog { position:relative; height:15px; margin-top:5px; border-radius:8px; background:#F0DFC4; overflow:hidden; display:flex; align-items:center; }
+.tech-prog i, .craft-prog i { position:absolute; left:0; top:0; bottom:0; background:linear-gradient(90deg,#F0AB4F,#E07B2E); border-radius:8px; transition:width .4s linear; }
+.tech-prog.queued { background:#F3EADC; }
+.tech-prog span, .craft-prog span { position:relative; z-index:1; width:100%; text-align:center; font-size:9px; font-weight:700; color:#7A4A22; line-height:15px; white-space:nowrap; }
+.craft-making { display:inline-block; margin-left:4px; color:#C2621C; font-weight:700; }
 </style>
 
 <!-- 常驻行动队列：胶囊 + 展开面板；与队列页共用同一份 actionQueue -->
@@ -5177,7 +5183,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.9.110</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.9.111</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -5322,9 +5328,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.9.110.js"></script>
-<script src="cloud.2026.12.9.110.js"></script>
-<script src="game.2026.12.9.110.js"></script>
+<script src="config.2026.12.9.111.js"></script>
+<script src="cloud.2026.12.9.111.js"></script>
+<script src="game.2026.12.9.111.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {
