@@ -1271,6 +1271,8 @@
   .setbook-tiers { display:flex; flex-wrap:wrap; gap:4px; }
   .setbook-tier { font-size:8.5px; line-height:1.4; color:#A2855F; background:#FFF6E4; border:1px solid #E7D2AF; border-radius:5px; padding:1px 5px; }
   .setbook-tier.on { color:#7A4A22; background:#FFE7BB; border-color:#E3B968; }
+  .setbook-proc { margin-top:5px; font-size:8.5px; line-height:1.45; color:#9A8060; background:#F7F2E8; border:1px dashed #D9C6A4; border-radius:5px; padding:2px 6px; }
+  .setbook-proc.on { color:#6B4A1E; background:#FFF0CE; border:1px solid #E0B65C; font-weight:600; }
 
   .equip-list { display: flex; flex-direction: column; gap: 7px; }
   .equip-item {
@@ -4415,6 +4417,7 @@ button.eq-info:active { box-shadow: none; }
 .eq-info .eqi-tier { display: -webkit-box; max-width: 100%; font-size: 8.2px; line-height: 1.22; white-space: normal; overflow: hidden; text-overflow: ellipsis; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .eq-info .eqi-tier.on { color: #2E7D54; font-weight: 700; }
 .eq-info .eqi-tier.off { color: #A89072; }
+.eq-info .eqi-proc { max-width: 100%; font-size: 8.4px; line-height: 1.3; color: #8A5A1E; background: #FFF0CE; border: 1px solid #E3BE72; border-radius: 4px; padding: 1px 4px; margin-top: 3px; }
 .eq-info .eqi-line.eqi-next { color: #A2855F; font-size: 8.2px; }
 .eq-pos-boost { cursor: pointer; }
 .eq-tile-tag b { font-size: 8.5px; }
@@ -5047,7 +5050,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.9.100</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.9.101</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -5192,9 +5195,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.9.100.js"></script>
-<script src="cloud.2026.12.9.100.js"></script>
-<script src="game.2026.12.9.100.js"></script>
+<script src="config.2026.12.9.101.js"></script>
+<script src="cloud.2026.12.9.101.js"></script>
+<script src="game.2026.12.9.101.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {

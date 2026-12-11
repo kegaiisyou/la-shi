@@ -3759,6 +3759,7 @@
     enemies.forEach(function (e) { totalHp += e.hp; maxHp += e.maxHp; });
     var title = opts.boss ? 'Boss 关 · ' + fl.name :
       (enemies.length > 1 ? '群怪 · ' + enemies.length + '只' : enemies[0].name);
+    var _ebField = equipBonus();
     towerBattle = {
       floor: fIdx, floorObj: fl, explore: true, region: opts.region || exploreView, arenaName: er ? er.name : null,
       isBoss: !!opts.boss, repeatBoss: !!opts.repeatBoss, elite: !!opts.elite, killCount: enemies.length,
@@ -3771,11 +3772,12 @@
       playerAtk: playerStat('atk'), playerDef: playerStat('def'),
       playerCrit: playerStat('crit'), playerSpd: playerStat('spd'),
       playerMagic: playerStat('magic'), playerMp: playerStat('mana'), playerMaxMp: playerStat('mana'),
-      playerMpRegen: Math.round(playerStat('mana') * (0.10 + (equipBonus().manaRegen || 0))),
-      playerDmgReduce: equipBonus().dmgReduce || 0, playerLifeSteal: equipBonus().lifeSteal || 0,
-      playerLowHpAtk: equipBonus().lowHpAtk || 0, playerMagicAmp: equipBonus().magicAmp || 0,
-      playerManaCostDown: equipBonus().manaCostDown || 0, manaRegen: equipBonus().manaRegen || 0, turn: 0
+      playerMpRegen: Math.round(playerStat('mana') * (0.10 + (_ebField.manaRegen || 0))),
+      playerDmgReduce: _ebField.dmgReduce || 0, playerLifeSteal: _ebField.lifeSteal || 0,
+      playerLowHpAtk: _ebField.lowHpAtk || 0, playerMagicAmp: _ebField.magicAmp || 0,
+      playerManaCostDown: _ebField.manaCostDown || 0, manaRegen: _ebField.manaRegen || 0, turn: 0
     };
+    procInit(towerBattle, _ebField.procs);
     exploreTimerStop();
     renderTowerPanel();
     towerTickStart();
@@ -3881,6 +3883,7 @@
     if (bagCount('towerkey') < cost) return toast('需要 ' + cost + ' 张挑战塔门票');
     takeItem('towerkey', cost);
     var fl = TOWER_CLIMB[fIdx];
+    var _eb = equipBonus();
     towerBattle = {
       floor: fIdx, floorObj: fl, name: fl.name, elite: !!fl.elite,
       maxHp: fl.hp, hp: fl.hp, atk: fl.atk, def: fl.def,
@@ -3891,11 +3894,12 @@
       playerAtk: playerStat('atk'), playerDef: playerStat('def'),
       playerCrit: playerStat('crit'), playerSpd: playerStat('spd'),
       playerMagic: playerStat('magic'), playerMp: playerStat('mana'), playerMaxMp: playerStat('mana'),
-      playerMpRegen: Math.round(playerStat('mana') * (0.10 + (equipBonus().manaRegen || 0))),
-      playerDmgReduce: equipBonus().dmgReduce || 0, playerLifeSteal: equipBonus().lifeSteal || 0,
-      playerLowHpAtk: equipBonus().lowHpAtk || 0, playerMagicAmp: equipBonus().magicAmp || 0,
-      playerManaCostDown: equipBonus().manaCostDown || 0, manaRegen: equipBonus().manaRegen || 0, turn: 0
+      playerMpRegen: Math.round(playerStat('mana') * (0.10 + (_eb.manaRegen || 0))),
+      playerDmgReduce: _eb.dmgReduce || 0, playerLifeSteal: _eb.lifeSteal || 0,
+      playerLowHpAtk: _eb.lowHpAtk || 0, playerMagicAmp: _eb.magicAmp || 0,
+      playerManaCostDown: _eb.manaCostDown || 0, manaRegen: _eb.manaRegen || 0, turn: 0
     };
+    procInit(towerBattle, _eb.procs);
     renderTowerPanel();
     towerTickStart();
     persist();
@@ -3937,7 +3941,9 @@
     if (b.potionGuardTurns > 0) b.potionGuardTurns--;
   }
   function battlePlayerStrike(b, def) {
-    var sk = b.skill || null, crit = Math.random() * 100 < numOf(b.playerCrit);
+    procBeforeStrike(b);
+    var sk = b.skill || null, crit = !!b.procForceCrit || Math.random() * 100 < numOf(b.playerCrit);
+    b.procForceCrit = false;
     var atk = Math.round(b.playerAtk * potionAtkMul(b));
     if (b.playerHp < b.playerMaxHp * 0.5) atk = Math.round(atk * (1 + (b.playerLowHpAtk || 0)));
     var magic = false, cost = 0, pDmg, burst = !!(sk && sk.t === 'burst');
@@ -3980,12 +3986,15 @@
     }
     var steal = Math.round(pDmg * (b.playerLifeSteal || 0));
     if (steal > 0) { b.playerHp = Math.min(b.playerMaxHp, b.playerHp + steal); b.log.push('吸血 · 回复 ' + steal); }
+    procAfterStrike(b, e);
     if (e.hp <= 0) b.log.push(e.name + ' 倒下了');
-    if (!groupAlive(b).length) { b.hp = 0; battleWin(); return; }
+    if (procTurnEnd(b)) { b.hp = groupHp(b); }
+    if (!groupAlive(b).length) { b.hp = 0; procLoot(b); battleWin(); return; }
 
     var alive2 = groupAlive(b);
     for (var i = 0; i < alive2.length; i++) {
       var en = alive2[i], es = en.skill || {};
+      if (procFrozen(en)) { b.log.push('冻结 · ' + en.name + ' 跳过攻击'); continue; }
       var eAtk = en.atk;
       if (es.t === 'burst' && !en.usedBurst) { eAtk = Math.round(eAtk * 1.6); en.usedBurst = true; }
       var eDef = b.playerDef;
@@ -3994,8 +4003,10 @@
       for (var h = 0; h < hits; h++) {
         var eDmg = Math.max(1, eAtk - eDef + Math.floor(Math.random() * 2));
         eDmg = Math.max(1, Math.round(eDmg * (1 - (b.playerDmgReduce || 0)) * potionGuardMul(b)));
+        eDmg = procAbsorb(b, eDmg);
         b.playerHp -= eDmg;
         b.log.push(en.name + ' → 你 ' + eDmg + '点伤害');
+        procRegen(b);
         if (sk && sk.t === 'thorns' && en.hp > 0) {
           var refl = Math.round(eDmg * sk.v);
           en.hp -= refl;
@@ -4006,7 +4017,8 @@
           en.hp = Math.min(en.maxHp, en.hp + back);
           if (back > 0) b.log.push(en.name + ' 汲取 ' + back);
         }
-        if (es.t === 'poison') b.poison = 3;
+        if (es.t === 'poison' && !b.procs.poisonImmune) b.poison = 3;
+        if (b.playerHp <= 0 && procLastStand(b)) b.log.push('套装保命 · 站了起来');
         if (b.playerHp <= 0) { battleLose(); return; }
       }
     }
@@ -4014,6 +4026,7 @@
       var poison = Math.max(1, Math.round(b.playerMaxHp * 0.02));
       b.playerHp -= poison; b.poison--;
       b.log.push('中毒 → 你 ' + poison + '点伤害');
+      if (b.playerHp <= 0 && procLastStand(b)) b.log.push('套装保命 · 站了起来');
       if (b.playerHp <= 0) { battleLose(); return; }
     }
     battleBuffTick(b);
@@ -4048,20 +4061,28 @@
       b.playerHp = Math.min(b.playerMaxHp, b.playerHp + steal);
       b.log.push('吸血 · 回复 ' + steal);
     }
-    if (b.hp <= 0) { battleWin(); return; }
+    procAfterStrike(b, b);
+    if (procTurnEnd(b)) { /* 灼烧/龙息已在 procTurnEnd 内改 b.hp */ }
+    if (b.hp <= 0) { procLoot(b); battleWin(); return; }
     // Enemy attacks
+    if (procFrozen(b)) { b.log.push('冻结 · ' + b.name + ' 跳过攻击'); }
+    else {
     var eAtk = b.atk;
     if (sk && sk.t === 'atkdn') eAtk = Math.max(1, Math.round(b.atk * (1 - sk.v)));
     var eDmg = Math.max(1, eAtk - b.playerDef + Math.floor(Math.random()*2));
     eDmg = Math.max(1, Math.round(eDmg * (1 - (b.playerDmgReduce || 0)) * potionGuardMul(b)));
+    eDmg = procAbsorb(b, eDmg);
     b.playerHp -= eDmg;
     b.log.push(b.name + ' → 你 ' + eDmg + '点伤害');
+    procRegen(b);
     if (sk && sk.t === 'thorns' && b.hp > 0) {
       var refl = Math.round(eDmg * sk.v);
       b.hp -= refl;
       b.log.push('【' + sk.n + '】反弹 ' + refl + ' 给 ' + b.name);
-      if (b.hp <= 0) { battleWin(); return; }
+      if (b.hp <= 0) { procLoot(b); battleWin(); return; }
     }
+    }
+    if (b.playerHp <= 0 && procLastStand(b)) b.log.push('套装保命 · 站了起来');
     if (b.playerHp <= 0) { battleLose(); return; }
     battleBuffTick(b);
     if (!battlePeek) renderTowerPanel();
@@ -5586,6 +5607,146 @@
     { id:'uni_moon', set:'uni_moon', slot:'weapon', name:'月牙陨石杖', icon:itemPic('u_moon'), need:28, craftOnly:true }
   );
 
+  /* ===== 套装触发型独特机制（proc）=====
+     每套满件后额外激活一个可结算的战斗机制，让 38 套穿起来手感不同。
+     n=激活所需件数；t=机制类型；v=强度；label=图鉴展示文案。
+     为保护塔层平衡：数值保守、同类 proc 只取最大值不叠加、lastStand 每场仅一次。 */
+  var SET_PROC = {
+    /* 基础 5 套 */
+    starter:  { n:4, t:'regen',        v:0.01, label:'每次受击回复 1% 最大生命' },
+    compress: { n:4, t:'shield',       v:0.12, label:'开场获得 12% 生命护盾，先于生命承伤' },
+    gold:     { n:4, t:'coinRain',     v:6,    label:'每 5 回合撒下 6 枚便便币' },
+    leech:    { n:4, t:'trueDmg',      v:0.01, label:'每次攻击附加 1% 最大生命真实伤害' },
+    tissue:   { n:4, t:'dragonBreath', v:0.5,  label:'每 4 回合释放一次无视防御的法术爆发' },
+    /* 23 套 os_* */
+    os_classic:   { n:5, t:'lastStand',    v:0.15, label:'首次致命伤保留 1 血并回复 15% 生命' },
+    os_gold:      { n:5, t:'coinRain',     v:8,    label:'每 5 回合撒下 8 枚便便币' },
+    os_jade:     { n:5, t:'shield',       v:0.10, label:'开场获得 10% 生命护盾' },
+    os_ice:      { n:5, t:'freeze',      v:0.10, label:'每次攻击 10% 概率冻结目标 1 回合' },
+    os_grape:    { n:4, t:'chain',        v:0.20, label:'每 3 次攻击追加 20% 攻击力伤害' },
+    os_lava:     { n:5, t:'burn',        v:0.08, label:'开场灼烧敌人，每回合流失攻击力 8% 持续 5 回合' },
+    os_rainbow:  { n:5, t:'critNext',   v:0.25, label:'每 4 回合蓄力，下次攻击必定暴击' },
+    os_shades:  { n:5, t:'critNext',   v:0.20, label:'每 4 回合蓄力，下次攻击必定暴击' },
+    os_super:   { n:5, t:'lastStand',  v:0.20, label:'首次致命伤保留 1 血并回复 20% 生命' },
+    os_candy:   { n:5, t:'regen',      v:0.02, label:'每次受击回复 2% 最大生命' },
+    os_neon:    { n:5, t:'chain',      v:0.15, label:'每 3 次攻击追加 15% 攻击力伤害' },
+    os_galaxy:  { n:5, t:'dragonBreath',v:0.6,  label:'每 4 回合吐息，造成 60% 攻击的无视防御伤害' },
+    os_diamond: { n:5, t:'shield',     v:0.15, label:'开场获得 15% 生命护盾' },
+    os_mecha:   { n:5, t:'shield',     v:0.18, label:'开场获得 18% 生命护盾' },
+    os_dragon:  { n:5, t:'dragonBreath',v:0.7,  label:'每 4 回合龙息，造成 70% 攻击的无视防御伤害' },
+    os_ghost:   { n:5, t:'lastStand',  v:0.18, label:'首次致命伤保留 1 血并回复 18% 生命' },
+    os_popcorn: { n:4, t:'coinRain',   v:10,   label:'每 5 回合撒下 10 枚便便币' },
+    os_bubble:  { n:4, t:'regen',      v:0.02, label:'每次受击回复 2% 最大生命' },
+    os_clock:  { n:4, t:'chain',       v:0.18, label:'每 3 次攻击追加 18% 攻击力伤害' },
+    os_magnet: { n:5, t:'trueDmg',     v:0.015,label:'每次攻击附加 1.5% 最大生命真实伤害' },
+    os_mirror: { n:5, t:'shield',      v:0.12, label:'开场获得 12% 生命护盾' },
+    os_orb:    { n:5, t:'dragonBreath',v:0.55, label:'每 4 回合释放星尘吐息' },
+    os_void:   { n:5, t:'trueDmg',     v:0.02, label:'每次攻击附加 2% 最大生命真实伤害' },
+    /* 10 套 uni_*（单件即成型，机制与装备描述一致） */
+    uni_mocha:    { n:1, t:'regen',        v:0.02, label:'每次受击回复 2% 最大生命' },
+    uni_hotpot:   { n:1, t:'burn',         v:0.06, label:'开场给全体敌人附加灼烧，每回合掉血' },
+    uni_icecream:{ n:1, t:'freeze',       v:0.10, label:'每次攻击 10% 概率冻结目标 1 回合' },
+    uni_gamer:    { n:1, t:'chain',        v:0.30, label:'每 3 次攻击追加一段 30% 伤害' },
+    uni_bookworm: { n:1, t:'loot',         v:1, item:'towerdust', label:'每场胜利额外获得 1 份塔尘' },
+    uni_flower:   { n:1, t:'poisonImmune', v:1,    label:'免疫中毒伤害' },
+    uni_music:    { n:1, t:'chain',        v:0.15, label:'每 3 回合追加一次急速追击' },
+    uni_bee:      { n:1, t:'trueDmg',      v:0.01, label:'每段攻击附加 1% 最大生命真伤' },
+    uni_cloud:    { n:1, t:'shield',       v:0.05, label:'开场获得 5% 生命护盾' },
+    uni_moon:     { n:1, t:'critNext',     v:1,    label:'每 4 回合蓄力，下一击必定暴击' }
+  };
+  function battleFoes(b) { return b && b.enemies ? b.enemies : (b ? [b] : []); }
+  function foesAllDead(b) {
+    var list = battleFoes(b);
+    for (var i = 0; i < list.length; i++) if (list[i].hp > 0) return false;
+    return true;
+  }
+  /* 战斗开始：初始化 proc 运行时状态（全部为临时字段，不写入存档） */
+  function procInit(b, procs) {
+    b.procs = procs || {};
+    b.procStrike = 0; b.procTurn = 0; b.procLastUsed = false; b.procCritArmed = false;
+    b.procShield = b.procs.shield ? Math.round(b.playerMaxHp * b.procs.shield) : 0;
+    if (b.procShield > 0) b.log.push('护盾 · ' + b.procShield);
+    if (b.procs.burn) battleFoes(b).forEach(function(e){ if (e.hp > 0) { e.procBurnTurns = 5; e.procBurnDmg = Math.max(1, Math.round(b.playerAtk * b.procs.burn)); } });
+  }
+  /* 玩家出手前：critNext 蓄力满则强制本次暴击 */
+  function procBeforeStrike(b) {
+    if (b.procs.critNext) {
+      b.procTurn++;
+      if (b.procTurn % 4 === 0) { b.procCritArmed = true; b.log.push('蓄力完成 · 下一击必暴'); }
+    }
+    if (b.procCritArmed) b.procForceCrit = true;
+  }
+  /* 玩家出手后：chain 追击 / trueDmg 真伤 / freeze 冻结；返回是否造成过额外伤害 */
+  function procAfterStrike(b, target) {
+    if (!target || target.hp <= 0) return false;
+    var extra = 0, hit = false;
+    b.procStrike = (b.procStrike || 0) + 1;
+    if (b.procs.trueDmg) { extra += Math.max(1, Math.round(b.playerMaxHp * b.procs.trueDmg)); }
+    if (b.procs.chain && b.procStrike % 3 === 0) { extra += Math.max(1, Math.round(b.playerAtk * b.procs.chain)); b.log.push('套装追击 · ' + Math.round(b.playerAtk * b.procs.chain)); }
+    if (extra > 0) { target.hp -= extra; hit = true; }
+    if (b.procs.freeze && Math.random() < b.procs.freeze && target.hp > 0) {
+      target.procFrozen = 1; b.log.push('冻结 · ' + (target.name || '敌人') + ' 停滞 1 回合');
+    }
+    return hit;
+  }
+  /* 玩家受击：护盾优先吸收，返回实际扣血 */
+  function procAbsorb(b, dmg) {
+    if (!b.procShield || b.procShield <= 0) return dmg;
+    var absorbed = Math.min(b.procShield, dmg);
+    b.procShield -= absorbed; dmg -= absorbed;
+    if (absorbed > 0) b.log.push('护盾吸收 ' + absorbed);
+    return dmg;
+  }
+  /* 玩家受击后：regen 回血 */
+  function procRegen(b) {
+    if (b.procs.regen) {
+      var heal = Math.max(1, Math.round(b.playerMaxHp * b.procs.regen));
+      b.playerHp = Math.min(b.playerMaxHp, b.playerHp + heal);
+      b.log.push('套装回复 · ' + heal);
+    }
+  }
+  /* 致命伤判定：lastStand 每场一次保命，返回 true 表示免死 */
+  function procLastStand(b) {
+    if (b.procLastUsed || !b.procs.lastStand) return false;
+    b.procLastUsed = true;
+    b.playerHp = Math.max(1, Math.round(b.playerMaxHp * b.procs.lastStand));
+    b.log.push('背水一战 · 保留 ' + b.playerHp + ' 生命');
+    return true;
+  }
+  /* 每回合末：灼烧结算 / 龙息 / 撒币 / 冻结递减 */
+  function procTurnEnd(b) {
+    var extra = false;
+    battleFoes(b).forEach(function(e){
+      if (e.hp > 0 && e.procBurnTurns > 0) {
+        e.hp -= e.procBurnDmg; e.procBurnTurns--; extra = true;
+        b.log.push('灼烧 · ' + (e.name || '敌人') + ' -' + e.procBurnDmg);
+      }
+    });
+    if (b.procs.dragonBreath && b.turn % 4 === 0) {
+      var db = Math.max(1, Math.round(b.playerAtk * b.procs.dragonBreath));
+      var foes = battleFoes(b).filter(function(e){ return e.hp > 0; });
+      if (foes.length) {
+        foes.forEach(function(e){ e.hp -= db; });
+        extra = true;
+        b.log.push('龙息 · 全体 -' + db + '（无视防御）');
+      }
+    }
+    if (b.procs.coinRain && b.turn % 5 === 0) {
+      addRaw(b.procs.coinRain);
+      b.log.push('撒币 · +' + b.procs.coinRain + ' 便便');
+    }
+    return extra;
+  }
+  /* 冻结：目标本回合是否跳过攻击（消耗冻结层） */
+  function procFrozen(e) {
+    if (e && e.procFrozen > 0) { e.procFrozen--; return true; }
+    return false;
+  }
+  /* 战斗胜利：loot 额外掉落 */
+  function procLoot(b) {
+    if (b.procs.loot && b.procs.lootItem) { addItem(b.procs.lootItem, b.procs.loot); b.log.push('套装掉落 · ' + b.procs.lootItem + ' ×' + b.procs.loot); }
+  }
+
   var equipped = {};
   /* 快捷消耗：装备栏最下面的 2 个药水槽 + 2 个料理槽；只存物品 id，数量仍看背包 */
   var consumables = { potion1: '', potion2: '', food1: '', food2: '' };
@@ -5815,7 +5976,7 @@
     var res = { hp:0, atk:0, def:0, magic:0, mana:0, crit:0, spd:0,
       atkPct:0, hpPct:0, defPct:0, magicPct:0, manaPct:0, allPct:0,
       dmgReduce:0, lifeSteal:0, lowHpAtk:0, magicAmp:0, manaCostDown:0, manaRegen:0,
-      slots:0, sets:[] };
+      slots:0, sets:[], procs:{}, procLabels:[] };
     EQUIP_SLOTS.forEach(function (sl) {
       var it = equipItemDef(equipped[sl.id]);
       if (!it || !equipUnlocked(it)) return;
@@ -5832,6 +5993,14 @@
           if (tier[k]) res[k] += tier[k];
         });
       });
+      /* 满件激活独特机制：同类 proc 取最大值，避免多套叠加破坏平衡 */
+      var pr = SET_PROC[set.id];
+      if (pr && count >= pr.n) {
+        if (pr.t === 'loot') { res.procs.loot = Math.max(res.procs.loot || 0, pr.v); res.procs.lootItem = pr.item; }
+        else if (pr.t === 'poisonImmune') res.procs.poisonImmune = 1;
+        else res.procs[pr.t] = Math.max(res.procs[pr.t] || 0, pr.v);
+        res.procLabels.push({ set:set.name, t:pr.t, label:pr.label });
+      }
       return { id:set.id, name:set.name, count:count, total:(set.max||5), tiers:set.tiers, active:active };
     });
     return res;
@@ -8795,12 +8964,14 @@
       var tiers = set.tiers.map(function (t) {
         return '<span class="setbook-tier' + (on >= t.n ? ' on' : '') + '">' + t.n + '件 · ' + (t.short || t.desc) + '</span>';
       }).join('');
+      var pr = SET_PROC[set.id];
+      var procHtml = pr ? '<div class="setbook-proc' + (on >= pr.n ? ' on' : '') + '">✦ 独特机制（' + pr.n + '件）· ' + pr.label + '</div>' : '';
       return '<div class="setbook-row">' +
         '<div class="setbook-head"><span class="setbook-dot" style="background:' + (rarCol[set.rarity] || '#C49225') + '"></span>' +
           '<div><b>' + set.name + '</b><span>' + set.charName + ' · ' + set.rarity + '</span></div>' +
           '<em>' + have + '/5' + (on ? ' · 已激活 ' + on + '件' : '') + '</em></div>' +
         '<div class="setbook-icons">' + icons + '</div>' +
-        '<div class="setbook-tiers">' + tiers + '</div>' +
+        '<div class="setbook-tiers">' + tiers + '</div>' + procHtml +
       '</div>';
     }).join('');
     return '<button type="button" class="equip-back" data-back="1">‹ 返回装备栏</button>' +
@@ -8880,6 +9051,10 @@
         var tierLines = onSet ? onSet.tiers.map(function (t) {
           return '<span class="eqi-tier ' + (onSet.count >= t.n ? 'on' : 'off') + '">' + equipTierShort(onSet.id, t) + '</span>';
         }).join('') : '<span class="eqi-line">无套装效果</span>';
+        var curProc = onSet ? SET_PROC[onSet.id] : null;
+        if (curProc && onSet.count >= curProc.n) {
+          tierLines += '<div class="eqi-proc">✦ ' + curProc.label + '</div>';
+        }
         var lvs = EQUIP_SLOTS.map(function (sl) { return equipped[sl.id] ? equipLvOf(equipped[sl.id]) : 0; }).filter(function (n) { return n > 0; });
         var minLv = lvs.length ? Math.min.apply(null, lvs) : 0;
         var sk = spiritOn ? spiritSkill(curSkin) : null;
@@ -11730,7 +11905,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.9.100';
+  var LS_VER = '2026.12.9.101';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
