@@ -825,3 +825,14 @@
 - **修复**：抽 `techLockTip(reason)` 统一输出 `🔒 原因` 行（复用 `.tech-need`，esc 转义），三处卡片正文都插入；灰按钮 title 前置原因（桌面悬停可见）；CSS 加 `.tech-need.lock-tip` 不截断变体（覆盖 `.tech-info > span` 的 ellipsis）+ 红色醒目。一次改动覆盖三种卡片，不动其他系统。
 - 新增 `tests/tech-lock-tip.test.mjs`（6 项：统一入口 / 三处插入 / title 带原因 / 无原因返回空 / CSS 不截断 / 两种原因文案保留）；全量 **194/194** 全绿。真机探针验证锁定卡片显示 `🔒 可用便便不足`、`scrollWidth==clientWidth` 不截断、title 带原因、0 pageerror，币充足时无多余提示。
 - 发版 `./release.sh 2026.12.9.108` 6/6 成功（含 push + DB 同步），本地=远端 `217b83a`；`check-consistency.sh` PASS 三方一致；`ls_meta.version=.108`。收尾 `reg.exe` 拦截为外部辅助调用，不影响发版。
+
+## v2026.12.9.109 · 成就墙 + 周常活动 + 配方梯度解锁
+- **背景**：用户要做留存第二曲线（成就墙、周常活动），并要求配方解锁有梯度「不要一次性全部解锁」。三项统筹落地，均为低成本、不动数据库、不新增面板。
+- **成就墙**：19 个成就分 5 类（成长/制作/战斗/探索/收集），一次性永久奖励。进度全部基于已有生涯计数（`achValue` 映射 lifeCraft/lifeBattle/lifeExploreKills/towerBest/wishTotal/lv/tech/spirit/best），零新增埋点；达成即领、领取防重复（`achClaimed`）。
+- **周常活动**：按 ISO 自然周（周中为界）`weekKey()` 产出 `YYYY-Www`，每周用周种子从 6 个目标池轮换 4 个。进度走「本周基线差值」——入周时 `weekly.base` 快照 life 各计数，`weekProgress = 当前 - 基线`，跨周自动重置，零侵入各动作代码。全勤额外 2 璀璨 + 500 币。
+- **配方梯度解锁**：`RECIPE_TIERS` 定义风味/药水/料理/专属装备 4 条链，每档前 2~3 个为无前置的敲门砖，后续需先做出前 stride 个（`RECIPE_GATE` + `gateFlag` 用 `made_` 前缀存 `recipeFlags`，与科技 id 隔离）。关键：锁定配方**不再被 filter 隐藏**，而是显示锁定卡片 + 「需先做出「XX」」原因 + 禁用按钮 + 隐藏自动按钮；三个制作入口（手动/自动计划/计划泵）都做 `recipeUnlocked()` 服务端校验防绕过。
+- **老档保护**：`rgmV` 版本号保证 `migrateRecipeGates()` 只在新旧版本切换时跑一次——按当前等级把已达标档位的前置一次性点亮，老玩家已能做的配方绝不被锁回；两处存档恢复（本地 loadSave / 云端 pull）都接了，带空值保护。成就/周常用 `ach`/`wk` 新字段双端序列化，老档缺字段自动初始化。
+- **接入方式**：三项都挂在任务中心新页签（`TASK_CATS` 加 `weekly`/`ach`），不新增面板/导航，复用 `task-tabs`/红点/点击委托；顶部任务红点计入成就+周常可领数。
+- 新增 `tests/ach-weekly.test.mjs`（11 项：成就定义/映射/领取防重/页签接入、周Key/基线差值/跨周重置/轮换/全勤/接入、双端存档、红点CSS）+ `tests/recipe-gate.test.mjs`（9 项：四条链/stride/made_前缀/综合判定/原因文案/老档补正/rgmV/三入口校验/可见锁定），全量 **214/214** 全绿。
+- 真机闭包探针：19 成就卡 + 6 分类、grant 后 17 个可领、领奖到账、分类切换正常；周常 `2026-W50` 4 目标轮换、全勤领奖到账；制作面板 76 卡中 33 个梯度锁定、原因正确、点亮前置后锁定数递减、老档补正点亮 33 个前置；**0 pageerror**。
+- 发版 `./release.sh 2026.12.9.109` 主体 6/6 成功，线上 HTTP 200、DB `ls_meta.version=.109`。push 首次遇 gh-proxy HTTP 408（`.git` 已 1GB、HTTP/2 大包超时），改用 `git -c http.version=HTTP/1.1 push origin main` 补推成功，本地=远端 `df04da9`。`check-consistency.sh` PASS 三方一致。
