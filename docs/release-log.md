@@ -836,3 +836,13 @@
 - 新增 `tests/ach-weekly.test.mjs`（11 项：成就定义/映射/领取防重/页签接入、周Key/基线差值/跨周重置/轮换/全勤/接入、双端存档、红点CSS）+ `tests/recipe-gate.test.mjs`（9 项：四条链/stride/made_前缀/综合判定/原因文案/老档补正/rgmV/三入口校验/可见锁定），全量 **214/214** 全绿。
 - 真机闭包探针：19 成就卡 + 6 分类、grant 后 17 个可领、领奖到账、分类切换正常；周常 `2026-W50` 4 目标轮换、全勤领奖到账；制作面板 76 卡中 33 个梯度锁定、原因正确、点亮前置后锁定数递减、老档补正点亮 33 个前置；**0 pageerror**。
 - 发版 `./release.sh 2026.12.9.109` 主体 6/6 成功，线上 HTTP 200、DB `ls_meta.version=.109`。push 首次遇 gh-proxy HTTP 408（`.git` 已 1GB、HTTP/2 大包超时），改用 `git -c http.version=HTTP/1.1 push origin main` 补推成功，本地=远端 `df04da9`。`check-consistency.sh` PASS 三方一致。
+
+## v2026.12.9.110 · 激励视频变现闭环
+- **背景**：用户选微信小游戏流量主方向，但当前是 H5 且暂无广告账号，要求先跑通演示模式。从零搭建（原代码只有图片广告位 ADS，无任何真实激励视频 SDK/回调/发奖）。
+- **统一激励位**：`REWARD_SLOTS` 定义 4 个配置化奖励——免费结伴×1（limit3）、挂机加成10分钟产出（limit3）、战斗复活药水×1（limit2）、签到翻倍（limit1）。`rewardGrant` 统一发奖（复用 wishRollOne/addToilet/addItem/applyReward，签到翻倍只发资源字段不重复发皮肤/新手套），`rewardAdConsume` 独立计数落盘；发奖与计数分离。
+- **平台适配层**：`rewardAdPlay` 检测 `wx.createRewardedVideoAd` → 真实流量主（`onClose` 且 `res.isEnded` 才发奖，`show()` 失败自动 `load()` 重试），广告位 ID 读 `config.js 的 ADS.REWARD_UNITS[slot]`；未配 ID 或非小游戏环境 → H5 演示 overlay（5 秒倒计时后按钮才可用，防秒点）。账号到位只需填 ID，不改代码即切真实。
+- **防刷**：每日上限 + 跨天自动清零 + 存档 `rad:{day,used}` 两处恢复仅认 `rad.day===todayKey()` + 签到翻倍前置（今日必须已签到）+ 播放前剩余次数校验。未计入顶部任务红点，避免每日常亮打扰（页签内小圆点提示）。
+- **UI**：任务中心新增「看视频领奖」页签（4 卡 + 每日进度点），演示层 `rewardOverlay`。真机发现演示层与 menuOverlay 同为 z-index:200 被挡住领取按钮，已给 `#rewardOverlay` 单独提到 260 修复。底部文案「无广告」改为「无强制广告」。
+- 新增 `tests/reward-ad.test.mjs`（12 项：激励位/防刷/四分支发奖/签到翻倍范围/计数分离/双平台适配/演示防秒点/广告位降级/存档/重置/UI接入/层级z-index），全量 **226/226** 全绿。
+- 真机闭包探针：4 卡 4 按钮 9 进度点、演示按钮初始禁用→倒计时后可领、复活药水 0→1 且用量记录、次数用尽后不弹层不重复发、未签到时翻倍不弹层不扣次数、跨天重置 4 项恢复、**0 pageerror**。
+- 发版 `./release.sh 2026.12.9.110` 主体 6/6 成功（push 直接显示 pushed，HTTP/1.1 生效），线上 HTTP 200、DB `ls_meta.version=.110`，本地=远端 `102879e`，`check-consistency.sh` PASS 三方一致。
