@@ -846,3 +846,12 @@
 - 新增 `tests/reward-ad.test.mjs`（12 项：激励位/防刷/四分支发奖/签到翻倍范围/计数分离/双平台适配/演示防秒点/广告位降级/存档/重置/UI接入/层级z-index），全量 **226/226** 全绿。
 - 真机闭包探针：4 卡 4 按钮 9 进度点、演示按钮初始禁用→倒计时后可领、复活药水 0→1 且用量记录、次数用尽后不弹层不重复发、未签到时翻倍不弹层不扣次数、跨天重置 4 项恢复、**0 pageerror**。
 - 发版 `./release.sh 2026.12.9.110` 主体 6/6 成功（push 直接显示 pushed，HTTP/1.1 生效），线上 HTTP 200、DB `ls_meta.version=.110`，本地=远端 `102879e`，`check-consistency.sh` PASS 三方一致。
+
+## v2026.12.9.111 · 进行中进度可视化 + 启动空数据闪烁修复
+- **背景**：用户反馈三处困惑——① 科技/制作"研究中"卡片仍显示"便便不足/缺X"（费用入队时已扣，余额变0误报锁定）；② 进行中项没有进度条、不知去哪看；③ 每次进游戏先看到空数据，隔一会才刷新。
+- **进行中不误报**：`techCardHtml`/`renderVesselChainCard`/`renderChainCard` 计算 `busy = 研究中 || 排队中`，busy 时 `reason` 强制空、按钮换状态标签；制作卡片加 `makingJob` 识别，制作中隐藏"缺X/可做0次"。这是 `.108` 加锁定提示时的状态遗漏，本版补齐。
+- **进度条 + 跳队列**：抽出 `techProgressHtml()` 渲染真实进度条 +「研究中 XX · 去队列 ›」/「排队中·第N位」，整卡 `data-qgo`；制作卡片同理（`.craft-prog`/`.craft-making`）。新增 `cardGotoQueue()` 打开队列面板，科技/制作 click 委托拦 `.tech-card.running[data-qgo]`/`.craft-card.making[data-qgo]`（按钮操作优先）。`paintQueueVisuals()` 每秒同步卡片内嵌进度条。CSS 加 `.tech-prog/.craft-prog/.craft-making`。
+- **启动闪烁根因**：`#boot` 的 CSS `animation: bootAutoOut .6s ease 7s forwards` 会绕过 `hideBoot()` 内的 `bootGateDone` 判断，7 秒强制淡出加载页——云档没拉完就露出"累计便便 0"。已移除该动画，加载页只由 JS 闸门控制；兜底超时 4s→8s 且放行前 `refreshSaveView()` 重绘。normal 路径 `applyRemoteSave`→`refreshSaveView()` 已含全套 render。
+- 新增 `tests/busy-progress-boot.test.mjs`（8 项：busy 排除/进度条/跳队列/实时刷/CSS 无强制淡出/闸门 8s/样式）+ 修正 `recipe-gate.test.mjs` 1 处断言（自动按钮条件加 making），全量 **234/234** 全绿。
+- 真机闭包探针：科技 busy 卡显示"研究中 166h40m · 去队列"、无"便便不足"、点卡片跳到 queue 面板；制作 busy 卡显示"制作中·剩余"、无"缺X/可做0次"、按钮"制作中…"；启动页 `animationName=bootFadeIn` 无 autoOut；**0 pageerror**。
+- 发版 `./release.sh 2026.12.9.111` 主体 6/6 成功，线上 HTTP 200、DB `ls_meta.version=.111`，本地=远端 `ffb040d`，`check-consistency.sh` PASS 三方一致。
