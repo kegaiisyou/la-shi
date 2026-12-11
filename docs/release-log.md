@@ -867,4 +867,4 @@
   - `applyReward()` 把皮肤/璀璨/便便币/材料合并成一条「获得 · ...」。
   - 「制作完成」banner 用 `outDef.name` 替代 `outDef.icon`；banner 动画与 JS 计时同步 1.5s→2.2s。
 - 新增 `tests/toast-feedback.test.mjs`（6 项：HTML 兜底清洗 / 纯文本奖励标签 / 发奖合并 / toast 队列时长上限 / banner 文案 / 样式），全量 **240/240** 全绿。
-- 发版 `./release.sh 2026.12.9.112` 主体 6/6 成功，线上 HTTP 200、DB `ls_meta.version=.112`，`check-consistency.sh` PASS 三方一致。
+- 发版 `./release.sh 2026.12.9.112` 主体 6/6 成功，线上 HTTP 200、DB `ls_meta.version=.112`，本地=远端 `49eea5f`，`check-consistency.sh` PASS 三方一致。
