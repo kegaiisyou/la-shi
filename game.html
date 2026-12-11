@@ -3968,7 +3968,8 @@
   .menu-rail button .ic svg { width: 16px; height: 16px; }
   .menu-rail button:active { background: rgba(160,110,60,.10); }
   .bag-slot > span:first-child { padding: 6px 6px 15px; }
-  .craft-head .craft-desc { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* 配方材料说明是玩家决策依据，不能被单行省略号截断；换行完整显示，长串允许折行 */
+  .craft-head .craft-desc { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
   .task-head .task-ready-tag { flex: 0 0 auto; }
   .task-meta svg, .task-meta img, .task-meta .ii, .task-meta .ico { width: 12px; height: 12px; max-width: 12px; max-height: 12px; vertical-align: -2px; }
   .task-meta { display: flex; align-items: center; gap: 4px; }
@@ -5073,7 +5074,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.9.104</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.9.105</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -5218,9 +5219,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.9.104.js"></script>
-<script src="cloud.2026.12.9.104.js"></script>
-<script src="game.2026.12.9.104.js"></script>
+<script src="config.2026.12.9.105.js"></script>
+<script src="cloud.2026.12.9.105.js"></script>
+<script src="game.2026.12.9.105.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {

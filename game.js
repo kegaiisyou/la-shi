@@ -9541,7 +9541,13 @@
 
   function renderTechPanel() {
     var visGroups = TECH_GROUPS.filter(function (g) { return techGroupVisible(g.id); });
-    if (!visGroups.some(function (g) { return g.id === techActive; })) {
+    /* 保留横向分类条的滚动位置：此函数被高频调用（研究进度/资源变化/战斗 tick 等 20+ 处），
+       每次 innerHTML 重建会让 scrollLeft 归零，表现为右滑后自动弹回最左的挤压产出 */
+    var bodyEl = $('techBody');
+    var mapEl = bodyEl ? bodyEl.querySelector('.tech-map') : null;
+    var savedScroll = mapEl ? mapEl.scrollLeft : 0;
+    var activeWasVisible = visGroups.some(function (g) { return g.id === techActive; });
+    if (!activeWasVisible) {
       techActive = visGroups.length ? visGroups[0].id : '';
     }
     var visNodes = TECH_NODES.filter(function (t) { return visGroups.some(function (g) { return g.id === t.group; }); });
@@ -9572,7 +9578,18 @@
       else if (active.id === 'vessel') body = renderVesselChainCard() + techGroupCards(all.filter(function (t) { return !t.vesselLevel; }), active.id);
       else if (all.length) body = techGroupCards(all, active.id);
     }
-    $('techBody').innerHTML = head + body;
+    bodyEl.innerHTML = head + body;
+    /* 恢复滚动：分类被重置时把激活节点滚入视野，否则原样保留用户的滑动位置 */
+    var mapNew = bodyEl.querySelector('.tech-map');
+    if (mapNew) {
+      if (!activeWasVisible) {
+        var actNode = mapNew.querySelector('.tm-node.active');
+        if (actNode) mapNew.scrollLeft = Math.max(0, actNode.offsetLeft - 8);
+        else mapNew.scrollLeft = 0;
+      } else {
+        mapNew.scrollLeft = savedScroll;
+      }
+    }
   }
 
   function craftTimes(r) {
@@ -12046,6 +12063,12 @@
       if (cr) craftTab = craftCat(cr);
     }
     openMenu(target || curPanel);
+    /* 研究跳转：openMenu 触发的 renderTechPanel 会保留旧滚动位置，这里把目标分组滚入视野 */
+    if (target === 'tech' && focus) {
+      var tmap = $('techBody') ? $('techBody').querySelector('.tech-map') : null;
+      var tact = tmap ? tmap.querySelector('.tm-node.active') : null;
+      if (tmap && tact) tmap.scrollLeft = Math.max(0, tact.offsetLeft - 8);
+    }
   }
   function updateRailEdge() {
     var rail = $('menuRail'), edge = $('railEdge'), edgeL = $('railEdgeL');
@@ -12159,7 +12182,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.9.104';
+  var LS_VER = '2026.12.9.105';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
