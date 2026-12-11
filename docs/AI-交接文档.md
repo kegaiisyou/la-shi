@@ -13,13 +13,13 @@
 | 项目 | 状态 | 说明 |
 |---|---|---|
 | 游戏代码 | ✅ 一致 | `.110` 版本化文件与线上字节一致；激励视频变现闭环已上线（H5演示模式/微信小游戏双适配），`.109` 成就墙+周常+配方梯度、`.108` 科技锁定原因、`.107` 组队探索入队、`.106` 邀请通知、`.105` 滚动修复、`.104` 机制怪对策提示保留 |
-| 美术资源 | ✅ 一致 | `assets/art` 全部一致（`.87` 新增 70 张已接入；`.107` 未改动美术） |
+| 美术资源 | ✅ 一致 | `assets/art` 全部一致（`.87` 新增 70 张已接入；`.107`~`.110` 均未改动美术） |
 | 静态版本指针 | ✅ 一致 | `version.json` = `.110` |
-| 数据库版本元数据 | ✅ 一致 | `ls_meta.version` 以 `version.json` 为准；`ls_chat.kind`、`ls_room.pending` 及补列已应用；`.107` 未新增表/列 |
+| 数据库版本元数据 | ✅ 一致 | `ls_meta.version` 以 `version.json` 为准；`ls_chat.kind`、`ls_room.pending` 及补列已应用；`.107`~`.110` 未新增表/列 |
 | 本地 git | ✅ 干净 | `.110` 激励视频变现闭环已提交推送 |
 | 发版自动化 | ✅ 已验证 | `sync-version-meta.sh` 用 service_role 写入成功；本机缺 key 时仍可手工 SQL |
 | 内容接入 | ✅ 已全量接入 | 33 便灵 / 150 装备 / 86 配方（`.87` 完成；详见 10.1） |
-| 旧设定文档 | ⚠️ 过时 | `docs/vault/` 仅历史参考 |
+| 旧设定文档 | ⚠️ 过时 | `HANDOFF.md`(80K) 与 `docs/vault/`(40K) 仅历史参考，建议归档；本文是唯一交接入口（详见 12 节 P2） |
 | P0 队列 UI | ✅ 已做 | `.85` 常驻胶囊 + 统一队列 + 入队高亮 |
 | 抽卡仪式感 | ✅ 已做 | `.86` 加入蓄力前摇、全屏光效、跳过/立即揭晓 |
 | 聊天头像 | ✅ 已做 | `.86` 读取 `ls_profile.skin`，失败降级首字/emoji |
@@ -54,7 +54,7 @@
 
 一个纯前端、单页、可离线运行的“便便主题”放置 + 点击 + 轻度 RPG 游戏。玩家点击 / 挂机产便便，升级容器与科技，解锁便灵、装备、制作、探索、挑战塔、炼金、烹饪、结伴抽卡与联机聊天。后端只负责账号、云存档、排行榜、聊天、组队房间和反馈，不参与战斗结算。
 
-- 工作副本：`/home/user/Doubao/chats/38456482980692738/la-shi`
+- 工作副本：`C:/Users/Administrator/CodeBuddy/拉屎`
 
 - 线上根入口：`https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/index.html`
 - 短地址：`https://kegaiisyou.github.io/la-shi/`
@@ -64,9 +64,9 @@
 ### 0.2 五分钟跑起来
 
 ```bash
-cd /home/user/Doubao/chats/38456482980692738/la-shi
+cd C:/Users/Administrator/CodeBuddy/拉屎
 python3 -m http.server 8080
-# 打开 http://localhost:8080/index.html
+# 打开 http://localhost:8080/index.html （跳板页，按 version.json 加载 main.<VER>.html）
 ```
 
 首次进入后：
@@ -79,8 +79,9 @@ python3 -m http.server 8080
 6. 用调试台把等级拉到 20，进入“探索”和“挑战塔”确认解锁。
 7. 开一项研究或制作，确认右侧队列胶囊亮起；宽屏会自动展开 1.8 秒，窄屏只闪胶囊。
 8. 打开任意面板，确认队列胶囊仍在原位置，没有压住面板内容。
+9. 打开「任务中心」逐个切换页签（签到/日常/周常/成就墙/主线/看视频领奖），确认成就墙与周常有进度、激励位能打开演示层且倒计时后才可领取。
 
-如果某一步与本文不符，先查 `version.json` 是否指向 `.86`，再看控制台报错。
+如果某一步与本文不符，先查 `version.json` 是否指向当前版本（`.110`），再看控制台报错。
 
 ### 0.3 一键体检
 
@@ -94,41 +95,41 @@ python3 -m http.server 8080
 
 ---
 
-## 1. 当前一致性结论（`2026.12.9.107`）
+## 1. 当前一致性结论（`2026.12.9.110`）
 
-`2026-12-11` 发 `.107` 后用 `./scripts/check-consistency.sh` 复核，输出 `PASS`：
+`2026-12-11` 发 `.110` 后用 `./scripts/check-consistency.sh` 复核，输出 `PASS`：
 
 | 对象 | 结果 |
 |---|---|
-| `game.2026.12.9.107.js` | 一致 |
-| `main.2026.12.9.107.html` | 一致 |
-| `cloud.2026.12.9.107.js` | 一致 |
-| `config.2026.12.9.107.js` | 一致 |
+| `game.2026.12.9.110.js` | 一致 |
+| `main.2026.12.9.110.html` | 一致 |
+| `cloud.2026.12.9.110.js` | 一致 |
+| `config.2026.12.9.110.js` | 一致 |
 | `version.json` / `version.js` / `index.html` | 一致 |
 | `vendor/supabase.min.js` | 一致 |
-| `assets/art` 下美术文件 | 全部一致；`.107` 未改动美术 |
-| 本地 git | 干净，HEAD 含 `.107` 提交 |
+| `assets/art` 下美术文件 | 全部一致；`.107`~`.110` 均未改动美术 |
+| 本地 git | 干净，本地 = 远端 `f07bdaa`（`.110` 文档同步提交） |
 
 ### 数据库版本元数据
 
-历史记录：`ls_meta.version` 曾在 `2026-12-09T01:34:18Z` 从 `2026.12.8.65` 修正为 `2026.12.9.84`。
+历史记录：`ls_meta.version` 曾在 `2026-12-09T01:34:18Z` 从 `2026.12.8.65` 修正为 `2026.12.9.84`；`.86` 那轮通过浏览器已登录的 Supabase 控制台 SQL Editor UPSERT 补写，留迁移 `0007_version_2026_12_9_86.sql`，并用 `0006_grant_ls_meta_service_role.sql` 补上 `service_role` 的 `select/insert/update` 权限。
 
-当前状态：数据库已同步到 `.107`（`.107` 为纯前端改动，未新增表/列，仅版本元数据同步）。
+当前状态：数据库已同步到 `.110`（`.107`~`.110` 均为纯前端改动，未新增表/列，仅版本元数据同步）。
 
 ```json
-{"v":"2026.12.9.107","main":"/main.2026.12.9.107.html"}
+{"v":"2026.12.9.110","main":"/main.2026.12.9.110.html"}
 ```
 
-`2026-12-09T05:22:07Z` 复核值，`./scripts/check-consistency.sh` 输出 `PASS 本地 / 线上 / 数据库三方一致`。
+`2026-12-11` 发版后复核，`./scripts/check-consistency.sh` 输出 `PASS 本地 / 线上 / 数据库三方一致`。
 
-同步方式：本轮通过浏览器已登录的 Supabase 控制台执行 SQL Editor UPSERT，并新增迁移 `0007_version_2026_12_9_86.sql` 记录同一段 SQL。CLI 若已有登录态，也可执行：
+现在 `release.sh` 的 `[4/6]` 会自动调 `scripts/sync-version-meta.sh` 写 `ls_meta.version` 并读回校验；无密钥时打印 SQL 并 `WARN`，不能忽略。CLI 若已有登录态，也可执行：
 
 ```bash
 npx supabase link --project-ref onzuouiehptrgpzsdsrt --yes
 npx supabase db push --remote onzuouiehptrgpzsdsrt --yes
 ```
 
-这是一次性补历史版本；之后仍优先用 `release.sh` 自动同步。另外 `0006_grant_ls_meta_service_role.sql` 已补上 `service_role` 的 `select/insert/update` 权限，`scripts/sync-version-meta.sh` 已实测写入成功。
+这是一次性补历史版本的路径；正常发版优先用 `release.sh` 自动同步。
 
 ### 为什么之前会落后
 
@@ -142,7 +143,7 @@ npx supabase db push --remote onzuouiehptrgpzsdsrt --yes
 insert into public.ls_meta (key, value, updated_at)
 values (
   'version',
-  '{"v":"2026.12.9.98","main":"/main.2026.12.9.98.html"}',
+  '{"v":"2026.12.9.110","main":"/main.2026.12.9.110.html"}',
   now()
 )
 on conflict (key) do update
@@ -153,7 +154,7 @@ set value = excluded.value, updated_at = now();
 
 同一段 SQL 已落到 `supabase/migrations/0004_sync_version_meta.sql`（`.84` 示例）；`.85` 落在 `0005_version_2026_12_9_85.sql`，`0006_grant_ls_meta_service_role.sql` 补齐 service_role 写权限；`.86` 落在 `0007_version_2026_12_9_86.sql`；脚本在无密钥时打印的也是这类 UPSERT。
 
-**当前状态**：`.86` 已写入，`check-consistency.sh` 已 `PASS`。这条 SQL 保留作为无密钥时的兜底。
+**当前状态**：这段 SQL 是历史补写（`.84`~`.86`）的示例；当前版本由 `release.sh` 的 `[4/6]` 自动同步 `ls_meta.version`（见第 1 节），无需手工执行。SQL 保留作为无密钥时的兜底，粘贴时把版本号换成当版。
 
 ### 一次性配置（让发版全自动）
 
@@ -181,16 +182,16 @@ export SUPABASE_SERVICE_ROLE_KEY='<service_role key>'
 ```
 la-shi/
 ├── index.html                 入口，跳转到 version.json 指定的 main
-├── version.json               静态版本指针（当前 .84）
+├── version.json               静态版本指针（当前 `.110`）
 ├── version.js                 兼容旧入口的版本脚本
-├── main.2026.12.9.84.html     当版主页面（由 game.html 生成）
+├── main.2026.12.9.110.html    当版主页面（由 game.html 生成）
 ├── game.html                  页面源文件：布局、面板骨架、CSS、图标 sprite
 ├── game.js                    游戏源文件，约 682KB，几乎所有玩法逻辑
-├── game.2026.12.9.84.js       发版生成的当版游戏脚本
+├── game.2026.12.9.110.js      发版生成的当版游戏脚本
 ├── config.v3.js               前端配置源：容器、离线上限、经济参数、赞助/广告
-├── config.2026.12.9.84.js     发版生成的当版配置
+├── config.2026.12.9.110.js    发版生成的当版配置
 ├── cloud.v5.js                后端适配层源（Supabase Auth + PostgREST + RPC）
-├── cloud.2026.12.9.84.js      发版生成的当版后端层
+├── cloud.2026.12.9.110.js     发版生成的当版后端层
 ├── release.sh                 发版脚本（部署、校验、提交、同步数据库版本）
 ├── scripts/
 │   ├── sync-version-meta.sh   写并复核 Supabase ls_meta.version
@@ -209,10 +210,12 @@ la-shi/
     └── AI-交接文档.md         本文
 ```
 
+> 上述 4 个版本化文件名中的版本号随每次发版递增，此处以当前 `.110` 为例；历史版本文件都会保留，便于回滚。
+
 ### 运行方式（本地）
 
 ```bash
-cd /home/user/Doubao/chats/38456482980692738/la-shi
+cd C:/Users/Administrator/CodeBuddy/拉屎
 python3 -m http.server 8080
 # 浏览器打开 http://localhost:8080/index.html
 ```
@@ -380,7 +383,12 @@ python3 -m http.server 8080
 - 烹饪：25 道料理（原 4 + 新增 21）。
 - 专属装备：10 件新便灵单件装备配方。
 
-制作有耗时队列，和行动队列共用“工作队列”概念；需要重点检查是否存在“研究台队列 / 制作队列 / 行动队列”重复入口的问题。
+制作有耗时队列，和行动队列共用“工作队列”概念；`.85` 已统一为单一 `actionQueue` 入口，不存在重复队列。
+
+**配方梯度解锁（`.109`）**：`RECIPE_TIERS` 定义风味 / 药水 / 料理 / 专属装备 4 条链，`RECIPE_GATE` 给高阶配方挂 `pre` 前置；`recipeUnlocked(r)` 综合科技 / 开放等级 / 前置，`gateFlag()` 用 `made_` 前缀写入既有 `recipeFlags`（存档 `rf`），与科技 id 隔离。
+- 未解锁配方**不再被 filter 隐藏**，而是渲染锁定卡（`.craft-card.locked`）+ `recipeLockReason()` 原因行 + 禁用按钮 + 隐藏自动按钮；手动制作 / `setCraftPlan` / `pumpCraftPlan` 三处入口都做校验，防改 DOM 绕过。
+- `craftJobDone()` 记录 `made_<rid>` 作为前置完成态。
+- **老档保护**：存档字段 `rgmV` 控制 `migrateRecipeGates()` 只在版本切换时跑一次，按当前等级把已达标档位的前置一次性点亮，**绝不把老玩家已能做的配方锁回去**；本地 `loadSave` 与云端 pull 两处恢复都接了（带空值保护）。
 
 ### 6.5 炼金
 
@@ -393,8 +401,8 @@ python3 -m http.server 8080
 ### 6.6 烹饪
 
 - Lv.18 开放。
-- 4 道料理：热便便茶、发酵浓汤、便便盛宴、虚空甜点。
-- 料理是**延时性** buff：喝下后 20/30/45/60 分钟内挂机产率 +20%/+35%/+50%/+75%。
+- **25 道料理**（`.87` 全量接入，原 4 道 + 新增 21 道）：代表为热便便茶、发酵浓汤、便便盛宴、虚空甜点。
+- 料理是**延时性** buff：喝下后一段时间内挂机产率提升（低阶 +20% 起，高阶最高 +75%）。
 - 可提前放入装备栏/快捷槽，非战斗即时结算。
 
 ### 6.7 探索
@@ -512,8 +520,14 @@ python3 -m http.server 8080
 ### 6.12 任务 / 日常 / 成就
 
 - `DAILY_DEFS` 日常定义、`QUEST_DEFS` 任务定义、`NPC_TASKS` NPC 任务、`TOWER_NPC_QUESTS` 塔 NPC 任务。
-- 任务中心面板 `task`。
+- 任务中心面板 `task`，`TASK_CATS` 共 7 个页签：签到 / 新手 / 主线 / 每日 / **周常活动** / **成就墙** / **看视频领奖**。三者均复用现有 `task-tabs`、页签红点、点击委托，**没有新建面板或导航入口**。
 - 设计上应作为引导玩家接触新系统的轻量入口，不要变成第二套经济。
+
+**成就墙（`.109`）**：`ACH_DEFS` 19 个成就分 5 类，`achValue(m)` 全部映射到既有生涯计数（`life.*` / `towerBest` / `wishTotal` / `lv` / 科技数 / 便灵数），**零新增埋点**；`achClaimed` 一次性永久领取、防重复，存档字段 `ach`。
+
+**周常活动（`.109`）**：`weekKey()` 按 ISO 自然周产出 `YYYY-Www`，`WEEK_POOL` 6 个目标用周种子轮换 4 个，`weekPlan()` 组本周计划。进度用「入周基线差值」——`weekly.base` 快照 life 各计数，`当前 - 基线` 即本周进度，**不侵入任何动作代码**，跨周自动重置；全勤额外奖 2 璀璨 + 500 币；存档字段 `wk`。
+
+**看视频领奖（`.110`）**详见 6.15。
 
 ### 6.13 转生 / 排行榜 / 设置
 
@@ -531,6 +545,24 @@ python3 -m http.server 8080
 - 持久化：本地读档 `o.autoPotion`、云合并跟随较新主档整体继承、云加载 `d.autoPotion`、`SAVE_KNOWN_KEYS` 白名单、自愈兜底、账号重置均已接线。
 - UI：装备面板快捷栏下方 `.arx` 预设区（开关 / 回血线 35-55-75% / 净化 / 补蓝 / 开场增益），事件委托 `data-auto-toggle`、`data-auto-hp`、`data-auto-flag`。
 - 产出端：`TRAIT_DROP` + `battleConsumableDrop`（见 6.8），保证自动用药的持续消耗有稳定来源。
+
+### 6.15 激励视频变现闭环（`.110`）
+
+- **背景**：原代码只有 `config.v3.js` 的 `ADS` 图片广告位（`BANNER` / `INTERSTITIAL` / `OPEN` / `REVIVE`，`IMAGE`/`LINK` 均为空），无真实广告 SDK、无激励回调、无发奖、无防刷。本版从零搭**平台适配层**，一次实现双环境通吃。
+- **入口**：`rewardAdPlay(slotId, onDone)`。检测到 `wx.createRewardedVideoAd` 且 `ADS.REWARD_UNITS[slot]` 有 ID → 微信小游戏真实流量主（`onClose` 且 `res.isEnded` 才发奖，`show()` 失败自动 `load()` 重试）；否则 → H5 演示 overlay（5 秒倒计时后领取按钮才可用，防秒点）。填 ID 即切真实，**不改 `game.js`**。
+- **4 个统一激励位** `REWARD_SLOTS`（配置化奖励，各有每日上限）：
+
+  | 激励位 | 奖励 | 每日上限 |
+  |---|---|---|
+  | 免费结伴 | 免费抽 1 次（复用 `wishRollOne`，不扣璀璨） | 3 |
+  | 挂机加成 | 领 10 分钟挂机产出（`idleSummary().perMin * 10`，走 `addToilet` 受容器上限截断） | 3 |
+  | 战斗复活 | 复活药水 ×1（`addItem`，战斗内自动复活，不动战斗状态机） | 2 |
+  | 签到翻倍 | 今日签到资源奖励再领一份（只发资源字段，不重复发皮肤/新手套） | 1 |
+
+- **发奖与计数分离**：`rewardGrant(slotId)` 统一发奖（复用 `wishRollOne` / `addToilet` / `addItem` / `applyReward`）；`rewardAdConsume(slotId)` 只在确认看完后计一次数。
+- **防刷**：每日上限 + 跨天自动清零 + 存档 `rad:{day,used}` 两处恢复仅认 `rad.day === todayKey()` + 签到翻倍前置（今日必须已签到）+ 播放前剩余次数校验。**故意不计入顶部常亮红点**（否则每天 9 次一直亮，打扰玩家），页签内小圆点提示。
+- **UI**：任务中心「看视频领奖」页签（4 卡 + 每日进度点）+ 演示层 `rewardOverlay`。真机发现所有 `.overlay` 同为 `z-index:200` 靠 DOM 顺序，演示层会被 `menuOverlay` 挡住导致领取按钮点不了 → 已给 `#rewardOverlay` 单独提到 `260`，并补契约测试。底部文案「游戏免费、无广告」已改为「无强制广告」。
+- **待外部条件**：`ADS.REWARD_UNITS` 4 个 ID 与微信小游戏运行环境；验收步骤见 **12.3**。
 
 ---
 
@@ -691,7 +723,7 @@ UI 约定（来自用户偏好）：
 - `assets/generated/` 存设计源图、套装总览、`catalog_sets.json`、`sets_flat.csv`、`SETS_README.md`、资产 zip；已加入 `.gitignore`，不进仓库，但线上部署 `assets` 时会带上（游戏不引用）。
 - 图标规范：透明背景、主体居中、留边一致、统一描边与高光；避免文字入图。
 
-### 10.1 美术资产接入状态（截至 v2026.12.9.98：已全部接入）
+### 10.1 美术资产接入状态（截至 v2026.12.9.98 已全部接入，`.99`~`.110` 未再改美术）
 
 旧版本曾记录“10 便灵 + 10 专属装备 + 50 消耗品有图无功能”，**该状态已在 `.87` 全部结清**，不要再当内容债处理。
 
@@ -720,8 +752,8 @@ UI 约定（来自用户偏好）：
 ## 11. 发版流程
 
 ```bash
-cd /home/user/Doubao/chats/38456482980692738/la-shi
-./release.sh 2026.12.9.86
+cd C:/Users/Administrator/CodeBuddy/拉屎
+./release.sh 2026.12.9.110   # 版本号按 version.json 递增
 ```
 
 `release.sh` 当前做的事（编号与脚本输出一致）：
@@ -732,6 +764,10 @@ cd /home/user/Doubao/chats/38456482980692738/la-shi
 4. `[4/6]` 调 `scripts/sync-version-meta.sh` 写 `ls_meta.version` 并读回校验；无密钥则打印 SQL 并 `WARN`。
 5. `[5/6]` 校验 `version.js` 与线上脚本字节。
 6. `[6/6]` `git commit` + `git push`。
+
+> **push 超时处理**：`.git` 已约 1GB（每版提交整份版本化快照），走 gh-proxy 时 HTTP/2 大包可能报 `HTTP 408` / `unexpected disconnect`。
+> 用 `git -c http.version=HTTP/1.1 -c http.postBuffer=104857600 push origin main` 重试即可成功。
+> 注意：普通 `git push` 回显的 `Everything up-to-date` 可能只是本地 `origin/main` 引用未更新，**必须用 `git ls-remote origin main` 核对真实远端 HEAD**。
 
 全自动写入需要先在当前 shell 配一次：
 
@@ -745,7 +781,7 @@ export SUPABASE_SERVICE_ROLE_KEY='<service_role key>'   # 不要提交、不要�
 insert into public.ls_meta (key, value, updated_at)
 values (
   'version',
-  '{"v":"2026.12.9.98","main":"/main.2026.12.9.98.html"}',
+  '{"v":"2026.12.9.110","main":"/main.2026.12.9.110.html"}',
   now()
 )
 on conflict (key) do update
@@ -781,10 +817,16 @@ set value = excluded.value, updated_at = now();
 8. ~~炼金/烹饪面板与装备栏快捷槽的交互还未形成完整闭环~~ **`.102` 已收口**：自动用药预设（`autoPotion`）打通快捷药水→战斗自动生效，机制怪首通掉克制药水/守卫掉料理（`TRAIT_DROP`）补上产出端，形成「打塔→补消耗→打更高层」闭环。
 
 **P2**
-9. 旧 `HANDOFF.md` 与 `docs/vault/` 内容过时，容易误导接手者。
-10. `assets/generated/` 线上存在但游戏不引用，增加部署体积。
+9. 旧 `HANDOFF.md`（80K）与 `docs/vault/`（40K）内容过时，容易误导接手者；本文是**唯一交接入口**，建议归档或删除。
+10. ~~`assets/generated/` 线上存在但游戏不引用，增加部署体积~~ **已消除**：本地与线上均已无该目录，早期素材已并入 `assets/art`。
 11. ~~挑战塔 100 层的怪物/掉落/专属材料平衡仍需实测~~ **`.101` 实测 + `.102` 重构完成**：权威战力对撞 + 200 次取样确认原曲线合理；`.102` 按目标重构为前 30 层收紧/70 层起高压/100 层塔冠门槛，并加入 12 类机制怪物与轮回联动，再次用真机探针验证（20/20 PASS）。
 12. ~~转生、排行、任务、日常之间的经济闭环需要防止“多套货币”~~ **`.102` 已核对**：73 个 BAG_ITEMS 产消扫描无死货币/卡死缺口，`res` 守恒 + `itemEarned/itemSpent` 已有覆盖；补上消耗品产出通道闭合自动用药的持续消耗。
+
+13. **真实广告位 ID 未填（`.110`）**：`config.v3.js` 的 `ADS.REWARD_UNITS` 4 个值为空，当前 H5 走演示模式；账号与小游戏环境到位后按 **12.3 验收清单**接入，不改 `game.js`。
+14. **周常 / 成就缺侧栏角标**：目前只有任务中心页签内小圆点，玩家不易发现（`.109` 刻意未做，避免常亮打扰）。
+15. **长线系统缺新手引导**：现有引导主要覆盖前期挤便便；组队、塔机制怪、自动用药、成就墙、激励位没有引导，玩家可能不知道功能存在。
+16. **好友系统暂缓**：唯一需动数据库的功能缺口（`ls_friend` + RLS + 云接口 + 前端面板）；线上仅 7 个测试用户，网络效应不足，等用户量起来再做（详见第 13 节）。
+17. **`.git` 体积约 1GB**：每版提交整份版本化快照，push 超时见第 11 节 HTTP/1.1 说明；长期可考虑清理历史大对象。
 
 ### 12.1 常见故障排查
 
@@ -806,7 +848,7 @@ set value = excluded.value, updated_at = now();
 ### 12.2 一致性自检
 
 ```bash
-cd /home/user/Doubao/chats/38456482980692738/la-shi
+cd C:/Users/Administrator/CodeBuddy/拉屎
 
 # 核心文件 + 数据库版本（秒级）
 ./scripts/check-consistency.sh
@@ -822,36 +864,64 @@ cd /home/user/Doubao/chats/38456482980692738/la-shi
 
 `scripts/check-consistency.sh` 已替代早先文档里的复制版命令，以后改校验逻辑只改脚本，不要再手抄。
 
+### 12.3 广告位 ID 填入后的验收清单（`.110` 遗留待办）
+
+账号与广告位到位后按序执行；**不需要改 `game.js`**。
+
+**A. 前置**
+1. 拿到微信小游戏流量主资质与 4 个激励视频广告位 ID（`wish` / `idle` / `revive` / `signin`）。
+2. 确认目标运行环境是**微信小游戏**（存在 `wx.createRewardedVideoAd`）；纯 H5 浏览器即使填了 ID 也只会走演示模式。
+3. 备份 `config.v3.js`，确认 `ADS.REWARD_UNITS` 当前 4 个值均为空字符串。
+
+**B. 配置与发版**
+4. 在 `config.v3.js` 的 `ADS.REWARD_UNITS` 填入 4 个 ID，**键名保持不变**；不要动 `game.js` 的 `REWARD_SLOTS`。
+5. `node -e "new Function(require('fs').readFileSync('config.v3.js','utf8'))"` 确认语法 OK。
+6. 按第 11 节走一次发版（版本号递增），确认线上 `config.<VER>.js` HTTP 200 且内容与本地一致。
+
+**C. 功能验收（真机 · 微信小游戏环境）**
+7. 打开任务中心「看视频领奖」，4 张卡按钮可用，且**不再显示演示模式说明**。
+8. 点任一激励位 → 拉起真实激励视频；**中途关闭 / 跳过 → 不发奖、不扣次数**（`onClose` 的 `res.isEnded` 必须为 false）。
+9. 完整看完 → 发奖且只发一次，`rad.used[slot]` +1；奖励内容与 6.15 表格逐项一致。
+10. 同一激励位当日达到上限后按钮置灰并提示上限，不再拉起广告。
+11. 跨天后 4 项次数清零、可重新领取。
+12. 广告加载失败（`show()` reject）→ 自动 `load()` 重试后能正常播放；仍失败时给明确提示，**不静默吞掉、不误发奖**。
+13. 签到翻倍：未签到时点不动（不弹广告、不扣次数）；已签到后看完再领一份，且不重复发皮肤 / 新手套。
+
+**D. 回归与回滚**
+14. `node --test tests/*.test.mjs` 全绿（基线 **226/226**）；`./scripts/check-consistency.sh` 输出 `PASS`。
+15. 确认 H5 浏览器下仍走演示模式（无 `wx` 对象时不受填 ID 影响），老玩家存档 `rad` 正常读取。
+16. **回滚**：把 `ADS.REWARD_UNITS` 4 个值改回空字符串并重新发版，即降级回演示模式；已发放奖励与次数按存档保留，**不回滚玩家数据**。
+
 ---
 
 ## 13. 下一步建议（接手路线）
 
-### 第 1 天：先建立事实
-1. 本地起 HTTP 服务，跑一遍 `.84`。
-2. 读 `docs/release-log.md` 最近 10 条，确认版本节奏。
-3. 用调试台/测试存档把等级拉到 20+，实际走一遍：装备 → 图鉴 → 探索 → 塔 → 炼金 → 烹饪 → 抽卡 → 队列。
-4. 核对新增美术是否已接入（搜 `SKINS`、`RECIPES`、`os_` 引用）。
-5. ~~修 `ls_meta.version` 到 `.85`~~ **已完成**，`check-consistency.sh` 已 `PASS`。
+> 本节只记 **当前（`.110`）仍未做的方向**，不是排期表。已完成项一律见 `docs/release-log.md` 与第 0.0 节，不要照旧版路线重做。
 
-### 第 1 周：P0 UI 重构
-1. ~~统一行动队列~~ **已完成 `.85`**：`#queueDock` 固定胶囊 + `actionQueue` 单一数据源 + 展开/收起。
-2. ~~队列反馈~~ **已完成 `.85`**：入队胶囊高亮、宽屏自动展开 1.8 秒、导航标签闪动。
-3. ~~队列操作~~ **已完成 `.85`**：完整页排序/置顶打断/单项删除/清空；旧 `techQueue` 已删。
-4. 抽卡仪式感：前摇、稀有度光效、连抽汇总、保底进度。
-5. 聊天头像：接 `ls_profile.skin` 或便灵头像，列表/消息/房间统一。
+### 接手第一天：先建立事实
+1. 本地起 HTTP 服务进游戏，跑 `./scripts/check-consistency.sh` 与 `node --test tests/*.test.mjs`（当前基线 **226/226**）。
+2. 读 `docs/release-log.md` 最近 10 条，确认版本节奏与事实来源。
+3. 用调试台把等级拉到 40+，实际走一遍：点击 → 冲水 → 科技 → 制作（含梯度锁定卡）→ 装备 → 探索 → 塔 → 抽卡 → 队列 → 任务中心 7 个页签 → 组队。
+4. 核对 `version.json` 指向的版本与线上 `main.<VER>.html` 一致。
 
-### 第 2 周：P1 内容补齐
-1. 接入 10 位新便灵（`SKINS` + 抽取池 + 图鉴 + 后勤），素材已在 `assets/generated/spirits/`，需要先转成正式 `assets/art` 命名并纳入 Git。
-2. 接入 50 个药水/料理：扩 `RECIPES` 与掉落/商店，素材在 `assets/generated/consumables/`。
-3. 接入 10 件新便灵专属装备，并入 `EQUIP_ITEMS` 与塔掉落池，素材在 `assets/generated/equipment/`。
-4. ~~给 38 套装备补“可结算的独特机制”~~ **`.101` 已完成**：12 种 proc 引擎覆盖全 38 套（半血触发/回合计数/吸血/护盾破裂/保1血/撒币/龙息等均落地）。
-5. ~~炼金/烹饪快捷槽与战斗中使用流程闭环~~ **`.102` 已完成**：自动用药预设 + 机制怪掉落克制药水/料理，产出与消耗两端均已打通。
+### 唯一「等外部条件」的功能
+- **真实广告变现**：`config.v3.js` 的 `ADS.REWARD_UNITS` 4 个广告位 ID 待填，且需运行在微信小游戏环境。填完按 **12.3 验收清单**逐项验收，**不改 `game.js`**。这是当前离"上线变现"最近的一步。
 
-### 第 3 周：长线内容
-1. 挑战塔 100 层逐层平衡与专属掉落表。
-2. 科技树继续扩展：一次多坨的高阶档、挂机收益梯度、容器联动。
-3. 转生/排行/任务的经济复核，避免重复系统。
-4. 新手 1~20 级节奏复核：每个等级只新增一个认知点。
+### 可选增强（按价值 × 成本排序，均非必须）
+1. **周常 / 成就接入侧栏角标**：目前只有任务中心页签内小圆点，玩家不易发现。
+2. **长线系统新手引导**：现有引导主要覆盖前期挤便便；组队、塔机制怪、自动用药、成就墙、激励位缺引导。
+3. **限时 / 节庆活动**：周常已有轮换池，可再加节庆目标池与中等奖励，进一步撑第二周留存。
+4. **回归奖励**：复用 `exploreSettleOffline` 离线结算 + 断签天数，做回归礼包。
+5. **收集进度可视化**：图鉴 / 套装给「已收集 X/Y」与下一件获取途径，把收集欲串成主线。
+6. **好友系统（暂缓）**：唯一需动数据库的功能缺口（`ls_friend` + RLS + 云接口 + 前端面板）；线上仅 7 个测试用户，网络效应不足，等用户量起来再做。之上的战队 / 赛季榜 / 组队匹配都依赖好友基数，顺序不能颠倒。
+
+### 文档 / 部署卫生（P2，不影响玩法）
+- 旧 `HANDOFF.md`（80K）与 `docs/vault/`（40K）内容过时，建议归档或删除，本文是唯一交接入口。
+- `assets/generated/` 已不存在，该条技术债已消除。
+- `.git` 约 1GB（每版提交完整版本化快照），push 超时处理见第 11 节。
+
+### 全局判断
+功能密度已高（33 便灵 / 150 装备 / 86 配方 / 38 套 proc / 12 类机制怪 / 塔 100 层 / 轮回 / 签到 / 周常 / 成就墙 / 组队 / 聊天 / 激励视频闭环）。**继续堆内容或造新战斗系统，边际收益低于「留存第二曲线 + 变现落地 + 引导可见性」**。
 
 ---
 
@@ -890,6 +960,9 @@ cd /home/user/Doubao/chats/38456482980692738/la-shi
 | 怪物/Boss 技能 | `MON_SKILLS`、`BOSS_SKILLS`、`MON_IMG` |
 | 抽卡池 | `WISH_POOL` |
 | 任务/日常 | `QUEST_DEFS`、`DAILY_DEFS`、`NPC_TASKS`、`TOWER_NPC_QUESTS` |
+| 成就 / 周常（`.109`） | `ACH_DEFS`、`achValue()`、`WEEK_POOL`、`weekKey()`、`weekPlan()`、`achReadyCount()` / `weeklyReadyCount()` |
+| 配方梯度（`.109`） | `RECIPE_TIERS`、`RECIPE_GATE`、`recipeGate()`、`recipeUnlocked()`、`recipeLockReason()`、`migrateRecipeGates()`、`rgmV` |
+| 激励视频（`.110`） | `REWARD_SLOTS`、`rewardDaily`、`rewardAdPlay()`、`rewardGrant()`、`rewardAdConsume()`、存档 `rad`、`config.v3.js` 的 `ADS.REWARD_UNITS` |
 | 转生 | `RB_GROUPS` |
 | 云存档 | `cloud.v5.js` 的 `savePush` / `savePull` / `pushHist` |
 | 账号 | `cloud.v5.js` 的 `register` / `login` / `bindEmail` |
@@ -910,8 +983,10 @@ cd /home/user/Doubao/chats/38456482980692738/la-shi
 - [ ] 能找到并修改：容器容量、科技花费、配方产出、装备属性、塔层怪物。
 - [ ] 能发一次版，并知道 `release.sh` 会自动同步 `ls_meta.version`；无密钥时会打印 SQL，不能忽略。
 - [ ] 能登录账号、推/拉云存档、看到排行榜与聊天。
-- [ ] 知道 P0 队列 UI、抽卡反馈、聊天头像均已完成（`.85`/`.86`）；版本已同步 `.102`，三方自检 `PASS`。
-- [ ] 跑 `./scripts/audit-content.sh` 核对口径：33 便灵 / 150 装备 / 38 套 / 86 配方；知道套装独特机制（`.101`）与战斗生态统筹（`.102`：机制怪物/塔层重构/轮回联动/自动用药/经济闭环）已全部落地，交接文档标注的内容债已清空。
+- [ ] 知道 P0 队列 UI、抽卡反馈、聊天头像均已完成（`.85`/`.86`）；当前版本 `.110`，`./scripts/check-consistency.sh` 三方自检 `PASS`。
+- [ ] 跑 `./scripts/audit-content.sh` 核对口径：33 便灵 / 150 装备 / 38 套 / 86 配方；知道套装独特机制（`.101`）、战斗生态统筹（`.102`）、科技锁定原因可见（`.108`）、成就墙/周常/配方梯度（`.109`）、激励视频闭环（`.110`）均已落地，内容债已清空。
+- [ ] 能在任务中心逐个打开 7 个页签，确认成就墙进度、周常轮换目标、配方梯度锁定卡原因、激励位演示层倒计时后才可领取。
+- [ ] 知道真实广告尚未接入（`ADS.REWARD_UNITS` 为空），账号到位后按 **12.3** 验收；知道好友系统暂缓的原因。
 
 ---
 
@@ -932,4 +1007,4 @@ cd /home/user/Doubao/chats/38456482980692738/la-shi
 
 ## 18. 一句话交接
 
-**代码已到 `.102`，线上可用；战斗生态已统筹落地——12 类机制怪物、塔层曲线重构（前 30 层收紧/70 层高压/100 层塔冠，满配勉强 99 层）、轮回后塔层 +10%/次、自动用药预设、消耗品产出闭环，加上 `.101` 的 38 套 proc 独特机制。160 项回归 + 20/20 真机验证全绿，交接文档标注的内容债已清空。后续可做方向：机制怪的强度手感实测微调、组队邀请主动通知；好友系统暂缓（线上仅 7 用户，网络效应不足）。`docs/release-log.md` 是逐版事实来源。**
+**代码已到 `.110`，线上可用。最近四版：`.107` 组队探索接入队列、`.108` 科技锁定原因可见化、`.109` 留存第二曲线（成就墙 + 周常 + 配方梯度解锁）、`.110` 激励视频变现闭环（平台适配层，H5 演示 / 微信小游戏双适配）。226 项回归全绿、真机探针 0 pageerror、`check-consistency.sh` 三方 PASS。当前唯一「等外部条件」的是 4 个广告位 ID 与微信小游戏环境，按 12.3 清单验收即可切真实变现，不改 `game.js`；好友系统暂缓（线上仅 7 用户）。功能密度已高，继续堆内容的边际收益低于「留存第二曲线 + 变现落地 + 引导可见性」。`docs/release-log.md` 是逐版事实来源，本文只记当前状态、接手路径与待办。**
