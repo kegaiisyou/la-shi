@@ -2482,18 +2482,18 @@
   /* ===== 机制怪物：一套公共 trait，挑战塔 / 地图野怪 / 守卫共用 ===== */
   /* 护盾与回血以「敌人 atk」为基准（平方曲线），不按三次方血量百分比，避免后段形成无解墙 */
   var FOE_TRAITS = {
-    none:     { label:'' },
-    bulwark:  { label:'超级肉盾 · 高血高防', hpMul:1.35, defMul:1.5 },
-    assassin: { label:'秒杀型 · 每 4 回合爆发', atkMul:0.72, assassin:3.4 },
-    aegis:    { label:'每回合护盾 · 需真伤或爆发打穿', aegis:2.2 },
-    drain:    { label:'吸血 · 命中回血', drain:0.25 },
-    regen:    { label:'每回合回血 · 需灼烧或爆发', regen:0.6 },
-    thorns:   { label:'反伤 · 需撑血或护盾', thorns:0.12 },
-    enrage:   { label:'半血狂暴 · 需保命或冻结', enrage:0.4 },
-    poison:   { label:'攻击附带中毒 · 需净化', poison:1 },
-    guard:    { label:'守卫 · 护盾 + 回血', aegis:1.6, regen:0.4, hpMul:1.15 },
-    boss:     { label:'区域守卫 · 护盾 + 回血', aegis:1.6, regen:0.4, hpMul:1.15 },
-    crown:    { label:'塔冠 · 护盾/回血/吸血/反伤/狂暴', aegis:1.8, regen:0.35, drain:0.15, thorns:0.10, enrage:0.4, hpMul:1.15 }
+    none:     { label:'', hint:'' },
+    bulwark:  { label:'超级肉盾 · 高血高防', hint:'对策：真伤/龙息套装无视高防，蓄力必暴集中爆发，别用攻速慢慢磨', hpMul:1.35, defMul:1.5 },
+    assassin: { label:'秒杀型 · 每 4 回合爆发', hint:'对策：保命装留 1 血或冻结打断，撑血药水防秒杀，爆发抢在其出手前', atkMul:0.72, assassin:3.4 },
+    aegis:    { label:'每回合护盾 · 需真伤或爆发打穿', hint:'对策：真伤套装或蓄力必暴一轮打穿，灼烧持续伤害绕护盾', aegis:2.2 },
+    drain:    { label:'吸血 · 命中回血', hint:'对策：爆发速杀压过其回血，灼烧/中毒持续伤害，避免攻速流给它吸血机会', drain:0.25 },
+    regen:    { label:'每回合回血 · 需灼烧或爆发', hint:'对策：灼烧套装压制回血，蓄力必暴/龙息一轮爆发带走', regen:0.6 },
+    thorns:   { label:'反伤 · 需撑血或护盾', hint:'对策：护盾套装吸收反伤，撑血药水+自动用药回血线调高', thorns:0.12 },
+    enrage:   { label:'半血狂暴 · 需保命或冻结', hint:'对策：冻结拖过狂暴期，保命装防斩杀，爆发在狂暴前一鼓作气', enrage:0.4 },
+    poison:   { label:'攻击附带中毒 · 需净化', hint:'对策：自动用药开「净化」，毒免疫套装，净化药水常驻快捷栏', poison:1 },
+    guard:    { label:'守卫 · 护盾 + 回血', hint:'对策：真伤打穿护盾+灼烧压回血，爆发集中一轮，掉落料理记得补', aegis:1.6, regen:0.4, hpMul:1.15 },
+    boss:     { label:'区域守卫 · 护盾 + 回血', hint:'对策：真伤打穿护盾+灼烧压回血，带保命装防爆发，掉落料理记得补', aegis:1.6, regen:0.4, hpMul:1.15 },
+    crown:    { label:'塔冠 · 护盾/回血/吸血/反伤/狂暴', hint:'对策：真伤+灼烧+保命+净化全配，轮回强度+自动用药+极限套装再来挑战', aegis:1.8, regen:0.35, drain:0.15, thorns:0.10, enrage:0.4, hpMul:1.15 }
   };
   var FOE_SEQ = ['bulwark','aegis','assassin','regen','thorns','drain','enrage','poison','bulwark','aegis'];
   function traitForFloor(i) {
@@ -5929,7 +5929,9 @@
   function foePoisonTick(e, b) { if (e.foePoison && b) { b.poison = 3; b.log.push('中毒 · 3 回合'); } }
   function foeTraitBadge(t) {
     if (!t || t === 'none' || !FOE_TRAITS[t]) return '';
-    return '<span class="foe-trait">' + esc(FOE_TRAITS[t].label) + '</span>';
+    var tr = FOE_TRAITS[t];
+    var hint = tr.hint ? '<div class="foe-hint">' + esc(tr.hint) + '</div>' : '';
+    return '<span class="foe-trait">' + esc(tr.label) + '</span>' + hint;
   }
 
   var equipped = {};
@@ -12157,7 +12159,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.9.103';
+  var LS_VER = '2026.12.9.104';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {

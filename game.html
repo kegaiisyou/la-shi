@@ -3686,6 +3686,8 @@
   .tw-tag.guard { color: #B23A2A; background: rgba(210,80,50,.13); }
   .tw-num { font-size: 9.5px; color: var(--ink3); margin-top: 2px; font-variant-numeric: tabular-nums; }
   .foe-trait { display: inline-block; font-size: 9px; line-height: 1.45; color: #B23A2A; background: rgba(210,80,50,.10); border: 1px solid rgba(210,80,50,.30); border-radius: 6px; padding: 1px 5px; margin-top: 3px; }
+  .foe-hint { font-size: 9px; line-height: 1.5; color: #3F7A3F; background: rgba(72,140,72,.07); border-left: 2px solid rgba(72,140,72,.45); border-radius: 0 4px 4px 0; padding: 2px 6px; margin-top: 3px; }
+  .tw-row .foe-hint { white-space: normal; }
   .tw-drop { font-size: 9px; color: var(--ink3); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tw-act { flex: none; width: 58px; text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
   .tw-cost { font-size: 9px; color: var(--ink3); }
@@ -5071,7 +5073,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.9.103</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.9.104</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -5216,9 +5218,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.9.103.js"></script>
-<script src="cloud.2026.12.9.103.js"></script>
-<script src="game.2026.12.9.103.js"></script>
+<script src="config.2026.12.9.104.js"></script>
+<script src="cloud.2026.12.9.104.js"></script>
+<script src="game.2026.12.9.104.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {
