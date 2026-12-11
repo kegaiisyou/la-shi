@@ -129,6 +129,9 @@ window.LS_CONFIG = {
     BANNER: { IMAGE: '', LINK: '', TEXT: '' },
     INTERSTITIAL: { EVERY: 0, IMAGE: '', LINK: '', TEXT: '', TITLE: '赞助', CLOSE_TEXT: '跳过' },
     OPEN: { IMAGE: '', LINK: '', TEXT: '', TITLE: '赞助', CLOSE_TEXT: '跳过', ONCE_PER_SESSION: true },
-    REVIVE: { IMAGE: '', LINK: '', TEXT: '', TITLE: '赞助', CLOSE_TEXT: '继续游戏' }
+    REVIVE: { IMAGE: '', LINK: '', TEXT: '', TITLE: '赞助', CLOSE_TEXT: '继续游戏' },
+    /* .110 激励视频：微信小游戏流量主广告位 ID。留空=H5演示模式；填了且在小游戏环境=真实广告 */
+    REWARD_ENABLED: true,
+    REWARD_UNITS: { wish: '', idle: '', revive: '', signin: '' }
   }
 };

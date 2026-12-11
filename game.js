@@ -126,10 +126,11 @@
   function taskTabBadge(id) {
     var st = { signin:{i:'star',tone:'gold'}, novice:{i:'chick',tone:'green'},
                main:{i:'tower',tone:'slate'}, daily:{i:'task',tone:'amber'},
-               ach:{i:'star',tone:'gold'}, weekly:{i:'rocket',tone:'green'} }[id] || {i:'task',tone:'amber'};
+               ach:{i:'star',tone:'gold'}, weekly:{i:'rocket',tone:'green'},
+               reward:{i:'wish',tone:'gold'} }[id] || {i:'task',tone:'amber'};
     return uiBadge(ICONS[st.i], st.tone, 'tab-badge') +
       ((id === 'signin' && signinReady()) || (id === 'ach' && achReadyCount() > 0) ||
-       (id === 'weekly' && weeklyReadyCount() > 0) ? '<i class="task-tab-dot"></i>' : '');
+       (id === 'weekly' && weeklyReadyCount() > 0) || (id === 'reward' && rewardReadyCount() > 0) ? '<i class="task-tab-dot"></i>' : '');
   }
 
   /* ============================================================
@@ -1083,6 +1084,32 @@
   var craftPlan = { rid: null, left: 0, done: 0 };
   /* 七日签到：累计签到（不要求连续），每天一次 */
   var signin = { last: '', days: 0 };
+
+  /* .110 激励视频变现：统一激励位 + 每日防刷（平台适配层在广告区） */
+  var REWARD_SLOTS = [
+    { id:'wish',   icon:'wish',  name:'免费结伴',  desc:'看一段视频，免费结伴 1 次（不花璀璨）', limit:3 },
+    { id:'idle',   icon:'heap',  name:'挂机加成',  desc:'看一段视频，领取 10 分钟挂机产出',      limit:3 },
+    { id:'revive', icon:'flask', name:'战斗复活',  desc:'看一段视频，领取复活药水 ×1',           limit:2 },
+    { id:'signin', icon:'star',  name:'签到翻倍',  desc:'今日已签到时，看一段视频再领一份奖励',  limit:1 }
+  ];
+  var rewardDaily = { day:'', used:{} };  /* { day:YYYY-MM-DD, used:{ slot:n } } 跨天自动清零 */
+  function rewardSlot(id) { var s = null; REWARD_SLOTS.forEach(function (x) { if (x.id === id) s = x; }); return s; }
+  function rewardAdEnsureDay() {
+    var k = todayKey();
+    if (rewardDaily.day !== k) { rewardDaily.day = k; rewardDaily.used = {}; }
+  }
+  function rewardAdLeft(id) {
+    rewardAdEnsureDay();
+    var s = rewardSlot(id), lim = s ? s.limit : 0;
+    return Math.max(0, lim - clampInt(rewardDaily.used[id] || 0, 0, lim));
+  }
+  function rewardReadyCount() {
+    rewardAdEnsureDay();
+    var n = 0;
+    REWARD_SLOTS.forEach(function (s) { if (rewardAdLeft(s.id) > 0) n++; });
+    return n;
+  }
+
   /* .109 成就墙：永久成就领取记录；周常：按自然周重置，进度用「本周基线差值」算，零埋点 */
   var achClaimed = {};
   var WEEK_BASE_KEYS = ['craft', 'battle', 'exploreKills', 'bossRepeat', 'towerBest', 'wish'];
@@ -1530,6 +1557,52 @@
       addItem(k, r.items[k]);
       var d = bagItemDef(k); toast('获得 ' + (d ? d.name : k) + ' ×' + r.items[k]);
     });
+  }
+
+  /* .110 激励视频发奖：只发放，不计数（计数在播放完成回调里 rewardAdConsume）；返回实际发放描述 */
+  function rewardGrant(slotId) {
+    rewardAdEnsureDay();
+    if (rewardAdLeft(slotId) <= 0) return null;   /* 当日次数已用完，防刷 */
+    if (slotId === 'wish') {
+      var res = wishRollOne(false);
+      if (!playWishReveal([res], 1, 0)) {
+        renderWishPanel(); renderBagPanel(); renderSkins(); renderEquipPanel();
+        toast('免费结伴 · 最高 ' + wishPoolOf(wishBestRarity([res])).name);
+      }
+      return '结伴 ×1';
+    }
+    if (slotId === 'idle') {
+      var perMin = Math.max(0, numOf(idleSummary().perMin));
+      var made = Math.max(1, Math.round(perMin * 10));     /* 10 分钟挂机产出 */
+      var before = toilet; addToilet(made, curSkin);
+      var actual = toilet - before;
+      render(); renderBagPanel(); renderLive();
+      return '挂机产出 +' + fmt(actual) + ' 坨' + (actual < made ? '（容器已满，部分未计）' : '');
+    }
+    if (slotId === 'revive') {
+      addItem('potion_revive', 1);
+      renderBagPanel(); renderEquipPanel();
+      return '复活药水 ×1';
+    }
+    if (slotId === 'signin') {
+      if (signin.last !== todayKey() || signin.days < 1) return '__NEED_SIGNIN__';
+      var i = Math.min(7, Math.max(1, signin.days)) - 1;
+      var rw = SIGNIN_DAYS[i] && SIGNIN_DAYS[i].reward;
+      if (!rw) return null;
+      /* 翻倍只发资源类奖励，不重复发皮肤/新手套（避免破坏收集进度） */
+      applyReward({ brilliant: rw.brilliant || 0, raw: rw.raw || 0, items: rw.items || null });
+      return '签到奖励 ×2';
+    }
+    return null;
+  }
+  /* 播放完成后调用：扣当日次数 + 落盘。与发奖分离，方便真机探针与防刷 */
+  function rewardAdConsume(slotId) {
+    rewardAdEnsureDay();
+    var s = rewardSlot(slotId);
+    if (!s || rewardAdLeft(slotId) <= 0) return false;
+    rewardDaily.used[slotId] = clampInt((rewardDaily.used[slotId] || 0) + 1, 0, s.limit);
+    persist();
+    return true;
   }
   function grantQuest(t) {
     if (questClaimed[t.id] || questProgress(t) < t.goal) return false;
@@ -6479,6 +6552,12 @@
           /* 老档不补发前面几天的签到，从第 1 天开始，避免开局白拿一堆 */
           signin.days = 0; signin.last = '';
         }
+        /* .110 激励视频每日用量：非今天一律清零，防改本地时间刷奖励 */
+        rewardDaily = { day: '', used: {} };
+        if (o.rad && typeof o.rad === 'object' && o.rad.day === todayKey() && o.rad.used && typeof o.rad.used === 'object') {
+          rewardDaily.day = o.rad.day;
+          REWARD_SLOTS.forEach(function (s) { rewardDaily.used[s.id] = clampInt(o.rad.used[s.id], 0, s.limit); });
+        }
         achClaimed = {};
         if (o.ach && typeof o.ach === 'object') {
           ACH_DEFS.forEach(function (a) { if (o.ach[a.id]) achClaimed[a.id] = true; });
@@ -6667,6 +6746,7 @@
       brilliant: brilliant, acquired: skinGranted, quests: questClaimed,
       life: { craft: lifeCraft, battle: lifeBattle, exploreKills: lifeExploreKills, bossRepeat: lifeBossRepeat, autoMs: lifeAutoMs },
       sg: { last: signin.last, days: signin.days },
+      rad: { day: rewardDaily.day, used: rewardDaily.used },
       ach: achClaimed, wk: weekly, rgmV: 1,
       towerClimb: true, towerBest: towerBest, towerStars: towerStars, towerCleared: towerCleared, towerFight: towerFightSnap(),
       explore: { pro: exploreData.progress, kills: exploreData.kills, boss: exploreData.boss, gather: exploreData.gather,
@@ -7898,6 +7978,7 @@
     skinGranted = null; brilliant = 0; questClaimed = {}; curSkin = 'classic'; spiritOn = true;
     lifeCraft = 0; lifeBattle = 0; lifeExploreKills = 0; lifeBossRepeat = 0; lifeAutoMs = 0;
     signin = { last: '', days: 0 };
+    rewardDaily = { day: '', used: {} };
     achClaimed = {}; weekly = freshWeekly();
     clearTutDone();
     tutReplay = false;
@@ -10695,7 +10776,7 @@
 
   var taskCat = 'novice';
   var TASK_CATS = [{ id:'signin', name:'七日签到' }, { id:'novice', name:'新手任务' }, { id:'main', name:'主线任务' }, { id:'daily', name:'每日任务' },
-    { id:'weekly', name:'周常活动' }, { id:'ach', name:'成就墙' }];
+    { id:'weekly', name:'周常活动' }, { id:'ach', name:'成就墙' }, { id:'reward', name:'看视频领奖' }];
   function taskRewardLabel(t) {
     var r = t.reward, parts = [];
     if (r.skin) parts.push('赠送 ' + charName(r.skin));
@@ -10712,6 +10793,7 @@
     if (cat === 'signin') return signinReady() ? 1 : 0;
     if (cat === 'ach') return achReadyCount();
     if (cat === 'weekly') return weeklyReadyCount();
+    if (cat === 'reward') return rewardReadyCount();
     if (cat === 'daily') {
       ensureDaily();
       return dailyPlan().filter(function (t) { return !daily.claimed[t.id] && dailyProgress(t) >= t.goal; }).length;
@@ -10781,10 +10863,33 @@
       return '<button type="button" data-task-cat="' + c.id + '"' + (taskCat === c.id ? ' class="on"' : '') + '>' + taskTabBadge(c.id) + '<span>' + c.name + '</span></button>';
     }).join('') + '</div>';
     var readyAll = taskReadyCountForCat(taskCat);
-    if (taskCat !== 'signin' && readyAll > 1) {
+    if (taskCat !== 'signin' && taskCat !== 'reward' && readyAll > 1) {
       html += '<button type="button" class="task-claim-all" data-claim-all="' + taskCat + '">领取全部 · ' + readyAll + ' 个</button>';
     }
-    if (taskCat === 'ach') {
+    if (taskCat === 'reward') {
+      rewardAdEnsureDay();
+      var isWx = hasWxRewardAd();
+      html += '<div class="daily-hero reward-hero"><div><b>看视频领奖 · 每日福利</b>' +
+        '<span>' + (isWx ? '完整观看视频后发放奖励' : '演示模式：模拟观看，可完整体验领取流程') + ' · 各奖励每日限量，次日刷新</span></div>' +
+        '<span>' + rewardReadyCount() + ' / ' + REWARD_SLOTS.length + '</span></div>';
+      REWARD_SLOTS.forEach(function (s) {
+        var left = rewardAdLeft(s.id), used = clampInt(rewardDaily.used[s.id] || 0, 0, s.limit);
+        var note = s.id === 'signin' && (signin.last !== todayKey() || signin.days < 1) ? '需先完成今日签到' :
+          (left <= 0 ? '今日已领完' : '今日还可领 ' + left + ' 次');
+        html += '<div class="reward-card' + (left <= 0 ? ' out' : '') + '">' +
+          '<div class="reward-top">' + uiBadge(s.icon, s.tone, 'reward-badge') +
+          '<div class="reward-main"><b>' + s.name + '</b><span>' + s.desc + '</span>' +
+          '<i class="reward-prog">' + note + ' · 今日 ' + used + '/' + s.limit + '</i></div>' +
+          '<button type="button" class="primary" data-reward="' + s.id + '"' +
+          (left <= 0 ? ' disabled' : '') + '>' + (left <= 0 ? '已领完' : '看视频') + '</button></div>' +
+          '<div class="reward-pips">' + Array.apply(null, { length: s.limit }).map(function (_, i) {
+            return '<i' + (i < used ? ' class="got"' : '') + '></i>';
+          }).join('') + '</div></div>';
+      });
+      html += '<div class="panel-note">奖励由广告观看解锁。' +
+        (isWx ? '当前为微信小游戏，将播放真实激励视频。' : '当前为H5演示模式，接入广告位后自动切换真实视频。') +
+        ' 未看完不计奖励。</div>';
+    } else if (taskCat === 'ach') {
       var got = ACH_DEFS.filter(function (a) { return achClaimed[a.id]; }).length;
       html += '<div class="daily-hero ach-hero"><div><b>成就墙 · 传奇履历</b>' +
         '<span>一次性成就，达成即可领奖；永久保留</span></div><span>' + got + ' / ' + ACH_DEFS.length + '</span></div>';
@@ -10908,6 +11013,15 @@
     if (gs) { taskCat = 'signin'; renderTaskPanel(); return; }
     var cat = e.target.closest ? e.target.closest('[data-task-cat]') : null;
     if (cat) { taskCat = cat.getAttribute('data-task-cat'); renderTaskPanel(); return; }
+    var rb = e.target.closest ? e.target.closest('[data-reward]') : null;
+    if (rb) {
+      var rid = rb.getAttribute('data-reward');
+      rewardAdPlay(rid, function (ok, msg) {
+        toast((ok ? '领取成功 · ' : '') + msg);
+        renderTaskPanel();
+      });
+      return;
+    }
     var ac = e.target.closest ? e.target.closest('[data-ach-cat]') : null;
     if (ac) { achCat = ac.getAttribute('data-ach-cat'); renderTaskPanel(); return; }
     var ab = e.target.closest ? e.target.closest('[data-ach]') : null;
@@ -12576,7 +12690,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.9.109';
+  var LS_VER = '2026.12.9.110';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -12991,6 +13105,12 @@
     if (d.sg && typeof d.sg === 'object') {
       signin.last = typeof d.sg.last === 'string' ? d.sg.last : '';
       signin.days = clampInt(d.sg.days, 0, 7);
+    }
+    /* .110 激励视频每日用量：仅当天的用量才认，跨天/云端旧档自动重置 */
+    rewardDaily = { day: '', used: {} };
+    if (d.rad && typeof d.rad === 'object' && d.rad.day === todayKey() && d.rad.used && typeof d.rad.used === 'object') {
+      rewardDaily.day = d.rad.day;
+      REWARD_SLOTS.forEach(function (s) { rewardDaily.used[s.id] = clampInt(d.rad.used[s.id], 0, s.limit); });
     }
     achClaimed = {};
     if (d.ach && typeof d.ach === 'object') {
@@ -14202,6 +14322,104 @@
   }
   $('adClose').onclick = adDismiss;
   $('adOverlay').addEventListener('click', function (e) { if (e.target === this) adDismiss(); });
+
+  /* ============================================================
+     12.7 .110 激励视频变现：平台适配层
+     微信小游戏环境 → wx.createRewardedVideoAd（isEnded 才发奖）
+     普通 H5 → 演示模式（倒计时完成后才能领取，防秒点）
+     账号/广告位到位后：config.js 配 ADS.REWARD_UNITS + ADS.REWARD_ENABLED 即可切真实
+     ============================================================ */
+  var REWARD_UNITS = ADS.REWARD_UNITS || {};       /* { wish:'adunit-...', ... } */
+  var REWARD_ENABLED = ADS.REWARD_ENABLED !== false;  /* 演示/真实广告总开关 */
+  var wxRewardAds = {};                             /* slotId -> wx rewardedVideoAd 实例 */
+  function hasWxRewardAd() {
+    return typeof wx !== 'undefined' && wx && typeof wx.createRewardedVideoAd === 'function';
+  }
+  function wxRewardAdFor(slotId) {
+    if (!hasWxRewardAd()) return null;
+    if (wxRewardAds[slotId]) return wxRewardAds[slotId];
+    var unitId = REWARD_UNITS[slotId];
+    if (!unitId) return null;                       /* 没配广告位就不走真实，避免报错 */
+    try {
+      var ad = wx.createRewardedVideoAd({ adUnitId: unitId });
+      wxRewardAds[slotId] = ad;
+      return ad;
+    } catch (e) { return null; }
+  }
+  var rewardDemoTimer = null;
+  function rewardDemoClose() {
+    if (rewardDemoTimer) { clearInterval(rewardDemoTimer); rewardDemoTimer = null; }
+    var ov = $('rewardOverlay'); if (ov) ov.classList.remove('show');
+  }
+  function rewardDemoPlay(slot, onComplete) {
+    var ov = $('rewardOverlay'); if (!ov) { onComplete(false); return; }
+    var name = $('rewardDemoName'), tip = $('rewardDemoTip'), btn = $('rewardDemoClaim');
+    if (name) name.textContent = slot.name;
+    if (tip) tip.textContent = '视频播放中 · 请稍候';
+    if (btn) { btn.disabled = true; btn.textContent = '播放中…'; }
+    ov.classList.add('show');
+    var sec = 5;                                    /* 演示观看时长，防秒点 */
+    if (tip) tip.textContent = '视频播放中 · ' + sec + ' 秒后可领取';
+    rewardDemoTimer = setInterval(function () {
+      sec--;
+      if (sec > 0) { if (tip) tip.textContent = '视频播放中 · ' + sec + ' 秒后可领取'; return; }
+      clearInterval(rewardDemoTimer); rewardDemoTimer = null;
+      if (tip) tip.textContent = '观看完成 · 可以领取了';
+      if (btn) { btn.disabled = false; btn.textContent = '领取奖励'; }
+    }, 1000);
+    btn.onclick = function () {
+      if (btn.disabled) return;
+      rewardDemoClose();
+      onComplete(true);
+    };
+  }
+  /* 统一入口：播放激励视频；只有确认看完才回调 credited=true */
+  function rewardAdPlay(slotId, onDone) {
+    var slot = rewardSlot(slotId);
+    if (!slot || !REWARD_ENABLED) { onDone(false, '暂不可用'); return; }
+    if (rewardAdLeft(slotId) <= 0) { onDone(false, '今日次数已用完，明天再来'); return; }
+    /* 签到翻倍前置：今天必须已签到 */
+    if (slotId === 'signin' && (signin.last !== todayKey() || signin.days < 1)) {
+      onDone(false, '今天还没签到，先领签到再来翻倍'); return;
+    }
+    var finish = function (credited) {
+      if (!credited) { onDone(false, '未看完视频，奖励未发放'); return; }
+      if (!rewardAdConsume(slotId)) { onDone(false, '今日次数已用完'); return; }
+      var got = rewardGrant(slotId);
+      if (got === '__NEED_SIGNIN__') { onDone(false, '今天还没签到，先领签到再来翻倍'); return; }
+      if (!got) { onDone(false, '发放失败，请重试'); return; }
+      persist(); renderSkins(); renderBagPanel(); renderTaskPanel(); renderStatPanel(); renderLive(); updateRailTaskCount();
+      sfxUnlock();
+      onDone(true, got);
+    };
+    var ad = wxRewardAdFor(slotId);
+    if (ad) {
+      /* 微信小游戏真实激励视频 */
+      var closeHandler = null;
+      closeHandler = function (res) {
+        if (ad.offClose) ad.offClose(closeHandler);
+        finish(!!(res && res.isEnded));
+      };
+      if (ad.onClose) ad.onClose(closeHandler);
+      var p = ad.show();
+      if (p && typeof p.catch === 'function') {
+        p.catch(function () {
+          if (ad.load && typeof ad.load === 'function') {
+            var lp = ad.load();
+            if (lp && typeof lp.then === 'function') lp.then(function () { return ad.show(); })['catch'](function () {
+              if (ad.offClose && closeHandler) ad.offClose(closeHandler);
+              finish(false);
+            });
+          } else finish(false);
+        });
+      }
+    } else {
+      /* H5 演示模式 */
+      rewardDemoPlay(slot, finish);
+    }
+  }
+  $('rewardDemoCancel').onclick = rewardDemoClose;
+  $('rewardOverlay').addEventListener('click', function (e) { if (e.target === this) rewardDemoClose(); });
   (function () {
     var el = $('adBanner'), cfg = ADS.BANNER;
     if (!adValid(cfg)) { el.style.display = 'none'; return; }

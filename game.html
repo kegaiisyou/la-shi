@@ -4999,6 +4999,41 @@ try {
 .craft-lock { display:flex; align-items:center; gap:5px; margin:5px 0; padding:5px 7px; border-radius:8px; background:#FBEEDD; border:1px solid #EBC99A; color:#A55A18; font-size:10px; font-weight:700; }
 .craft-lock svg { width:13px; height:13px; flex:0 0 13px; }
 .craft-lock span { flex:1; min-width:0; }
+/* ===== .110 激励视频变现：看视频领奖 + 演示播放层 ===== */
+.reward-hero > span { font-size:18px; }
+.reward-card { padding:10px 12px; margin-bottom:9px; border:1px solid #EAD3AF; border-radius:12px; background:linear-gradient(180deg,#FFFDF8,#FBF3E6); }
+.reward-card.out { opacity:.6; background:#F6F1E9; }
+.reward-top { display:flex; align-items:center; gap:9px; }
+.reward-badge { width:34px; height:34px; flex:0 0 34px; }
+.reward-badge svg { width:20px; height:20px; }
+.reward-main { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.reward-main b { font-size:13px; color:var(--ink); }
+.reward-main span { font-size:10.5px; color:var(--ink2); line-height:1.4; }
+.reward-prog { font-style:normal; font-size:9.5px; color:#B0712B; }
+.reward-top > button { flex:none; padding:7px 11px; font-size:11px; border-radius:9px; }
+.reward-top > button:disabled { opacity:.55; }
+.reward-pips { display:flex; gap:4px; margin-top:8px; }
+.reward-pips i { flex:1; height:4px; border-radius:3px; background:#E7D3B3; }
+.reward-pips i.got { background:#C06A22; }
+/* 演示播放层：必须盖过任务中心的 menuOverlay（同为 .overlay z-index:200） */
+#rewardOverlay { z-index: 260; }
+.reward-demo-card { width:min(360px,92vw); text-align:center; }
+.reward-demo-card h2 { font-size:16px; margin:4px 0 12px; }
+.reward-demo-stage { position:relative; display:flex; align-items:center; justify-content:center; gap:9px; height:132px; margin-bottom:12px; border-radius:12px; background:linear-gradient(135deg,#2B2B33,#45454F); overflow:hidden; }
+.reward-demo-icon { width:52px; height:52px; display:flex; align-items:center; justify-content:center; border-radius:50%; background:rgba(255,255,255,.12); color:#FFE0AE; font-size:22px; padding-left:3px; }
+.reward-demo-bars { display:flex; align-items:flex-end; gap:3px; height:38px; }
+.reward-demo-bars i { width:4px; border-radius:2px; background:#F0B860; animation:rdBar 900ms ease-in-out infinite alternate; }
+.reward-demo-bars i:nth-child(1){ height:30%; animation-delay:0ms; }
+.reward-demo-bars i:nth-child(2){ height:70%; animation-delay:150ms; }
+.reward-demo-bars i:nth-child(3){ height:45%; animation-delay:300ms; }
+.reward-demo-bars i:nth-child(4){ height:90%; animation-delay:450ms; }
+.reward-demo-bars i:nth-child(5){ height:55%; animation-delay:600ms; }
+@keyframes rdBar { from { transform:scaleY(.5); } to { transform:scaleY(1); } }
+.reward-demo-badge { position:absolute; top:8px; right:8px; padding:2px 7px; border-radius:6px; background:rgba(0,0,0,.35); color:#FFE0AE; font-size:9px; }
+.reward-demo-tip { font-size:11.5px; color:var(--ink2); margin-bottom:10px; }
+.reward-demo-card .primary { width:100%; margin-bottom:7px; }
+.reward-demo-card .primary:disabled { opacity:.55; }
+.reward-demo-card .ghost { width:100%; }
 </style>
 
 <!-- 常驻行动队列：胶囊 + 展开面板；与队列页共用同一份 actionQueue -->
@@ -5025,6 +5060,21 @@ try {
     <a id="adLink"><img id="adImg" class="ad-pic" src="" alt="广告"></a>
     <div id="adText" class="ad-txt"></div>
     <button id="adClose" class="primary">跳过</button>
+  </div>
+</div>
+
+<!-- .110 激励视频：H5 演示播放层（微信小游戏环境自动改用原生激励视频） -->
+<div class="overlay" id="rewardOverlay">
+  <div class="card reward-demo-card">
+    <h2 id="rewardDemoName">看视频领奖</h2>
+    <div class="reward-demo-stage">
+      <div class="reward-demo-icon">▶</div>
+      <div class="reward-demo-bars"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="reward-demo-badge">演示模式</div>
+    </div>
+    <div id="rewardDemoTip" class="reward-demo-tip">视频播放中 · 5 秒后可领取</div>
+    <button id="rewardDemoClaim" class="primary" disabled>播放中…</button>
+    <button id="rewardDemoCancel" class="ghost">放弃观看</button>
   </div>
 </div>
 
@@ -5127,7 +5177,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.9.109</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.9.110</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -5163,7 +5213,7 @@ try {
     <h2><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:5px"><path d="M12 20.2C12 20.2 4.2 15.4 4.2 10.2A3.9 3.9 0 0 1 12 8.6 3.9 3.9 0 0 1 19.8 10.2C19.8 15.4 12 20.2 12 20.2Z"/></svg>支持一下</h2>
     <div class="support-note" id="supportNote"></div>
     <div id="supportBody"></div>
-    <div class="support-tip">游戏免费、无广告。你的支持就是更新的动力。</div>
+    <div class="support-tip">游戏免费、无强制广告。看视频可领每日福利，你的支持就是更新的动力。</div>
     <button id="supportClose" class="close">关闭</button>
   </div>
 </div>
@@ -5272,9 +5322,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.9.109.js"></script>
-<script src="cloud.2026.12.9.109.js"></script>
-<script src="game.2026.12.9.109.js"></script>
+<script src="config.2026.12.9.110.js"></script>
+<script src="cloud.2026.12.9.110.js"></script>
+<script src="game.2026.12.9.110.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {
