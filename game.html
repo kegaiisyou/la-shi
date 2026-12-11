@@ -3685,6 +3685,7 @@
   }
   .tw-tag.guard { color: #B23A2A; background: rgba(210,80,50,.13); }
   .tw-num { font-size: 9.5px; color: var(--ink3); margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .foe-trait { display: inline-block; font-size: 9px; line-height: 1.45; color: #B23A2A; background: rgba(210,80,50,.10); border: 1px solid rgba(210,80,50,.30); border-radius: 6px; padding: 1px 5px; margin-top: 3px; }
   .tw-drop { font-size: 9px; color: var(--ink3); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tw-act { flex: none; width: 58px; text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
   .tw-cost { font-size: 9px; color: var(--ink3); }
@@ -4444,6 +4445,21 @@ button.eq-info:active { box-shadow: none; }
   .quick-count { font-size: 8.5px; color: #A98352; }
   .quick-use { position: absolute; right: 5px; bottom: 6px; padding: 3px 7px; border-radius: 9px;
     font-size: 8.5px; box-shadow: none; background: #8A5B2C; }
+  /* 自动用药预设 */
+  .arx { margin-top: 8px; padding: 8px 9px 9px; border-radius: 12px; background: #FFFDF8; border: 1px dashed #E4C98E; }
+  .arx.on { background: #FFF8EA; border-style: solid; border-color: #DDBD83; }
+  .arx-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 7px; }
+  .arx-head b { font-size: 11px; color: #6B4222; }
+  .arx-head span { font-size: 8.5px; color: #9A7A50; flex: 1; min-width: 120px; }
+  .arx-toggle { padding: 3px 10px; border-radius: 10px; font-size: 9.5px; font-weight: 800;
+    background: #EADFC8; color: #8A7350; box-shadow: none; }
+  .arx-toggle.on { background: #8A5B2C; color: #FFF6E4; }
+  .arx-row { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+  .arx-row em { font-size: 9px; font-style: normal; font-weight: 800; color: #A77B49; }
+  .arx-row small { font-size: 8.5px; color: #A98352; }
+  .arx-chip { padding: 3px 8px; border-radius: 9px; font-size: 9px; font-weight: 700;
+    color: #8A7350; background: #F5ECD9; border: 1px solid #E7D2AD; box-shadow: none; }
+  .arx-chip.on { color: #6B4222; background: #FFE7BB; border-color: #DDBD83; }
   .quick-pick { margin-top: 7px; padding: 8px; border-radius: 12px; background: #FFF8EA; border: 1px solid #E4C98E; }
   .quick-pick-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
   .quick-pick-head b { font-size: 11px; color: #6B4222; }
@@ -5050,7 +5066,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.9.101</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.9.102</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -5195,9 +5211,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.9.101.js"></script>
-<script src="cloud.2026.12.9.101.js"></script>
-<script src="game.2026.12.9.101.js"></script>
+<script src="config.2026.12.9.102.js"></script>
+<script src="cloud.2026.12.9.102.js"></script>
+<script src="game.2026.12.9.102.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {

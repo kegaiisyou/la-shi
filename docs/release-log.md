@@ -5,8 +5,8 @@
 
 ## 关键地址（当前生效）
 - 游戏短地址：`https://kegaiisyou.github.io/la-shi/`
-- 游戏本体（当前线上）：`https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.9.101.html`
-- **当前线上版本：v2026.12.9.101**（以线上 `version.json` 为准）
+- 游戏本体（当前线上）：`https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.9.102.html`
+- **当前线上版本：v2026.12.9.102**（以线上 `version.json` 为准）
 - 交接文档：`docs/AI-交接文档.md`（当前状态、接口、发版、技术债）
 - 后端：Supabase（ref `onzuouiehptrgpzsdsrt`，新加坡区域）；静态托管仍在 CloudBase
 - 豆包笔记体系：本仓库 `docs/vault/`（总览/版本/联机/数据/踩坑/待办 六篇，仅历史参考，已落后于 `.86`）
@@ -780,3 +780,14 @@
 - **实现要点**：`equipBonus()` 收集激活 proc（同类只取最大值，不叠加，护平衡）；三处战斗入口的活跃两处（`startEncounter`/`towerEnter`）注入 `procInit()`；`battleTick` 与 `battleGroupTick` 双循环接入出手后/受击/回合末/保命/冻结判定。数值保守（保命 ≤25% 血、真伤 1–2% 血、追击 15–30% 攻击），不改变 `.99/.100` 的塔层实测结论。
 - **UI**：套装图鉴每套显示「✦ 独特机制」标签（激活态高亮），装备面板当前套装激活 proc 时展示机制说明；新增对应样式。
 - 新增 `tests/set-proc.test.mjs`（12 项：38 套覆盖 / 类型合法 / 收集取最大值 / 双循环接入 / 暴击必中 / 掉落结算 / UI 展示）；全量 **147/147** 全绿。真机探针逐项验证 12 种 proc 运行时逻辑 12/12 PASS、0 pageerror，多 proc 混合战斗无崩溃。
+
+## v2026.12.9.102 · 战斗生态统筹：机制怪物 + 塔层重构 + 轮回联动 + 自动用药预设 + 经济闭环
+- **设计原则**：按「总体系统统筹」一次性摸清战斗/怪物/搭配维度/轮回/经济五条线，先数值推演标定再落地，不单独改某一子系统。用真实浏览器读权威战力（沿用 `.101` 探针）对撞候选曲线与机制怪，固定种子多次取样。
+- **机制怪物公共底座**：新增 `FOE_TRAITS`（12 类含 `none`）与 `traitForFloor`，挑战塔 / 地图野怪 / 守卫共用一套 trait。类型：`bulwark` 超级肉盾、`assassin` 每4回合爆发秒杀型、`aegis` 每回合护盾、`drain` 吸血、`regen` 每回合回血、`thorns` 反伤、`enrage` 半血狂暴、`poison` 附带中毒、`guard`/`boss` 守卫、`crown` 塔冠多机制合一。
+- **关键机制缺陷修正**：护盾/回血初版按「敌人最大生命百分比」计算，会随三次方血量曲线爆炸，到约 80 层形成**无解墙**（参数扫描怎么调都卡在 79/89 层）。改为**以敌人 atk 为基准**（平方曲线，同源可控），才让「需要针对性搭配打穿」成立而非死墙。`foeTraitInit/foeShieldRefresh/foeShieldAbsorb/foeRegenTick/foeThornsTick/foeDrainTick/foeEnrageAtk` 接入 `battleTick` 与 `battleGroupTick` 双循环，战斗面板/塔层列表/图鉴均显示机制标签。
+- **塔层曲线重构**：起始血/攻抬高（`hp=120+0.075i³`、`atk=8+0.08i²`）收紧前 30 层偏松；70 层起高压段（`TOWER_HI_HP=0.2`、`TOWER_HI_ATK=0.1`，按 t² 渐进）；100 层塔冠额外 ×1.35 血 / ×1.18 攻。前 9 层为纯数值教学期，第 10 层起才有机制怪。
+- **数值标定结论**：Lv20/45/70 中位通关 36/56/83 层；满配 Lv90 均衡/生存流约 99 层、无 proc 约 93 层；**100 层普通满配过不了，轮回 + 自动用药 + 极限搭配可破**——达成「勉强到 99 层、100 层需要更强力度」的目标，且不是绝对无解墙。
+- **轮回联动**：新增 `towerFloorRuntime(i)` 运行时副本，每次转生塔层额外 +10%（`TOWER_RB_PER=0.10`），略低于轮回给玩家的增强，保证轮回有净收益但塔不会被碾压。`baseHp/baseAtk` 记录用于狂暴/回血判定。
+- **自动用药预设**：`autoPotion`（开关 / 回血线 35-55-75% / 净化 / 补蓝 / 开场增益）+ `autoPotionTick`（每回合按战况触发，silent 模式不刷 toast）。本地读档、云合并（跟随较新主档整体继承）、云加载、SAVE_KNOWN_KEYS、自愈兜底、重置全部接线；装备面板快捷栏加 `arx` 预设开关与样式。修掉 `usePotionItem` 忽略传入战场、硬取全局 `towerBattle` 且 silent 仍弹 toast 的脆弱点（新增可选 `battle` 参数）。
+- **经济闭环收口**：核对 73 个 BAG_ITEMS 的产消，未发现死货币/卡死缺口（`res` 守恒 + `itemEarned/itemSpent` 已有覆盖）。但发现真实缺口：塔层/探索奖励只掉材料、不掉消耗品，而自动用药会持续消耗药水。新增 `TRAIT_DROP` + `battleConsumableDrop`：机制怪首通必掉**克制型药水**（教玩家这层该带什么）、分段守卫掉料理、重复刷仅 25% 概率防通胀，形成「打塔→补消耗→打更高层」闭环。
+- 新增 `tests/battle-ecosystem.test.mjs`（13 项），同步 `conservation.test.mjs`/`ui-economy.test.mjs` 断言；全量 **160/160** 全绿。真机探针 **20/20 PASS、0 pageerror**，含直接驱动双战斗循环打完机制怪战斗（单敌 6 回合胜 / 组队 5 回合胜）。

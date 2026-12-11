@@ -2479,12 +2479,58 @@
     });
     return out;
   })();
-  /* 挑战塔难度：100 层长线，按层号三次方抬血，攻击按平方抬；第 20 级才准进第一层 */
+  /* ===== 机制怪物：一套公共 trait，挑战塔 / 地图野怪 / 守卫共用 ===== */
+  /* 护盾与回血以「敌人 atk」为基准（平方曲线），不按三次方血量百分比，避免后段形成无解墙 */
+  var FOE_TRAITS = {
+    none:     { label:'' },
+    bulwark:  { label:'超级肉盾 · 高血高防', hpMul:1.35, defMul:1.5 },
+    assassin: { label:'秒杀型 · 每 4 回合爆发', atkMul:0.72, assassin:3.4 },
+    aegis:    { label:'每回合护盾 · 需真伤或爆发打穿', aegis:2.2 },
+    drain:    { label:'吸血 · 命中回血', drain:0.25 },
+    regen:    { label:'每回合回血 · 需灼烧或爆发', regen:0.6 },
+    thorns:   { label:'反伤 · 需撑血或护盾', thorns:0.12 },
+    enrage:   { label:'半血狂暴 · 需保命或冻结', enrage:0.4 },
+    poison:   { label:'攻击附带中毒 · 需净化', poison:1 },
+    guard:    { label:'守卫 · 护盾 + 回血', aegis:1.6, regen:0.4, hpMul:1.15 },
+    boss:     { label:'区域守卫 · 护盾 + 回血', aegis:1.6, regen:0.4, hpMul:1.15 },
+    crown:    { label:'塔冠 · 护盾/回血/吸血/反伤/狂暴', aegis:1.8, regen:0.35, drain:0.15, thorns:0.10, enrage:0.4, hpMul:1.15 }
+  };
+  var FOE_SEQ = ['bulwark','aegis','assassin','regen','thorns','drain','enrage','poison','bulwark','aegis'];
+  function traitForFloor(i) {
+    if (i < 9) return 'none';                 /* 前 9 层教学期，纯数值 */
+    if (i === 99) return 'crown';             /* 100 层塔冠：多机制合一 */
+    var zz = Math.floor(i / 10);
+    return (i % 10 === 9) ? (zz >= 6 ? 'boss' : 'guard') : FOE_SEQ[(i + zz) % FOE_SEQ.length];
+  }
+  /* 挑战塔难度：前段收紧（起始血/攻抬高）+ 70 层起高压段 + 100 层塔冠门槛 */
+  var TOWER_HI_FROM = 70, TOWER_HI_HP = 0.2, TOWER_HI_ATK = 0.1,
+      TOWER_CROWN_HP = 1.35, TOWER_CROWN_ATK = 1.18, TOWER_RB_PER = 0.10;
   TOWER_CLIMB.forEach(function (fl, i) {
-    fl.hp = Math.round((40 + 0.075 * i * i * i) * ENEMY_SCALE.hp);
-    fl.atk = Math.round((4 + 0.08 * i * i) * ENEMY_SCALE.atk);
-    fl.def = Math.round((1 + 0.55 * i) * ENEMY_SCALE.def);
+    var hp = 120 + 0.075 * i * i * i, atk = 8 + 0.08 * i * i, def = 1 + 0.55 * i;
+    if (i >= TOWER_HI_FROM) {
+      var t = (i - TOWER_HI_FROM) / (99 - TOWER_HI_FROM);
+      hp *= 1 + TOWER_HI_HP * t * t; atk *= 1 + TOWER_HI_ATK * t * t;
+    }
+    if (i === 99) { hp *= TOWER_CROWN_HP; atk *= TOWER_CROWN_ATK; }
+    fl.hp = Math.round(hp * ENEMY_SCALE.hp);
+    fl.atk = Math.round(atk * ENEMY_SCALE.atk);
+    fl.def = Math.round(def * ENEMY_SCALE.def);
+    fl.trait = traitForFloor(i);
+    var tr = FOE_TRAITS[fl.trait] || {};
+    if (tr.hpMul) fl.hp = Math.round(fl.hp * tr.hpMul);
+    if (tr.atkMul) fl.atk = Math.round(fl.atk * tr.atkMul);
+    if (tr.defMul) fl.def = Math.round(fl.def * tr.defMul);
+    fl.traitLabel = tr.label || '';
   });
+  /* 运行时副本：叠加轮回补偿（每次转生 +10%，略低于玩家增强，轮回有净收益但塔不会被碾压） */
+  function towerFloorRuntime(i) {
+    var fl = TOWER_CLIMB[i]; if (!fl) return null;
+    var k = 1 + RB.n * TOWER_RB_PER;
+    var c = Object.assign({}, fl);
+    c.hp = Math.round(fl.hp * k); c.atk = Math.round(fl.atk * k); c.def = Math.round(fl.def * k);
+    c.baseHp = c.hp; c.baseAtk = c.atk;
+    return c;
+  }
   function towerFloorAt(i) { return TOWER_CLIMB[i] || TOWER_CLIMB[0]; }
   function towerZoneAt(i) { return TOWER_ZONES[Math.max(0, Math.min(TOWER_ZONES.length - 1, Math.floor(i / 10)))]; }
   /* ===== 怪物立绘：同一套圆润可爱的手绘风，用形状区分种类 ===== */
@@ -3710,12 +3756,26 @@
     if (variant === 'strong') scale *= 1.2;
     if (variant === 'weak') scale *= 0.78;
     var name = (variant === 'strong' ? '强·' : variant === 'weak' ? '弱·' : '') + m.name;
+    var trait = opts.trait || fieldTraitFor(m, opts);
+    var tr = FOE_TRAITS[trait] || {};
+    var hp = Math.max(1, Math.round(m.hp * scale * (tr.hpMul || 1)));
+    var atk = Math.max(1, Math.round(m.atk * scale * (tr.atkMul || 1)));
+    var def = Math.max(0, Math.round(m.def * scale * (tr.defMul || 1)));
     return {
       mi: mi, name: name, art: m.art, tint: m.tint, tag: opts.tag || '',
-      maxHp: Math.max(1, Math.round(m.hp * scale)), hp: Math.max(1, Math.round(m.hp * scale)),
-      atk: Math.max(1, Math.round(m.atk * scale)), def: Math.max(0, Math.round(m.def * scale)),
-      skill: opts.skill || m.skill, usedBurst: false, variant: variant
+      maxHp: hp, hp: hp, baseHp: hp, atk: atk, def: def,
+      skill: opts.skill || m.skill, usedBurst: false, variant: variant,
+      trait: trait, traitLabel: tr.label || ''
     };
+  }
+  /* 地图机制怪：前两张图留作教学期，之后按怪物索引轮换；BOSS/精英固定带机制 */
+  function fieldTraitFor(m, opts) {
+    var a = m.arena || 0, tag = opts.tag || '';
+    if (tag === 'BOSS') return 'boss';
+    if (a < 2 && tag !== '精英') return 'none';
+    var keys = ['aegis','regen','drain','thorns','enrage','poison','bulwark','assassin'];
+    var idx = ((a * 4 + 1) + (tag === '精英' ? 3 : a)) % keys.length;
+    return keys[idx];
   }
   function buildFieldEnemies(fIdx, opts) {
     var r = regionById(opts.region || exploreView) || null;
@@ -3755,6 +3815,7 @@
     exploreFightFrom = opts.region || exploreView;
     var enemies = buildFieldEnemies(fIdx, opts);
     if (!enemies.length) return;
+    enemies.forEach(foeTraitInit);
     var totalHp = 0, maxHp = 0;
     enemies.forEach(function (e) { totalHp += e.hp; maxHp += e.maxHp; });
     var title = opts.boss ? 'Boss 关 · ' + fl.name :
@@ -3882,10 +3943,11 @@
     var cost = getTowerTicketCost(fIdx);
     if (bagCount('towerkey') < cost) return toast('需要 ' + cost + ' 张挑战塔门票');
     takeItem('towerkey', cost);
-    var fl = TOWER_CLIMB[fIdx];
+    var fl = towerFloorRuntime(fIdx);
     var _eb = equipBonus();
     towerBattle = {
       floor: fIdx, floorObj: fl, name: fl.name, elite: !!fl.elite,
+      trait: fl.trait, traitLabel: fl.traitLabel, baseHp: fl.hp,
       maxHp: fl.hp, hp: fl.hp, atk: fl.atk, def: fl.def,
       boss: !!fl.boss,
       reward: fl.reward, rr: fl.rr, stars: fl.stars, skill: spiritSkill(curSkin),
@@ -3900,6 +3962,7 @@
       playerManaCostDown: _eb.manaCostDown || 0, manaRegen: _eb.manaRegen || 0, turn: 0
     };
     procInit(towerBattle, _eb.procs);
+    foeTraitInit(towerBattle);
     renderTowerPanel();
     towerTickStart();
     persist();
@@ -3968,6 +4031,8 @@
   }
   function battleGroupTick(b) {
     b.turn++;
+    foeShieldRefresh(b);
+    autoPotionTick(b);
     var alive = groupAlive(b);
     if (!alive.length) { b.hp = 0; battleWin(); return; }
     var e = alive[0];
@@ -3978,8 +4043,12 @@
     if (hit.burst) b.log.push('【' + sk.n + '】' + (hit.magic ? '魔法爆发 · 耗蓝 ' + hit.cost + '！' : '爆发！'));
     else if (sk && sk.t === 'burst') b.log.push('【' + sk.n + '】法力不足 · 普攻');
     if (e.skill && e.skill.t === 'guard') pDmg = Math.round(pDmg * 0.8);
+    pDmg = foeShieldAbsorb(e, pDmg, b);
     e.hp -= pDmg;
     b.log.push((hit.crit ? '暴击 · ' : '') + '你 → ' + e.name + ' ' + pDmg + '点伤害');
+    foeThornsTick(e, pDmg, b);
+    if (b.playerHp <= 0 && procLastStand(b)) b.log.push('套装保命 · 站了起来');
+    if (b.playerHp <= 0) { battleLose(); return; }
     if (sk && sk.t === 'leech') {
       var heal = Math.round(pDmg * sk.v);
       if (heal > 0) { b.playerHp = Math.min(b.playerMaxHp, b.playerHp + heal); b.log.push('【' + sk.n + '】回复 ' + heal); }
@@ -3990,12 +4059,13 @@
     if (e.hp <= 0) b.log.push(e.name + ' 倒下了');
     if (procTurnEnd(b)) { b.hp = groupHp(b); }
     if (!groupAlive(b).length) { b.hp = 0; procLoot(b); battleWin(); return; }
+    groupAlive(b).forEach(function (en) { foeRegenTick(en, b); });
 
     var alive2 = groupAlive(b);
     for (var i = 0; i < alive2.length; i++) {
       var en = alive2[i], es = en.skill || {};
       if (procFrozen(en)) { b.log.push('冻结 · ' + en.name + ' 跳过攻击'); continue; }
-      var eAtk = en.atk;
+      var eAtk = foeEnrageAtk(en, b);
       if (es.t === 'burst' && !en.usedBurst) { eAtk = Math.round(eAtk * 1.6); en.usedBurst = true; }
       var eDef = b.playerDef;
       if (es.t === 'splash') eDef = Math.round(eDef * 0.7);
@@ -4018,6 +4088,8 @@
           if (back > 0) b.log.push(en.name + ' 汲取 ' + back);
         }
         if (es.t === 'poison' && !b.procs.poisonImmune) b.poison = 3;
+        foeDrainTick(en, eDmg, b);
+        if (en.foePoison && !b.procs.poisonImmune) foePoisonTick(en, b);
         if (b.playerHp <= 0 && procLastStand(b)) b.log.push('套装保命 · 站了起来');
         if (b.playerHp <= 0) { battleLose(); return; }
       }
@@ -4040,6 +4112,8 @@
     var b = towerBattle;
     if (b.enemies) return battleGroupTick(b);
     b.turn++;
+    foeShieldRefresh(b);
+    autoPotionTick(b);
     var sk = b.skill || null;
     // Player attacks
     battleRegenMana(b);
@@ -4047,8 +4121,12 @@
     var pDmg = Math.round(hit.dmg * rbBattleSlay(b, null));
     if (hit.burst) b.log.push('【' + sk.n + '】' + (hit.magic ? '魔法爆发 · 耗蓝 ' + hit.cost + '！' : '爆发！'));
     else if (sk && sk.t === 'burst') b.log.push('【' + sk.n + '】法力不足 · 普攻');
+    pDmg = foeShieldAbsorb(b, pDmg, b);
     b.hp -= pDmg;
     b.log.push((hit.crit ? '暴击 · ' : '') + '你 → ' + b.name + ' ' + pDmg + '点伤害');
+    foeThornsTick(b, pDmg, b);
+    if (b.playerHp <= 0 && procLastStand(b)) b.log.push('套装保命 · 站了起来');
+    if (b.playerHp <= 0) { battleLose(); return; }
     if (sk && sk.t === 'leech') {
       var heal = Math.round(pDmg * sk.v);
       if (heal > 0) {
@@ -4064,17 +4142,20 @@
     procAfterStrike(b, b);
     if (procTurnEnd(b)) { /* 灼烧/龙息已在 procTurnEnd 内改 b.hp */ }
     if (b.hp <= 0) { procLoot(b); battleWin(); return; }
+    foeRegenTick(b, b);
     // Enemy attacks
     if (procFrozen(b)) { b.log.push('冻结 · ' + b.name + ' 跳过攻击'); }
     else {
-    var eAtk = b.atk;
-    if (sk && sk.t === 'atkdn') eAtk = Math.max(1, Math.round(b.atk * (1 - sk.v)));
+    var eAtk = foeEnrageAtk(b, b);
+    if (sk && sk.t === 'atkdn') eAtk = Math.max(1, Math.round(eAtk * (1 - sk.v)));
     var eDmg = Math.max(1, eAtk - b.playerDef + Math.floor(Math.random()*2));
     eDmg = Math.max(1, Math.round(eDmg * (1 - (b.playerDmgReduce || 0)) * potionGuardMul(b)));
     eDmg = procAbsorb(b, eDmg);
     b.playerHp -= eDmg;
     b.log.push(b.name + ' → 你 ' + eDmg + '点伤害');
     procRegen(b);
+    foeDrainTick(b, eDmg, b);
+    if (b.foePoison && !b.procs.poisonImmune) foePoisonTick(b, b);
     if (sk && sk.t === 'thorns' && b.hp > 0) {
       var refl = Math.round(eDmg * sk.v);
       b.hp -= refl;
@@ -4090,11 +4171,32 @@
     if (b.turn % 5 === 0) persist();
   }
 
+  /* 消耗品产出通道：机制怪首通掉「克制型」药水、分段守卫掉料理。
+     与自动用药预设配套，让「打塔 → 补消耗 → 打更高层」形成闭环，而非只靠炼金硬产。 */
+  var TRAIT_DROP = {
+    bulwark:'potion_crit', aegis:'potion_atk', assassin:'potion_guard', regen:'potion_swift',
+    thorns:'potion_heal', drain:'potion_thorns', enrage:'potion_guard', poison:'potion_antidote',
+    guard:'potion_magic', boss:'potion_magic', crown:'potion_luck'
+  };
+  function battleConsumableDrop(b, firstClear) {
+    var fi = typeof b.floor === 'number' ? b.floor : 0, got = [];
+    var tid = TRAIT_DROP[b.trait];
+    if (tid && bagDef(tid)) {
+      if (firstClear || b.explore) got.push(tid);       /* 首通必给，教会玩家「这层该带什么」 */
+      else if (Math.random() < 0.25) got.push(tid);    /* 重复刷只小概率，防药水通胀 */
+    }
+    if (firstClear && fi % 10 === 9) {
+      got.push(fi >= 60 ? 'dish_crown' : (fi >= 30 ? 'dish_ember' : 'dish_noodle'));
+    }
+    got.forEach(function (id) { addItem(id, 1); });
+    return got;
+  }
   function battleWin() {
     towerTickStop();
     lifeBattle = clampInt(lifeBattle + 1, 0, RES_MAX);
     var b = towerBattle;
     var fi = b.floor;
+    var firstClear = !b.explore && typeof fi === 'number' && fi >= 0 && !towerCleared[fi];
     if (!b.explore && typeof fi === 'number' && fi >= 0) {
       towerCleared[fi] = true;
       if (fi + 1 > towerBest) towerBest = fi + 1;
@@ -4105,6 +4207,7 @@
       addItem(r.id, r.n);
     });
     addRaw(b.rr);
+    var consumDrops = battleConsumableDrop(b, firstClear);
     /* 挑战塔掉落装备：先给未拥有的，重复层数不再刷背包 */
     /* 从当前层对应的位置往后找第一件未拥有的，避免后 35 件永远轮不到 */
     var eqDrop = null, dropStart = (typeof fi === 'number' ? fi : 0) % EQUIP_DROPS.length;
@@ -4117,6 +4220,9 @@
     b.ended = 'win';
     b.log.push('胜利！获得 ' + b.rr + ' 可用便便 与 ' +
                b.reward.items.map(function(x){var it=bagItemDef(x.id); return x.n+'x'+(it?it.name:x.id)}).join(', ') );
+    if (consumDrops.length) {
+      b.log.push('战利品 · ' + consumDrops.map(function (id) { var d = bagDef(id); return d ? d.name : id; }).join('、'));
+    }
     renderTowerPanel();
     toast('打赢了！+' + b.rr + ' 便便');
     if (b.explore) {
@@ -4239,7 +4345,26 @@
     return '<div class="quickbar"><div class="quick-head"><b>快捷消耗</b>' +
       '<span>药水战斗中点按钮 · 料理点「使用」生效</span></div>' +
       '<div class="quick-grid">' + cells + '</div>' +
+      autoPotionHtml() +
       (quickPickSlot ? quickPickHtml() : '') + '</div>';
+  }
+  function autoPotionHtml() {
+    var p = autoPotion;
+    var hpBtns = [0.35, 0.55, 0.75].map(function (v) {
+      return '<button type="button" class="arx-chip' + (Math.abs(p.hpAt - v) < 0.01 ? ' on' : '') +
+        '" data-auto-hp="' + v + '">' + Math.round(v * 100) + '%</button>';
+    }).join('');
+    var flags = [['cleanse', '净化中毒'], ['mana', '自动补蓝'], ['buff', '开场增益']].map(function (f) {
+      return '<button type="button" class="arx-chip' + (p[f[0]] ? ' on' : '') +
+        '" data-auto-flag="' + f[0] + '">' + (p[f[0]] ? '✓ ' : '') + f[1] + '</button>';
+    }).join('');
+    return '<div class="arx' + (p.on ? ' on' : '') + '">' +
+      '<div class="arx-head"><b>自动用药预设</b>' +
+        '<span>战斗中按战况自动使用快捷药水（需放入药水）</span>' +
+        '<button type="button" class="arx-toggle' + (p.on ? ' on' : '') + '" data-auto-toggle="1">' + (p.on ? '已开启' : '已关闭') + '</button></div>' +
+      '<div class="arx-row"><em>回血线</em>' + hpBtns + '<small>HP 低于该比例自动喝药</small></div>' +
+      '<div class="arx-row">' + flags + '</div>' +
+    '</div>';
   }
   function quickPickHtml() {
     var q = quickDef(quickPickSlot);
@@ -4293,7 +4418,9 @@
           (e.tag ? '<span class="g-tag ' + (e.tag === 'BOSS' ? 'boss' : '') + '">' + e.tag + '</span>' : '') +
           '<span class="g-hp">HP ' + Math.max(0, Math.round(e.hp)) + ' / ' + e.maxHp + '</span></div>' +
         bar(pct, e.tag === 'BOSS' ? 'linear-gradient(90deg,#D9542A,#8B1F1F)' : 'linear-gradient(90deg,#F0A64B,#D9542A)') +
-        '<div class="g-meta">攻 ' + e.atk + ' · 防 ' + e.def + ' · 技能「' + ((e.skill && e.skill.n) || '无') + '」</div>' +
+        '<div class="g-meta">攻 ' + e.atk + ' · 防 ' + e.def + ' · 技能「' + ((e.skill && e.skill.n) || '无') + '」' +
+          (e.foeShield > 0 ? ' · 护盾 ' + e.foeShield : '') + '</div>' +
+        foeTraitBadge(e.trait) +
       '</div>';
     }).join('');
     var logs = t.log.slice(-6).map(function (x) { return '<div class="set-sub" style="margin:2px 0">' + esc(x) + '</div>'; }).join('');
@@ -4361,9 +4488,10 @@
         '<div style="display:flex;align-items:baseline;gap:6px"><b>' + esc(t.name) + '</b>' +
           (t.boss ? '<span class="b-tag" style="font-size:10px">守卫</span>' : (t.elite ? '<span class="b-tag" style="font-size:10px">精英</span>' : '')) +
           '<span class="set-sub" style="margin-left:auto">回合 ' + t.turn + '</span></div>' +
-        bar(ePct, 'linear-gradient(90deg,#F0A64B,#D9542A)') +
+        foeTraitBadge(t.trait) + bar(ePct, 'linear-gradient(90deg,#F0A64B,#D9542A)') +
         '<span class="set-sub">HP ' + Math.max(0, Math.round(t.hp)) + ' / ' + t.maxHp +
           ' · ATK ' + t.atk + ' · DEF ' + t.def +
+          (t.foeShield > 0 ? ' · 护盾 ' + t.foeShield : '') +
           (t.ended ? '' : ' · 再 ' + Math.max(1, Math.ceil(t.hp / Math.max(1, t.playerAtk - t.def))) + ' 回合可击破') + '</span>' +
       '</div>' +
       '<div class="set-row" style="display:block;border-color:#E3CBA6">' +
@@ -4515,8 +4643,9 @@
     html += '<div class="tw-tip">门票 ' + tickets + ' 张 · 第 ' + (nextF < total ? nextF + 1 : total) + ' 层需 ' +
       getTowerTicketCost(nextF < total ? nextF : total - 1) + ' 张 · 挑战塔只能单人挑战</div>';
     html += '<div class="tw-list">';
-    TOWER_CLIMB.slice(start, end).forEach(function (fl, k) {
+    TOWER_CLIMB.slice(start, end).forEach(function (fl0, k) {
       var i = start + k;
+      var fl = towerFloorRuntime(i) || fl0;
       var cleared = !!towerCleared[i];
       var open = towerFloorOpen(i);
       var cost = getTowerTicketCost(i);
@@ -4528,6 +4657,7 @@
           '<div class="tw-name"><b>' + fl.name + '</b>' +
             (fl.boss ? '<i class="tw-tag guard">守卫</i>' : '<i class="tw-tag">精英</i>') + '</div>' +
           '<div class="tw-num">HP ' + fmt(fl.hp) + ' · 攻 ' + fmt(fl.atk) + ' · 防 ' + fmt(fl.def) + '</div>' +
+          foeTraitBadge(fl.trait) +
           '<div class="tw-drop">掉落 ' + fl.reward.items.map(function (x) { return itemName(x.id) + '×' + x.n; }).join('、') + '</div>' +
         '</div>' +
         '<div class="tw-act">' +
@@ -5747,9 +5877,73 @@
     if (b.procs.loot && b.procs.lootItem) { addItem(b.procs.lootItem, b.procs.loot); b.log.push('套装掉落 · ' + b.procs.lootItem + ' ×' + b.procs.loot); }
   }
 
+  /* ===== 机制怪物运行时：每回合护盾 / 回血 / 吸血 / 反伤 / 狂暴 / 爆发 / 中毒 ===== */
+  /* 护盾与回血按敌人 atk 结算，与 TOWER_CLIMB 的平方攻击曲线同源，不会随三次方血量爆炸 */
+  function foeTraitInit(e) {
+    if (!e) return;
+    var t = FOE_TRAITS[e.trait] || {};
+    e.foeAegis = t.aegis ? Math.max(1, Math.round(e.atk * t.aegis)) : 0;
+    e.foeShield = e.foeAegis;
+    e.foeRegen = t.regen ? Math.max(1, Math.round(e.atk * t.regen)) : 0;
+    e.foeDrain = t.drain || 0; e.foeThorns = t.thorns || 0;
+    e.foeEnrage = t.enrage || 0; e.foeAssassin = t.assassin || 0;
+    e.foePoison = t.poison || 0; e.foeLabel = t.label || '';
+  }
+  function foeMaxHp(e) { return e.baseHp || e.maxHp || e.hp; }
+  function foeShieldRefresh(b) {
+    battleFoes(b).forEach(function (e) { if (e.hp > 0) e.foeShield = e.foeAegis || 0; });
+  }
+  function foeShieldAbsorb(e, dmg, b) {
+    if (!e.foeShield || e.foeShield <= 0) return dmg;
+    var ab = Math.min(e.foeShield, dmg);
+    e.foeShield -= ab; dmg -= ab;
+    if (ab > 0 && b) b.log.push('怪物护盾 · 吸收 ' + ab);
+    return dmg;
+  }
+  function foeRegenTick(e, b) {
+    if (e.hp > 0 && e.foeRegen) {
+      e.hp = Math.min(foeMaxHp(e), e.hp + e.foeRegen);
+      if (b) b.log.push('怪物回血 · +' + e.foeRegen);
+    }
+  }
+  function foeEnrageAtk(e, b) {
+    var a = e.atk;
+    if (e.foeEnrage && e.hp < foeMaxHp(e) * e.foeEnrage) { a = Math.round(a * 1.8); if (b) b.log.push('狂暴 · 攻击大幅提升'); }
+    if (e.foeAssassin && b && b.turn % 4 === 0) { a = Math.round(a * e.foeAssassin); if (b) b.log.push('致命突袭 · 本回合爆发'); }
+    return a;
+  }
+  function foeDrainTick(e, dmg, b) {
+    if (e.foeDrain && dmg > 0 && e.hp > 0) {
+      var h = Math.round(dmg * e.foeDrain);
+      e.hp = Math.min(foeMaxHp(e), e.hp + h);
+      if (b && h > 0) b.log.push('怪物吸血 · +' + h);
+    }
+  }
+  function foeThornsTick(e, dmg, b) {
+    if (e.foeThorns && dmg > 0 && b) {
+      var r = Math.round(dmg * e.foeThorns);
+      b.playerHp -= r;
+      b.log.push('怪物反伤 · 你 -' + r);
+    }
+  }
+  function foePoisonTick(e, b) { if (e.foePoison && b) { b.poison = 3; b.log.push('中毒 · 3 回合'); } }
+  function foeTraitBadge(t) {
+    if (!t || t === 'none' || !FOE_TRAITS[t]) return '';
+    return '<span class="foe-trait">' + esc(FOE_TRAITS[t].label) + '</span>';
+  }
+
   var equipped = {};
   /* 快捷消耗：装备栏最下面的 2 个药水槽 + 2 个料理槽；只存物品 id，数量仍看背包 */
   var consumables = { potion1: '', potion2: '', food1: '', food2: '' };
+  /* 自动用药预设：按战况自动使用快捷药水槽，是「针对性搭配」的执行抓手 */
+  var autoPotion = { on: false, hpAt: 0.55, cleanse: true, mana: true, buff: true };
+  function autoPotionFrom(v) {
+    var o = { on: false, hpAt: 0.55, cleanse: true, mana: true, buff: true };
+    if (!v || typeof v !== 'object') return o;
+    o.on = !!v.on; o.cleanse = v.cleanse !== false; o.mana = v.mana !== false; o.buff = v.buff !== false;
+    o.hpAt = Math.max(0.15, Math.min(0.95, numOf(v.hpAt) || 0.55));
+    return o;
+  }
   var equipLv = {};
   var equipV = 0;
   var equipLvRaw = null;       /* 读档时的原始强化表（含旧 id），迁移用，迁完丢弃 */              /* 装备数据版本：2 = 已按新 5 槽位 1~90 强化曲线迁过，不再重复迁移 */
@@ -6190,6 +6384,7 @@
         if (o.consumables && typeof o.consumables === 'object') {
           Object.keys(consumables).forEach(function (k) { if (typeof o.consumables[k] === 'string') consumables[k] = o.consumables[k]; });
         }
+        autoPotion = autoPotionFrom(o.autoPotion);
         if (typeof o.vesselLevel === 'number') {
           vesselLevel = clampInt(o.vesselLevel, 0, VESSELS.length - 1);
         } else {
@@ -6307,7 +6502,7 @@
       food: { n: foodBuff.name, m: foodBuff.mult, s: foodBuff.start, u: foodBuff.until },
       jobs: craftJobs.map(function (j) { return { r: j.rid, n: j.n, d: j.dur, t: j.t0, p: j.plan ? 1 : 0 }; }),
       items: bagItems, equipped: equipped, equipLv: equipLv, equipV: EQUIP_V, spiritLv: spiritLvMap, constel: constelMap,
-      consumables: consumables,
+      consumables: consumables, autoPotion: autoPotion,
       skin: curSkin, skinOn: spiritOn ? 1 : 0,
       unlockV2: true, tutDone: tutDone ? 1 : 0, tutStep: tutStep, rawPoop: rawPoop, tech: tech,
       rf: recipeFlags, tn: { gift: towerNpc.gift ? 1 : 0, stage: towerNpc.stage, claimed: towerNpc.claimed },
@@ -7526,7 +7721,7 @@
     syncing = false; pushingSave = false; saveDirty = false; conflicting = false;
 
     /* 货币 / 容器 / 等级 / 背包 / 装备 */
-    bag = 0; toiletReset(); lv = 1; best = 0; vesselLevel = 0; bagItems = {}; equipped = {}; consumables = { potion1:'', potion2:'', food1:'', food2:'' };
+    bag = 0; toiletReset(); lv = 1; best = 0; vesselLevel = 0; bagItems = {}; equipped = {}; consumables = { potion1:'', potion2:'', food1:'', food2:'' }; autoPotion = autoPotionFrom(null);
     rawPoop = 0; resEarned = 0; resSpent = 0; itemEarned = {}; itemSpent = {}; saveRev = 0; saveAt = 0; bootSaveAt = 0;
     tech = {}; recipeFlags = {}; techActive = 'squeeze'; techOpen = {}; techCollapsed = {};
     techResearch = null; researchPending = false;
@@ -8425,12 +8620,13 @@
     for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
     return null;
   }
-  function usePotionItem(id) {
+  function usePotionItem(id, silent, battle) {
     var def = bagDef(id);
     if (!def || !def.potion) return;
-    var b = towerBattle;
-    if (!b || b.ended) return toast('药水只能在战斗中使用');
-    if (bagCount(id) <= 0) return toast('这瓶药水已经用完了');
+    /* 自动用药传入当前战场，不依赖全局 towerBattle；手动使用仍走全局 */
+    var b = battle || towerBattle;
+    if (!b || b.ended) { if (!silent) toast('药水只能在战斗中使用'); return; }
+    if (bagCount(id) <= 0) { if (!silent) toast('这瓶药水已经用完了'); return; }
     var pd = def.potion, used = false;
     if (pd.heal) {
       var heal = Math.round(b.playerMaxHp * pd.heal);
@@ -8469,11 +8665,24 @@
         used = true;
       }
     }
-    if (!used) return toast('当前状态用不上这瓶药水');
+    if (!used) { if (!silent) toast('当前状态用不上这瓶药水'); return false; }
     takeItem(id, 1);
-    persist(); renderTowerPanel(); updBattleMini();
-    toast('已使用 ' + def.name);
-    sfxUnlock();
+    persist();
+    if (!silent) { renderTowerPanel(); updBattleMini(); toast('已使用 ' + def.name); sfxUnlock(); }
+    return true;
+  }
+  /* 自动用药：每回合开始前按预设条件触发，silent 模式不刷 toast / 不重复渲染面板 */
+  function autoPotionTick(b) {
+    if (!autoPotion.on || !b || b.ended) return;
+    ['potion1', 'potion2'].forEach(function (k) {
+      var id = consumables[k]; if (!id || bagCount(id) <= 0) return;
+      var d = bagDef(id); if (!d || !d.potion) return;
+      var pd = d.potion, kind = pd.kind || '';
+      if (kind === 'cleanse' && autoPotion.cleanse && b.poison > 0) usePotionItem(id, true, b);
+      else if (kind === 'mana' && autoPotion.mana && b.skill && b.skill.t === 'burst' && (b.playerMp || 0) < 80) usePotionItem(id, true, b);
+      else if (kind === 'heal' && b.playerHp < b.playerMaxHp * autoPotion.hpAt) usePotionItem(id, true, b);
+      else if ((kind === 'atk' || kind === 'guard') && autoPotion.buff && b.turn === 1) usePotionItem(id, true, b);
+    });
   }
   function useBagItem(id) {
     if (bagCount(id) <= 0) return;
@@ -9139,6 +9348,24 @@
     if (bookBtn) { equipBook = true; equipPopSlot = null; spiritPick = false; renderEquipPanel(); return; }
     var epc = t.closest ? (t.closest('button[data-eqp-close]') || (t.classList.contains('equip-pop-mask') ? t : null)) : null;
     if (epc) { equipPopSlot = null; renderEquipPanel(); return; }
+    var atg = t.closest ? t.closest('[data-auto-toggle]') : null;
+    if (atg) {
+      autoPotion.on = !autoPotion.on;
+      persist(); renderEquipPanel();
+      toast(autoPotion.on ? '自动用药已开启' : '自动用药已关闭');
+      return;
+    }
+    var ahp = t.closest ? t.closest('[data-auto-hp]') : null;
+    if (ahp) {
+      autoPotion.hpAt = Math.max(0.15, Math.min(0.95, numOf(ahp.getAttribute('data-auto-hp')) || 0.55));
+      persist(); renderEquipPanel(); return;
+    }
+    var afl = t.closest ? t.closest('[data-auto-flag]') : null;
+    if (afl) {
+      var fk = afl.getAttribute('data-auto-flag');
+      if (fk === 'cleanse' || fk === 'mana' || fk === 'buff') autoPotion[fk] = !autoPotion[fk];
+      persist(); renderEquipPanel(); return;
+    }
     var quse = t.closest ? t.closest('[data-quick-use]') : null;
     if (quse) {
       var qk = quse.getAttribute('data-quick-use');
@@ -11905,7 +12132,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.9.101';
+  var LS_VER = '2026.12.9.102';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -12116,6 +12343,8 @@
     var rcon = (remote && remote.consumables && typeof remote.consumables === 'object') ? remote.consumables : {};
     out.consumables = {};
     ['potion1','potion2','food1','food2'].forEach(function (k) { out.consumables[k] = String((w === local ? lcon : rcon)[k] || (w === local ? rcon : lcon)[k] || ''); });
+    /* 自动用药预设属于玩家偏好，跟随「较新的一方」整体继承，不做逐字段混合 */
+    out.autoPotion = autoPotionFrom((w === local ? local : remote).autoPotion);
     /* 材料余额 = max(累计产出) - max(累计消耗)，旧档没有计数时把当前余额视作累计产出 */
     function resOf(o) { return (o && o.res && typeof o.res === 'object') ? o.res : {}; }
     var rl = resOf(local), rr = resOf(remote);
@@ -12234,6 +12463,7 @@
     if (d.consumables && typeof d.consumables === 'object') {
       Object.keys(consumables).forEach(function (k) { if (typeof d.consumables[k] === 'string') consumables[k] = d.consumables[k]; });
     }
+    autoPotion = autoPotionFrom(d.autoPotion);
     if (d.equipV !== EQUIP_V && equipNeedsLegacyMig(d)) migrateLegacyEquipment();
     equipV = EQUIP_V;
     if (typeof d.skin === 'string' && skinById(d.skin).id === d.skin) {
@@ -12355,7 +12585,7 @@
   var SAVE_KNOWN_KEYS = ['v','rev','updatedAt','bag','toilet','vesselLevel','autoOn','lastAutoAt',
     'tb','jobs','autoOfflineMs','holdSince','items','equipped','equipLv','spiritLv','constel','rawPoop','tech','daily','brilliant','acquired','quests',
     'towerBest','towerStars','towerCleared','towerFight','res','healed','explore','npc','wish','skin','skinOn','rf','tn','ss',
-    'tutDone','tutStep','life','sg','unlockV2','resetAt','rb','food','consumables','craftPlan','eventLog','offlineReports'];
+    'tutDone','tutStep','life','sg','unlockV2','resetAt','rb','food','consumables','autoPotion','craftPlan','eventLog','offlineReports'];
 
   /* ---- 退出待同步队列：断网/超时没推上去的最后一次进度，登录后再补推 ---- */
   var PENDING_PUSH_KEY = 'ls_pending_push';
@@ -12420,6 +12650,7 @@
     if (typeof d.brilliant !== 'number') { d.brilliant = 0; fixes.push('brilliant'); }
     if (!d.food || typeof d.food !== 'object' || Array.isArray(d.food)) { d.food = { n: '', m: 1, s: 0, u: 0 }; fixes.push('food'); }
     if (!d.consumables || typeof d.consumables !== 'object' || Array.isArray(d.consumables)) { d.consumables = { potion1:'', potion2:'', food1:'', food2:'' }; fixes.push('consumables'); }
+    if (!d.autoPotion || typeof d.autoPotion !== 'object' || Array.isArray(d.autoPotion)) { d.autoPotion = autoPotionFrom(null); fixes.push('autoPotion'); }
     if (d.acquired !== null && (!d.acquired || typeof d.acquired !== 'object' || Array.isArray(d.acquired))) {
       d.acquired = null; fixes.push('acquired');
     }

@@ -72,6 +72,7 @@ function loadMergeSave() {
     blockAt('function normalizeOfflineReports(', '\n  function mergeRecordLists', 'normalizeOfflineReports'),
     blockAt('function mergeRecordLists(', '\n  function eventPush', 'mergeRecordLists'),
     blockAt('function mergeMap(', '\n  function mergeSave', 'mergeMap'),
+    blockAt('function autoPotionFrom(', '\n  var equipLv', 'autoPotionFrom'),
     blockAt('function todayKey() {', '\n  function freshDaily', 'todayKey'),
     blockAt('function mergeSave(local, remote) {', '\n  function applySaveToMemory', 'mergeSave'),
     'globalThis.__mergeSave = mergeSave;'

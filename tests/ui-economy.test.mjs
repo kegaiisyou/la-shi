@@ -446,7 +446,7 @@ test('挂机总循环新增字段进入存档与已知键', () => {
   assert.match(code, /craftPlan: \{ rid: craftPlan\.rid, left: craftPlan\.left, done: craftPlan\.done \}/);
   assert.match(code, /autoOn: !!exploreData\.autoOn, lastAt: clampInt\(numOf\(exploreData\.lastAt\)/);
   assert.match(code, /bossDaily: normalizeBossDaily\(exploreData\.bossDaily\)/);
-  assert.match(code, /'food','consumables','craftPlan','eventLog','offlineReports'\]/);
+  assert.match(code, /'food','consumables','autoPotion','craftPlan','eventLog','offlineReports'\]/);
 });
 
 test('挂机总循环新增字段有自愈兜底', () => {
