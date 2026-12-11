@@ -705,6 +705,11 @@
   .chat-pill.empty { display: none; }
   .chat-pill.unread { border-color: #EFB697; background: rgba(255,246,238,.94); }
   .chat-pill.unread .cp-txt { color: #A8501E; font-weight: 600; }
+  /* 组队邀请：橙红脉冲强提醒，区别于普通世界消息未读 */
+  .chat-pill.invited { border-color: #E5482F; background: rgba(255,238,232,.96); box-shadow: 0 0 0 2px rgba(229,72,47,.13); animation: ivPulse 1.8s ease-in-out infinite; }
+  .chat-pill.invited .cp-txt { color: #C0392B; font-weight: 700; }
+  .chat-pill.invited .ce-dot.on { background: #E5482F; }
+  @keyframes ivPulse { 0%, 100% { box-shadow: 0 0 0 2px rgba(229,72,47,.10); } 50% { box-shadow: 0 0 0 5px rgba(229,72,47,.22); } }
   .chat-page { position: fixed; inset: 0; z-index: 80; display: none; align-items: flex-end;
     background: rgba(58,36,14,.08);
     -webkit-backdrop-filter: blur(2px) saturate(1.05); backdrop-filter: blur(2px) saturate(1.05); }
@@ -2591,6 +2596,7 @@
     font-size: 10.5px;
   }
   .chat-pill.unread { background: none; border-top-color: rgba(192,80,40,.3); }
+  .chat-pill.invited { background: rgba(255,238,232,.9); border-top: 1px solid #E5482F; border-top-color: #E5482F; box-shadow: none; animation: none; }
 
   /* ---------------- 面板外壳：顶部横向导航 + 满宽内容 ---------------- */
   .menu-overlay { background: rgba(58,36,14,.26); }
@@ -5074,7 +5080,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.9.105</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.9.106</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -5219,9 +5225,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.9.105.js"></script>
-<script src="cloud.2026.12.9.105.js"></script>
-<script src="game.2026.12.9.105.js"></script>
+<script src="config.2026.12.9.106.js"></script>
+<script src="cloud.2026.12.9.106.js"></script>
+<script src="game.2026.12.9.106.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {

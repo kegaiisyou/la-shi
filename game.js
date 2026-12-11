@@ -12182,7 +12182,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.9.105';
+  var LS_VER = '2026.12.9.106';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -13189,6 +13189,67 @@
   function chatSeenId() { try { return parseInt(localStorage.getItem(CHAT_SEEN_KEY) || '0', 10) || 0; } catch (e) { return 0; } }
   function chatMarkSeen(id) { if (id > 0) { try { localStorage.setItem(CHAT_SEEN_KEY, String(id)); } catch (e) {} } }
 
+  /* ===== 组队邀请主动通知 =====
+     邀请本质是私聊文本「邀请你组队，房间码 XXXXX」。过去对方必须主动打开聊天→切私聊→点进会话才看得到，
+     全局红点又只统计世界频道，所以离线/挂机时完全无感。这里轻量轮询私聊收件箱，识别近期邀请：
+       - 胶囊常驻显示「XXX 邀请你组队」并亮红点，首次弹一次 toast；
+       - 点胶囊直达该私聊会话（「加入队伍」按钮已在）。
+     不弹模态框、不打断挂机/战斗。纯前端，不碰数据库/云端接口/发送逻辑。 */
+  var INVITE_SEEN_KEY = 'ls_invite_seen', INVITE_READ_KEY = 'ls_invite_read';
+  var inviteSeen = 0, inviteRead = 0, inviteSeenInit = false;
+  var pendingInvite = null, invitePollBusy = false;
+  try {
+    var _sv = localStorage.getItem(INVITE_SEEN_KEY);
+    inviteSeenInit = (_sv !== null);
+    inviteSeen = parseInt(_sv || '0', 10) || 0;
+    inviteRead = parseInt(localStorage.getItem(INVITE_READ_KEY) || '0', 10) || 0;
+  } catch (e) {}
+  function inviteSeenSet(id) { if (id > inviteSeen) { inviteSeen = id; try { localStorage.setItem(INVITE_SEEN_KEY, String(id)); } catch (e) {} } }
+  function inviteReadSet(id) { if (id > inviteRead) { inviteRead = id; try { localStorage.setItem(INVITE_READ_KEY, String(id)); } catch (e) {} } }
+  function inviteFresh(t) {
+    if (!t) return false;
+    var ms = Date.parse(String(t).replace(' ', 'T'));
+    var age = Date.now() - ms;
+    return isFinite(ms) && age > -60000 && age < 7 * 86400000;
+  }
+  function pollInvites() {
+    if (invitePollBusy || !chatCloudOk() || !chatMyUid || !window.CloudAuth || !CloudAuth.chatInbox) return;
+    invitePollBusy = true;
+    CloudAuth.chatInbox(chatMyUid).then(function (list) {
+      invitePollBusy = false;
+      var best = null;
+      (list || []).forEach(function (m) {
+        if (chatIsSystem(m)) return;
+        if (m.uid && String(m.uid) === chatMyUid) return;   /* 自己发的跳过 */
+        if (!inviteFresh(m.created_at)) return;
+        var iv = /房间码\s*([A-Z0-9]{5})/.exec(String(m.body || ''));
+        if (!iv) return;
+        var id = m.id || 0;
+        if (!best || id > best.id) best = { id: id, uid: m.uid || '', name: m.name || '玩家', code: iv[1], t: m.created_at };
+      });
+      if (!best) {
+        if (pendingInvite) { pendingInvite = null; updateChatPill(null, true); }
+        return;
+      }
+      if (best.id > inviteSeen) {
+        /* 首次装机：只把很新的邀请（5 分钟内）当实时邀请弹 toast，旧的不打扰 */
+        var freshNow = false;
+        if (!inviteSeenInit && best.t) {
+          var ms = Date.parse(String(best.t).replace(' ', 'T'));
+          freshNow = isFinite(ms) && (Date.now() - ms < 5 * 60000 && Date.now() - ms > -60000);
+        }
+        inviteSeenSet(best.id);
+        pendingInvite = best;
+        updateChatPill(null, true);
+        if (inviteSeenInit || freshNow) toast(best.name + ' 邀请你组队 · 点聊天条加入');
+      } else if (best.id > inviteRead && !pendingInvite) {
+        /* 刷新过但还没点进去看：继续亮胶囊提醒，但不重复弹 toast */
+        pendingInvite = best;
+        updateChatPill(null, true);
+      }
+    }).catch(function () { invitePollBusy = false; });
+  }
+
   function chatCloudOk() {
     return !!(window.CloudAuth && CloudAuth.isCloud && CloudAuth.isCloud());
   }
@@ -13475,12 +13536,19 @@
         chatMyUid = w.uid || '';
         chatLogged = !!w.logged;
         chatSyncWho(w);
-        syncChatTabs();
+        /* 有组队邀请：直达该私聊会话，玩家立刻看到「加入队伍」按钮 */
+        if (pendingInvite) {
+          var iv = pendingInvite;
+          inviteReadSet(iv.id);
+          pendingInvite = null;
+          chatTab = 'dm';
+          startDm(iv.uid, iv.name);
+        } else syncChatTabs();
         refreshChat();
       });
     });
     $('ceDot').classList.remove('on');
-    if ($('chatPeek')) $('chatPeek').classList.remove('unread');
+    if ($('chatPeek')) $('chatPeek').classList.remove('unread', 'invited');
     chatSyncBtn();
     refreshChat(true);
     clearInterval(chatPollTimer);
@@ -13548,30 +13616,47 @@
   });
   chatCoolTick = setInterval(chatSyncBtn, 1000);
   CloudAuth.chatSelf && CloudAuth.chatSelf().then(function (w) {
-    chatMine = w.name; chatAnonId = w.anonId || ''; chatLogged = !!w.logged; chatSyncWho(w);
+    chatMine = w.name; chatAnonId = w.anonId || ''; chatLogged = !!w.logged;
+    chatMyUid = w.uid || '';   /* 组队邀请轮询需要自己的 uid，不必等打开聊天 */
+    chatSyncWho(w);
+    pollInvites();
   });
   setTimeout(function () { refreshChat(); }, 900);
   setInterval(function () { if (document.hidden || $('chatPage').classList.contains('show')) return; refreshChat(); }, 12000);
 
   /* 底栏聊天条：平时只显示最新一条，点开展开完整频道 */
   var chatPillHasMsg = false;
-  function updateChatPill(list) {
+  function updateChatPill(list, force) {
     var el = $('chatPeekTxt');
     var pill0 = $('chatPeek');
     if (!el || !pill0) return;
-    if (!list || !list.length) { if (!chatPillHasMsg) pill0.classList.add('empty'); return; }
+    var open = $('chatPage') && $('chatPage').classList.contains('show');
+    /* 组队邀请优先：常驻显示邀请人，红点强提醒，不被世界频道最新一条覆盖 */
+    if (pendingInvite && !open) {
+      chatPillHasMsg = true;
+      pill0.classList.remove('empty');
+      pill0.classList.add('unread', 'invited');
+      var itxt = pendingInvite.name + ' 邀请你组队 · 点开加入';
+      if (el.textContent !== itxt) el.textContent = itxt;
+      var idot = $('ceDot'); if (idot) idot.classList.add('on');
+      return;
+    }
+    pill0.classList.remove('invited');
+    if (!list || !list.length) { if (!chatPillHasMsg && !force) pill0.classList.add('empty'); return; }
     chatPillHasMsg = true;
     pill0.classList.remove('empty');
     var m = list[list.length - 1];
     var txt = (m.name || '路人') + '：' + String(m.body || '');
     if (txt !== el.textContent) el.textContent = txt.slice(0, 46);
-    var pill = $('chatPeek'), open = $('chatPage') && $('chatPage').classList.contains('show');
+    var pill = $('chatPeek');
     var unread = chatMaxId > chatSeenId() && chatMaxId > 0 && !open;
     if (pill) pill.classList.toggle('unread', unread);
     var dot = $('ceDot');
     if (dot) dot.classList.toggle('on', unread);
   }
   setInterval(updateChatPill, 4000);
+  setInterval(pollInvites, 15000);
+  setTimeout(pollInvites, 2600);
 
   /* 点左下角后勤便灵 → 进便灵面板，直接看当前出战便灵的属性与后勤技能 */
   $('helper').addEventListener('click', function () {
