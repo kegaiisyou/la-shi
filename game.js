@@ -125,9 +125,11 @@
   }
   function taskTabBadge(id) {
     var st = { signin:{i:'star',tone:'gold'}, novice:{i:'chick',tone:'green'},
-               main:{i:'tower',tone:'slate'}, daily:{i:'task',tone:'amber'} }[id] || {i:'task',tone:'amber'};
+               main:{i:'tower',tone:'slate'}, daily:{i:'task',tone:'amber'},
+               ach:{i:'star',tone:'gold'}, weekly:{i:'rocket',tone:'green'} }[id] || {i:'task',tone:'amber'};
     return uiBadge(ICONS[st.i], st.tone, 'tab-badge') +
-      (id === 'signin' && signinReady() ? '<i class="task-tab-dot"></i>' : '');
+      ((id === 'signin' && signinReady()) || (id === 'ach' && achReadyCount() > 0) ||
+       (id === 'weekly' && weeklyReadyCount() > 0) ? '<i class="task-tab-dot"></i>' : '');
   }
 
   /* ============================================================
@@ -1081,6 +1083,41 @@
   var craftPlan = { rid: null, left: 0, done: 0 };
   /* 七日签到：累计签到（不要求连续），每天一次 */
   var signin = { last: '', days: 0 };
+  /* .109 成就墙：永久成就领取记录；周常：按自然周重置，进度用「本周基线差值」算，零埋点 */
+  var achClaimed = {};
+  var WEEK_BASE_KEYS = ['craft', 'battle', 'exploreKills', 'bossRepeat', 'towerBest', 'wish'];
+  function freshWeekly() {
+    var base = {};
+    WEEK_BASE_KEYS.forEach(function (k) { base[k] = 0; });
+    return { wk: weekKey(), base: base, claimed: {} };
+  }
+  var weekly = freshWeekly();
+  function weekKey() {
+    var d = new Date(), th = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    var day = th.getUTCDay() || 7;                       /* 周一=1，周日=7 */
+    th.setUTCDate(th.getUTCDate() + 4 - day);            /* 移到本周四 */
+    var y = th.getUTCFullYear(), y0 = new Date(Date.UTC(y, 0, 1));
+    var w = Math.ceil((((th - y0) / 86400000) + 1) / 7);
+    return y + '-W' + (w < 10 ? '0' : '') + w;
+  }
+  function weekNow(k) {
+    if (k === 'craft') return lifeCraft;
+    if (k === 'battle') return lifeBattle;
+    if (k === 'exploreKills') return lifeExploreKills;
+    if (k === 'bossRepeat') return lifeBossRepeat;
+    if (k === 'towerBest') return towerBest;
+    if (k === 'wish') return wishTotal;
+    return 0;
+  }
+  function ensureWeek() {
+    var wk = weekKey();
+    if (weekly && weekly.wk === wk) return;
+    var base = {};
+    WEEK_BASE_KEYS.forEach(function (k) { base[k] = weekNow(k); });
+    weekly = { wk: wk, base: base, claimed: {} };
+    persist();
+  }
+  function weekProgress(k) { return Math.max(0, weekNow(k) - (weekly.base[k] || 0)); }
   var RANK_UNLOCK_LV = 14;   /* 排行榜 Lv.14 开放，与解锁表对齐，低等级不写榜 */
   /* 系统渐进解锁：先只给核心三件事，等级到了再逐块开，别一开局把十个入口全摊开 */
   /* 渐进解锁：三件套 Lv3/5/7 快速开（玩法地基 + 兼容新手引导），社交/深度系统从 Lv10 起每 2 级一个，避免扎堆。 */
@@ -1504,6 +1541,104 @@
   /* 新手/主线改为手动领取：达到条件只标「可领取」，必须到任务中心点一下才发奖 */
   function questReady(t) { return !questClaimed[t.id] && questProgress(t) >= t.goal; }
   function checkQuests() { return false; }
+
+  /* ============================================================
+     .109 成就墙 + 周常活动（任务中心内两个新页签）
+     成就：一次性永久奖励，达成即可领；周常：按自然周用基线差值算进度
+     ============================================================ */
+  var ACH_DEFS = [
+    /* 成长 */
+    { id:'a_lv10',  cat:'grow',  icon:ICONS.heap,  name:'小有成就',   desc:'角色达到 Lv.10',        goal:10,   metric:'lv',      reward:{ raw:200, items:{ shards:3 } } },
+    { id:'a_lv30',  cat:'grow',  icon:ICONS.heap,  name:'大便侠',     desc:'角色达到 Lv.30',        goal:30,   metric:'lv',      reward:{ brilliant:3, raw:800 } },
+    { id:'a_lv60',  cat:'grow',  icon:ICONS.rocket||ICONS.heap, name:'便便大亨', desc:'角色达到 Lv.60',  goal:60,   metric:'lv',      reward:{ brilliant:6, raw:2000 } },
+    { id:'a_tech10',cat:'grow',  icon:ICONS.tech,  name:'技术宅',     desc:'解锁 10 个科技',        goal:10,   metric:'tech',    reward:{ brilliant:2, items:{ ore:5 } } },
+    /* 制作 */
+    { id:'a_craft1',  cat:'craft', icon:ICONS.craft, name:'第一锤',   desc:'累计制作 1 次',         goal:1,   metric:'craft',   reward:{ raw:100 } },
+    { id:'a_craft50', cat:'craft', icon:ICONS.craft, name:'熟练工',   desc:'累计制作 50 次',        goal:50,  metric:'craft',   reward:{ brilliant:2, items:{ shards:5 } } },
+    { id:'a_craft500',cat:'craft', icon:ICONS.craft, name:'流水线',   desc:'累计制作 500 次',       goal:500, metric:'craft',   reward:{ brilliant:5, raw:1500 } },
+    /* 战斗 */
+    { id:'a_bat1',   cat:'battle', icon:ICONS.sword, name:'初出茅庐', desc:'赢下 1 场战斗',         goal:1,   metric:'battle',  reward:{ raw:150 } },
+    { id:'a_bat50',  cat:'battle', icon:ICONS.sword, name:'身经百战', desc:'累计赢下 50 场战斗',    goal:50,  metric:'battle',  reward:{ brilliant:3, items:{ essence:2 } } },
+    { id:'a_bat500', cat:'battle', icon:ICONS.sword, name:'战神',     desc:'累计赢下 500 场战斗',   goal:500, metric:'battle',  reward:{ brilliant:8, raw:3000 } },
+    /* 探索 */
+    { id:'a_exp100', cat:'explore',icon:ICONS.tower, name:'扫荡者',   desc:'累计击败 100 只怪',     goal:100, metric:'explore', reward:{ items:{ shards:5 } } },
+    { id:'a_exp1k',  cat:'explore',icon:ICONS.tower, name:'清道夫',   desc:'累计击败 1000 只怪',    goal:1000,metric:'explore', reward:{ brilliant:4, items:{ essence:3 } } },
+    { id:'a_tower10',cat:'explore',icon:ICONS.tower, name:'登塔者',   desc:'挑战塔到达第 10 层',    goal:10,  metric:'tower',   reward:{ brilliant:2, items:{ shards:5 } } },
+    { id:'a_tower50',cat:'explore',icon:ICONS.tower, name:'塔顶相见', desc:'挑战塔到达第 50 层',    goal:50,  metric:'tower',   reward:{ brilliant:6, raw:2000 } },
+    { id:'a_boss10', cat:'explore',icon:ICONS.tower, name:'Boss 猎手',desc:'重复挑战 Boss 10 次',   goal:10,  metric:'boss',    reward:{ items:{ essence:2 } } },
+    /* 收集 */
+    { id:'a_spirit5',cat:'collect',icon:ICONS.skin,  name:'动物园',   desc:'拥有 5 只便灵',         goal:5,   metric:'spirit',  reward:{ brilliant:2, items:{ moss:10 } } },
+    { id:'a_spirit15',cat:'collect',icon:ICONS.skin, name:'收藏家',   desc:'拥有 15 只便灵',        goal:15,  metric:'spirit',  reward:{ brilliant:5, raw:1500 } },
+    { id:'a_wish50', cat:'collect',icon:ICONS.wish,  name:'缘分',     desc:'累计结伴 50 次',        goal:50,  metric:'wish',    reward:{ brilliant:3 } },
+    { id:'a_best1w', cat:'collect',icon:ICONS.heap,  name:'一坨万金', desc:'单局最高分达到 1 万',   goal:10000,metric:'best',   reward:{ brilliant:2, raw:800 } }
+  ];
+  var ACH_CATS = [
+    { id:'all', name:'全部' }, { id:'grow', name:'成长' }, { id:'craft', name:'制作' },
+    { id:'battle', name:'战斗' }, { id:'explore', name:'探索' }, { id:'collect', name:'收集' }
+  ];
+  var achCat = 'all';
+  function achValue(m) {
+    if (m === 'lv') return lv;
+    if (m === 'tech') return TECH_NODES.filter(function (n) { return tech[n.id]; }).length;
+    if (m === 'craft') return lifeCraft;
+    if (m === 'battle') return lifeBattle;
+    if (m === 'explore') return lifeExploreKills;
+    if (m === 'tower') return towerBest;
+    if (m === 'boss') return lifeBossRepeat;
+    if (m === 'spirit') return SKINS.filter(unlocked).length;
+    if (m === 'wish') return wishTotal;
+    if (m === 'best') return best;
+    return 0;
+  }
+  function achProgress(a) { return Math.min(a.goal, achValue(a.metric)); }
+  function achReady(a) { return !achClaimed[a.id] && achProgress(a) >= a.goal; }
+  function claimAch(id) {
+    var a = null; ACH_DEFS.forEach(function (x) { if (x.id === id) a = x; });
+    if (!a || achClaimed[id] || achProgress(a) < a.goal) return false;
+    achClaimed[id] = true;
+    applyReward(a.reward);
+    persist(); renderTaskPanel(); renderBagPanel(); renderStatPanel(); updateRailTaskCount();
+    return true;
+  }
+
+  /* 周常：每周从 8 个目标里轮换 4 个；进度走 weekProgress（本周基线差值） */
+  var WEEK_POOL = [
+    { id:'w_craft',  icon:ICONS.craft, name:'本周工匠',   desc:'本周完成 3 次制作',       goal:3,   metric:'craft',   reward:{ raw:300, items:{ shards:3 } } },
+    { id:'w_battle', icon:ICONS.sword, name:'本周演练',   desc:'本周赢下 3 场战斗',       goal:3,   metric:'battle',  reward:{ raw:300, items:{ essence:1 } } },
+    { id:'w_explore',icon:ICONS.tower, name:'本周清剿',   desc:'本周击败 20 只怪',        goal:20,  metric:'exploreKills', reward:{ raw:400, items:{ moss:8 } } },
+    { id:'w_tower',  icon:ICONS.tower, name:'本周登塔',   desc:'本周爬塔提升 2 层',       goal:2,   metric:'towerBest', reward:{ brilliant:1, items:{ shards:3 } } },
+    { id:'w_boss',   icon:ICONS.tower, name:'本周猎首',   desc:'本周重复挑战 Boss 2 次',  goal:2,   metric:'bossRepeat', reward:{ raw:500, items:{ essence:2 } } },
+    { id:'w_wish',   icon:ICONS.wish,  name:'本周结伴',   desc:'本周结伴 3 次',           goal:3,   metric:'wish',    reward:{ brilliant:1 } }
+  ];
+  function weekPlan() {
+    ensureWeek();
+    var seed = 0, k = weekly.wk;
+    for (var i = 0; i < k.length; i++) seed = (seed * 31 + k.charCodeAt(i)) % 100000;
+    var out = [], n = WEEK_POOL.length, start = seed % n;
+    for (var j = 0; j < Math.min(4, n); j++) out.push(WEEK_POOL[(start + j) % n]);
+    return out;
+  }
+  function weekGoalProgress(t) { return Math.min(t.goal, weekProgress(t.metric)); }
+  function weekReady(t) { return !weekly.claimed[t.id] && weekGoalProgress(t) >= t.goal; }
+  function claimWeekly(id) {
+    ensureWeek();
+    var t = null; weekPlan().forEach(function (x) { if (x.id === id) t = x; });
+    if (!t || weekly.claimed[id] || weekGoalProgress(t) < t.goal) return false;
+    weekly.claimed[id] = true;
+    applyReward(t.reward);
+    persist(); renderTaskPanel(); renderBagPanel(); updateRailTaskCount();
+    return true;
+  }
+  function claimWeeklyBonus() {
+    ensureWeek();
+    var plan = weekPlan();
+    if (weekly.claimed.__bonus) return false;
+    if (!plan.every(function (t) { return weekly.claimed[t.id]; })) return false;
+    weekly.claimed.__bonus = true;
+    applyReward({ brilliant:2, raw:500 });
+    persist(); renderTaskPanel(); renderBagPanel(); sfxUnlock();
+    return true;
+  }
 
   /* 科技树：只花可用便便解锁；容器/挂机仍用单卡渐进展示，普通科技全部显示 */
   var BASE_TECH_NODES = [
@@ -6344,6 +6479,20 @@
           /* 老档不补发前面几天的签到，从第 1 天开始，避免开局白拿一堆 */
           signin.days = 0; signin.last = '';
         }
+        achClaimed = {};
+        if (o.ach && typeof o.ach === 'object') {
+          ACH_DEFS.forEach(function (a) { if (o.ach[a.id]) achClaimed[a.id] = true; });
+        }
+        weekly = freshWeekly();
+        if (o.wk && typeof o.wk === 'object') {
+          weekly.wk = typeof o.wk.wk === 'string' ? o.wk.wk : '';
+          if (o.wk.base && typeof o.wk.base === 'object') {
+            WEEK_BASE_KEYS.forEach(function (k) { weekly.base[k] = clampInt(o.wk.base[k], 0, RES_MAX); });
+          }
+          if (o.wk.claimed && typeof o.wk.claimed === 'object') {
+            Object.keys(o.wk.claimed).forEach(function (k) { if (o.wk.claimed[k]) weekly.claimed[k] = true; });
+          }
+        }
         questClaimed = {};
         if (o.quests && typeof o.quests === 'object') {
           QUEST_DEFS.forEach(function (t) { if (o.quests[t.id]) questClaimed[t.id] = true; });
@@ -6491,6 +6640,7 @@
     });
     best = bag;
     lv = levelFrom(bag);
+    if (o && !o.rgmV) migrateRecipeGates();   /* 老档一次性补正梯度前置，绝不锁回已能做的配方 */
   }
   /* 完整存档对象：本地落盘与云端 savePush 共用同一份，保证两边一致 */
   /* 塔战斗进行态（刷新后能接着打，不用重扣门票） */
@@ -6517,6 +6667,7 @@
       brilliant: brilliant, acquired: skinGranted, quests: questClaimed,
       life: { craft: lifeCraft, battle: lifeBattle, exploreKills: lifeExploreKills, bossRepeat: lifeBossRepeat, autoMs: lifeAutoMs },
       sg: { last: signin.last, days: signin.days },
+      ach: achClaimed, wk: weekly, rgmV: 1,
       towerClimb: true, towerBest: towerBest, towerStars: towerStars, towerCleared: towerCleared, towerFight: towerFightSnap(),
       explore: { pro: exploreData.progress, kills: exploreData.kills, boss: exploreData.boss, gather: exploreData.gather,
         events: exploreData.events || {}, region: exploreData.region, queue: exploreQueue.slice(),
@@ -7747,6 +7898,7 @@
     skinGranted = null; brilliant = 0; questClaimed = {}; curSkin = 'classic'; spiritOn = true;
     lifeCraft = 0; lifeBattle = 0; lifeExploreKills = 0; lifeBossRepeat = 0; lifeAutoMs = 0;
     signin = { last: '', days: 0 };
+    achClaimed = {}; weekly = freshWeekly();
     clearTutDone();
     tutReplay = false;
     try { localStorage.removeItem('ls_tut_replay'); } catch (e0) {}
@@ -9754,6 +9906,66 @@
     persist(); renderCraftPanel && renderCraftPanel(); renderTechPanel && renderTechPanel(); renderLive && renderLive();
   }
   function recipeById(id) { var r = null; RECIPES.forEach(function (x) { if (x.id === id) r = x; }); return r; }
+  /* .109 配方梯度：炼金/烹饪/装备按 tier 分档，高档需先做出低档代表配方。
+     前置完成态复用 recipeFlags（存档 rf），与 towerkey1 等共用一个命名空间；
+     前置 id 统一加 'made_' 前缀，避免和科技 id 冲突。 */
+  var RECIPE_TIERS = {
+    /* 风味炼金：糖果→霓虹→彩虹→银河→钻石→机甲→龙王→幽灵→虚空 */
+    flavor: ['alch_candy','alch_neon','alch_rainbow','alch_galaxy','alch_diamond','alch_mecha','alch_dragon','alch_ghost','alch_void'],
+    /* 战斗药水：基础回复/法力→狂暴/铁壁/净化→抗性系→buff 系→稀有系 */
+    potion: ['potion_heal','potion_mana','potion_atk','potion_guard','potion_cleanse','brew_swift','brew_regen','brew_shield','brew_lifesteal','brew_magic','brew_brilliant','brew_ultimate'],
+    /* 料理：饼干/茶→春卷/浓汤→塔系→高端系 */
+    cook: ['cook_tea','cook_biscuit','cook_soup','cook_roll','cook_feast','cook_noodle','cook_core','cook_bento','cook_dessert','cook_brilliantcake','cook_ultimate'],
+    /* 专属装备：靠风味便便，前置就是对应风味炼金 */
+    unique: ['uni_mocha','uni_hotpot','uni_icecream','uni_bookworm','uni_cloud','uni_gamer','uni_flower','uni_music','uni_bee','uni_moon']
+  };
+  var RECIPE_GATE = {};   /* rid -> { tier, pre, preName } */
+  (function buildRecipeGates() {
+    function markChain(ids, tier, stride) {
+      for (var i = 0; i < ids.length; i++) {
+        if (i < stride) continue;                       /* 每档前 stride 个作为敲门砖，无前置 */
+        var pre = ids[i - stride], preR = recipeById(pre);
+        if (preR) RECIPE_GATE[ids[i]] = { tier: tier, pre: pre, preName: preR.name };
+      }
+    }
+    markChain(RECIPE_TIERS.flavor, 'flavor', 2);
+    markChain(RECIPE_TIERS.potion, 'potion', 3);
+    markChain(RECIPE_TIERS.cook, 'cook', 2);
+    markChain(RECIPE_TIERS.unique, 'unique', 2);
+  })();
+  function gateFlag(pre) { return 'made_' + pre; }
+  function recipeGate(r) { return r ? (RECIPE_GATE[r.id] || null) : null; }
+  function gateDone(g) { return !!g && !!recipeFlags[gateFlag(g.pre)]; }
+  function recipeUnlocked(r) {
+    if (!r) return false;
+    if (!techUnlocked(r.tech)) return false;
+    if ((r.alch && !alchOpen()) || (r.cook && !cookOpen())) return false;
+    var g = recipeGate(r);
+    return !g || gateDone(g);
+  }
+  function recipeLockReason(r) {
+    if (!r) return '';
+    if (!techUnlocked(r.tech)) return '需先研究「' + ((recipeById(r.tech) || {}).name || r.tech) + '」';
+    if (r.alch && !alchOpen()) return 'Lv.' + ALCH_LV + ' 开放炼金';
+    if (r.cook && !cookOpen()) return 'Lv.' + SYSTEM_LV.cook + ' 开放烹饪';
+    var g = recipeGate(r);
+    if (g && !gateDone(g)) return '需先做出「' + g.preName + '」';
+    return '';
+  }
+  /* 老档补正：本次改动前，所有 lvNeed 达标配方本来就可用。
+     按当前等级把所有梯度前置一次性点亮，保证老玩家已能做的配方绝不被锁回去；
+     只补「等级已达标」的档位，高阶未达等级的仍保留梯度目标。 */
+  function migrateRecipeGates() {
+    RECIPES.forEach(function (r) {
+      var g = recipeGate(r);
+      if (!g || recipeFlags[gateFlag(g.pre)]) return;
+      var preR = recipeById(g.pre);
+      if (preR && (preR.lvNeed || 0) <= lv && techUnlocked(preR.tech) &&
+          (!preR.alch || alchOpen()) && (!preR.cook || cookOpen())) {
+        recipeFlags[gateFlag(g.pre)] = true;
+      }
+    });
+  }
   function craftDur(r, n) {
     if (r.dur) return Math.max(2, Math.min(300, Math.round(r.dur * n * rbCraftMul())));
     var per = r.equip ? 18 : (r.id === 'recycle' ? 8 : ((r.cost || 0) >= 50 ? 7 : 4));
@@ -9770,6 +9982,7 @@
     var cEv = eventPush('craft', '自动制作完成', cDetail, { rid: j.rid, n: j.n, out: outN }, 'craft:' + j.rid + ':' + j.t0 + ':' + j.n);
     offlineReportAdd('craft', eventRecordEntry(cEv));
     ensureDaily(); daily.craft += j.n; lifeCraft = clampInt(lifeCraft + j.n, 0, RES_MAX);
+    recipeFlags[gateFlag(j.rid)] = true;   /* 做出即点亮梯度前置，供后续配方解锁 */
     if (j.plan && craftPlan.rid === j.rid) craftPlan.done = clampInt(craftPlan.done + j.n, 0, RES_MAX);
     banner('制作完成 · ' + (outDef ? outDef.icon : '') + ' ×' + fmt(r.out * j.n));
     sfxFlush(2);
@@ -9779,7 +9992,7 @@
   }
   function setCraftPlan(rid, n) {
     var r = recipeById(rid);
-    if (!r || !techUnlocked(r.tech) || (r.alch && !alchOpen()) || (r.cook && !cookOpen())) { toast('该制作尚未解锁'); return false; }
+    if (!r || !recipeUnlocked(r)) { toast(r ? recipeLockReason(r) : '该制作尚未解锁'); return false; }
     var add = clampInt(numOf(n), 1, CRAFT_PLAN_MAX);
     if (craftPlan.rid !== rid) craftPlan = { rid: rid, left: add, done: 0 };
     else craftPlan.left = clampInt(craftPlan.left + add, 0, CRAFT_PLAN_MAX);
@@ -9800,7 +10013,7 @@
     var plan = normalizeCraftPlan(craftPlan);
     if (!plan.rid || plan.left <= 0) return;
     var r = recipeById(plan.rid);
-    if (!r || !techUnlocked(r.tech) || (r.alch && !alchOpen()) || (r.cook && !cookOpen())) {
+    if (!r || !recipeUnlocked(r)) {
       craftPlan = freshCraftPlan();
       return;
     }
@@ -10220,7 +10433,14 @@
     }).join('') + '</div>';
   }
   function renderCraftPanel() {
-    var all = RECIPES.filter(function (r) { return techUnlocked(r.tech) && (!r.alch || alchOpen()) && (!r.cook || cookOpen()); });
+    /* .109：梯度锁定的配方不再隐藏，而是显示锁定原因，让玩家看得到目标；
+       仅隐藏「科技前置都没研究」和「大类还没开放」的，避免一开局摊开太多噪音 */
+    var all = RECIPES.filter(function (r) {
+      if (!techUnlocked(r.tech)) return false;
+      if (r.alch && !alchOpen()) return false;
+      if (r.cook && !cookOpen()) return false;
+      return true;
+    });
     var hasGear = EQUIP_ITEMS.some(function (it) { return equipUnlocked(it) || equipped[it.slot] === it.id; });
     var cats = [['all','全部'],['mat','材料'],['equip','装备'],['key','门票']];
     if (hasGear) cats.push(['up','强化']);
@@ -10272,8 +10492,11 @@
         var outIcon = outDef ? outDef.icon : '';
         var outName = outDef ? outDef.name : '';
         var outShort = r.alch ? outName.replace('味便便', '味') : outName;
+        var g = recipeGate(r), gLocked = !!(g && !gateDone(g));
+        var lockTip = recipeLockReason(r);
         if (r.alch) can = can && alchOpen();
         if (r.cook) can = can && cookOpen();
+        if (gLocked) can = false;
         var formula = (r.cost ? '<span>' + itemPic('poop') + ' ×' + fmt(r.cost) + '</span>' : '') +
           Object.keys(mats).map(function (id) {
             var d = bagItemDef(id);
@@ -10289,16 +10512,17 @@
         own += r.alch ? (' · 现有 <b>' + fmt(bagCount(r.outItem || r.id)) + '</b> 份') : (' · 可做 <b>' + fmt(times >= 1000000000 ? 0 : times) + '</b> 次');
         var verb = r.cook ? '烹饪' : (r.alch ? '炼成' : (r.id === 'recycle' ? '回收' : (r.cost && !Object.keys(mats).length ? '压缩' : '制作')));
         var allLabel = '全部' + verb + (times > 1 ? ' (' + fmt(times) + ')' : '');
-        return '<div class="craft-card' + (r.alch ? ' alch' : '') + (r.cook ? ' cook' : '') + '">' +
+        return '<div class="craft-card' + (r.alch ? ' alch' : '') + (r.cook ? ' cook' : '') + (gLocked ? ' gate-locked' : '') + '">' +
           '<div class="craft-head"><span class="craft-ico">' + ((r.alch || r.cook) && outDef ? outDef.icon : r.icon) + '</span>' +
           '<div><b>' + r.name + '</b><span class="craft-desc">' + r.desc + '</span></div></div>' +
           '<div class="craft-formula">' + formula + '</div>' +
           '<div class="craft-own">' + own + '</div>' +
+          (gLocked ? '<div class="craft-lock">' + ICONS.lock + ' <span>' + lockTip + '</span></div>' : '') +
           '<div class="craft-btns">' +
           '<button type="button" class="primary" data-craft="' + r.id + '" data-n="1"' + (can ? '' : ' disabled') + '>' +
           verb + ' 1 次</button>' +
           '<button type="button" class="ghost" data-craft="' + r.id + '" data-n="all"' + (can ? '' : ' disabled') + '>' + allLabel + '</button>' +
-          '<button type="button" class="ghost" data-craft-plan="' + r.id + '">自动 ×' + fmt(CRAFT_PLAN_BATCH) + '</button>' +
+          (gLocked ? '' : '<button type="button" class="ghost" data-craft-plan="' + r.id + '">自动 ×' + fmt(CRAFT_PLAN_BATCH) + '</button>') +
           '</div></div>';
       }).join('');
   }
@@ -10398,6 +10622,7 @@
     var r = null;
     RECIPES.forEach(function (x) { if (x.id === btn.getAttribute('data-craft')) r = x; });
     if (!r || !techUnlocked(r.tech)) return;
+    if (!recipeUnlocked(r)) { toast(recipeLockReason(r)); renderCraftPanel(); return; }
 
     var mats = r.mat || {}, n = btn.getAttribute('data-n') === 'all' ? craftTimes(r) : 1;
     if (n < 1 || n >= 1000000000 || (r.cost && rawPoop < r.cost * n)) { toast('制作材料不足'); return; }
@@ -10469,7 +10694,8 @@
   }
 
   var taskCat = 'novice';
-  var TASK_CATS = [{ id:'signin', name:'七日签到' }, { id:'novice', name:'新手任务' }, { id:'main', name:'主线任务' }, { id:'daily', name:'每日任务' }];
+  var TASK_CATS = [{ id:'signin', name:'七日签到' }, { id:'novice', name:'新手任务' }, { id:'main', name:'主线任务' }, { id:'daily', name:'每日任务' },
+    { id:'weekly', name:'周常活动' }, { id:'ach', name:'成就墙' }];
   function taskRewardLabel(t) {
     var r = t.reward, parts = [];
     if (r.skin) parts.push('赠送 ' + charName(r.skin));
@@ -10480,8 +10706,12 @@
     });
     return parts.length ? parts.join(' · ') : '奖励';
   }
+  function achReadyCount() { return ACH_DEFS.filter(achReady).length; }
+  function weeklyReadyCount() { ensureWeek(); return weekPlan().filter(weekReady).length; }
   function taskReadyCountForCat(cat) {
     if (cat === 'signin') return signinReady() ? 1 : 0;
+    if (cat === 'ach') return achReadyCount();
+    if (cat === 'weekly') return weeklyReadyCount();
     if (cat === 'daily') {
       ensureDaily();
       return dailyPlan().filter(function (t) { return !daily.claimed[t.id] && dailyProgress(t) >= t.goal; }).length;
@@ -10514,6 +10744,24 @@
     persist(); renderSkins(); renderBagPanel(); renderTaskPanel(); renderStatPanel(); updateRailTaskCount(); sfxUnlock();
     toast('领取 ' + n + ' 个任务奖励');
   }
+  function claimSpecialAll(cat) {
+    var n = 0;
+    if (cat === 'ach') {
+      ACH_DEFS.forEach(function (a) {
+        if (achClaimed[a.id] || achProgress(a) < a.goal) return;
+        achClaimed[a.id] = true; applyReward(a.reward); n++;
+      });
+    } else if (cat === 'weekly') {
+      ensureWeek();
+      weekPlan().forEach(function (t) {
+        if (weekly.claimed[t.id] || weekGoalProgress(t) < t.goal) return;
+        weekly.claimed[t.id] = true; applyReward(t.reward); n++;
+      });
+    }
+    if (!n) return;
+    persist(); renderTaskPanel(); renderBagPanel(); renderStatPanel(); updateRailTaskCount(); sfxUnlock();
+    toast('领取 ' + n + ' 个' + (cat === 'ach' ? '成就' : '周常') + '奖励');
+  }
   function questGoInfo(target) {
     if (target === 'craft') return { panel: 'craft', label: '去制作' };
     if (target === 'tech') return { panel: 'tech', label: '去科技' };
@@ -10536,7 +10784,54 @@
     if (taskCat !== 'signin' && readyAll > 1) {
       html += '<button type="button" class="task-claim-all" data-claim-all="' + taskCat + '">领取全部 · ' + readyAll + ' 个</button>';
     }
-    if (taskCat === 'signin') {
+    if (taskCat === 'ach') {
+      var got = ACH_DEFS.filter(function (a) { return achClaimed[a.id]; }).length;
+      html += '<div class="daily-hero ach-hero"><div><b>成就墙 · 传奇履历</b>' +
+        '<span>一次性成就，达成即可领奖；永久保留</span></div><span>' + got + ' / ' + ACH_DEFS.length + '</span></div>';
+      html += '<div class="ach-tabs">' + ACH_CATS.map(function (c) {
+        return '<button type="button" data-ach-cat="' + c.id + '"' + (achCat === c.id ? ' class="on"' : '') + '>' + c.name + '</button>';
+      }).join('') + '</div>';
+      html += '<div class="ach-grid">';
+      ACH_DEFS.filter(function (a) { return achCat === 'all' || a.cat === achCat; }).forEach(function (a) {
+        var p = achProgress(a), done = p >= a.goal, claimed = !!achClaimed[a.id], ready = done && !claimed;
+        var pct = Math.min(100, p / a.goal * 100).toFixed(1);
+        html += '<div class="ach-card' + (claimed ? ' got' : (ready ? ' ready' : '')) + '">' +
+          '<div class="ach-top">' + uiBadge(a.icon, done ? 'gold' : 'slate', 'ach-badge') +
+          '<div class="ach-main"><b>' + a.name + '</b><span>' + a.desc + '</span></div>' +
+          (claimed ? '<span class="ach-tag">已达成</span>' :
+            ready ? '<button type="button" class="primary ach-btn" data-ach="' + a.id + '">领奖</button>' :
+            '<span class="ach-tag">' + fmt(p) + '/' + fmt(a.goal) + '</span>') + '</div>' +
+          '<div class="ach-bar"><i style="width:' + pct + '%"></i></div>' +
+          '<div class="ach-rew">' + taskRewardLabel(a) + '</div></div>';
+      });
+      html += '</div>';
+    } else if (taskCat === 'weekly') {
+      ensureWeek();
+      var plan = weekPlan(), wClaimed = 0;
+      plan.forEach(function (t) { if (weekly.claimed[t.id]) wClaimed++; });
+      html += '<div class="daily-hero weekly-hero"><div><b>周常活动 · ' + weekly.wk + '</b>' +
+        '<span>每周一 00:00 刷新，进度按本周新增计算</span></div><span>' + wClaimed + ' / ' + plan.length + '</span></div>';
+      plan.forEach(function (t) {
+        var p = weekGoalProgress(t), done = p >= t.goal, claimed = !!weekly.claimed[t.id];
+        var pct = Math.min(100, p / t.goal * 100).toFixed(1);
+        html += '<div class="task-card' + (claimed ? ' done' : (done ? ' ready' : '')) + '">' +
+          '<div class="task-head">' + uiBadge(t.icon, 'green', 'task-badge') +
+          '<div class="task-main"><b>' + t.name + '</b>' +
+            '<span class="task-desc">' + t.desc + '</span>' +
+            '<span class="task-meta">' + fmt(p) + ' / ' + fmt(t.goal) + ' · ' + taskRewardLabel(t) + '</span></div>' +
+          (claimed ? '<span class="task-tag">已领取</span>' :
+            done ? '<button type="button" class="primary" data-weekly="' + t.id + '">领取</button>' :
+            '<span class="task-state">进行中</span>') + '</div>' +
+          '<div class="task-bar"><i style="width:' + pct + '%"></i></div></div>';
+      });
+      var wAll = plan.every(function (t) { return weekly.claimed[t.id]; });
+      html += '<div class="task-card daily-bonus' + (weekly.claimed.__bonus ? ' done' : '') + '">' +
+        '<div class="task-head">' + uiBadge(brilliantIcon(), 'gold', 'task-badge') +
+        '<div class="task-main"><b>周常全勤</b><span class="task-desc">完成全部周常 · 2 璀璨 + 500 便便币</span></div>' +
+        (weekly.claimed.__bonus ? '<span class="task-tag">已领取</span>' :
+          wAll ? '<button type="button" class="primary" data-weekly-bonus="1">领取</button>' :
+          '<span class="task-state">差 ' + (plan.length - wClaimed) + ' 个</span>') + '</div></div>';
+    } else if (taskCat === 'signin') {
       var cur = signinDay(), ready = signinReady();
       html += '<div class="daily-hero signin-hero"><div><b>七日登录礼包</b>' +
         '<span>每天至少 1 颗璀璨 · 不要求连续 · 断签不清零</span></div>' +
@@ -10613,8 +10908,29 @@
     if (gs) { taskCat = 'signin'; renderTaskPanel(); return; }
     var cat = e.target.closest ? e.target.closest('[data-task-cat]') : null;
     if (cat) { taskCat = cat.getAttribute('data-task-cat'); renderTaskPanel(); return; }
+    var ac = e.target.closest ? e.target.closest('[data-ach-cat]') : null;
+    if (ac) { achCat = ac.getAttribute('data-ach-cat'); renderTaskPanel(); return; }
+    var ab = e.target.closest ? e.target.closest('[data-ach]') : null;
+    if (ab) {
+      if (claimAch(ab.getAttribute('data-ach'))) { sfxUnlock(); toast('成就达成 · 奖励已到账'); }
+      return;
+    }
+    var wb = e.target.closest ? e.target.closest('[data-weekly]') : null;
+    if (wb) {
+      if (claimWeekly(wb.getAttribute('data-weekly'))) { sfxUnlock(); toast('周常完成 · 奖励已到账'); }
+      return;
+    }
+    var wbo = e.target.closest ? e.target.closest('[data-weekly-bonus]') : null;
+    if (wbo) {
+      if (claimWeeklyBonus()) { sfxUnlock(); toast('周常全勤 · 2 璀璨 + 500 便便币'); }
+      return;
+    }
     var ca = e.target.closest ? e.target.closest('[data-claim-all]') : null;
-    if (ca) { claimAllTasks(ca.getAttribute('data-claim-all')); return; }
+    if (ca) {
+      var caCat = ca.getAttribute('data-claim-all');
+      if (caCat === 'ach' || caCat === 'weekly') { claimSpecialAll(caCat); return; }
+      claimAllTasks(caCat); return;
+    }
     var qg = e.target.closest ? e.target.closest('[data-quest-go]') : null;
     if (qg) {
       var dest = qg.getAttribute('data-quest-go');
@@ -12201,6 +12517,7 @@
     for (var i = 0; i < QUEST_DEFS.length; i++) {
       if (questReady(QUEST_DEFS[i])) n++;
     }
+    n += achReadyCount() + weeklyReadyCount();
     return n;
   }
   function taskDotOn() { return taskReadyCount() > 0; }
@@ -12259,7 +12576,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.9.108';
+  var LS_VER = '2026.12.9.109';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -12675,6 +12992,20 @@
       signin.last = typeof d.sg.last === 'string' ? d.sg.last : '';
       signin.days = clampInt(d.sg.days, 0, 7);
     }
+    achClaimed = {};
+    if (d.ach && typeof d.ach === 'object') {
+      ACH_DEFS.forEach(function (a) { if (d.ach[a.id]) achClaimed[a.id] = true; });
+    }
+    weekly = freshWeekly();
+    if (d.wk && typeof d.wk === 'object') {
+      weekly.wk = typeof d.wk.wk === 'string' ? d.wk.wk : '';
+      if (d.wk.base && typeof d.wk.base === 'object') {
+        WEEK_BASE_KEYS.forEach(function (k) { weekly.base[k] = clampInt(d.wk.base[k], 0, RES_MAX); });
+      }
+      if (d.wk.claimed && typeof d.wk.claimed === 'object') {
+        Object.keys(d.wk.claimed).forEach(function (k) { if (d.wk.claimed[k]) weekly.claimed[k] = true; });
+      }
+    }
     questClaimed = {};
     if (d.quests && typeof d.quests === 'object') {
       QUEST_DEFS.forEach(function (t) { if (d.quests[t.id]) questClaimed[t.id] = true; });
@@ -12694,6 +13025,7 @@
       }
     }
     best = bag; lv = levelFrom(bag);
+    if (d && !d.rgmV) migrateRecipeGates();   /* 云端老档同样补正，避免拉档后锁回 */
     RB = rbFromSave(d.rb);
     towerBest = numOf(d.towerBest) || 0; towerStars = numOf(d.towerStars) || 0;
     towerCleared = (d.towerCleared && typeof d.towerCleared === 'object') ? d.towerCleared : {};

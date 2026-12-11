@@ -4960,6 +4960,45 @@ try {
 @media (min-width: 1100px) {
   .queue-dock { z-index: 10001; }
 }
+/* ===== .109 成就墙 / 周常活动（任务中心内） ===== */
+.daily-hero.ach-hero { border-color:#C9A4E8; background:linear-gradient(180deg,#F7EEFF,#EADCF7); }
+.daily-hero.ach-hero b { color:#5B3A78; }
+.daily-hero.ach-hero span { color:#8563A3; }
+.daily-hero.ach-hero > span { color:#6E3F97; }
+.daily-hero.weekly-hero { border-color:#9CCF9A; background:linear-gradient(180deg,#EEF9E8,#DDF0D2); }
+.daily-hero.weekly-hero b { color:#3F6B2E; }
+.daily-hero.weekly-hero span { color:#60894C; }
+.daily-hero.weekly-hero > span { color:#3E7526; }
+.ach-tabs { display:flex; gap:5px; flex-wrap:wrap; margin:2px 0 9px; }
+.ach-tabs button { flex:1 0 auto; min-width:52px; padding:5px 8px; border:1px solid #E3CBAB; border-radius:9px; background:#FFFBEF; color:#8A6338; font-size:10.5px; font-weight:700; cursor:pointer; }
+.ach-tabs button.on { background:linear-gradient(180deg,#F6C171,#CE7E28); border-color:#B96A1C; color:#FFF8EC; box-shadow:0 2px 6px rgba(190,110,30,.28); }
+.ach-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:8px; }
+.ach-card { padding:9px 10px; border:1px solid #E6D3B4; border-radius:12px; background:linear-gradient(180deg,#FFFBF0,#FDF3DE); }
+.ach-card.got { opacity:.66; background:#F5EFE3; }
+.ach-card.ready { border-color:#D08A2E; box-shadow:0 0 0 2px rgba(208,138,46,.16); }
+.ach-top { display:flex; align-items:center; gap:8px; }
+.ui-badge.ach-badge { width:34px; height:34px; flex-basis:34px; border-radius:10px; }
+.ui-badge.ach-badge svg { width:19px; height:19px; }
+.ach-main { flex:1; min-width:0; }
+.ach-main b { display:block; font-size:12px; color:#4A2C14; }
+.ach-main span { display:block; margin-top:1px; font-size:9.5px; color:#8A6338; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ach-tag { flex:0 0 auto; font-size:10px; font-weight:800; color:#9A6A32; font-variant-numeric:tabular-nums; }
+.ach-card.got .ach-tag { color:#6E8A4A; }
+.ach-btn { flex:0 0 auto; padding:5px 9px; font-size:11px; }
+.ach-bar { height:4px; margin:7px 0 4px; border-radius:4px; overflow:hidden; background:#E7D3B3; }
+.ach-bar i { display:block; height:100%; border-radius:4px; background:linear-gradient(90deg,#C99AF0,#7C46A8); }
+.ach-card.got .ach-bar i { background:#9BBB7C; }
+.ach-rew { font-size:9.5px; color:#9A6A32; }
+@media (max-width: 560px) {
+  .ach-grid { grid-template-columns:1fr; }
+  .ach-tabs button { min-width:44px; font-size:10px; padding:5px 4px; }
+}
+/* ===== .109 配方梯度锁定 ===== */
+.craft-card.gate-locked { opacity:.72; border-style:dashed; }
+.craft-card.gate-locked .craft-ico { filter:grayscale(.7); opacity:.6; }
+.craft-lock { display:flex; align-items:center; gap:5px; margin:5px 0; padding:5px 7px; border-radius:8px; background:#FBEEDD; border:1px solid #EBC99A; color:#A55A18; font-size:10px; font-weight:700; }
+.craft-lock svg { width:13px; height:13px; flex:0 0 13px; }
+.craft-lock span { flex:1; min-width:0; }
 </style>
 
 <!-- 常驻行动队列：胶囊 + 展开面板；与队列页共用同一份 actionQueue -->
@@ -5088,7 +5127,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.9.108</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.9.109</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -5233,9 +5272,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.9.108.js"></script>
-<script src="cloud.2026.12.9.108.js"></script>
-<script src="game.2026.12.9.108.js"></script>
+<script src="config.2026.12.9.109.js"></script>
+<script src="cloud.2026.12.9.109.js"></script>
+<script src="game.2026.12.9.109.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {
