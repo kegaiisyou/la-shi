@@ -2195,6 +2195,11 @@
     }
     return rawPoop < (t.cost || 0) ? '可用便便不足' : '';
   }
+  /* 锁定原因要直接写在卡片上：光把按钮置灰、title 只写"消耗X币"，玩家看不出是缺前置还是缺币；
+     而且 disabled 按钮不触发 click，原先点击时的 toast 提示根本走不到。 */
+  function techLockTip(reason) {
+    return reason ? '<span class="tech-need lock-tip">🔒 ' + esc(reason) + '</span>' : '';
+  }
   function clogChance(auto) {
     /* 高压疏通：手动堵点 12% → 5%，自动冲水 2% → 1% */
     if (techUnlocked('unclog2')) return auto ? 0.01 : 0.05;
@@ -9474,8 +9479,9 @@
       '<div class="tech-info"><b>容器扩容 · Lv.' + (vesselLevel + 1) + ' → Lv.' + (next.vesselLevel + 1) + '</b>' +
       '<span>' + curV.icon + ' ' + curV.name + '（' + fmt(curV.cap) + ' 坨）→ ' +
       targetV.icon + ' ' + targetV.name + '（' + fmt(targetV.cap) + ' 坨）</span>' +
+      techLockTip(reason) +
       '</div>' +
-      '<button type="button" class="tech-btn ' + (reason ? 'pay' : 'primary') + '" data-tech="' + next.id + '"' + (reason ? ' disabled' : '') + ' title="消耗 ' + fmt(next.cost || 0) + ' 便便币"><span class="tb-cost">' + coinIcon() + '<b>' + fmt(next.cost || 0) + '</b></span><i class="tech-time">' + fmtSec(researchDur(next)) + '</i></button></div>';
+      '<button type="button" class="tech-btn ' + (reason ? 'pay' : 'primary') + '" data-tech="' + next.id + '"' + (reason ? ' disabled' : '') + ' title="' + (reason ? esc(reason) + ' · ' : '') + '消耗 ' + fmt(next.cost || 0) + ' 便便币"><span class="tb-cost">' + coinIcon() + '<b>' + fmt(next.cost || 0) + '</b></span><i class="tech-time">' + fmtSec(researchDur(next)) + '</i></button></div>';
   }
 
   /* 挂机升级也是单链垂直升级：只显示当前档位和下一级 */
@@ -9493,9 +9499,9 @@
     var reason = techLockReason(next);
     return '<div class="tech-card' + (reason ? ' locked' : '') + '">' +
       '<span class="tech-ico">' + next.icon + '</span>' +
-      '<div class="tech-info"><b>' + next.name + '</b><span>' + next.desc + '</span></div>' +
+      '<div class="tech-info"><b>' + next.name + '</b><span>' + next.desc + '</span>' + techLockTip(reason) + '</div>' +
       '<button type="button" class="tech-btn ' + (reason ? 'pay' : 'primary') + '" data-tech="' + next.id + '"' +
-      (reason ? ' disabled' : '') + ' title="消耗 ' + fmt(next.cost || 0) + ' 便便币"><span class="tb-cost">' + coinIcon() + '<b>' + fmt(next.cost || 0) + '</b></span><i class="tech-time">' + fmtSec(researchDur(next)) + '</i></button></div>';
+      (reason ? ' disabled' : '') + ' title="' + (reason ? esc(reason) + ' · ' : '') + '消耗 ' + fmt(next.cost || 0) + ' 便便币"><span class="tb-cost">' + coinIcon() + '<b>' + fmt(next.cost || 0) + '</b></span><i class="tech-time">' + fmtSec(researchDur(next)) + '</i></button></div>';
   }
 
   function techCardHtml(t) {
@@ -9506,11 +9512,11 @@
       q >= 0 ? '<span class="tech-tag q">队列 ' + (q + 1) + '</span>' :
         '<button type="button" class="tech-btn ' + (reason ? 'pay' : 'primary') +
         '" data-tech="' + t.id + '"' + (reason ? ' disabled' : '') +
-        ' title="消耗 ' + fmt(t.cost || 0) + ' 便便币"><span class="tb-cost">' + coinIcon() + '<b>' + fmt(t.cost || 0) + '</b></span>' +
+        ' title="' + (reason ? esc(reason) + ' · ' : '') + '消耗 ' + fmt(t.cost || 0) + ' 便便币"><span class="tb-cost">' + coinIcon() + '<b>' + fmt(t.cost || 0) + '</b></span>' +
         '<i class="tech-time">' + fmtSec(researchDur(t)) + '</i></button>';
     return '<div class="tech-card' + (done ? ' done' : ' locked') + (cur ? ' running' : '') + '">' +
       '<span class="tech-ico">' + t.icon + '</span>' +
-      '<div class="tech-info"><b>' + t.name + '</b><span>' + t.desc + '</span></div>' + tag +
+      '<div class="tech-info"><b>' + t.name + '</b><span>' + t.desc + '</span>' + techLockTip(reason) + '</div>' + tag +
       '</div>';
   }
 
@@ -12253,7 +12259,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.9.107';
+  var LS_VER = '2026.12.9.108';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
