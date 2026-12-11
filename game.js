@@ -9621,7 +9621,39 @@
     if (a.k === 'tower') { var fl = towerFloorAt ? towerFloorAt(a.fIdx) : null; return '挑战 · ' + (fl ? fl.name : ('第 ' + (a.fIdx + 1) + ' 层')); }
     return '';
   }
-  /* 统一队列：制作 / 研究 / 探索 / 战斗 / 待执行，全部用这一份数据渲染 */
+  /* 组队探索行：组队走独立房间系统，但也要在主队列里"可见 + 可操作"。
+     不改单机队列上限/执行逻辑，只如实展示组队状态并提供准备/开战快捷入口。 */
+  function coopQueueRow() {
+    if (lv < SYSTEM_LV.coop || !coopRoom) return null;
+    var mem = coopRoom.members || [];
+    var fighting = coopRoom.status === 'fight' && !!coopBattle;
+    var mine = null;
+    for (var i = 0; i < mem.length; i++) if (mem[i].uid === coopUid) mine = mem[i];
+    var host = coopIsHost();
+    var region = REGIONS[coopRoom.floor] || REGIONS[0];
+    var rname = region ? region.name : '联机探索';
+    var act = '', label, time, pct = null;
+    if (fighting) {
+      var b = coopBattle, en = b.enemy || {};
+      label = '组队探索 · ' + (en.name || rname);
+      pct = Math.max(0, Math.min(100, (en.hp || 0) / (en.maxHp || 1) * 100));
+      time = b.ended ? (b.ended === 'win' ? '胜' : '败') : ('R' + b.turn);
+      act = 'watch';
+    } else {
+      var readyN = mem.filter(function (m) { return m.uid === coopUid || m.ready; }).length;
+      label = '组队探索 · ' + rname + ' (' + mem.length + '/' + COOP_MAX + ')';
+      time = '准备 ' + readyN + '/' + mem.length;
+      pct = mem.length ? Math.min(100, readyN / mem.length * 100) : 0;
+      if (host) {
+        var allReady = mem.length >= 2 && mem.every(function (m) { return m.uid === coopUid || m.ready; });
+        act = allReady ? 'start' : 'watch';
+      } else act = (mine && mine.ready) ? 'cancel' : 'ready';
+    }
+    return { kind:'coop', icon:ICONS.coop, label:label, pct:pct, time:time,
+      target:'tower', focus:'coop', pending:false, coopAct:act,
+      coopCode:coopRoom.code, coopReady:!!(mine && mine.ready) };
+  }
+  /* 统一队列：制作 / 研究 / 探索 / 战斗 / 组队 / 待执行，全部用这一份数据渲染 */
   function queueRows() {
     var rows = [];
     craftJobs.forEach(function (j) {
@@ -9651,6 +9683,8 @@
         pct:Math.max(0, Math.min(100, b.hp / b.maxHp * 100)),
         time:(b.ended ? (b.ended === 'win' ? '胜' : '败') : 'R' + b.turn), target:'tower', focus:'', pending:false });
     }
+    var coopRow = coopQueueRow();
+    if (coopRow) rows.push(coopRow);
     actionQueue.forEach(function (a, i) {
       var tgt = a.k === 'craft' ? 'craft' : (a.k === 'research' ? 'tech' : 'tower');
       rows.push({ kind:'queued', icon:ICONS.clock, label:actionLabel(a), pct:null,
@@ -9658,7 +9692,7 @@
     });
     return rows;
   }
-  function queueActiveCount() { return (craftJobs.length ? 1 : 0) + (techResearch ? 1 : 0) + ((exploreView && !towerBattle) ? 1 : 0) + (towerBattle ? 1 : 0); }
+  function queueActiveCount() { return (craftJobs.length ? 1 : 0) + (techResearch ? 1 : 0) + ((exploreView && !towerBattle) ? 1 : 0) + (towerBattle ? 1 : 0) + (coopQueueRow() ? 1 : 0); }
   function queueStatusText() {
     var rows = queueRows();
     if (!rows.length) return '空闲';
@@ -9779,6 +9813,14 @@
     renderCraftPanel(); renderBagPanel(); renderLive();
     toast('自动制作 · ' + r.name + ' ×' + n + ' · 剩 ' + fmt(craftPlan.left));
   }
+  /* 组队队列行的内联操作：准备 / 取消准备 / 开战 / 查看，避免玩家钻进组队面板 */
+  function coopRowOps(r, prefix, i) {
+    var act = r.coopAct || 'watch';
+    var label = act === 'ready' ? '准备' : act === 'cancel' ? '取消准备' : act === 'start' ? '开战' : '查看';
+    var cls = 'qd-coop' + (act === 'start' ? ' go' : '');
+    return '<span class="cq-time" id="' + prefix + 'time' + i + '">' + esc(r.time || '') + '</span>' +
+      '<button type="button" class="' + cls + '" data-coop-act="' + act + '">' + label + '</button>';
+  }
   function queueRowHtml(r, i, prefix, cls) {
     var bar = r.pending ? '<span class="cq-sub">' + r.time + '</span>' :
       '<i class="cq-bar"><b id="' + prefix + 'bar' + i + '" style="width:' + (r.pct || 0).toFixed(1) + '%"></b></i>';
@@ -9789,6 +9831,7 @@
     }
     var tail = r.pending ? del :
       '<span class="cq-time" id="' + prefix + 'time' + i + '">' + r.time + '</span>';
+    if (r.kind === 'coop' && r.coopAct) tail = coopRowOps(r, prefix, i);
     var goAttr = ' data-qgo="' + esc(r.target || '') + '" data-qkind="' + esc(r.kind || '') + '" data-qfocus="' + esc(r.focus || '') + '"';
     return '<div class="' + (cls || 'cq-row') + (r.pending ? ' queued' : '') + ' qgoto"' + goAttr + '>' +
       '<span class="cq-ico">' + (r.icon || ICONS.clock) + '</span>' +
@@ -9823,7 +9866,12 @@
   var queuePrevPending = -1, queueHitT = 0, queuePanelSig = '', queuePanelBound = false;
   var queueDockSig = '', queueDockAutoT = 0, queueDockBound = false;
   function queueSignature() {
-    return queueRows().map(function (r) { return r.kind + '|' + r.label + '|' + r.target + '|' + (r.pending ? 1 : 0); }).join('#');
+    return queueRows().map(function (r) {
+      var s = r.kind + '|' + r.label + '|' + r.target + '|' + (r.pending ? 1 : 0);
+      /* 组队行还要跟随时段/快捷按钮状态变化（准备数、回合、开战按钮） */
+      if (r.kind === 'coop') s += '|' + r.time + '|' + (r.coopAct || '') + '|' + (r.coopReady ? 1 : 0);
+      return s;
+    }).join('#');
   }
   function queuePendingCount() {
     return actionQueue.length + Math.max(0, exploreQueue.length - (exploreView ? 1 : 0));
@@ -9899,6 +9947,10 @@
         '</div>';
     } else if (r.xq) {
       ops = '<button type="button" class="qp-btn qp-x" data-qxdel="' + esc(r.xq) + '" aria-label="删除">×</button>';
+    }
+    if (r.kind === 'coop' && r.coopAct) {
+      var ca = r.coopAct, cl = ca === 'ready' ? '准备' : ca === 'cancel' ? '取消准备' : ca === 'start' ? '开战' : '查看';
+      ops = '<button type="button" class="qp-coop' + (ca === 'start' ? ' go' : '') + '" data-coop-act="' + ca + '">' + cl + '</button>';
     }
     return '<div class="qp-row qgoto ' + (active ? 'active' : 'pending') + '"' +
       ' data-qgo="' + esc(r.target || '') + '" data-qkind="' + esc(r.kind || '') + '" data-qfocus="' + esc(r.focus || '') + '">' +
@@ -9977,6 +10029,14 @@
     renderQueueDock(); renderCraftPanel(); renderTechPanel();
     toast(paused ? '已置顶并暂停当前行动' : (busyNow() ? '已置顶，当前行动结束后执行' : '已置顶'));
   }
+  /* 队列里的组队快捷操作：复用组队面板原有逻辑，不重造状态机 */
+  function handleCoopAct(act, e) {
+    if (e && e.stopPropagation) e.stopPropagation();
+    if (act === 'ready' || act === 'cancel') coopToggleReady();
+    else if (act === 'start') coopHostStart();
+    else { coopOpen = true; queueGoto('tower', 'coop', 'coop'); }
+    renderQueueDock();
+  }
   function bindQueuePanel() {
     var body = $('queueBody');
     if (!body || queuePanelBound) return;
@@ -10012,6 +10072,8 @@
         toast('已清空排队');
         return;
       }
+      var ca = e.target.closest ? e.target.closest('[data-coop-act]') : null;
+      if (ca) { handleCoopAct(ca.getAttribute('data-coop-act'), e); return; }
       var go = e.target.closest ? e.target.closest('[data-qgo]') : null;
       if (go) queueGoto(go.getAttribute('data-qgo'), go.getAttribute('data-qkind'), go.getAttribute('data-qfocus'));
     });
@@ -10064,6 +10126,8 @@
         queuePanelSig = ''; queueDockSig = ''; persist(); renderQueueDock();
         return;
       }
+      var ca = e.target.closest ? e.target.closest('[data-coop-act]') : null;
+      if (ca) { queueDockSetOpen(false, false); handleCoopAct(ca.getAttribute('data-coop-act'), e); return; }
       var go = e.target.closest ? e.target.closest('[data-qgo]') : null;
       if (go) {
         queueDockSetOpen(false, false);
@@ -11355,13 +11419,13 @@
 
     // 更新房间状态
     coopRoom.turn = numOf(coopRoom.turn) + 1;
-    coopWrite({
+      coopWrite({
       lastTick: now,
       members: coopRoom.members,
       turn: coopRoom.turn
     });
 
-    renderCoop();
+    renderCoop(); renderLive();
   }
   function coopCheckRevive() {
     if (!coopRoom) return;
@@ -11438,7 +11502,7 @@
         (r.members || []).map(function (m) { return m.uid + m.ready + (m.dead ? 'D' : '') + Math.round(numOf(m.hp)); }).join(',') +
         '|' + r.floor + '|' + r.hostUid + '|' +
         coopPending(r).map(function (p) { return p.uid; }).join(',');
-      if (sig !== coopLastSig) { coopLastSig = sig; renderCoop(); }
+      if (sig !== coopLastSig) { coopLastSig = sig; renderCoop(); renderLive(); }
     });
   }
 
@@ -12054,6 +12118,10 @@
         }
       } else if (kind === 'battle') {
         battlePeek = false;
+      } else if (kind === 'coop' || focus === 'coop') {
+        /* 组队行：展开挑战塔里的联机探索区，并滚到可见 */
+        coopOpen = true;
+        towerViewOpen = false; battlePeek = false;
       }
     } else if (target === 'tech' && focus) {
       var t = techById(focus);
@@ -12068,6 +12136,9 @@
       var tmap = $('techBody') ? $('techBody').querySelector('.tech-map') : null;
       var tact = tmap ? tmap.querySelector('.tm-node.active') : null;
       if (tmap && tact) tmap.scrollLeft = Math.max(0, tact.offsetLeft - 8);
+    }
+    if ((kind === 'coop' || focus === 'coop') && $('coopBody')) {
+      try { $('coopBody').scrollIntoView({ block:'nearest' }); } catch (e) {}
     }
   }
   function updateRailEdge() {
@@ -12182,7 +12253,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.9.106';
+  var LS_VER = '2026.12.9.107';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {

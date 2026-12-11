@@ -3552,6 +3552,10 @@
     background: #FBEDEC; border: 1px solid #E9C6C2; color: #B05252;
     font-size: 14px; line-height: 20px; text-align: center; box-shadow: none;
   }
+  /* 组队队列行的快捷操作：准备/开战，明确可点 */
+  .qd-coop { flex: none; padding: 2px 7px; border-radius: 7px; font-size: 9.5px; line-height: 1.4;
+    background: #FFF3E4; border: 1px solid #E3B47E; color: #A6651F; box-shadow: none; }
+  .qd-coop.go { background: #C0392B; border-color: #C0392B; color: #FFF; font-weight: 600; }
   .qd-foot { margin-top: 5px; padding-top: 6px; border-top: 1px dashed #E8D9BC; text-align: right; }
   .qd-clear { padding: 3px 8px; border-radius: 7px; background: transparent; border: 1px solid #E3CDA8; color: #9A6A32; font-size: 10px; box-shadow: none; }
 
@@ -4650,6 +4654,8 @@ button.eq-info:active { box-shadow: none; }
   .qp-ops { flex: none; display: flex; align-items: center; gap: 3px; }
   .qp-btn { width: 23px; height: 23px; padding: 0; border-radius: 7px; border: 1px solid #E3CDA8; background: #FFF8EA; color: #8A6038; font-size: 12px; line-height: 21px; box-shadow: none; }
   .qp-pin { height: 23px; padding: 0 7px; border-radius: 7px; border: 1px solid #D9A95E; background: #FFF3DC; color: #A05A16; font-size: 9.5px; font-weight: 700; box-shadow: none; }
+  .qp-coop { height: 23px; padding: 0 9px; border-radius: 7px; border: 1px solid #E3B47E; background: #FFF3E4; color: #A6651F; font-size: 10px; font-weight: 600; box-shadow: none; flex: none; }
+  .qp-coop.go { background: #C0392B; border-color: #C0392B; color: #FFF; }
   .qp-x { color: #B8442A; border-color: #EDC3B6; background: #FFF7F3; }
   .qp-foot { margin-top: 10px; }
   .qp-clear { width: 100%; padding: 8px; border-radius: 10px; border: 1px solid #EDC3B6; background: #FFF7F3; color: #B8442A; font-size: 11px; font-weight: 700; box-shadow: none; }
@@ -5080,7 +5086,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.9.106</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.9.107</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -5225,9 +5231,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.9.106.js"></script>
-<script src="cloud.2026.12.9.106.js"></script>
-<script src="game.2026.12.9.106.js"></script>
+<script src="config.2026.12.9.107.js"></script>
+<script src="cloud.2026.12.9.107.js"></script>
+<script src="game.2026.12.9.107.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {
