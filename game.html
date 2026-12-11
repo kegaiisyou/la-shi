@@ -4645,6 +4645,11 @@ button.eq-info:active { box-shadow: none; }
   .qp-foot { margin-top: 10px; }
   .qp-clear { width: 100%; padding: 8px; border-radius: 10px; border: 1px solid #EDC3B6; background: #FFF7F3; color: #B8442A; font-size: 11px; font-weight: 700; box-shadow: none; }
   .qp-note { margin-top: 9px; font-size: 10px; line-height: 1.5; color: #A2855F; }
+  /* 队列行可点跳转：名称尾部箭头提示落点，hover/active 反馈，不遮挡操作按钮 */
+  .qgoto { cursor: pointer; }
+  .qp-row.qgoto:hover { border-color: #D9A95E; background: #FFF8E9; }
+  .qp-row.qgoto .qp-name::after, .qd-row.qgoto .cq-name::after { content: '\00a0›'; color: #B47A31; font-weight: 400; }
+  .qd-row.qgoto:active { background: rgba(192,103,28,.10); }
   .qp-empty { padding: 28px 12px; text-align: center; color: #A2855F; }
   .qp-empty b { display: block; font-size: 12px; color: #6B3D16; margin-bottom: 4px; }
   .qp-empty span { font-size: 10.5px; }
@@ -5066,7 +5071,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.9.102</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.9.103</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -5211,9 +5216,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.9.102.js"></script>
-<script src="cloud.2026.12.9.102.js"></script>
-<script src="game.2026.12.9.102.js"></script>
+<script src="config.2026.12.9.103.js"></script>
+<script src="cloud.2026.12.9.103.js"></script>
+<script src="game.2026.12.9.103.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {

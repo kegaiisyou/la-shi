@@ -9608,34 +9608,34 @@
     craftJobs.forEach(function (j) {
       var r = recipeById(j.rid);
       rows.push({ kind:'craft', icon:(r ? r.icon : ICONS.craft), label:'制作 · ' + (r ? r.name : j.rid) + ' ×' + j.n,
-        pct:Math.min(100, craftJobRun(j) / j.dur * 100), time:Math.ceil(craftJobLeft(j)) + 's', target:'craft', pending:false });
+        pct:Math.min(100, craftJobRun(j) / j.dur * 100), time:Math.ceil(craftJobLeft(j)) + 's', target:'craft', focus:j.rid, pending:false });
     });
     if (techResearch) {
       var t = techById(techResearch.id);
       rows.push({ kind:'research', icon:(t ? t.icon : ICONS.tech), label:'研究 · ' + (t ? t.name : techResearch.id),
-        pct:Math.min(100, (techResearch.dur - researchLeft()) / techResearch.dur * 100), time:fmtSec(researchLeft()), target:'tech', pending:false });
+        pct:Math.min(100, (techResearch.dur - researchLeft()) / techResearch.dur * 100), time:fmtSec(researchLeft()), target:'tech', focus:techResearch.id, pending:false });
     }
     if (exploreView && !towerBattle) {
       var rg = regionById(exploreView);
       rows.push({ kind:'explore', icon:ICONS.map, label:'探索 · ' + (rg ? rg.name : exploreView),
-        pct:Math.min(100, exploreProgress), time:Math.round(exploreProgress) + '%', target:'tower', pending:false });
+        pct:Math.min(100, exploreProgress), time:Math.round(exploreProgress) + '%', target:'tower', focus:exploreView, pending:false });
       exploreQueue.forEach(function (id, i) {
         if (id === exploreView) return;
         var rq = regionById(id);
         rows.push({ kind:'exploreq', icon:ICONS.map, label:'探索轮换 · ' + (rq ? rq.name : id),
-          pct:null, time:'第 ' + (i + 1) + ' 张', target:'tower', pending:true, xq:id });
+          pct:null, time:'第 ' + (i + 1) + ' 张', target:'tower', focus:id, pending:true, xq:id });
       });
     }
     if (towerBattle) {
       var b = towerBattle;
       rows.push({ kind:'battle', icon:ICONS.bolt, label:'战斗 · ' + b.name,
         pct:Math.max(0, Math.min(100, b.hp / b.maxHp * 100)),
-        time:(b.ended ? (b.ended === 'win' ? '胜' : '败') : 'R' + b.turn), target:'tower', pending:false });
+        time:(b.ended ? (b.ended === 'win' ? '胜' : '败') : 'R' + b.turn), target:'tower', focus:'', pending:false });
     }
     actionQueue.forEach(function (a, i) {
       var tgt = a.k === 'craft' ? 'craft' : (a.k === 'research' ? 'tech' : 'tower');
       rows.push({ kind:'queued', icon:ICONS.clock, label:actionLabel(a), pct:null,
-        time:'排队 ' + (i + 1), target:tgt, pending:true, pi:i, paused:!!a.paused });
+        time:'排队 ' + (i + 1), target:tgt, focus:(a.id || a.rid || ''), qkind:a.k, pending:true, pi:i, paused:!!a.paused });
     });
     return rows;
   }
@@ -9770,8 +9770,8 @@
     }
     var tail = r.pending ? del :
       '<span class="cq-time" id="' + prefix + 'time' + i + '">' + r.time + '</span>';
-    return '<div class="' + (cls || 'cq-row') + (r.pending ? ' queued' : '') + '"' +
-      (prefix === 'qd' ? ' data-qgo="' + r.target + '"' : '') + '>' +
+    var goAttr = ' data-qgo="' + esc(r.target || '') + '" data-qkind="' + esc(r.kind || '') + '" data-qfocus="' + esc(r.focus || '') + '"';
+    return '<div class="' + (cls || 'cq-row') + (r.pending ? ' queued' : '') + ' qgoto"' + goAttr + '>' +
       '<span class="cq-ico">' + (r.icon || ICONS.clock) + '</span>' +
       '<span class="cq-main"><span class="cq-name">' + r.label + '</span>' + bar + '</span>' + tail +
       '</div>';
@@ -9881,7 +9881,8 @@
     } else if (r.xq) {
       ops = '<button type="button" class="qp-btn qp-x" data-qxdel="' + esc(r.xq) + '" aria-label="删除">×</button>';
     }
-    return '<div class="qp-row ' + (active ? 'active' : 'pending') + '">' +
+    return '<div class="qp-row qgoto ' + (active ? 'active' : 'pending') + '"' +
+      ' data-qgo="' + esc(r.target || '') + '" data-qkind="' + esc(r.kind || '') + '" data-qfocus="' + esc(r.focus || '') + '">' +
       '<span class="qp-ico">' + (r.icon || ICONS.clock) + '</span>' +
       '<span class="qp-main"><span class="qp-name">' + esc(r.label) + '</span>' +
         '<span class="qp-sub"><em class="qp-state">' + state + '</em>' +
@@ -9993,7 +9994,7 @@
         return;
       }
       var go = e.target.closest ? e.target.closest('[data-qgo]') : null;
-      if (go) openMenu(go.getAttribute('data-qgo'));
+      if (go) queueGoto(go.getAttribute('data-qgo'), go.getAttribute('data-qkind'), go.getAttribute('data-qfocus'));
     });
   }
   function queueDockSetOpen(open, auto) {
@@ -10047,7 +10048,7 @@
       var go = e.target.closest ? e.target.closest('[data-qgo]') : null;
       if (go) {
         queueDockSetOpen(false, false);
-        openMenu(go.getAttribute('data-qgo'));
+        queueGoto(go.getAttribute('data-qgo'), go.getAttribute('data-qkind'), go.getAttribute('data-qfocus'));
       }
     });
     document.addEventListener('pointerdown', function (e) {
@@ -10532,7 +10533,8 @@
       else {
         if (dest === 'craft') craftTab = 'all';
         if (dest === 'skin') { spiritDetail = null; spiritFilter = 'all'; }
-        openMenu(dest);
+        /* 复用队列跳转：去探索时定位到正在探索的地图，其余只开面板 */
+        queueGoto(dest, (dest === 'tower' && exploreView) ? 'explore' : '', dest === 'tower' ? (exploreView || '') : '');
       }
       return;
     }
@@ -12020,6 +12022,29 @@
     if (window.__gdHold) window.__gdHold(true);
     updBattleMini();
   }
+  /* 队列行跳转：开面板前先把面板定位到该任务的具体对象。
+     kind+focus 决定落点：探索→具体地图详情、研究/制作→对应分组、战斗→战斗视图。
+     只改视图状态，不改任何真实进度；未知 focus 安全退化为面板默认视图。 */
+  function queueGoto(target, kind, focus) {
+    if (target === 'tower') {
+      if (kind === 'explore' || kind === 'exploreq') {
+        var r = focus ? regionById(focus) : null;
+        if (r) {
+          towerViewOpen = false; battlePeek = false;
+          regionTab = 'over'; regionViewId = focus; forgeOpen = false;
+        }
+      } else if (kind === 'battle') {
+        battlePeek = false;
+      }
+    } else if (target === 'tech' && focus) {
+      var t = techById(focus);
+      if (t) techActive = t.group;
+    } else if (target === 'craft' && focus) {
+      var cr = recipeById(focus);
+      if (cr) craftTab = craftCat(cr);
+    }
+    openMenu(target || curPanel);
+  }
   function updateRailEdge() {
     var rail = $('menuRail'), edge = $('railEdge'), edgeL = $('railEdgeL');
     if (!rail) return;
@@ -12132,7 +12157,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.9.102';
+  var LS_VER = '2026.12.9.103';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {

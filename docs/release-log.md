@@ -791,3 +791,11 @@
 - **自动用药预设**：`autoPotion`（开关 / 回血线 35-55-75% / 净化 / 补蓝 / 开场增益）+ `autoPotionTick`（每回合按战况触发，silent 模式不刷 toast）。本地读档、云合并（跟随较新主档整体继承）、云加载、SAVE_KNOWN_KEYS、自愈兜底、重置全部接线；装备面板快捷栏加 `arx` 预设开关与样式。修掉 `usePotionItem` 忽略传入战场、硬取全局 `towerBattle` 且 silent 仍弹 toast 的脆弱点（新增可选 `battle` 参数）。
 - **经济闭环收口**：核对 73 个 BAG_ITEMS 的产消，未发现死货币/卡死缺口（`res` 守恒 + `itemEarned/itemSpent` 已有覆盖）。但发现真实缺口：塔层/探索奖励只掉材料、不掉消耗品，而自动用药会持续消耗药水。新增 `TRAIT_DROP` + `battleConsumableDrop`：机制怪首通必掉**克制型药水**（教玩家这层该带什么）、分段守卫掉料理、重复刷仅 25% 概率防通胀，形成「打塔→补消耗→打更高层」闭环。
 - 新增 `tests/battle-ecosystem.test.mjs`（13 项），同步 `conservation.test.mjs`/`ui-economy.test.mjs` 断言；全量 **160/160** 全绿。真机探针 **20/20 PASS、0 pageerror**，含直接驱动双战斗循环打完机制怪战斗（单敌 6 回合胜 / 组队 5 回合胜）。
+
+## v2026.12.9.103 · 队列点击直达对应场景
+- **背景**：玩家反馈「点队列里正在进行的项，希望直接跳到对应场景（如探索跳到对应地图），方便了解正在做什么」。取证发现底层已做一半：`queueRows()` 每行早有 `target` 字段、胶囊与完整队列页都已绑定 `data-qgo → openMenu(target)`，但只跳到面板、**不定位到具体对象**（探索仍显示上次看的图、研究不切分组、制作不切分类）。
+- **定位信息**：给 `queueRows()` 每行补 `focus`——制作=配方 id、研究=科技 id、探索/轮换=区域 id、战斗留空；排队项按 `a.id || a.rid` 补 `focus` 与 `qkind`，两处行渲染把 `data-qgo/data-qkind/data-qfocus` 一起输出。
+- **统一跳转 `queueGoto(target, kind, focus)`**：探索/轮换行设 `regionViewId=focus`、`regionTab='over'`、`towerViewOpen=false`、`battlePeek=false` 直达地图详情；战斗行回战斗视图；研究行用 `techById` 校验后切 `techActive` 分组；制作行用 `recipeById` 校验后切 `craftCat` 分类；未知 focus 安全退化、不报错。最后统一 `openMenu(target || curPanel)`。
+- **接线三处**：队列胶囊、完整队列页行、任务「去探索/去制作/去科技」入口全部改走 `queueGoto`，任务入口保持「去制作回全部」原行为。纯前端视图状态变更，不写进度/存档、不刷 toast。
+- **UI 反馈**：`.qgoto` 加 `cursor:pointer`、hover 高亮、行名 `::after` 箭头提示，让「可点跳转」可见。
+- 新增 `tests/queue-goto.test.mjs`（6 项：focus 携带 / 探索战斗定位 / 研究制作切组 / 三处接线 / 两处渲染与视觉提示 / 不改进度存档）；全量 **166/166** 全绿。真机闭包探针 **8/8 PASS、0 pageerror**，覆盖探索直达地图、研究切分组、制作切分类、未知 focus 退化、队列行渲染属性与不破坏进度。
