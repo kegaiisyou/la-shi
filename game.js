@@ -866,7 +866,9 @@
       persist();
     }
     lifeAutoMs = clampInt(lifeAutoMs + elapsed, 0, RES_MAX);
-    var step = autoStep(), n = Math.floor(elapsed / step) * helperCount() * (1 + helperYieldLv()) * rbYieldMul() * idleTechMul() * foodWindowMul(lastAutoAt, now), made = Math.min(n, room);
+    /* .113 倍率连乘会出浮点；入账走 clampInt 截断，提示却显示原值，会出现长小数且账实不符。
+       从源头把 made 取整，保证「实际入袋 == 提示数字」。 */
+    var step = autoStep(), n = Math.floor(elapsed / step) * helperCount() * (1 + helperYieldLv()) * rbYieldMul() * idleTechMul() * foodWindowMul(lastAutoAt, now), made = Math.floor(Math.min(n, room));
     if (made > 0) {
       var steal = backlineOf(curSkin).eff.steal;
       if (steal > 0 && Math.random() < steal) {
@@ -884,7 +886,7 @@
     return { made: made, clamped: clamped, full: false, clipped: made < n, awayMs: awayMs, countedMs: elapsed, capMs: autoOfflineMs };
   }
   function autoMsg(res) {
-    return '便灵' + (helperCount() > 1 ? '×' + helperCount() : '') + '趁你不在挤了 ' + res.made + ' 坨' +
+    return '便灵' + (helperCount() > 1 ? '×' + helperCount() : '') + '趁你不在挤了 ' + fmt(res.made) + ' 坨' +
       (res.clamped ? '（离线最多 ' + Math.round(autoOfflineMs / 60000) + ' 分钟）' : '');
   }
   function applyAuto(res, quiet) {
@@ -894,7 +896,7 @@
       clearLanded(); restorePile();
       if (!quiet) {
         toast(autoMsg(res));
-        banner('后勤便灵代班 · +' + res.made);
+        banner('后勤便灵代班 · +' + fmt(res.made));
         var rc = anchor(); ring(rc.x, rc.y + 10, 20, 'rgba(255,205,120,.95)', 6, 420, 1);
       }
     } else {
@@ -924,7 +926,7 @@
   }
   function renderOfflineCard() {
     var res = lastOfflineRes; if (!res) return;
-    $('offMade').innerHTML = '+' + res.made + ' 坨<small>这次离线收获</small>';
+    $('offMade').innerHTML = '+' + fmt(res.made) + ' 坨<small>这次离线收获</small>';
     $('offAway').textContent = fmtAway(res.awayMs);
     var rec = $('offRecord');
     if (rec) rec.textContent = offlineReports.length ? (offlineReports.length + ' 次') : '本次未归档';
@@ -4043,7 +4045,7 @@
       enemies: enemies,
       name: title, maxHp: maxHp, hp: totalHp, atk: enemies[0].atk, def: enemies[0].def,
       boss: !!fl.boss || !!opts.boss,
-      reward: fl.reward, rr: fl.rr * (opts.elite ? 1.4 : 1), stars: fl.stars, skill: spiritSkill(curSkin),
+      reward: fl.reward, rr: Math.round(fl.rr * (opts.elite ? 1.4 : 1)), stars: fl.stars, skill: spiritSkill(curSkin),
       log: ['遭遇 · ' + title],
       playerHp: playerStat('hp'), playerMaxHp: playerStat('hp'),
       playerAtk: playerStat('atk'), playerDef: playerStat('def'),
@@ -4434,13 +4436,13 @@
     if (eqDrop) grantEquip(eqDrop, 1, '挑战塔');
     persist(); renderBagPanel();
     b.ended = 'win';
-    b.log.push('胜利！获得 ' + b.rr + ' 可用便便 与 ' +
+    b.log.push('胜利！获得 ' + fmt(b.rr) + ' 可用便便 与 ' +
                b.reward.items.map(function(x){var it=bagItemDef(x.id); return x.n+'x'+(it?it.name:x.id)}).join(', ') );
     if (consumDrops.length) {
       b.log.push('战利品 · ' + consumDrops.map(function (id) { var d = bagDef(id); return d ? d.name : id; }).join('、'));
     }
     renderTowerPanel();
-    toast('打赢了！+' + b.rr + ' 便便');
+    toast('打赢了！+' + fmt(b.rr) + ' 便便');
     if (b.explore) {
       lifeExploreKills = clampInt(lifeExploreKills + Math.max(1, numOf(b.killCount)), 0, RES_MAX);
       if (b.region) exploreData.kills[b.region] = regionKills(b.region) + (b.killCount || 1);
@@ -11713,7 +11715,7 @@
     }).join('') + '</div>';
     if (s.ended) {
       html += '<div class="coop-result ' + s.ended + '">' + (s.ended === 'win' ? '通关！' : '全队倒下…') +
-        (s.reward ? ' 每人 +' + s.reward.rr + ' 便便' : '') + '</div>';
+        (s.reward ? ' 每人 +' + fmt(s.reward.rr) + ' 便便' : '') + '</div>';
       html += '<div class="coop-acts"><button class="sm primary" id="coopBack">返回房间</button></div>';
     } else {
       html += '<p class="panel-note">自动战斗中</p>' +
@@ -12135,7 +12137,7 @@
       var fl = towerFloorAt(s.floor);
       var items = (fl.reward.items || []).map(function (x) { return { id: x.id, n: Math.max(1, Math.round(x.n * 0.7)) }; });
       s.reward = { rr: Math.round(fl.rr * 0.7), items: items };
-      s.log.push('通关！每人 +' + s.reward.rr + ' 便便');
+      s.log.push('通关！每人 +' + fmt(s.reward.rr) + ' 便便');
     } else {
       s.log.push('队伍全灭…');
       var loseEv = eventPush('coop', '组队探索失败', '队伍全灭，本次组队探索结束',
@@ -12158,11 +12160,11 @@
       if (x.id === 'poop') addRaw(x.n); else addItem(x.id, x.n);
     });
     var names = (s.reward.items || []).map(function (x) { var d = bagItemDef(x.id); return x.n + '×' + (d ? d.name : x.id); });
-    var rDetail = '组队奖励：+' + s.reward.rr + ' 便便' + (names.length ? '、' + names.join('、') : '');
+    var rDetail = '组队奖励：+' + fmt(s.reward.rr) + ' 便便' + (names.length ? '、' + names.join('、') : '');
     var rEv = eventPush('coop', '组队探索奖励', rDetail, { code: coopRoom.code, startAt: s.startAt, rr: s.reward.rr }, 'coop:' + key);
     offlineReportAdd('coop', eventRecordEntry(rEv));
     persist(); renderBagPanel();
-    toast('组队奖励：+' + s.reward.rr + ' 便便' + (names.length ? '、' + names.join('、') : ''));
+    toast('组队奖励：+' + fmt(s.reward.rr) + ' 便便' + (names.length ? '、' + names.join('、') : ''));
   }
 
   var PANELS = [
@@ -12809,7 +12811,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.9.112';
+  var LS_VER = '2026.12.9.113';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {

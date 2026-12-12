@@ -868,3 +868,14 @@
   - 「制作完成」banner 用 `outDef.name` 替代 `outDef.icon`；banner 动画与 JS 计时同步 1.5s→2.2s。
 - 新增 `tests/toast-feedback.test.mjs`（6 项：HTML 兜底清洗 / 纯文本奖励标签 / 发奖合并 / toast 队列时长上限 / banner 文案 / 样式），全量 **240/240** 全绿。
 - 发版 `./release.sh 2026.12.9.112` 主体 6/6 成功，线上 HTTP 200、DB `ls_meta.version=.112`，本地=远端 `49eea5f`，`check-consistency.sh` PASS 三方一致。
+
+## v2026.12.9.113 · 奖励数字链路统一取整 + 广告位获取路径调研
+- **背景**：用户反馈"击败获得便便币出现好多小数点的数字，这个修好了没"，并问"还有哪些需要优化修改的""可以帮我找广告吗"。确认 `.112` 只修了提示层，**小数 bug 未修**。
+- **取证**：`22 * 1.4 === 30.799999999999997`（22 是 `TOWER_FLOORS` 真实 rr）。两处浮点来源：① 探索精英战 `rr: fl.rr * (opts.elite ? 1.4 : 1)`；② 挂机 `made` 由 `Math.floor(elapsed/step) * helperCount() * 多个倍率` 连乘。入账 `addRaw()` / `addToilet()` 都用 `clampInt`（`parseInt` 截断），**提示却裸拼原始浮点** → 长小数且账实不符。
+- **修复（源头取整 + 显示统一）**：
+  - `rr` → `Math.round(fl.rr * (opts.elite ? 1.4 : 1))`；`made` → `Math.floor(Math.min(n, room))`，保证「实际入袋 == 提示数字」。
+  - 显示层统一走已有 `fmt()`：战斗胜利日志 + `打赢了！+` toast、组队结果卡/日志/事件/toast 4 处、离线弹窗 `offMade`、`autoMsg()`、代班 banner。
+  - 不改 `fmt()` 本身（`Math.floor` + 千分位/万亿），不改存档结构，不动数值平衡。
+- **广告调研（回答"帮我找广告"）**：查证微信小游戏流量主官方开通条件（UV>500 或游戏圈活跃+5 帖 / 同主体已有流量主持续一季度变现）、资格次日刷新、流程「上架→财务资料→达标→开通→广告位管理新建→拿 ID→填配置→再发版」，**首版审核期接不了真实广告**。明确广告位 ID 属账号资产，必须由用户后台创建，外部工具无法代生成。新增 **12.4 广告位获取路径对比**：A 微信小游戏流量主（原计划）、B TapTap 小游戏 H5 激励视频（H5 无需 adUnitId，对当前形态最省事，但 `rewardAdPlay` 目前只认 `wx`，需补一次平台适配）、C uni-ad/穿山甲/优量汇（需迁移）。同时给激励视频场景与频次口径。
+- 新增 `tests/reward-number.test.mjs`（5 项：浮点取证 / `fmt` 行为 / 精英 rr 取整与战斗显示 / 组队 4 处 / 挂机 made 与提示），全量 **245/245** 全绿。
+- 发版 `./release.sh 2026.12.9.113` 主体 6/6 成功，线上 HTTP 200、DB `ls_meta.version=.113`，`check-consistency.sh` PASS 三方一致。
