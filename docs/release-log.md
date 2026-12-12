@@ -919,3 +919,13 @@
 - **未做**：未削弱新手套、未上调低档 `os_*` 套装、未让掉落装继承强化等级 —— 三项都会动战力与塔层平衡，留作数值评估（交接文档第 13 节新增第 7 条）。
 - 新增 `tests/equip-salvage-drop.test.mjs`（10 项，含真实装备定义 vm 取证）与 `tests/recipe-level-gate.test.mjs`（7 项），`tests/busy-progress-boot.test.mjs` / `tests/recipe-gate.test.mjs` 各更新 1 条旧断言；全量 **294/294** 全绿。真机探针（本地服务 + Edge + 闭包钩子注入）0 pageerror：档位 [100,170,450,800,800]、第 0 层掉 `need=100` / 第 100 层掉 `need=800`、分解流程「装备 2→1、塔尘 0→2」且确认框可见、科技名与等级原因正确、after-tip「研究后 · 制作需 Lv.3」真实渲染。
 - 发版 `./release.sh 2026.12.9.116` 主体 6/6 成功，线上 HTTP 200、脚本 871397 字节，本地=远端 `2db4798`；`[4/6]` 数据库版本同步仍受失效 token 阻塞，`ls_meta.version` 保持 `.113`，`check-consistency.sh` 静态 8/8 OK、数据库项 FAIL（第 1 节 SQL 可补）。
+
+## v2026.12.9.117 · 引导可见性：来源角标 + 任务智能落地 + 长线一次性提示
+- **背景**：用户「继续 请继续自我迭代和评价并优化」。自评第 12 节 P2 清单后，挑出仅剩的**零外部依赖、纯前端可交付**项：第 14 条「周常/成就缺侧栏角标」与第 15 条「长线系统缺新手引导」。变现卡账号、数据库卡 token，先做这个。
+- **取证结论**：任务入口 `.rail-count` 的 `taskReadyCount()` 已含成就与周常，但玩家只看到「任务 9+」，默认落在「新手任务」页签，`.task-tab-dot` 藏在深处。而 `rewardReadyCount()` 恒为 4（4 个每日激励位），**初版把它算进侧栏来源会导致角标永久常亮**，自评时发现并修掉，用契约测试验证该函数未被调用。
+- **来源识别（`game.js`）**：新增 `taskReadySources()` / `taskReadyFocus()` / `taskReadyTitle()`，只返回周常 > 成就（周常会过期），明确排除签到与看视频这两个每日福利；注释写明「重构时别顺手补上」。
+- **侧栏角标（`game.js` / `game.html`）**：`buildRail()` 的 task 按钮输出 `<i class="rail-src k-weekly|k-ach">周|成</i>` + `title` 写明「周常 X 个可领 / 成就 Y 个可领」；抽出 `railSourceBadge()` 由 `updateRailTaskCount()` 在领奖后同步，不残留旧角标。CSS 加 `.rail-src` 两种分类配色与 340px 窄屏避让。
+- **智能落地（`game.js`）**：`openMenu()` 记 `prevPanel`，仅当跨面板进入任务中心且新手引导已完成时，自动切到有达成未领奖励的周常/成就页签并 toast 提示；三个约束：引导期间不插手（要落到签到页）、`refreshRail()` 重开同一面板不覆盖玩家手动切换、toast 与面板渲染错开 380ms。
+- **长线一次性提示（`game.js`）**：新增 `SYS_TIPS` 五条（塔机制怪/克制药水、背包自动用药、装备分解、任务中心页签、组队队列跳转）+ `sysTipOnce()`，状态存本机 `ls_sys_tip_v1`、**不进云存档**（只是 UI 引导不是进度）；首次主动打开对应面板时才弹，延迟 1100ms 避开面板 toast，`tutDone && !tutReplay` 才接入。
+- 新增 `tests/onboarding-visibility.test.mjs`（7 项，其中 `taskReadySources` 与 `sysTipOnce` 用 `vm` 真实执行而非只查字符串），全量 **301/301** 全绿。**本轮未做真机探针**：本机 `browser-use` CLI 未安装（`browser-use doctor` → command not found），角标实际排布与 toast 时序未真机确认；`check-consistency.sh` 静态 8/8 OK。
+- 发版 `./release.sh 2026.12.9.117` 主体 6/6 成功，线上 HTTP 200、脚本 875382 字节，`version.js` 返回 `.117`，本地=远端 `2509851`；`[4/6]` 数据库版本同步仍受失效 `sbp_` token 阻塞（401），`ls_meta.version` 保持 `.113`，`check-consistency.sh` 静态 8/8 OK、数据库项 FAIL（第 1 节 SQL 可补）。发版命令执行中安全策略拦截了一次 `reg.exe` 启动，不影响部署与提交结果。
