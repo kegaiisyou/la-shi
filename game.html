@@ -4407,6 +4407,7 @@ button.eq-info:active { box-shadow: none; }
 @media (max-width: 340px) {
   .menu-rail button { flex: 0 0 44px; width: 44px; min-width: 44px; padding: 4px 1px; font-size: 9px; }
   .menu-rail .rail-count { right: 2px; }
+  .menu-rail .rail-src { right: 0; }
 }
 .menu-rail button .ic svg { width: 17px; height: 17px; }
 .menu-rail .rail-count {
@@ -4414,6 +4415,14 @@ button.eq-info:active { box-shadow: none; }
   border-radius: 8px; background: #D9452D; color: #FFF8EC; font-size: 8.5px; line-height: 14px;
   font-weight: 800; text-align: center; font-style: normal; box-shadow: 0 1px 3px rgba(120,30,20,.25);
 }
+/* .117 可领来源细分角标：周常橙 / 成就棕 / 视频紫，只在真有得领时出现 */
+.menu-rail .rail-src {
+  position: absolute; top: 19px; right: 3px; min-width: 13px; height: 12px; padding: 0 2px;
+  border-radius: 4px; background: #E0912B; color: #FFF9EC; font-size: 8px; line-height: 12px;
+  font-weight: 800; text-align: center; font-style: normal; box-shadow: 0 1px 2px rgba(120,60,10,.22);
+}
+.menu-rail .rail-src.k-ach { background: #A96A22; }
+.menu-rail .rail-src.k-reward { background: #8A6BB5; }
 
 .side-rail { width: 54px; padding: 5px; gap: 3px; }
 .side-rail button {
@@ -5203,7 +5212,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.9.116</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.9.117</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -5348,9 +5357,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.9.116.js"></script>
-<script src="cloud.2026.12.9.116.js"></script>
-<script src="game.2026.12.9.116.js"></script>
+<script src="config.2026.12.9.117.js"></script>
+<script src="cloud.2026.12.9.117.js"></script>
+<script src="game.2026.12.9.117.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {

@@ -11557,6 +11557,33 @@
     setInterval(tutTick, 900);
   }
 
+  /* ============================================================
+     长线系统一次性提示（.117）：新手引导只覆盖前期挤便便，组队 / 塔机制怪 /
+     自动用药 / 成就墙 / 激励位都没有引导。这里不打断引导，只在玩家首次主动
+     打开对应面板时给一句话；状态存本机，不进云存档——它只是 UI 引导，不是进度。
+     ============================================================ */
+  var LS_SYS_TIP = 'ls_sys_tip_v1', sysTipSeen = {};
+  try { sysTipSeen = JSON.parse(localStorage.getItem(LS_SYS_TIP) || '{}') || {}; } catch (e) { sysTipSeen = {}; }
+  function sysTipOnce(id, text) {
+    if (sysTipSeen[id]) return false;
+    sysTipSeen[id] = 1;
+    try { localStorage.setItem(LS_SYS_TIP, JSON.stringify(sysTipSeen)); } catch (e) {}
+    /* 面板渲染 / 智能落地都有自己的 toast，错开一点避免叠在一起 */
+    setTimeout(function () { try { toast(text); } catch (e) {} }, 1100);
+    return true;
+  }
+  var SYS_TIPS = {
+    tower: '挑战塔高层有机制怪（中毒 / 冰冻 / 反伤）· 克制药水可在背包设为自动使用',
+    bag:   '背包可设自动用药：血量 / 蓝量到阈值自动喝，塔里掉的药水正好接上',
+    equip: '多余装备别扔 · 点背包里的装备可「分解」，换回套装强化核心',
+    task:  '成就墙 / 周常 / 看视频领奖都在任务中心 · 达成后页签亮红点',
+    queue: '组队探索会进行动队列 · 点队列那一行可直接跳回房间'
+  };
+  function sysTipFor(panel) {
+    var text = SYS_TIPS[panel];
+    return text ? sysTipOnce('tip-' + panel, text) : false;
+  }
+
   /* ===================== 联机组队：房主权威 + 轮询同步 ===================== */
   var COOP_MAX = 4;
   var COOP_FIGHT_TICK_INTERVAL = 3000;  // 3 秒 tick 间隔
@@ -12748,7 +12775,18 @@
       p = panelById('bag');
     }
 
+    var prevPanel = curPanel;
     curPanel = p.id;
+    /* .117 任务中心智能落地：从别的面板点进来时，直接落到有达成未领奖励的周常 / 成就页，
+       避免玩家只看到默认「新手任务」而错过藏在深处的小红点。
+       新手引导期间不插手（引导要求落到签到页）；refreshRail 重开同一面板也不覆盖玩家手动切换。 */
+    if (p.id === 'task' && prevPanel !== 'task' && (tutDone || tutReplay)) {
+      var focus = taskReadyFocus();
+      if (focus) {
+        taskCat = focus.id;
+        setTimeout(function () { toast(focus.name + ' · ' + focus.n + ' 个奖励可领'); }, 380);
+      }
+    }
     paintTabs();
     if (p.id === 'equip') { equipSlot = null; equipPopSlot = null; quickPickSlot = null; }
     $('menuTitle').textContent = p.title;
@@ -12788,6 +12826,7 @@
     /* 面板打开时收起新手引导条，免得压住内容 */
     if (window.__gdHold) window.__gdHold(true);
     updBattleMini();
+    if (tutDone && !tutReplay) sysTipFor(p.id);
   }
   /* 队列行跳转：开面板前先把面板定位到该任务的具体对象。
      kind+focus 决定落点：探索→具体地图详情、研究/制作→对应分组、战斗→战斗视图。
@@ -12844,10 +12883,14 @@
     var readyN = taskReadyCount();
     $('menuRail').innerHTML = PANELS.filter(panelAllowed).map(function (p) {
       var q = p.id === 'queue';
-      return '<button type="button" data-panel="' + p.id + '" aria-label="' + p.label + '">' +
+      var isTask = p.id === 'task';
+      var focus = isTask ? taskReadyFocus() : null;
+      return '<button type="button" data-panel="' + p.id + '" aria-label="' + p.label + '"' +
+        (isTask && taskReadyTitle() ? ' title="' + p.label + taskReadyTitle() + '"' : '') + '>' +
         (q ? queueNavIcon() : '<span class="ic">' + p.icon + '</span>') + p.label +
         (q ? '<b class="q-badge" hidden></b>' : '') +
-        (p.id === 'task' && readyN ? '<i class="rail-count">' + (readyN > 9 ? '9+' : readyN) + '</i>' : '') +
+        (isTask && readyN ? '<i class="rail-count">' + (readyN > 9 ? '9+' : readyN) + '</i>' : '') +
+        (focus ? '<i class="rail-src ' + focus.cls + '">' + focus.short + '</i>' : '') +
         '</button>';
     }).join('');
     Array.prototype.forEach.call($('menuRail').children, function (b) {
@@ -12888,18 +12931,46 @@
     return n;
   }
   function taskDotOn() { return taskReadyCount() > 0; }
+  /* .117 可见性：总数角标之外，把「藏在任务中心深处」的可领来源单独拎出来。
+     周常会过期优先级最高，其次一次性成就。签到与看视频是每日福利、天天都有，
+     算进来会让角标永久常亮，反而把真正「达成未领」的周常/成就淹没。 */
+  function taskReadySources() {
+    var out = [];
+    var w = weeklyReadyCount();  if (w) out.push({ id:'weekly', name:'周常活动', short:'周', cls:'k-weekly', n:w });
+    var a = achReadyCount();     if (a) out.push({ id:'ach',    name:'成就墙',   short:'成', cls:'k-ach',    n:a });
+    return out;
+  }
+  function taskReadyFocus() { var s = taskReadySources(); return s.length ? s[0] : null; }
+  function taskReadyTitle() {
+    var s = taskReadySources();
+    return s.length ? ' · ' + s.map(function (x) { return x.name + ' ' + x.n + ' 个可领'; }).join(' / ') : '';
+  }
+  function railSourceBadge(btn) {
+    if (!btn) return;
+    var el = btn.querySelector('.rail-src');
+    var f = taskReadyFocus();
+    if (!f) { if (el) el.parentNode.removeChild(el); return; }
+    if (!el) {
+      el = document.createElement('i');
+      el.className = 'rail-src';
+      btn.appendChild(el);
+    }
+    el.className = 'rail-src ' + f.cls;
+    el.textContent = f.short;
+  }
   function updateRailTaskCount() {
     var btn = document.querySelector('#menuRail [data-panel="task"]');
     if (!btn) return;
     var n = taskReadyCount();
     var badge = btn.querySelector('.rail-count');
-    if (!n) { if (badge) badge.parentNode.removeChild(badge); return; }
+    if (!n) { if (badge) badge.parentNode.removeChild(badge); railSourceBadge(btn); return; }
     if (!badge) {
       badge = document.createElement('i');
       badge.className = 'rail-count';
       btn.appendChild(badge);
     }
     badge.textContent = n > 9 ? '9+' : String(n);
+    railSourceBadge(btn);
   }
   function buildTabs() {
     var el = $('tabbar');
@@ -12943,7 +13014,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.9.116';
+  var LS_VER = '2026.12.9.117';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
