@@ -903,3 +903,19 @@
 - 新增 `tests/save-identity-guard.test.mjs`（13 项，含 `chooseNewerSave` 真实执行断言），`tests/cloud-conflict.test.mjs` 与 `tests/ui-economy.test.mjs` 各更新 1 条旧断言；全量 **277/277** 全绿。真机探针（本地服务 + Edge + 闭包钩子注入）0 pageerror，模拟「云端读空 + 服务端未绑定」得到 `identityBroken=true`、确认框「账号需要验证」、同步状态可见、`cloudSwitchTo` 空白档未写入。
 - **零数据库改动**，正好绕开自 `.114` 起失效的 `sbp_` Access Token；L3 密码恢复 RPC / L4 服务端权威仍需新 token，按交接文档 6.20 与第 13 节排期。
 - 发版 `./release.sh 2026.12.9.115` 主体 6/6 成功，线上 HTTP 200、脚本 865757 字节，本地=远端 `1b2f64e`；`[4/6]` 数据库版本同步仍受失效 token 阻塞，`ls_meta.version` 保持 `.113`，`check-consistency.sh` 静态 8/8 OK、数据库项 FAIL（第 1 节 SQL 可补）。
+
+## v2026.12.9.116 · 装备链 + 制作链解锁对齐
+- **背景**：用户反馈「探索掉的装备感觉都不如初始装备、不能丢也不能卖有什么用」「制作几级才解锁，但对应配方/科技好像一开始就能升，升完发现用不了」，并要求继续找不合适/像 bug 的地方。本轮按「装备链 + 制作链」两条链统筹修，不动数据库、不改战力数值。
+- **取证（真实定义 vm 求值）**：`EQUIP_ITEMS` 150 件 / 可掉落 125 / `EQUIP_SETS` 38 套；单件数值 = 套装 `slots[slot]` × `equipLevelCurve(强化等级)`。同槽位 Lv.1 综合强度对比 `starter` 新手套：`need=100` 平均 **-2.44**、`need=300` -0.42、`need=500` +1.14、`need=800` +3.30 → **新手套数值倒挂**。而 `towerBattleWin` 的 `EQUIP_DROPS` 只过滤 `craftOnly`，`need` 分档完全不参与筛选，旧取模起点导致前期连掉弱装；背包弹层装备分支只有「直接装备 / 强化」，无出售/分解/丢弃，125 件全收集后永久占格。
+- **装备链（`game.js` / `game.html`）**：
+  - 新增 `equipPower()`（仅用于掉落排序与强弱文案，不进 `equipBonus`）、`equipDropCap()`（`100 + floor(层号×7)` 封顶 800）、`equipDropPick()`（未拥有 + 当前档位内，优先 `gain>0` 比当前穿戴更强，再高档位/高强度）；`towerBattleWin` 改调 `equipDropPick(fi)`，删掉取模起点。
+  - 新增 `equipSalvageInfo()` / `equipSalvage()`：多余装备分解为**所属套装强化核心**（`EQUIP_SETS[].core`），回报随 `need` 递增（100→2 … 800→16），回流制作台「强化」；二次确认写明得失；保护新手套、穿戴中、唯一件、无核心套装；成功后清 `equipLv` 残留。
+  - 背包弹层新增 `bag-pop-cmp` 对比块（`equipVerdict` / `equipDeltaText` / `equipSetDesc`）、`bag-pop-btn.salvage` 与 `[data-bagpop-salv]` 绑定；弱装直接提示「比当前稍弱 · 可分解换强化材料」。`grantEquip` toast 带「第 X 档」。CSS 加 `.bag-pop-btn.salvage` / `.bag-pop-cmp` / `.eq-better` / `.eq-worse`。
+- **制作链（`game.js` / `game.html`）**：
+  - 根因：科技节点只有 `cost` + `req` 无等级门槛，`RECIPES` 40+ 条却有 `lvNeed:16~41` 且 `.109` 加了梯度锁；`recipeUnlocked()` 不查 `lvNeed`，只靠 `craftTimes()` 返 0 隐式禁用 → 自动制作计划静默挂着、锁定卡仍显示「缺 X · 可做 0 次」。
+  - `recipeUnlocked` / `recipeLockReason` 统一纳入 `lvNeed`（原因写明当前 Lv.）；**修真 bug**：`recipeLockReason` 原用 `recipeById(r.tech)` 查科技 id 恒为 undefined，会显示「需先研究「compress1」」，改用 `techById` 显示「压缩成型技术」。
+  - 新增 `techAfterHint()`：科技卡片提前写「研究后 · 制作需 Lv.X」（该科技解锁配方的最低 `lvNeed`），已解锁/进行中不显示；`techCardHtml` 接入，CSS 加 `.tech-need.after-tip`。
+  - `renderCraftPanel` 用统一 `locked` 态替代 `gLocked`：禁写、`gate-locked` 灰化、隐藏自动按钮、锁定态不再误报缺料而改显「尚未解锁」，锁定原因行统一覆盖科技/大类/等级/梯度四种。
+- **未做**：未削弱新手套、未上调低档 `os_*` 套装、未让掉落装继承强化等级 —— 三项都会动战力与塔层平衡，留作数值评估（交接文档第 13 节新增第 7 条）。
+- 新增 `tests/equip-salvage-drop.test.mjs`（10 项，含真实装备定义 vm 取证）与 `tests/recipe-level-gate.test.mjs`（7 项），`tests/busy-progress-boot.test.mjs` / `tests/recipe-gate.test.mjs` 各更新 1 条旧断言；全量 **294/294** 全绿。真机探针（本地服务 + Edge + 闭包钩子注入）0 pageerror：档位 [100,170,450,800,800]、第 0 层掉 `need=100` / 第 100 层掉 `need=800`、分解流程「装备 2→1、塔尘 0→2」且确认框可见、科技名与等级原因正确、after-tip「研究后 · 制作需 Lv.3」真实渲染。
+- 发版 `./release.sh 2026.12.9.116` 主体 6/6 成功，线上 HTTP 200；`[4/6]` 数据库版本同步仍受失效 token 阻塞，`ls_meta.version` 保持 `.113`，`check-consistency.sh` 静态 8/8 OK、数据库项 FAIL（第 1 节 SQL 可补）。

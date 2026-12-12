@@ -77,9 +77,10 @@ test('做出配方即点亮前置，三个制作入口都做梯度校验', () =>
 
 test('梯度锁定配方可见但禁用，且带锁定原因与样式', () => {
   const render = sliceFn(code, 'renderCraftPanel', 'var researchChoiceId');
-  assert.ok(render.includes('var g = recipeGate(r), gLocked'), '卡片未算梯度锁定态');
+  assert.ok(render.includes("var lockTip = recipeLockReason(r), locked = !!lockTip"), '卡片未算统一锁定态');
   assert.ok(render.includes("class=\"craft-lock\""), '缺锁定原因行');
-  assert.ok(render.includes("(gLocked || making ? '' : '<button type=\"button\" class=\"ghost\" data-craft-plan="), '锁定配方未隐藏自动按钮');
+  assert.ok(render.includes("(locked || making ? '' : '<button type=\"button\" class=\"ghost\" data-craft-plan="), '锁定配方未隐藏自动按钮');
+  assert.ok(render.includes("(locked ? ' gate-locked' : '')"), '锁定卡片未套灰化样式');
   assert.ok(!render.includes('return techUnlocked(r.tech) &&'), '仍在隐藏未解锁配方');
   assert.ok(html.includes('.craft-card.gate-locked') && html.includes('.craft-lock'), '缺锁定 CSS');
 });

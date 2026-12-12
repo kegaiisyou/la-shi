@@ -1,8 +1,8 @@
 # 《拉屎大作战》AI 交接文档
 
-> 版本：`2026.12.9.115`
+> 版本：`2026.12.9.116`
 > 更新时间：2026-12-12
-> 文档状态：**本地 / 线上一致；数据库版本元数据待补**（自 `.114` 起本机 Access Token 失效导致 `ls_meta.version` 仍为 `.113`，修复方式见第 1 节；`docs/release-log.md` 记录 `.89`~`.115` 的逐版改动）
+> 文档状态：**本地 / 线上一致；数据库版本元数据待补**（自 `.114` 起本机 Access Token 失效导致 `ls_meta.version` 仍为 `.113`，修复方式见第 1 节；`docs/release-log.md` 记录 `.89`~`.116` 的逐版改动）
 > 适用对象：接手本项目开发的下一位 AI / 开发者
 > 本文是当前最新交接入口。根目录旧 `HANDOFF.md`（2026-12-05）与 `docs/vault/` 六篇（停在 `.59~.63`）仅作历史参考，不要直接当现状。
 
@@ -12,11 +12,11 @@
 
 | 项目 | 状态 | 说明 |
 |---|---|---|
-| 游戏代码 | ✅ 一致 | `.115` 版本化文件与线上字节一致；存档身份闸门 L0–L2 + Force Save/同步状态/覆盖写明/rev 优先判定已上线，`.114` 激励视频平台适配层双端化、`.113` 奖励数字链路统一取整、`.112` 统一提示层、`.111` 进行中进度条+跳队列/启动闪烁、`.110` 激励视频变现闭环保留 |
-| 美术资源 | ✅ 一致 | `assets/art` 全部一致（`.87` 新增 70 张已接入；`.107`~`.115` 均未改动美术） |
-| 静态版本指针 | ✅ 一致 | `version.json` = `.115` |
-| 数据库版本元数据 | ⚠️ 待补 | 自 `.114` 起 `[4/6]` 的 `sync-version-meta.sh` 报 `Invalid access token`（本机 Obsidian 凭证文件里的 `sbp_` token 已失效），`ls_meta.version` 仍为 `.113`；`.107`~`.115` 均为纯前端改动，表结构无变化，仅版本指针待更新 |
-| 本地 git | ✅ 干净 | `.115` 存档身份闸门与可见性加固已提交推送 |
+| 游戏代码 | ✅ 一致 | `.116` 版本化文件与线上字节一致；装备掉落分档/分解出口/强弱对比 + 配方等级锁与科技可见性已上线，`.115` 存档身份闸门 L0–L2 + Force Save、`.114` 激励视频平台适配层双端化、`.113` 奖励数字链路统一取整、`.112` 统一提示层保留 |
+| 美术资源 | ✅ 一致 | `assets/art` 全部一致（`.87` 新增 70 张已接入；`.107`~`.116` 均未改动美术） |
+| 静态版本指针 | ✅ 一致 | `version.json` = `.116` |
+| 数据库版本元数据 | ⚠️ 待补 | 自 `.114` 起 `[4/6]` 的 `sync-version-meta.sh` 报 `Invalid access token`（本机 Obsidian 凭证文件里的 `sbp_` token 已失效），`ls_meta.version` 仍为 `.113`；`.107`~`.116` 均为纯前端改动，表结构无变化，仅版本指针待更新 |
+| 本地 git | ✅ 干净 | `.116` 装备链 + 制作链修复已提交推送 |
 | 发版自动化 | ✅ 已验证 | `sync-version-meta.sh` 用 service_role 写入成功；本机缺 key 时仍可手工 SQL |
 | 内容接入 | ✅ 已全量接入 | 33 便灵 / 150 装备 / 86 配方（`.87` 完成；详见 10.1） |
 | 旧设定文档 | ⚠️ 过时 | `HANDOFF.md`(80K) 与 `docs/vault/`(40K) 仅历史参考，建议归档；本文是唯一交接入口（详见 12 节 P2） |
@@ -26,8 +26,13 @@
 
 **结论：代码、美术、静态版本、数据库版本四条线已全部对齐；剩下的问题是产品体验与技术债。**
 
-### 0.0 近期变更（截至 `2026.12.9.115`）
+### 0.0 近期变更（截至 `2026.12.9.116`）
 
+- **装备链 + 制作链统筹修复（.116）**：用户反馈「探索掉的装备不如初始装、不能丢也不能卖」「制作几级才解锁但对应科技一开始就能升，升完发现用不了」。取证确认三条结构性错位，**零数据库改动、不改战力数值**：
+  - 数值倒挂属实：150 件装备的数值由**所属套装** × `equipLevelCurve(强化等级)` 决定，`starter` 新手套（`atk160/hp1200/def130` 档）比 `need=100` 的 10 件专属套平均高 2.44 分；`need` 分档（100/300/500/800）在塔层掉落里**完全没参与筛选**，旧逻辑只按数组下标取模找第一件未拥有装。
+  - 装备链：`equipDropCap()` / `equipDropPick()` 按层数开放档位、优先给「比当前同槽位穿戴更强」的；`equipSalvage()` 把多余装备分解成**所属套装的强化核心**（回流制作台强化页），保护新手套/穿戴中/唯一件；背包弹层新增 `equipPower` / `equipVerdict` / `equipDeltaText` 对比块，弱装明确提示「可分解换强化材料」；`grantEquip` 提示带档位。125 件可掉落装不再永久占格。
+  - 制作链：科技树只有 `cost` + `req` 无等级门槛，配方却有 `lvNeed:16~41`；`recipeUnlocked()` 统一纳入 `lvNeed`，`recipeLockReason()` 补等级原因（写明当前 Lv.）并修 **真 bug**——原用 `recipeById(r.tech)` 查科技 id 恒为 undefined，会显示「需先研究「compress1」」，现改用 `techById` 显示「压缩成型技术」；`techAfterHint()` 在科技卡片提前写明「研究后 · 制作需 Lv.X」；制作卡片统一 `locked` 态（禁写/灰化/隐藏自动按钮/不再误报「缺 X · 可做 0 次」）。
+  - 新增 `tests/equip-salvage-drop.test.mjs`（10 项，含真实装备定义 vm 取证）与 `tests/recipe-level-gate.test.mjs`（7 项），更新 2 条旧断言；全量 **294/294** 全绿。真机探针 0 pageerror，验证掉落档位 [100,170,450,800,800]、分解流程「装备 2→1、塔尘 0→2」、科技名与等级提示、after-tip 真实渲染。详见 **6.21**。
 - **存档身份闸门 L0–L2 + 存档可见性加固（.115）**：用户追问"玩家刷新/重新登录/退出登录的路径"与"什么情况会没重置却归零"，取证后确认总根源是 `auth.uid() != ls_users.anon_uid` 时 `ls_save_own` RLS 把云档读成空、本机随后被 `cloudSwitchTo` 写空白档。参考 Melvor Idle（Force Save / 覆盖前写明 / 云档刷新）、AFK Arena（服务端权威）、Cookie Clicker（导出导入）后，按"L0 防写 + L1 权威校验 + L2 有限重试"+ 用户指定的第 1/2/4 条落地，**零数据库改动**：
   - **L1**：`cloud.v5.js` 新增 `identityCheck()`，调用**早已存在但前端从未用过**的 `ls_me_uid()` RPC，比对本地 `ls_me` 与服务端 `anon_uid` 绑定，导出到 `CloudAuth`。`doCloudPull` 读空档时不再靠猜，用 `matched` 区分"真的没档"与"身份失效"。
   - **L0**：`identityBroken` 为真时 `cloudPush` / `profileSoon(true)` 拒写，`syncAccount` 连删本地档都不允许且删前先备份到 `ls_save_backup`；`cloudSwitchTo` 只在玩家点「开新号 · 清空」或「用本机开始」后才执行。`identityBlocked()` 弹「账号需要验证」确认框（写明服务端绑定与本机档内容），重试后再失败不再反复弹框。
@@ -114,20 +119,20 @@ python3 -m http.server 8080
 
 ---
 
-## 1. 当前一致性结论（`2026.12.9.115`）
+## 1. 当前一致性结论（`2026.12.9.116`）
 
-`2026-12-12` 发 `.115` 后用 `./scripts/check-consistency.sh` 复核：**静态文件 8/8 全 OK，数据库项 FAIL**（`ls_meta.version=.113` ≠ `version.json .115`，自 `.114` 起 Access Token 失效未补）：
+`2026-12-12` 发 `.116` 后用 `./scripts/check-consistency.sh` 复核：**静态文件 8/8 全 OK，数据库项 FAIL**（`ls_meta.version=.113` ≠ `version.json .116`，自 `.114` 起 Access Token 失效未补）：
 
 | 对象 | 结果 |
 |---|---|
-| `game.2026.12.9.115.js` | 一致 |
-| `main.2026.12.9.115.html` | 一致 |
-| `cloud.2026.12.9.115.js` | 一致 |
-| `config.2026.12.9.115.js` | 一致 |
+| `game.2026.12.9.116.js` | 一致 |
+| `main.2026.12.9.116.html` | 一致 |
+| `cloud.2026.12.9.116.js` | 一致 |
+| `config.2026.12.9.116.js` | 一致 |
 | `version.json` / `version.js` / `index.html` | 一致 |
 | `vendor/supabase.min.js` | 一致 |
-| `assets/art` 下美术文件 | 全部一致；`.107`~`.115` 均未改动美术 |
-| 本地 git | 干净，本地 = 远端 `1b2f64e`（`.115` 发版提交） |
+| `assets/art` 下美术文件 | 全部一致；`.107`~`.116` 均未改动美术 |
+| 本地 git | 干净，本地 = 远端（`.116` 发版提交） |
 | 数据库版本指针 | ⚠️ 待补 | `ls_meta.version=.113`，见下方修复方式 |
 
 **修复方式（二选一，均不影响线上玩法）**：
@@ -136,7 +141,7 @@ python3 -m http.server 8080
 
 ```sql
 insert into public.ls_meta (key, value, updated_at)
-values ('version', '{"v":"2026.12.9.115","main":"/main.2026.12.9.115.html"}', now())
+values ('version', '{"v":"2026.12.9.116","main":"/main.2026.12.9.116.html"}', now())
 on conflict (key) do update set value = excluded.value, updated_at = now();
 ```
 
@@ -146,13 +151,13 @@ on conflict (key) do update set value = excluded.value, updated_at = now();
 
 历史记录：`ls_meta.version` 曾在 `2026-12-09T01:34:18Z` 从 `2026.12.8.65` 修正为 `2026.12.9.84`；`.86` 那轮通过浏览器已登录的 Supabase 控制台 SQL Editor UPSERT 补写，留迁移 `0007_version_2026_12_9_86.sql`，并用 `0006_grant_ls_meta_service_role.sql` 补上 `service_role` 的 `select/insert/update` 权限。
 
-当前状态：数据库版本元数据仍停在 `.113`，待补到 `.115`（`.107`~`.115` 均为纯前端改动，未新增表/列，仅版本元数据同步）。静态版本指针已是 `.115`：
+当前状态：数据库版本元数据仍停在 `.113`，待补到 `.116`（`.107`~`.116` 均为纯前端改动，未新增表/列，仅版本元数据同步）。静态版本指针已是 `.116`：
 
 ```json
-{"v":"2026.12.9.115","main":"/main.2026.12.9.115.html"}
+{"v":"2026.12.9.116","main":"/main.2026.12.9.116.html"}
 ```
 
-`2026-12-12` 发 `.115` 后复核：静态版本指针与线上一致；数据库 `ls_meta.version` 因 Access Token 失效仍停在 `.113`，按第 1 节任一方式补齐后 `./scripts/check-consistency.sh` 即可恢复 `PASS 三方一致`。
+`2026-12-12` 发 `.116` 后复核：静态版本指针与线上一致；数据库 `ls_meta.version` 因 Access Token 失效仍停在 `.113`，按第 1 节任一方式补齐后 `./scripts/check-consistency.sh` 即可恢复 `PASS 三方一致`。
 
 现在 `release.sh` 的 `[4/6]` 会自动调 `scripts/sync-version-meta.sh` 写 `ls_meta.version` 并读回校验；无密钥时打印 SQL 并 `WARN`，不能忽略。CLI 若已有登录态，也可执行：
 
@@ -639,6 +644,16 @@ python3 -m http.server 8080
 - **未做（受外部条件约束）**：L3 密码恢复 RPC（需新建数据库函数）、L4 服务端权威（需重写认证并迁移账号），二者都要先换新 Supabase Access Token；玩家可见的导出/导入字符串本轮按用户指定范围未纳入。
 - 契约测试 `tests/save-identity-guard.test.mjs` 13 项（含 `chooseNewerSave` 真实执行断言），更新 2 条旧断言；全量 **277/277** 绿；真机探针 0 pageerror，身份失效场景确认 `cloudSwitchTo` 空白档未写入。
 
+### 6.21 装备链与制作链解锁对齐（`.116`）
+
+- **取证结论（用真实定义 vm 求值，非目测）**：`EQUIP_ITEMS` 150 件、可掉落 125 件、`EQUIP_SETS` 38 套；单件数值 = `equipSetById(it.set).slots[it.slot]` × `equipLevelCurve(装备强化等级)`，`equipLvOf` 默认 1。以综合强度分（生命×0.02 + 攻击 + 防御/法强×0.8 + 暴击×8 + 速度×2）比较同槽位 Lv.1：`need=100` 的 10 件平均比 `starter` 新手套低 **2.44** 分、`need=300` 低 0.42、`need=500` 高 1.14、`need=800` 高 3.30。**新手套数值高于一整档掉落装，是设计倒挂**；同时 `towerBattleWin` 的 `EQUIP_DROPS` 只过滤 `craftOnly`，`need` 完全不参与筛选，旧取模起点让玩家前期连掉弱装。
+- **不掉垃圾**（`equipDropCap` / `equipDropPick`）：档位 `100 + floor(层号×7)` 封顶 800，与 `gearbox` 的 `need` 语义对齐；候选只取「未拥有 + 当前档位内」，排序优先 `gain > 0`（比当前同槽位穿戴更强）、再高档位、再高强度。**不动任何套装基础数值**，避免影响已上线战力与塔层平衡。
+- **给装备一个去处**（`equipSalvageInfo` / `equipSalvage`）：多余装备可分解为**所属套装的强化核心**（`EQUIP_SETS[].core`），回报随 `need` 档位递增（100→2 … 800→16），回流制作台「强化」页形成循环。二次确认写明将失去什么/得到什么；新手套、穿戴中的、唯一一件、无核心套装一律不可分解；分解后清掉 `equipLv` 残留。背包弹层加 `bag-pop-btn.salvage` 与 `bag-pop-cmp` 对比块，用 `equipVerdict` / `equipDeltaText` / `equipSetDesc` 直接给「比当前更强 / 比当前稍弱 · 可分解换强化材料 / 换上后 攻击 -1」。
+- **制作链错位根因**：`TECH_NODES` 只有 `cost` + `req`（`techLockReason` 也只查前置与余额），**没有等级门槛**；而 `RECIPES` 40+ 条带 `lvNeed:16~41`，`.109` 又加了梯度锁。旧 `recipeUnlocked()` 不查 `lvNeed`，只靠 `craftTimes()` 返回 0 隐式禁用，导致自动制作计划静默挂着、锁定卡还显示「缺 X · 可做 0 次」，玩家「升完科技发现用不了」且不知为何。
+- **统一到一处**：`recipeUnlocked` / `recipeLockReason` 同时纳入 `lvNeed`（原因写明当前 Lv.）；`recipeLockReason` 改用 `techById(r.tech)` 取科技名（原 `recipeById` 查的是配方表，恒返回 undefined，提示显示内部 id）；`techAfterHint()` 在科技卡片提前写「研究后 · 制作需 Lv.X」（取该科技解锁配方的最低 `lvNeed`，已解锁/进行中不显示）；`renderCraftPanel` 用统一 `locked` 态替代 `gLocked`，禁写/灰化/隐藏自动按钮/锁定态不误报缺料，改显「尚未解锁」。
+- **未做**：没有削弱新手套、没有提升低档套装数值、没有让掉落装备继承强化等级（追赶机制），这三项都会动战力平衡，留作后续数值评估；`need` 与 `lvNeed` 命名相近但语义不同（装备档位 vs 配方等级），重构时勿混。
+- 契约测试 `tests/equip-salvage-drop.test.mjs` 10 项 + `tests/recipe-level-gate.test.mjs` 7 项，更新 `busy-progress-boot` / `recipe-gate` 各 1 条旧断言；全量 **294/294** 绿。真机探针 0 pageerror：档位 [100,170,450,800,800]、第 0 层掉 `need=100` / 第 100 层掉 `need=800`、分解流程「装备 2→1、塔尘 0→2」、科技名「压缩成型技术」、等级原因「需角色 Lv.22（当前 Lv.5）」、after-tip「研究后 · 制作需 Lv.3」真实渲染。
+
 ---
 
 ## 7. 页面与 UI 结构
@@ -977,7 +992,7 @@ cd C:/Users/Administrator/CodeBuddy/拉屎
 13. 签到翻倍：未签到时点不动（不弹广告、不扣次数）；已签到后看完再领一份，且不重复发皮肤 / 新手套。
 
 **D. 回归与回滚**
-14. `node --test tests/*.test.mjs` 全绿（基线 **277/277**）；`./scripts/check-consistency.sh` 静态项 PASS、数据库项待补（见第 1 节）。
+14. `node --test tests/*.test.mjs` 全绿（基线 **294/294**）；`./scripts/check-consistency.sh` 静态项 PASS、数据库项待补（见第 1 节）。
 15. 确认 H5 浏览器下仍走演示模式（无 `wx` 对象时不受填 ID 影响），老玩家存档 `rad` 正常读取。
 16. **回滚**：把 `ADS.REWARD_UNITS` 4 个值改回空字符串并重新发版，即降级回演示模式；已发放奖励与次数按存档保留，**不回滚玩家数据**。
 
@@ -1053,10 +1068,10 @@ cd C:/Users/Administrator/CodeBuddy/拉屎
 
 ## 13. 下一步建议（接手路线）
 
-> 本节只记 **当前（`.115`）仍未做的方向**，不是排期表。已完成项一律见 `docs/release-log.md` 与第 0.0 节，不要照旧版路线重做。
+> 本节只记 **当前（`.116`）仍未做的方向**，不是排期表。已完成项一律见 `docs/release-log.md` 与第 0.0 节，不要照旧版路线重做。
 
 ### 接手第一天：先建立事实
-1. 本地起 HTTP 服务进游戏，跑 `./scripts/check-consistency.sh` 与 `node --test tests/*.test.mjs`（当前基线 **277/277**）。
+1. 本地起 HTTP 服务进游戏，跑 `./scripts/check-consistency.sh` 与 `node --test tests/*.test.mjs`（当前基线 **294/294**）。
 2. 读 `docs/release-log.md` 最近 10 条，确认版本节奏与事实来源。
 3. 用调试台把等级拉到 40+，实际走一遍：点击 → 冲水 → 科技 → 制作（含梯度锁定卡）→ 装备 → 探索 → 塔 → 抽卡 → 队列 → 任务中心 7 个页签 → 组队。
 4. 核对 `version.json` 指向的版本与线上 `main.<VER>.html` 一致。
@@ -1071,13 +1086,14 @@ cd C:/Users/Administrator/CodeBuddy/拉屎
 4. **回归奖励**：复用 `exploreSettleOffline` 离线结算 + 断签天数，做回归礼包。
 5. **收集进度可视化**：图鉴 / 套装给「已收集 X/Y」与下一件获取途径，把收集欲串成主线。
 6. **好友系统（暂缓）**：唯一需动数据库的功能缺口（`ls_friend` + RLS + 云接口 + 前端面板）；线上仅 7 个测试用户，网络效应不足，等用户量起来再做。之上的战队 / 赛季榜 / 组队匹配都依赖好友基数，顺序不能颠倒。
-7. **存档根治 L3 / L4（受外部条件约束）**：L3 密码恢复 RPC（读 `hist:` 快照，绕开 uid 绑定）、L4 服务端权威（对齐 AFK Arena，架构层面消灭冲突）。二者都要先换新 Supabase Access Token 再做；`.115` 的 L0–L2 已让"静默归零"不再发生，L3/L4 属于增强而非救火。
+7. **装备数值倒挂根治（需数值评估）**：`.116` 只让掉落按档位给「当前最优」并给弱装分解出口，**没有动战力数值**。若想让新手套真的最弱，可评估削弱 `starter` 套基础值或上调 `need=100/300` 档 `os_*` 套装；也可考虑掉落装备继承当前平均强化等级（追赶机制）。三者都会影响已上线玩家与塔层平衡，须先做数值推演再改。
+8. **存档根治 L3 / L4（受外部条件约束）**：L3 密码恢复 RPC（读 `hist:` 快照，绕开 uid 绑定）、L4 服务端权威（对齐 AFK Arena，架构层面消灭冲突）。二者都要先换新 Supabase Access Token 再做；`.115` 的 L0–L2 已让"静默归零"不再发生，L3/L4 属于增强而非救火。
 
 ### 文档 / 部署卫生（P2，不影响玩法）
 - 旧 `HANDOFF.md`（80K）与 `docs/vault/`（40K）内容过时，建议归档或删除，本文是唯一交接入口。
 - `assets/generated/` 已不存在，该条技术债已消除。
 - `.git` 约 1GB（每版提交完整版本化快照），push 超时处理见第 11 节。
-- `ls_meta.version` 仍停在 `.113`（静态指针已是 `.115`）：换新 `sbp_` Access Token 后跑 `./scripts/sync-version-meta.sh`，或按第 1 节 SQL 兜底。
+- `ls_meta.version` 仍停在 `.113`（静态指针已是 `.116`）：换新 `sbp_` Access Token 后跑 `./scripts/sync-version-meta.sh`，或按第 1 节 SQL 兜底。
 
 ### 全局判断
 功能密度已高（33 便灵 / 150 装备 / 86 配方 / 38 套 proc / 12 类机制怪 / 塔 100 层 / 轮回 / 签到 / 周常 / 成就墙 / 组队 / 聊天 / 激励视频闭环）。**继续堆内容或造新战斗系统，边际收益低于「留存第二曲线 + 变现落地 + 引导可见性」**。
@@ -1125,6 +1141,7 @@ cd C:/Users/Administrator/CodeBuddy/拉屎
 | 统一提示层（`.112`） | `toast()` / `banner()`、`plainNotifyText()`、`toastLines` / `TOAST_TTL` / `TOAST_MAX`、`taskRewardText()`（面板图标版仍是 `taskRewardLabel()`）、`applyReward()` 合并发奖提示 |
 | 激励视频平台适配（`.114`） | `hasTapRewardAd()` / `hasRealRewardAd()` / `tapRewardAdFor()` / `rewardAdFor()`、`rewardAdFor` 优先序、`settled` / `rewardAdLastErr`、`scripts/build-taptap-h5.sh`、12.4.1 |
 | 奖励数字链路（`.113`） | `fmt()` / `clampInt()`、`addRaw()` / `addToilet()`、`settleAuto()` 的 `made`、`towerBattle.rr`、`battleWin()`、组队 `s.reward.rr` 显示点、12.4 广告位路径 |
+| 装备链 / 制作链对齐（`.116`） | `equipDropCap()` / `equipDropPick()`、`equipPower()` / `equipVerdict()`、`equipSalvageInfo()` / `equipSalvage()`、`EQUIP_DROPS` / `EQUIP_SETS[].core`、`recipeUnlocked()` / `recipeLockReason()` 的 `lvNeed` 与 `techById`、`techAfterHint()`、`renderCraftPanel` 的 `locked`、`bag-pop-cmp` |
 | 存档身份闸门（`.115`） | `cloud.v5.js` 的 `identityCheck()` / `repairIdentity()`；`game.js` 的 `identityBroken` / `identityBlocked()` / `retryIdentity()` / `saveBrief()` / `renderSyncState()` / `syncStateText()` / `chooseNewerSave()` rev 优先、`cloudSwitchTo()` 确认制、`ls_save_backup`；`game.html` 的 `syncState` / `syncNote` / `forceSave` / `cloudRefresh` |
 | 转生 | `RB_GROUPS` |
 | 云存档 | `cloud.v5.js` 的 `savePush` / `savePull` / `pushHist` |
@@ -1146,7 +1163,7 @@ cd C:/Users/Administrator/CodeBuddy/拉屎
 - [ ] 能找到并修改：容器容量、科技花费、配方产出、装备属性、塔层怪物。
 - [ ] 能发一次版，并知道 `release.sh` 会自动同步 `ls_meta.version`；无密钥时会打印 SQL，不能忽略。
 - [ ] 能登录账号、推/拉云存档、看到排行榜与聊天。
-- [ ] 知道 P0 队列 UI、抽卡反馈、聊天头像均已完成（`.85`/`.86`）；当前版本 `.115`，`./scripts/check-consistency.sh` 静态项 PASS、数据库版本指针待补（第 1 节）。
+- [ ] 知道 P0 队列 UI、抽卡反馈、聊天头像均已完成（`.85`/`.86`）；当前版本 `.116`，`./scripts/check-consistency.sh` 静态项 PASS、数据库版本指针待补（第 1 节）。
 - [ ] 跑 `./scripts/audit-content.sh` 核对口径：33 便灵 / 150 装备 / 38 套 / 86 配方；知道套装独特机制（`.101`）、战斗生态统筹（`.102`）、科技锁定原因可见（`.108`）、成就墙/周常/配方梯度（`.109`）、激励视频闭环（`.110`）均已落地，内容债已清空。
 - [ ] 能在任务中心逐个打开 7 个页签，确认成就墙进度、周常轮换目标、配方梯度锁定卡原因、激励位演示层倒计时后才可领取。
 - [ ] 知道真实广告尚未接入（`ADS.REWARD_UNITS` 为空），账号到位后按 **12.3** 验收；知道好友系统暂缓的原因。
@@ -1170,4 +1187,4 @@ cd C:/Users/Administrator/CodeBuddy/拉屎
 
 ## 18. 一句话交接
 
-**代码已到 `.115`，线上可用。最近五版：`.115` 存档身份闸门 L0–L2（身份未确认禁写空白档 + `ls_me_uid()` 权威校验 + 有限重试）与 Force Save / 同步状态 / 覆盖写明 / rev 优先判定、`.114` 激励视频平台适配层双端化与 TapTap 包体构建脚本、`.113` 奖励数字链路统一取整 + 广告路径调研、`.112` 统一提示层、`.111` 进行中卡片进度条+跳队列/启动闪烁修复。277 项回归全绿、真机探针 0 pageerror、静态文件三方自检 8/8 OK；数据库版本指针因 Access Token 失效待补（第 1 节有 SQL 与新 token 方式）。当前离「上线变现」只差账号侧：A 微信流量主需 UV>500 后拿 4 个广告位 ID（12.3 验收清单），B TapTap 路径无 UV 门槛也无需 ID，`.114` 已备好适配层与包体脚本，只差开发者认证/财务主体/上传提审（12.4.1）。好友系统暂缓（线上仅 7 用户）；存档根治 L3/L4 同样等新 token。功能密度已高，继续堆内容的边际收益低于「留存第二曲线 + 变现落地 + 引导可见性」。`docs/release-log.md` 是逐版事实来源，本文只记当前状态、接手路径与待办。**
+**代码已到 `.116`，线上可用。最近五版：`.116` 装备掉落分档/分解出口/强弱对比 + 配方等级锁与科技可见性、`.115` 存档身份闸门 L0–L2（身份未确认禁写空白档 + `ls_me_uid()` 权威校验 + 有限重试）与 Force Save / 同步状态 / 覆盖写明 / rev 优先判定、`.114` 激励视频平台适配层双端化与 TapTap 包体构建脚本、`.113` 奖励数字链路统一取整 + 广告路径调研、`.112` 统一提示层。294 项回归全绿、真机探针 0 pageerror、静态文件三方自检 8/8 OK；数据库版本指针因 Access Token 失效待补（第 1 节有 SQL 与新 token 方式）。当前离「上线变现」只差账号侧：A 微信流量主需 UV>500 后拿 4 个广告位 ID（12.3 验收清单），B TapTap 路径无 UV 门槛也无需 ID，`.114` 已备好适配层与包体脚本，只差开发者认证/财务主体/上传提审（12.4.1）。好友系统暂缓（线上仅 7 用户）；存档根治 L3/L4 同样等新 token。功能密度已高，继续堆内容的边际收益低于「留存第二曲线 + 变现落地 + 引导可见性」。`docs/release-log.md` 是逐版事实来源，本文只记当前状态、接手路径与待办。**

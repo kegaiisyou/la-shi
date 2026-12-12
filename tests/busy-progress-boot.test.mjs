@@ -38,7 +38,8 @@ test('进行中科技卡片带进度条 + 跳队列标记', () => {
 test('进行中制作卡片不显示"缺X/可做0次"，改显进度', () => {
   const render = sliceFn(code, 'var mats = r.mat || {}, times = craftTimes(r)', 'var researchChoiceId');
   assert.ok(render.includes('var makingJob = null;'), '未识别制作中任务');
-  assert.ok(render.includes('if (!making) {'), '制作中仍显示缺料');
+  assert.ok(render.includes('if (!making && !locked) {'), '制作中/锁定态仍显示缺料');
+  assert.ok(render.includes("locked ? '<span class=\"craft-making\">尚未解锁</span>'"), '锁定态缺替代文案');
   assert.ok(render.includes('craft-making">制作中 · 剩余'), '缺制作中文案');
   assert.ok(render.includes("'制作中…' : verb"), '制作中按钮文案未替换');
 });

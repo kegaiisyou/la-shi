@@ -4426,13 +4426,8 @@
     });
     addRaw(b.rr);
     var consumDrops = battleConsumableDrop(b, firstClear);
-    /* 挑战塔掉落装备：先给未拥有的，重复层数不再刷背包 */
-    /* 从当前层对应的位置往后找第一件未拥有的，避免后 35 件永远轮不到 */
-    var eqDrop = null, dropStart = (typeof fi === 'number' ? fi : 0) % EQUIP_DROPS.length;
-    for (var di = 0; di < EQUIP_DROPS.length; di++) {
-      var cand = EQUIP_DROPS[(dropStart + di) % EQUIP_DROPS.length];
-      if (!bagCount(cand)) { eqDrop = cand; break; }
-    }
+    /* 挑战塔掉落装备：按当前层开放档位，优先给比当前穿戴更强的未拥有装备（见 equipDropPick） */
+    var eqDrop = equipDropPick(fi);
     if (eqDrop) grantEquip(eqDrop, 1, '挑战塔');
     persist(); renderBagPanel();
     b.ended = 'win';
@@ -6292,8 +6287,81 @@
     var it = equipItemDef(id); if (!it) return false;
     addItem(id, n || 1);
     persist(); renderBagPanel(); renderEquipPanel();
-    toast('获得装备 · ' + it.name + (why ? '（' + why + '）' : ''));
+    toast('获得装备 · ' + it.name + '（第 ' + (it.need || 100) + ' 档）' + (why ? ' · ' + why : ''));
     return true;
+  }
+  /* 装备综合强度：只用于掉落排序与「比当前强/弱」文案，不参与战斗结算 */
+  function equipPower(it, elv) {
+    if (!it) return 0;
+    var st = equipStatsAt(it, elv || equipLvOf(it.id));
+    return st.hp * 0.02 + st.atk + st.def * 0.8 + st.magic * 0.8 + st.mana * 0.1 + st.crit * 8 + st.spd * 2;
+  }
+  /* 挑战塔掉落档位：0 层 100 → 100 层 800，与 gearbox 的 need 语义对齐 */
+  function equipDropCap(fi) {
+    var f = Math.max(0, typeof fi === 'number' ? fi : 0);
+    return Math.max(100, Math.min(800, 100 + Math.floor(f * 7)));
+  }
+  /* 旧逻辑只按数组顺序取第一件「未拥有」，need 形同虚设：
+     前期连续掉 need=100 的弱装（普遍弱于新手套），高档位却要等层号取模轮到。
+     现在按当前档位开放，优先给「比当前同槽位穿戴更强」的，其次同档最高，再取最强。 */
+  function equipDropPick(fi) {
+    var cap = equipDropCap(fi), cand = [];
+    EQUIP_DROPS.forEach(function (id) {
+      if (bagCount(id) > 0) return;
+      var it = equipItemDef(id);
+      if (!it || (it.need || 0) > cap) return;
+      var cur = equipItemDef(equipped[it.slot]), pw = equipPower(it, equipLvOf(id));
+      cand.push({ id: id, need: it.need || 0, power: pw,
+        gain: pw - (cur ? equipPower(cur, equipLvOf(cur.id)) : 0) });
+    });
+    cand.sort(function (a, b) {
+      var ua = a.gain > 0, ub = b.gain > 0;
+      if (ua !== ub) return ua ? -1 : 1;
+      if (b.need !== a.need) return b.need - a.need;
+      return b.power - a.power;
+    });
+    return cand.length ? cand[0].id : null;
+  }
+  /* 多余装备的唯一出口：分解成所属套装的强化核心，回流到「制作台 · 强化」。
+     保护：穿戴中的、新手套、唯一一件都不可分解；分解后清掉强化等级记录。 */
+  function equipSalvageInfo(id) {
+    var it = equipItemDef(id); if (!it) return null;
+    var free = bagShowCount(id);
+    if (free <= 0 || STARTER_SET.indexOf(id) >= 0 || id === STARTER_WEAPON) return null;
+    var set = equipSetFor(id); if (!set || !set.core) return null;
+    return { it: it, free: free, core: set.core, coreName: set.coreName,
+      n: Math.max(2, Math.round((it.need || 100) / 100) * 2) };
+  }
+  function equipSalvage(id) {
+    var info = equipSalvageInfo(id); if (!info) return false;
+    if (gearLocked()) { gearBlock(); return false; }
+    var def = bagItemDef(info.core);
+    askConfirm('分解装备',
+      '将失去 <b>' + esc(info.it.name) + '</b> ×1（可分解 ' + fmt(info.free) + ' 件），<br>' +
+      '换回 ' + (def ? def.icon : '') + ' <b>' + esc(info.coreName) + ' ×' + info.n + '</b>。<br><br>' +
+      '强化核心用于制作台「强化」页升级同套装装备。此操作不可撤销。',
+      '分解 1 件', '再想想').then(function (ok) {
+        if (!ok) return;
+        var cur = equipSalvageInfo(id); if (!cur) return;
+        takeItem(id, 1);
+        addItem(cur.core, cur.n);
+        if (bagCount(id) <= 0) delete equipLv[id];
+        bagPopId = bagCount(id) > 0 ? id : null;
+        bagPopQty = 1;
+        persist(); renderBagPanel(); renderEquipPanel(); renderCraftPanel(); renderLive();
+        toast('已分解 ' + cur.it.name + ' · 得 ' + cur.coreName + ' ×' + cur.n);
+      });
+    return true;
+  }
+  /* 与当前穿戴的强弱结论，给背包弹层用 */
+  function equipVerdict(id) {
+    var it = equipItemDef(id); if (!it) return '';
+    var cur = equipItemDef(equipped[it.slot]);
+    if (!cur) return '当前槽位空着 · 可直接穿上';
+    var pw = equipPower(it, equipLvOf(id)), cw = equipPower(cur, equipLvOf(cur.id));
+    if (pw > cw * 1.02) return '<b class="eq-better">比当前更强 · 建议换上</b>';
+    if (pw < cw * 0.98) return '<span class="eq-worse">比当前稍弱 · 可分解换强化材料</span>';
+    return '与当前相当 · 看套装效果决定';
   }
   function statText(it) { return equipStatText(it, equipLvOf(it.id)); }
   /* 新手套只进背包，不自动上身：让玩家自己在装备栏穿上，别一开局就 5 格全满 */
@@ -9084,6 +9152,13 @@
     var isFlavor = !!d.flavor, q = bagPopQtyNum();
     var price = isFlavor ? flavorPrice(d.flavor) : 0;
     var equippedNow = d.equip && equipped[d.slot] === d.id;
+    var cmp = '';
+    if (d.equip) {
+      var dIt = equipItemDef(d.id), delta = equipDeltaText(dIt);
+      cmp = '<div class="bag-pop-cmp"><b>' + esc(equipVerdict(d.id)) + '</b>' +
+        (delta ? '<span>换上后 ' + delta + '</span>' : '') +
+        (equipSetFor(d.id) ? '<span>' + esc(equipSetDesc(d.id)) + '</span>' : '') + '</div>';
+    }
     var acts = '';
     if (d.equip) {
       acts += '<button type="button" class="bag-pop-btn primary" data-bagpop-equip="' + d.id + '"' +
@@ -9095,6 +9170,14 @@
         var uc = equipUpCost(d.id);
         acts += '<button type="button" class="bag-pop-btn" data-bagpop-up="' + d.id + '">' +
           '强化 → Lv.' + (elv + 1) + ' · ' + fmt(uc.poop) + ' 便便' + (uc.n ? ' + ' + uc.coreName + ' ×' + uc.n : '') + '</button>';
+      }
+      var salv = equipSalvageInfo(d.id);
+      if (salv) {
+        var coreDef = bagItemDef(salv.core);
+        acts += '<button type="button" class="bag-pop-btn salvage" data-bagpop-salv="' + d.id + '">' +
+          '分解 1 件 · 得 ' + (coreDef ? coreDef.icon : '') + ' ' + esc(salv.coreName) + ' ×' + salv.n + '</button>';
+      } else if (STARTER_SET.indexOf(d.id) >= 0 || d.id === STARTER_WEAPON) {
+        acts += '<p class="bag-pop-note">新手套装 · 不可分解</p>';
       }
       if (gearLocked()) acts += '<p class="bag-pop-note">' + gearLockWhy() + ' · 暂时不能换装备</p>';
     } else if (d.use) {
@@ -9113,7 +9196,7 @@
         '<button type="button" class="bag-pop-x" data-bagpop-close="1" aria-label="关闭">×</button>' +
         '<div class="bag-pop-head"><span class="bag-pop-ico">' + d.icon + '</span>' +
           '<div><b>' + d.name + '</b><small>持有 ×' + fmt(n) + '</small></div></div>' +
-        '<p class="bag-pop-desc">' + d.tip + '</p>' +
+        '<p class="bag-pop-desc">' + d.tip + '</p>' + cmp +
         (isFlavor ? '<div class="bag-pop-qty"><label>数量</label>' +
           '<input id="bagPopQty" type="number" inputmode="numeric" min="1" max="' + n + '" value="' + q + '">' +
           '<button type="button" data-bagpop-qty="1">1</button>' +
@@ -9208,6 +9291,7 @@
       popInp.onblur = function () { popInp.value = bagPopQtyNum(); };
     }
     bind('[data-bagpop-sell]', function (el) { flavorSell(bagDef(el.getAttribute('data-bagpop-sell')).flavor, bagPopQtyNum()); });
+    bind('[data-bagpop-salv]', function (el) { equipSalvage(el.getAttribute('data-bagpop-salv')); });
     bind('[data-bagpop-use]', function (el) { useBagItem(el.getAttribute('data-bagpop-use')); });
     bind('[data-bag-use]', function (el) { useBagItem(el.getAttribute('data-bag-use')); });
     bind('[data-bagpop-equip]', function (el) {
@@ -9806,6 +9890,18 @@
     }
     return '';
   }
+  /* 科技本身只有 cost + req、无等级门槛，但它解锁的配方常要 Lv.16~41。
+     提前写明「研究后制作需 Lv.X」，避免玩家花币研究完才发现配方还用不了。 */
+  function techAfterHint(t) {
+    if (!t || techUnlocked(t.id)) return '';
+    var minLv = 0;
+    RECIPES.forEach(function (r) {
+      if (r.tech !== t.id || !r.lvNeed) return;
+      if (!minLv || r.lvNeed < minLv) minLv = r.lvNeed;
+    });
+    return (minLv && minLv > lv)
+      ? '<span class="tech-need after-tip">研究后 · 制作需 Lv.' + minLv + '</span>' : '';
+  }
   function techCardHtml(t) {
     var done = techUnlocked(t.id);
     var cur = !!(techResearch && techResearch.id === t.id), q = researchQueuePos(t.id);
@@ -9822,7 +9918,7 @@
     return '<div class="tech-card' + (done ? ' done' : (busy ? ' running' : ' locked')) + (cur ? ' running' : '') + '"' +
       (busy ? ' data-qgo="tech" data-qkind="research" data-qfocus="' + esc(t.id) + '"' : '') + '>' +
       '<span class="tech-ico">' + t.icon + '</span>' +
-      '<div class="tech-info"><b>' + t.name + '</b><span>' + t.desc + '</span>' + techLockTip(reason) + techProgressHtml(t, cur, q) + '</div>' + tag +
+      '<div class="tech-info"><b>' + t.name + '</b><span>' + t.desc + '</span>' + techLockTip(reason) + (busy ? '' : techAfterHint(t)) + techProgressHtml(t, cur, q) + '</div>' + tag +
       '</div>';
   }
 
@@ -10094,14 +10190,20 @@
     if (!r) return false;
     if (!techUnlocked(r.tech)) return false;
     if ((r.alch && !alchOpen()) || (r.cook && !cookOpen())) return false;
+    if (r.lvNeed && lv < r.lvNeed) return false;
     var g = recipeGate(r);
     return !g || gateDone(g);
   }
   function recipeLockReason(r) {
     if (!r) return '';
-    if (!techUnlocked(r.tech)) return '需先研究「' + ((recipeById(r.tech) || {}).name || r.tech) + '」';
+    if (!techUnlocked(r.tech)) {
+      /* r.tech 是科技 id，必须用 techById 取名；用 recipeById 会退回显示内部 id */
+      var t = techById(r.tech);
+      return '需先研究「' + (t ? t.name : r.tech) + '」';
+    }
     if (r.alch && !alchOpen()) return 'Lv.' + ALCH_LV + ' 开放炼金';
     if (r.cook && !cookOpen()) return 'Lv.' + SYSTEM_LV.cook + ' 开放烹饪';
+    if (r.lvNeed && lv < r.lvNeed) return '需角色 Lv.' + r.lvNeed + '（当前 Lv.' + lv + '）';
     var g = recipeGate(r);
     if (g && !gateDone(g)) return '需先做出「' + g.preName + '」';
     return '';
@@ -10659,15 +10761,14 @@
         var outIcon = outDef ? outDef.icon : '';
         var outName = outDef ? outDef.name : '';
         var outShort = r.alch ? outName.replace('味便便', '味') : outName;
-        var g = recipeGate(r), gLocked = !!(g && !gateDone(g));
-        var lockTip = recipeLockReason(r);
+        var lockTip = recipeLockReason(r), locked = !!lockTip;
         /* 制作中的配方：材料/费用已在入队时扣除，别再显示"缺X/可做0次"，改显进度 */
         var makingJob = null;
         for (var ji = 0; ji < craftJobs.length; ji++) { if (craftJobs[ji].rid === r.id) { makingJob = craftJobs[ji]; break; } }
         var making = !!makingJob;
         if (r.alch) can = can && alchOpen();
         if (r.cook) can = can && cookOpen();
-        if (gLocked) can = false;
+        if (locked) can = false;
         var formula = (r.cost ? '<span>' + itemPic('poop') + ' ×' + fmt(r.cost) + '</span>' : '') +
           Object.keys(mats).map(function (id) {
             var d = bagItemDef(id);
@@ -10676,7 +10777,8 @@
           '<em>→</em><span class="cf-out">' + outIcon + ' ' + outShort + ' ×' + fmt(r.out) + '</span>';
         var own = (r.lvNeed ? '<span class="craft-lv' + (lv < r.lvNeed ? ' lock' : '') + '">需 Lv.' + r.lvNeed + '</span>' : '') +
           (r.cost ? '可用便便币 ' + coinIcon('xs') + ' <b>' + fmt(rawPoop) + '</b>' : '');
-        if (!making) {
+        /* 锁定态同样别显示"缺X/可做0次"：需求看起来像材料问题，实际是等级/梯度没到 */
+        if (!making && !locked) {
           Object.keys(mats).forEach(function (id) {
             var d = bagItemDef(id), have = bagCount(id), want = mats[id];
             if (have < want) own += ' · ' + d.icon + ' 缺 ' + fmt(want - have);
@@ -10685,10 +10787,11 @@
         var makePct = makingJob ? Math.min(100, Math.max(0, craftJobRun(makingJob) / makingJob.dur * 100)) : 0;
         own += making
           ? '<span class="craft-making">制作中 · 剩余 ' + fmtSec(craftJobLeft(makingJob)) + '</span>'
-          : (r.alch ? (' · 现有 <b>' + fmt(bagCount(r.outItem || r.id)) + '</b> 份') : (' · 可做 <b>' + fmt(times >= 1000000000 ? 0 : times) + '</b> 次'));
+          : (locked ? '<span class="craft-making">尚未解锁</span>' :
+            (r.alch ? (' · 现有 <b>' + fmt(bagCount(r.outItem || r.id)) + '</b> 份') : (' · 可做 <b>' + fmt(times >= 1000000000 ? 0 : times) + '</b> 次')));
         var verb = r.cook ? '烹饪' : (r.alch ? '炼成' : (r.id === 'recycle' ? '回收' : (r.cost && !Object.keys(mats).length ? '压缩' : '制作')));
         var allLabel = '全部' + verb + (times > 1 ? ' (' + fmt(times) + ')' : '');
-        return '<div class="craft-card' + (r.alch ? ' alch' : '') + (r.cook ? ' cook' : '') + (gLocked ? ' gate-locked' : '') + (making ? ' making' : '') + '"' +
+        return '<div class="craft-card' + (r.alch ? ' alch' : '') + (r.cook ? ' cook' : '') + (locked ? ' gate-locked' : '') + (making ? ' making' : '') + '"' +
           (making ? ' data-qgo="craft" data-qkind="craft" data-qfocus="' + esc(r.id) + '"' : '') + '>' +
           '<div class="craft-head"><span class="craft-ico">' + ((r.alch || r.cook) && outDef ? outDef.icon : r.icon) + '</span>' +
           '<div><b>' + r.name + '</b><span class="craft-desc">' + r.desc + '</span></div></div>' +
@@ -10696,12 +10799,12 @@
           '<div class="craft-own">' + own + '</div>' +
           (making ? '<div class="craft-prog" data-qgo="craft" data-qkind="craft" data-qfocus="' + esc(r.id) + '" title="点击去队列看进度">' +
             '<i style="width:' + makePct.toFixed(1) + '%"></i><span>制作中 ' + fmtSec(craftJobLeft(makingJob)) + ' · 去队列 ›</span></div>' : '') +
-          (gLocked && !making ? '<div class="craft-lock">' + ICONS.lock + ' <span>' + lockTip + '</span></div>' : '') +
+          (locked && !making ? '<div class="craft-lock">' + ICONS.lock + ' <span>' + lockTip + '</span></div>' : '') +
           '<div class="craft-btns">' +
           '<button type="button" class="primary" data-craft="' + r.id + '" data-n="1"' + (can && !making ? '' : ' disabled') + '>' +
           (making ? '制作中…' : verb + ' 1 次') + '</button>' +
           '<button type="button" class="ghost" data-craft="' + r.id + '" data-n="all"' + (can && !making ? '' : ' disabled') + '>' + allLabel + '</button>' +
-          (gLocked || making ? '' : '<button type="button" class="ghost" data-craft-plan="' + r.id + '">自动 ×' + fmt(CRAFT_PLAN_BATCH) + '</button>') +
+          (locked || making ? '' : '<button type="button" class="ghost" data-craft-plan="' + r.id + '">自动 ×' + fmt(CRAFT_PLAN_BATCH) + '</button>') +
           '</div></div>';
       }).join('');
   }
@@ -12840,7 +12943,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.9.115';
+  var LS_VER = '2026.12.9.116';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
