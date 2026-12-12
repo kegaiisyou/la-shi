@@ -10984,9 +10984,9 @@
     }
     if (taskCat === 'reward') {
       rewardAdEnsureDay();
-      var isWx = hasWxRewardAd();
+      var isReal = hasRealRewardAd();
       html += '<div class="daily-hero reward-hero"><div><b>看视频领奖 · 每日福利</b>' +
-        '<span>' + (isWx ? '完整观看视频后发放奖励' : '演示模式：模拟观看，可完整体验领取流程') + ' · 各奖励每日限量，次日刷新</span></div>' +
+        '<span>' + (isReal ? '完整观看视频后发放奖励' : '演示模式：模拟观看，可完整体验领取流程') + ' · 各奖励每日限量，次日刷新</span></div>' +
         '<span>' + rewardReadyCount() + ' / ' + REWARD_SLOTS.length + '</span></div>';
       REWARD_SLOTS.forEach(function (s) {
         var left = rewardAdLeft(s.id), used = clampInt(rewardDaily.used[s.id] || 0, 0, s.limit);
@@ -11003,7 +11003,7 @@
           }).join('') + '</div></div>';
       });
       html += '<div class="panel-note">奖励由广告观看解锁。' +
-        (isWx ? '当前为微信小游戏，将播放真实激励视频。' : '当前为H5演示模式，接入广告位后自动切换真实视频。') +
+        (isReal ? '当前将播放真实激励视频。' : '当前为演示模式，接入广告能力后自动切换真实视频。') +
         ' 未看完不计奖励。</div>';
     } else if (taskCat === 'ach') {
       var got = ACH_DEFS.filter(function (a) { return achClaimed[a.id]; }).length;
@@ -12811,7 +12811,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.9.113';
+  var LS_VER = '2026.12.9.114';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -14453,8 +14453,18 @@
   var REWARD_UNITS = ADS.REWARD_UNITS || {};       /* { wish:'adunit-...', ... } */
   var REWARD_ENABLED = ADS.REWARD_ENABLED !== false;  /* 演示/真实广告总开关 */
   var wxRewardAds = {};                             /* slotId -> wx rewardedVideoAd 实例 */
+  var tapRewardAd = null;                           /* TapTap H5：全局单例 */
+  var rewardAdLastErr = 0;                          /* 归一化后的最近广告错误码，便于真机排查 */
   function hasWxRewardAd() {
     return typeof wx !== 'undefined' && wx && typeof wx.createRewardedVideoAd === 'function';
+  }
+  function hasTapRewardAd() {
+    return typeof tap !== 'undefined' && tap && typeof tap.createRewardedVideoAd === 'function';
+  }
+  function hasRealRewardAd() {
+    if (hasTapRewardAd()) return true;              /* H5 小游戏无需广告位 ID */
+    if (!hasWxRewardAd()) return false;
+    return !!(REWARD_UNITS.wish || REWARD_UNITS.idle || REWARD_UNITS.revive || REWARD_UNITS.signin);
   }
   function wxRewardAdFor(slotId) {
     if (!hasWxRewardAd()) return null;
@@ -14466,6 +14476,19 @@
       wxRewardAds[slotId] = ad;
       return ad;
     } catch (e) { return null; }
+  }
+  function tapRewardAdFor() {
+    if (!hasTapRewardAd()) return null;
+    if (tapRewardAd) return tapRewardAd;
+    try {
+      /* H5 / TapTap 制造无需广告位 ID；单例，多次 create 返回同一实例 */
+      tapRewardAd = tap.createRewardedVideoAd({ orientation: 'portrait' });
+    } catch (e) { return null; }
+    return tapRewardAd;
+  }
+  /* 统一工厂：TapTap 容器优先，避免审核/玩家看到演示层；否则按广告位走微信 */
+  function rewardAdFor(slotId) {
+    return tapRewardAdFor() || wxRewardAdFor(slotId);
   }
   var rewardDemoTimer = null;
   function rewardDemoClose() {
@@ -14513,25 +14536,36 @@
       sfxUnlock();
       onDone(true, got);
     };
-    var ad = wxRewardAdFor(slotId);
+    var ad = rewardAdFor(slotId);
     if (ad) {
-      /* 微信小游戏真实激励视频 */
-      var closeHandler = null;
+      /* 平台真实激励视频（微信小游戏 / TapTap H5 小游戏同构） */
+      var closeHandler = null, settled = false;
       closeHandler = function (res) {
+        if (settled) return;
+        settled = true;
         if (ad.offClose) ad.offClose(closeHandler);
         finish(!!(res && res.isEnded));
       };
       if (ad.onClose) ad.onClose(closeHandler);
+      var fail = function () {
+        if (settled) return;
+        settled = true;
+        if (ad.offClose && closeHandler) ad.offClose(closeHandler);
+        onDone(false, '广告暂时不可用，请稍后再试');
+      };
+      if (ad.onError) ad.onError(function (err) {
+        /* 端侧错误码归一：iOS errCode 为字符串，Android/PC 为数字且 errno=-1 */
+        var n = Number(err && (err.errCode != null ? err.errCode : err.errno));
+        if (!isNaN(n)) rewardAdLastErr = n;
+      });
       var p = ad.show();
       if (p && typeof p.catch === 'function') {
         p.catch(function () {
           if (ad.load && typeof ad.load === 'function') {
             var lp = ad.load();
-            if (lp && typeof lp.then === 'function') lp.then(function () { return ad.show(); })['catch'](function () {
-              if (ad.offClose && closeHandler) ad.offClose(closeHandler);
-              finish(false);
-            });
-          } else finish(false);
+            if (lp && typeof lp.then === 'function') lp.then(function () { return ad.show(); })['catch'](fail);
+            else fail();
+          } else fail();
         });
       }
     } else {

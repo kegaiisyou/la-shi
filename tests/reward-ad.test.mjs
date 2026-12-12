@@ -69,7 +69,7 @@ test('平台适配：微信小游戏用 createRewardedVideoAd，H5 走演示模�
   const hasWx = sliceFn(code, 'hasWxRewardAd', 'function wxRewardAdFor');
   assert.ok(hasWx.includes('wx.createRewardedVideoAd'), '未检测微信激励视频');
   const play = sliceFn(code, 'rewardAdPlay', "$('rewardDemoCancel')");
-  assert.ok(play.includes('wxRewardAdFor(slotId)'), '未走微信广告实例');
+  assert.ok(play.includes('rewardAdFor(slotId)'), '未走统一平台广告工厂');
   assert.ok(play.includes('res.isEnded'), '未校验看完才发奖');
   assert.ok(play.includes('rewardDemoPlay(slot, finish)'), 'H5 未降级到演示模式');
   assert.ok(play.includes("rewardAdLeft(slotId) <= 0"), '播放前未校验次数');

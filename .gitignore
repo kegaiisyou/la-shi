@@ -17,3 +17,7 @@ _syncbak_*/
 
 # 美术生成中间产物（成品 webp 已接入 assets/art，源图与打包件只留本地）
 assets/generated/
+
+# TapTap H5 小游戏包体构建产物（由 scripts/build-taptap-h5.sh 生成）
+taptap-build/
+taptap-h5-*.zip

@@ -879,3 +879,14 @@
 - **广告调研（回答"帮我找广告"）**：查证微信小游戏流量主官方开通条件（UV>500 或游戏圈活跃+5 帖 / 同主体已有流量主持续一季度变现）、资格次日刷新、流程「上架→财务资料→达标→开通→广告位管理新建→拿 ID→填配置→再发版」，**首版审核期接不了真实广告**。明确广告位 ID 属账号资产，必须由用户后台创建，外部工具无法代生成。新增 **12.4 广告位获取路径对比**：A 微信小游戏流量主（原计划）、B TapTap 小游戏 H5 激励视频（H5 无需 adUnitId，对当前形态最省事，但 `rewardAdPlay` 目前只认 `wx`，需补一次平台适配）、C uni-ad/穿山甲/优量汇（需迁移）。同时给激励视频场景与频次口径。
 - 新增 `tests/reward-number.test.mjs`（5 项：浮点取证 / `fmt` 行为 / 精英 rr 取整与战斗显示 / 组队 4 处 / 挂机 made 与提示），全量 **245/245** 全绿。
 - 发版 `./release.sh 2026.12.9.113` 主体 6/6 成功，线上 HTTP 200、DB `ls_meta.version=.113`，本地=远端 `bb39388`，`check-consistency.sh` PASS 三方一致。
+
+## v2026.12.9.114 · 激励视频平台适配层双端化 + TapTap H5 包体构建
+- **背景**：用户要求先评估「B TapTap 小游戏 H5 激励视频」，随后问「会很复杂吗，你可以帮我做吗」。评估结论沉淀为交接文档 **12.4.1**（先提交 `8c8f61e`）：技术适配成本最低且是唯一无需先攒 UV 的路径，但必须新增 TapTap 发行端；纠正「H5 无需 adUnitId 指的是平台内 H5 小游戏，不是任意网页」、`tap` 由容器注入、真实成本在包体工程化。
+- **适配层（`game.js`）**：
+  - 新增 `hasTapRewardAd()` / `hasRealRewardAd()` / `tapRewardAdFor()`（全局单例、`orientation:'portrait'`、不传广告位 ID）/ `rewardAdFor(slotId)` 统一工厂，`rewardAdPlay` 改调工厂；**TapTap 优先于微信**，避免审核或玩家看到演示层。
+  - `rewardAdPlay` 加 `settled` 防 close/fail 重复结算并 `offClose` 注销；`onError` 归一 `Number(err.errCode != null ? err.errCode : err.errno)`（iOS 字符串 / Android·PC 数字且 errno=-1），仅记入 `rewardAdLastErr`；`show()`/`load()` 链最终失败给「广告暂时不可用，请稍后再试」，不再误报「未看完视频」。
+  - 任务中心文案改 `isReal = hasRealRewardAd()`，去掉「当前为微信小游戏」等平台专属措辞。
+- **包体（`scripts/build-taptap-h5.sh`）**：从 `version.json` 取版本，用 `main.<VER>.html` 单页直出 `game/index.html`（**不套 iframe 凭据桥**，iframe 独立 window 拿不到 `tap`），自动收集 `src/href` 相对资源 + 整目录 `assets/art` + `version.js/json`，自校验「顶层仅 `game/` / `game/index.html` 存在 / 无路径穿越 / ≤300MB」。实测 **457 文件 / 20.4MB**。产物加进 `.gitignore`。
+- 新增 `tests/tap-reward-ad.test.mjs`（11 项：平台探测 / 单例与工厂优先序 / isEnded / settled 防重复 / 错误码归一 / 失败文案 / UI 平台无关）与 `tests/taptap-package.test.mjs`（8 项：版本取值 / 单页直出 / 相对资源 / 美术与版本指针 / zip 结构自校验 / gitignore / 竖屏提示）；`tests/reward-ad.test.mjs` 更新 1 条旧断言为 `rewardAdFor(slotId)`。全量 **264/264** 全绿。
+- **边界**：账号认证、财务主体信息、包体上传与提审只能由用户本人操作（见 12.4.1 ⑦）；普通浏览器无 `tap`，线上仍走演示模式，本次改动对现有用户零影响。
+- 发版 `./release.sh 2026.12.9.114` 主体 6/6 成功，线上 HTTP 200、DB `ls_meta.version=.114`，`check-consistency.sh` PASS 三方一致。

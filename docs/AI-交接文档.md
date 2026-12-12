@@ -1,8 +1,8 @@
 # 《拉屎大作战》AI 交接文档
 
-> 版本：`2026.12.9.113`
+> 版本：`2026.12.9.114`
 > 更新时间：2026-12-12
-> 文档状态：**本地 / 线上 / 数据库三方一致**（`docs/release-log.md` 记录 `.89`~`.113` 的逐版改动）
+> 文档状态：**本地 / 线上 / 数据库三方一致**（`docs/release-log.md` 记录 `.89`~`.114` 的逐版改动）
 > 适用对象：接手本项目开发的下一位 AI / 开发者
 > 本文是当前最新交接入口。根目录旧 `HANDOFF.md`（2026-12-05）与 `docs/vault/` 六篇（停在 `.59~.63`）仅作历史参考，不要直接当现状。
 
@@ -12,11 +12,11 @@
 
 | 项目 | 状态 | 说明 |
 |---|---|---|
-| 游戏代码 | ✅ 一致 | `.113` 版本化文件与线上字节一致；战斗/挂机奖励数字链路统一取整与 fmt 已上线，`.112` 统一提示层（奖励纯文本 + toast 分行队列），`.111` 进行中卡片进度条+跳队列、启动空数据闪烁修复，`.110` 激励视频变现闭环，`.109` 成就墙+周常+配方梯度、`.108` 科技锁定原因、`.107` 组队探索入队保留 |
-| 美术资源 | ✅ 一致 | `assets/art` 全部一致（`.87` 新增 70 张已接入；`.107`~`.113` 均未改动美术） |
-| 静态版本指针 | ✅ 一致 | `version.json` = `.113` |
-| 数据库版本元数据 | ✅ 一致 | `ls_meta.version` 以 `version.json` 为准；`ls_chat.kind`、`ls_room.pending` 及补列已应用；`.107`~`.113` 未新增表/列 |
-| 本地 git | ✅ 干净 | `.113` 奖励数字链路修复 + 广告路径调研已提交推送 |
+| 游戏代码 | ✅ 一致 | `.114` 版本化文件与线上字节一致；激励视频平台适配层双端化（TapTap H5 单例 + 错误兜底）已上线，`.113` 奖励数字链路统一取整、`.112` 统一提示层、`.111` 进行中进度条+跳队列/启动闪烁、`.110` 激励视频变现闭环、`.109` 成就墙+周常+配方梯度保留 |
+| 美术资源 | ✅ 一致 | `assets/art` 全部一致（`.87` 新增 70 张已接入；`.107`~`.114` 均未改动美术） |
+| 静态版本指针 | ✅ 一致 | `version.json` = `.114` |
+| 数据库版本元数据 | ✅ 一致 | `ls_meta.version` 以 `version.json` 为准；`ls_chat.kind`、`ls_room.pending` 及补列已应用；`.107`~`.114` 未新增表/列 |
+| 本地 git | ✅ 干净 | `.114` 平台适配层 + TapTap 包体构建脚本已提交推送 |
 | 发版自动化 | ✅ 已验证 | `sync-version-meta.sh` 用 service_role 写入成功；本机缺 key 时仍可手工 SQL |
 | 内容接入 | ✅ 已全量接入 | 33 便灵 / 150 装备 / 86 配方（`.87` 完成；详见 10.1） |
 | 旧设定文档 | ⚠️ 过时 | `HANDOFF.md`(80K) 与 `docs/vault/`(40K) 仅历史参考，建议归档；本文是唯一交接入口（详见 12 节 P2） |
@@ -26,7 +26,12 @@
 
 **结论：代码、美术、静态版本、数据库版本四条线已全部对齐；剩下的问题是产品体验与技术债。**
 
-### 0.0 近期变更（截至 `2026.12.9.113`）
+### 0.0 近期变更（截至 `2026.12.9.114`）
+
+- **激励视频平台适配层双端化 + TapTap 包体构建（.114）**：用户问「B TapTap 小游戏 H5 激励视频会不会很复杂、能否代做」，先完成 **12.4.1 深入评估**（纠正"H5 无需 adUnitId 指的是平台内 H5 小游戏，不是任意网页"、`tap` 由容器注入、真实成本在包体工程化、无 UV 门槛），再把技术侧全部落地：
+  - 适配层：`hasTapRewardAd()` / `hasRealRewardAd()` / `tapRewardAdFor()`（全局单例、`orientation:'portrait'`、不传广告位 ID）/ `rewardAdFor(slotId)` 统一工厂（**TapTap 优先**，避免审核看到演示层）；`rewardAdPlay` 加 `settled` 防重复结算、`onClose` 注销、`onError` 端侧错误码归一（`Number(err.errCode ?? err.errno)`）、`show/load` 链最终失败给「广告暂时不可用，请稍后再试」；任务中心文案改为平台无关。
+  - 包体：`scripts/build-taptap-h5.sh` 从 `version.json` 取版本，用 `main.<VER>.html` **单页直出**为 `game/index.html`（不套 iframe 凭据桥，否则拿不到 `tap`），收集相对路径资源 + 整目录美术 + 版本指针，自校验「顶层仅 `game/` / 入口存在 / 无路径穿越 / ≤300MB」。实测 457 文件 / 20.4MB。
+  - 新增 `tests/tap-reward-ad.test.mjs`（11 项）与 `tests/taptap-package.test.mjs`（8 项），更新 1 条旧断言；全量 **264/264** 全绿。**账号认证/财务主体/上传提审仍须用户本人操作**，技术侧已就绪、线上普通 H5 仍走演示模式，零风险。
 
 - **奖励数字链路统一取整 + 广告路径调研（.113）**：用户反馈"击败获得便便币出现好多小数点的数字"，确认 `.112` 未修。根因是**浮点倍率在源头没取整，而入账用 `clampInt` 截断、提示显示原值**：① 探索精英战 `rr: fl.rr * 1.4`（22×1.4 = 30.799999999999997）；② 挂机 `made` 是多个倍率连乘后的浮点。修复：精英 rr 改 `Math.round`、`made` 改 `Math.floor(Math.min(n, room))`，从源头保证"实际入袋 == 提示数字"；战斗日志 / 胜利 toast / 组队结算 4 处 / 离线弹窗与提示统一走 `fmt()`。新增 `tests/reward-number.test.mjs`（5 项，含浮点取证），全量 **245/245** 全绿。另按用户"帮我找广告"补 **12.4 广告位获取路径对比**：查证微信小游戏流量主 UV>500、资格次日刷新、首版审核期接不了真实广告，并对比 TapTap H5 激励视频（H5 无需 adUnitId）/ uni-ad 等路径，明确"ID 必须由用户后台创建，我可代做适配与验收"。
 - **统一提示层修复乱码与闪退（.112）**：用户反馈领取任务奖励 / 击败怪物弹出"乱码"提示、"列表已满"等提示没看清就消失。根因有两条：① `taskRewardLabel()` 返回的是带 SVG 图标的 HTML，却被 `toast()` 用 `textContent` 当纯文本显示，出现源码样式的乱码；同类泄漏还有「制作完成」banner 直接拼 `outDef.icon`。② toast 是单条覆盖 + 1.7 秒定时，战斗胜利/发奖连续触发多条时后一条直接冲掉前一条。修复：新增 `taskRewardText()` 纯文本版只给 toast 用（面板继续用图标版），banner 改用 `outDef.name`；`plainNotifyText()` 在 toast/banner 入口兜底剥离 HTML；toast 改成分行队列（最多 3 行、3.4 秒、相同文案 800ms 内合并），`applyReward()` 多项奖励合并为一条；banner 时长 1.5s→2.2s。新增 `tests/toast-feedback.test.mjs`（6 项），全量 **240/240** 全绿。
@@ -99,32 +104,32 @@ python3 -m http.server 8080
 
 ---
 
-## 1. 当前一致性结论（`2026.12.9.113`）
+## 1. 当前一致性结论（`2026.12.9.114`）
 
-`2026-12-12` 发 `.113` 后用 `./scripts/check-consistency.sh` 复核，输出 `PASS`：
+`2026-12-12` 发 `.114` 后用 `./scripts/check-consistency.sh` 复核，输出 `PASS`：
 
 | 对象 | 结果 |
 |---|---|
-| `game.2026.12.9.113.js` | 一致 |
-| `main.2026.12.9.113.html` | 一致 |
-| `cloud.2026.12.9.113.js` | 一致 |
-| `config.2026.12.9.113.js` | 一致 |
+| `game.2026.12.9.114.js` | 一致 |
+| `main.2026.12.9.114.html` | 一致 |
+| `cloud.2026.12.9.114.js` | 一致 |
+| `config.2026.12.9.114.js` | 一致 |
 | `version.json` / `version.js` / `index.html` | 一致 |
 | `vendor/supabase.min.js` | 一致 |
-| `assets/art` 下美术文件 | 全部一致；`.107`~`.113` 均未改动美术 |
-| 本地 git | 干净，本地 = 远端 `bb39388`（`.113` 发版提交） |
+| `assets/art` 下美术文件 | 全部一致；`.107`~`.114` 均未改动美术 |
+| 本地 git | 干净，本地 = 远端（`.114` 发版提交） |
 
 ### 数据库版本元数据
 
 历史记录：`ls_meta.version` 曾在 `2026-12-09T01:34:18Z` 从 `2026.12.8.65` 修正为 `2026.12.9.84`；`.86` 那轮通过浏览器已登录的 Supabase 控制台 SQL Editor UPSERT 补写，留迁移 `0007_version_2026_12_9_86.sql`，并用 `0006_grant_ls_meta_service_role.sql` 补上 `service_role` 的 `select/insert/update` 权限。
 
-当前状态：数据库已同步到 `.113`（`.107`~`.113` 均为纯前端改动，未新增表/列，仅版本元数据同步）。
+当前状态：数据库已同步到 `.114`（`.107`~`.114` 均为纯前端改动，未新增表/列，仅版本元数据同步）。
 
 ```json
-{"v":"2026.12.9.113","main":"/main.2026.12.9.113.html"}
+{"v":"2026.12.9.114","main":"/main.2026.12.9.114.html"}
 ```
 
-`2026-12-12` 发 `.113` 后复核，`./scripts/check-consistency.sh` 输出 `PASS 本地 / 线上 / 数据库三方一致`。
+`2026-12-12` 发 `.114` 后复核，`./scripts/check-consistency.sh` 输出 `PASS 本地 / 线上 / 数据库三方一致`。
 
 现在 `release.sh` 的 `[4/6]` 会自动调 `scripts/sync-version-meta.sh` 写 `ls_meta.version` 并读回校验；无密钥时打印 SQL 并 `WARN`，不能忽略。CLI 若已有登录态，也可执行：
 
@@ -589,6 +594,15 @@ python3 -m http.server 8080
 - **修复（从源头而非只改显示）**：`rr` 改 `Math.round(...)`，`made` 改 `Math.floor(Math.min(n, room))`，保证"实际入袋 == 提示数字"；显示层统一走已有 `fmt()`（`Math.floor` + 千分位 / 万亿），覆盖战斗胜利日志与 toast、组队结果卡/日志/事件/toast 4 处、离线弹窗 `offMade`、`autoMsg()` 与代班 banner。
 - **经验**：凡是"入账走 clampInt 截断、显示直接拼原值"的链路，倍率一多必然出现长小数且账实不符；应在产出计算处取整，显示统一走格式化函数，而不是在 toast 里单独打补丁。契约测试 `tests/reward-number.test.mjs` 5 项（含浮点取证与 `fmt` 行为），全量 245/245 绿。
 
+### 6.19 激励视频平台适配层双端化 + TapTap 包体（`.114`）
+
+- **背景**：12.4.1 评估确认 B 路径「API 几乎同构、无 UV 门槛」，用户问复杂度与能否代做；技术侧全部落地，账号侧仍归主体。
+- **适配层**（`game.js` 广告区，约 14500 附近）：`hasTapRewardAd()` 探测容器注入的 `tap.createRewardedVideoAd`；`hasRealRewardAd()` 统一判定（TapTap 免 ID / 微信需配 ID）；`tapRewardAdFor()` 全局单例、`orientation:'portrait'`、**不传广告位 ID**；`rewardAdFor(slotId)` = `tapRewardAdFor() || wxRewardAdFor(slotId)`，**TapTap 优先**避免审核看到演示层。
+- **健壮性**：`rewardAdPlay` 加 `settled` 防 close/fail 重复结算、`offClose` 注销避免跨次累积；`onError` 把端侧错误码归一为数字（iOS 字符串 / Android·PC 数字且 `errno=-1`），仅记录到 `rewardAdLastErr`，由 `show()`/`load()` Promise 链决定重试或失败；最终失败给「广告暂时不可用，请稍后再试」，不再误报「未看完视频」。任务中心文案改 `isReal` 平台无关。
+- **包体**：`scripts/build-taptap-h5.sh` 用 `main.<VER>.html` 单页直出 `game/index.html`（**不套 iframe 凭据桥**，iframe 独立 window 拿不到 `tap`），自动收集相对路径资源 + 整目录美术 + 版本指针，自校验顶层仅 `game/`、入口存在、无路径穿越、≤300MB。实测 457 文件 / 20.4MB；产物加进 `.gitignore`。
+- **经验**：跨平台激励视频不要把平台判断散在 UI 与播放两处，用「能力探测 + 统一工厂 + 一个 finish/fail 收敛点」；单例语义差异（微信按广告位多实例 / TapTap 全局单例）必须在工厂里吸收。`main.<VER>.html` 全相对路径引用是能低成本出包的关键前提。
+- 契约测试 `tests/tap-reward-ad.test.mjs` 11 项 + `tests/taptap-package.test.mjs` 8 项，全量 **264/264** 绿。详见 **12.4.1** 的账号侧清单。
+
 ---
 
 ## 7. 页面与 UI 结构
@@ -927,7 +941,7 @@ cd C:/Users/Administrator/CodeBuddy/拉屎
 13. 签到翻倍：未签到时点不动（不弹广告、不扣次数）；已签到后看完再领一份，且不重复发皮肤 / 新手套。
 
 **D. 回归与回滚**
-14. `node --test tests/*.test.mjs` 全绿（基线 **245/245**）；`./scripts/check-consistency.sh` 输出 `PASS`。
+14. `node --test tests/*.test.mjs` 全绿（基线 **264/264**）；`./scripts/check-consistency.sh` 输出 `PASS`。
 15. 确认 H5 浏览器下仍走演示模式（无 `wx` 对象时不受填 ID 影响），老玩家存档 `rad` 正常读取。
 16. **回滚**：把 `ADS.REWARD_UNITS` 4 个值改回空字符串并重新发版，即降级回演示模式；已发放奖励与次数按存档保留，**不回滚玩家数据**。
 
@@ -992,26 +1006,27 @@ cd C:/Users/Administrator/CodeBuddy/拉屎
 | 合规 | 小游戏上架常规资质 | 备案 + 隐私/防沉迷声明 + 快速上架曝光受限 |
 | 受众 | 对齐现有微信传播 | 新增渠道，需重新获客 |
 
-**⑦ 落地顺序建议**
-1. 账号侧（用户操作）：注册/认证开发者 → 完善财务主体信息 → 创建游戏（先确认「常规发布」还是「快速上架」）→ 上传 H5 包自测 → 开放能力申请「广告变现」。
-2. 代码侧（我可代做）：把 `wxRewardAdFor` 抽象为 `rewardAdFor(slotId)` 统一工厂（含 tap 单例与 `onError` 文案）→ 新增契约测试 → 加 TapTap 包体构建脚本 → 发版与一致性校验。
-3. 第 2 步的**适配层重构可与第 1 步并行**（平台探测不会命中普通浏览器，线上仍走演示模式，零风险）；包体构建脚本需等账号侧确定 `orientation`、上架方式与是否要求 TapTap 登录后再定稿。
+**⑦ 落地顺序与当前进度（`.114` 已把代码侧做完）**
+1. 账号侧（**仅用户本人可操作**）：注册/认证开发者 → 完善财务主体信息 → 创建游戏（先确认「常规发布」还是「快速上架」）→ 上传 H5 包自测 → 开放能力申请「广告变现」→ 提审。
+2. 代码侧（**已完成，`.114`**）：`rewardAdFor(slotId)` 统一工厂（tap 单例 + `onError` 归一 + 失败文案）、`tests/tap-reward-ad.test.mjs`、`scripts/build-taptap-h5.sh` + `tests/taptap-package.test.mjs`、发版与一致性校验。
+3. 当前可直接执行：`./scripts/build-taptap-h5.sh` 产出 `taptap-h5-<VER>.zip`（实测 457 文件 / 20.4MB，顶层仅 `game/`，入口 `game/index.html`），上传时屏幕适配选**竖屏**。
+4. 待账号侧确认后再定的只有：`orientation` 是否需调整（现按 `portrait`）、上架方式、是否额外要求 TapTap 登录。普通浏览器无 `tap`，线上仍走演示模式，本次改动对现有用户零影响。
 广告场景设计口径可沿用业界经验：激励视频放在"卡住的点"（复活 / 翻倍 / 加速 / 免费道具），人均日观看 3–5 条为健康；插屏间隔 ≥ 2 分钟、局间不超过总场次三成，别为收益赶人。
 
 ---
 
 ## 13. 下一步建议（接手路线）
 
-> 本节只记 **当前（`.113`）仍未做的方向**，不是排期表。已完成项一律见 `docs/release-log.md` 与第 0.0 节，不要照旧版路线重做。
+> 本节只记 **当前（`.114`）仍未做的方向**，不是排期表。已完成项一律见 `docs/release-log.md` 与第 0.0 节，不要照旧版路线重做。
 
 ### 接手第一天：先建立事实
-1. 本地起 HTTP 服务进游戏，跑 `./scripts/check-consistency.sh` 与 `node --test tests/*.test.mjs`（当前基线 **245/245**）。
+1. 本地起 HTTP 服务进游戏，跑 `./scripts/check-consistency.sh` 与 `node --test tests/*.test.mjs`（当前基线 **264/264**）。
 2. 读 `docs/release-log.md` 最近 10 条，确认版本节奏与事实来源。
 3. 用调试台把等级拉到 40+，实际走一遍：点击 → 冲水 → 科技 → 制作（含梯度锁定卡）→ 装备 → 探索 → 塔 → 抽卡 → 队列 → 任务中心 7 个页签 → 组队。
 4. 核对 `version.json` 指向的版本与线上 `main.<VER>.html` 一致。
 
 ### 唯一「等外部条件」的功能
-- **真实广告变现**：`config.v3.js` 的 `ADS.REWARD_UNITS` 4 个广告位 ID 待填，且需运行在微信小游戏环境。填完按 **12.3 验收清单**逐项验收，**不改 `game.js`**。这是当前离"上线变现"最近的一步。
+- **真实广告变现**：两条路的技术侧均已就绪。A 微信流量主仍是 `config.v3.js` 的 `ADS.REWARD_UNITS` 4 个 ID 待填（填完按 **12.3 验收清单**验收，不改 `game.js`）；B TapTap 路径**无需任何 ID**，`.114` 已备好适配层与 `scripts/build-taptap-h5.sh`，只差账号认证/财务主体/上传提审（见 **12.4.1 ⑦**）。这是当前离"上线变现"最近的一步。
 
 ### 可选增强（按价值 × 成本排序，均非必须）
 1. **周常 / 成就接入侧栏角标**：目前只有任务中心页签内小圆点，玩家不易发现。
@@ -1070,6 +1085,7 @@ cd C:/Users/Administrator/CodeBuddy/拉屎
 | 配方梯度（`.109`） | `RECIPE_TIERS`、`RECIPE_GATE`、`recipeGate()`、`recipeUnlocked()`、`recipeLockReason()`、`migrateRecipeGates()`、`rgmV` |
 | 激励视频（`.110`） | `REWARD_SLOTS`、`rewardDaily`、`rewardAdPlay()`、`rewardGrant()`、`rewardAdConsume()`、存档 `rad`、`config.v3.js` 的 `ADS.REWARD_UNITS` |
 | 统一提示层（`.112`） | `toast()` / `banner()`、`plainNotifyText()`、`toastLines` / `TOAST_TTL` / `TOAST_MAX`、`taskRewardText()`（面板图标版仍是 `taskRewardLabel()`）、`applyReward()` 合并发奖提示 |
+| 激励视频平台适配（`.114`） | `hasTapRewardAd()` / `hasRealRewardAd()` / `tapRewardAdFor()` / `rewardAdFor()`、`rewardAdFor` 优先序、`settled` / `rewardAdLastErr`、`scripts/build-taptap-h5.sh`、12.4.1 |
 | 奖励数字链路（`.113`） | `fmt()` / `clampInt()`、`addRaw()` / `addToilet()`、`settleAuto()` 的 `made`、`towerBattle.rr`、`battleWin()`、组队 `s.reward.rr` 显示点、12.4 广告位路径 |
 | 转生 | `RB_GROUPS` |
 | 云存档 | `cloud.v5.js` 的 `savePush` / `savePull` / `pushHist` |
@@ -1091,7 +1107,7 @@ cd C:/Users/Administrator/CodeBuddy/拉屎
 - [ ] 能找到并修改：容器容量、科技花费、配方产出、装备属性、塔层怪物。
 - [ ] 能发一次版，并知道 `release.sh` 会自动同步 `ls_meta.version`；无密钥时会打印 SQL，不能忽略。
 - [ ] 能登录账号、推/拉云存档、看到排行榜与聊天。
-- [ ] 知道 P0 队列 UI、抽卡反馈、聊天头像均已完成（`.85`/`.86`）；当前版本 `.113`，`./scripts/check-consistency.sh` 三方自检 `PASS`。
+- [ ] 知道 P0 队列 UI、抽卡反馈、聊天头像均已完成（`.85`/`.86`）；当前版本 `.114`，`./scripts/check-consistency.sh` 三方自检 `PASS`。
 - [ ] 跑 `./scripts/audit-content.sh` 核对口径：33 便灵 / 150 装备 / 38 套 / 86 配方；知道套装独特机制（`.101`）、战斗生态统筹（`.102`）、科技锁定原因可见（`.108`）、成就墙/周常/配方梯度（`.109`）、激励视频闭环（`.110`）均已落地，内容债已清空。
 - [ ] 能在任务中心逐个打开 7 个页签，确认成就墙进度、周常轮换目标、配方梯度锁定卡原因、激励位演示层倒计时后才可领取。
 - [ ] 知道真实广告尚未接入（`ADS.REWARD_UNITS` 为空），账号到位后按 **12.3** 验收；知道好友系统暂缓的原因。
@@ -1115,4 +1131,4 @@ cd C:/Users/Administrator/CodeBuddy/拉屎
 
 ## 18. 一句话交接
 
-**代码已到 `.113`，线上可用。最近五版：`.113` 奖励数字链路统一取整 + 广告路径调研、`.112` 统一提示层（领奖纯文本 + toast 分行 3.4 秒）、`.111` 进行中卡片进度条+跳队列/启动空数据闪烁修复、`.110` 激励视频变现闭环（平台适配层，H5 演示 / 微信小游戏双适配）、`.109` 留存第二曲线（成就墙 + 周常 + 配方梯度解锁）。245 项回归全绿、真机探针 0 pageerror、`check-consistency.sh` 三方 PASS。当前唯一「等外部条件」的是 4 个广告位 ID 与微信小游戏环境——按 12.3 清单验收即可切真实变现，不改 `game.js`；12.4 已查清开通资格（UV>500、次日刷新、首版审核期接不了真实广告）并对比三条获取路径。好友系统暂缓（线上仅 7 用户）。功能密度已高，继续堆内容的边际收益低于「留存第二曲线 + 变现落地 + 引导可见性」。`docs/release-log.md` 是逐版事实来源，本文只记当前状态、接手路径与待办。**
+**代码已到 `.114`，线上可用。最近五版：`.114` 激励视频平台适配层双端化（TapTap H5 单例 + 错误兜底）与 TapTap 包体构建脚本、`.113` 奖励数字链路统一取整 + 广告路径调研、`.112` 统一提示层（领奖纯文本 + toast 分行 3.4 秒）、`.111` 进行中卡片进度条+跳队列/启动空数据闪烁修复、`.110` 激励视频变现闭环。264 项回归全绿、`check-consistency.sh` 三方 PASS。当前离「上线变现」只差账号侧：A 微信流量主需 UV>500 后拿 4 个广告位 ID（12.3 验收清单），B TapTap 路径无 UV 门槛也无需 ID，`.114` 已备好适配层与包体脚本，只差开发者认证/财务主体/上传提审（12.4.1）。好友系统暂缓（线上仅 7 用户）。功能密度已高，继续堆内容的边际收益低于「留存第二曲线 + 变现落地 + 引导可见性」。`docs/release-log.md` 是逐版事实来源，本文只记当前状态、接手路径与待办。**
