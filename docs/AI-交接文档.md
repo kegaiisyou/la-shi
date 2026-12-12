@@ -127,7 +127,7 @@ python3 -m http.server 8080
 | `version.json` / `version.js` / `index.html` | 一致 |
 | `vendor/supabase.min.js` | 一致 |
 | `assets/art` 下美术文件 | 全部一致；`.107`~`.115` 均未改动美术 |
-| 本地 git | 干净，本地 = 远端（`.115` 发版提交） |
+| 本地 git | 干净，本地 = 远端 `1b2f64e`（`.115` 发版提交） |
 | 数据库版本指针 | ⚠️ 待补 | `ls_meta.version=.113`，见下方修复方式 |
 
 **修复方式（二选一，均不影响线上玩法）**：

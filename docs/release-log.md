@@ -902,4 +902,4 @@
 - **参考取舍**：抄 Melvor Idle 的 Force Save / 覆盖前写明 / 云档刷新；不抄「本地/云端双列表由玩家自己选」（官方承认是覆盖事故重灾区）；AFK Arena 服务端权威与 Cookie Clicker 导出导入分别对应未做的 L4 与可选兜底；Egg, Inc. 上限资产化不适用。
 - 新增 `tests/save-identity-guard.test.mjs`（13 项，含 `chooseNewerSave` 真实执行断言），`tests/cloud-conflict.test.mjs` 与 `tests/ui-economy.test.mjs` 各更新 1 条旧断言；全量 **277/277** 全绿。真机探针（本地服务 + Edge + 闭包钩子注入）0 pageerror，模拟「云端读空 + 服务端未绑定」得到 `identityBroken=true`、确认框「账号需要验证」、同步状态可见、`cloudSwitchTo` 空白档未写入。
 - **零数据库改动**，正好绕开自 `.114` 起失效的 `sbp_` Access Token；L3 密码恢复 RPC / L4 服务端权威仍需新 token，按交接文档 6.20 与第 13 节排期。
-- 发版 `./release.sh 2026.12.9.115` 主体 6/6 成功，线上 HTTP 200；`[4/6]` 数据库版本同步仍受失效 token 阻塞，`ls_meta.version` 保持 `.113`，`check-consistency.sh` 静态 8/8 OK、数据库项 FAIL（第 1 节 SQL 可补）。
+- 发版 `./release.sh 2026.12.9.115` 主体 6/6 成功，线上 HTTP 200、脚本 865757 字节，本地=远端 `1b2f64e`；`[4/6]` 数据库版本同步仍受失效 token 阻塞，`ls_meta.version` 保持 `.113`，`check-consistency.sh` 静态 8/8 OK、数据库项 FAIL（第 1 节 SQL 可补）。
