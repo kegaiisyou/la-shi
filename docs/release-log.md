@@ -918,4 +918,4 @@
   - `renderCraftPanel` 用统一 `locked` 态替代 `gLocked`：禁写、`gate-locked` 灰化、隐藏自动按钮、锁定态不再误报缺料而改显「尚未解锁」，锁定原因行统一覆盖科技/大类/等级/梯度四种。
 - **未做**：未削弱新手套、未上调低档 `os_*` 套装、未让掉落装继承强化等级 —— 三项都会动战力与塔层平衡，留作数值评估（交接文档第 13 节新增第 7 条）。
 - 新增 `tests/equip-salvage-drop.test.mjs`（10 项，含真实装备定义 vm 取证）与 `tests/recipe-level-gate.test.mjs`（7 项），`tests/busy-progress-boot.test.mjs` / `tests/recipe-gate.test.mjs` 各更新 1 条旧断言；全量 **294/294** 全绿。真机探针（本地服务 + Edge + 闭包钩子注入）0 pageerror：档位 [100,170,450,800,800]、第 0 层掉 `need=100` / 第 100 层掉 `need=800`、分解流程「装备 2→1、塔尘 0→2」且确认框可见、科技名与等级原因正确、after-tip「研究后 · 制作需 Lv.3」真实渲染。
-- 发版 `./release.sh 2026.12.9.116` 主体 6/6 成功，线上 HTTP 200；`[4/6]` 数据库版本同步仍受失效 token 阻塞，`ls_meta.version` 保持 `.113`，`check-consistency.sh` 静态 8/8 OK、数据库项 FAIL（第 1 节 SQL 可补）。
+- 发版 `./release.sh 2026.12.9.116` 主体 6/6 成功，线上 HTTP 200、脚本 871397 字节，本地=远端 `2db4798`；`[4/6]` 数据库版本同步仍受失效 token 阻塞，`ls_meta.version` 保持 `.113`，`check-consistency.sh` 静态 8/8 OK、数据库项 FAIL（第 1 节 SQL 可补）。
