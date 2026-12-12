@@ -12,7 +12,7 @@ test('存档冲突与抢档确认不再使用原生 window.confirm', () => {
   const nativeConfirms = code.match(/window\.confirm\(/g) || [];
   assert.equal(nativeConfirms.length, 1, '只允许制作确认这一处原生 confirm');
   const conflict = code.slice(code.indexOf('function onSaveConflict('), code.indexOf('function cloudSaveNow('));
-  assert.match(conflict, /askConfirm\('存档冲突'/);
+  assert.match(conflict, /askConfirm\('存档冲突/);
   const pull = code.slice(code.indexOf('function doCloudPull('), code.indexOf('function cloudSwitchTo('));
   assert.match(pull, /askConfirm\('账号在别处游玩'/);
 });

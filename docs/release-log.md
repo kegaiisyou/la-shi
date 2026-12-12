@@ -890,3 +890,16 @@
 - 新增 `tests/tap-reward-ad.test.mjs`（11 项：平台探测 / 单例与工厂优先序 / isEnded / settled 防重复 / 错误码归一 / 失败文案 / UI 平台无关）与 `tests/taptap-package.test.mjs`（8 项：版本取值 / 单页直出 / 相对资源 / 美术与版本指针 / zip 结构自校验 / gitignore / 竖屏提示）；`tests/reward-ad.test.mjs` 更新 1 条旧断言为 `rewardAdFor(slotId)`。全量 **264/264** 全绿。
 - **边界**：账号认证、财务主体信息、包体上传与提审只能由用户本人操作（见 12.4.1 ⑦）；普通浏览器无 `tap`，线上仍走演示模式，本次改动对现有用户零影响。
 - 发版 `./release.sh 2026.12.9.114` 静态主体 6/6 成功，线上 HTTP 200、脚本 856776 字节；**`[4/6]` 数据库版本同步失败**：`sync-version-meta.sh` 的 Management API 写入 HTTP 401 `Invalid access token`（本机 Obsidian 凭证文件里的 `sbp_` token 已失效），读回 `ls_meta.version` 仍 `.113`。`check-consistency.sh` 静态 8/8 OK、数据库项 FAIL。已排除 anon key 写入（42501 permission denied，RLS 正常）与 `db.<ref>.supabase.co:5432` 直连（DNS 解析失败）。修复：换新 Access Token 后跑 `./scripts/sync-version-meta.sh`，或在 SQL Editor 执行 `insert into public.ls_meta ... on conflict (key) do update`（完整 SQL 见交接文档第 1 节）。不影响线上玩法与代码一致性。
+
+## v2026.12.9.115 · 存档身份闸门 L0–L2 + 存档可见性加固
+- **背景**：用户连续追问「刷新/重新登录/退出登录的路径」「什么情况会没重置却归零」「有更稳妥的方法吗」「可以参考梅尔放置那种还是别的游戏的存档机制」，最后指定「按第 1、2、4 条并入 L0–L2 落地」。取证确认总根源：`auth.uid() != ls_users.anon_uid` 时 0002 的 `ls_save_own` RLS 把云档读成空，`doCloudPull` 末尾 `cloudSwitchTo(u)` 写空白档 → 看似归零；云档其实还在。
+- **L1 权威校验（`cloud.v5.js`）**：新增 `identityCheck()` 调用 `ls_me_uid()`（RPC 自 0002 起已授权给 anon，但前端从未调用），返回 `{ok,user,bound,local,matched,reason}`，兼容返回数组/对象；`doCloudPull` 只在拉档为空时调用，避免与静默重登时序冲突。导出 `identityCheck` / `repairIdentity` 到 `CloudAuth`。
+- **L0 禁写（`game.js`）**：`identityBroken` 时 `cloudPush()` / `profileSoon(true)` 拒写；`syncAccount()` 不删 `ls_save_v1` 且删前备份到 `ls_save_backup`；`cloudSwitchTo()` 改为仅玩家点「开新号 · 清空」或「用本机开始」后调用。`identityBlocked()` 弹「账号需要验证」，写明服务端绑定与本机档内容，`identityRetrying` 防反复弹框。
+- **L2 有限自愈**：`repairIdentity(3)`（退避 500/1000/1500ms）替代单次重登，`savePull()` 与 `tryAutoLogin()` 均接入，硬错误（密码错误/用户不存在）不重试；`retryIdentity()` 显式恢复入口：修身份 → `doCloudPull` → 解除 `identityBroken`，无凭据时提示退出重登。
+- **第 1 条 Force Save + 同步状态**：`game.html` 设置面板加 `syncState` / `syncNote` / `forceSave` / `cloudRefresh`；`renderSyncState()` 由 `refreshSaveView()` 与 10 秒定时器驱动；`cloudPush` 统一 `done()` 收尾，成功记 `lastSyncAt` 并解除身份锁、失败记 `lastSyncErr`。「刷新云端」走完整 `doCloudPull`，不是裸 `savePull`。
+- **第 2 条 覆盖写明**：新增 `saveBrief()`（累计 / 容器 / 科技数 / 塔层 / rev / 多久前），用于存档冲突、账号在别处游玩、账号需要验证、云端还没有存档四处确认。
+- **第 4 条 rev 优先**：`chooseNewerSave()` 先比单调 `rev`（与 `savePush` 的 `baseRev` CAS 同序列），无 rev 才用 `SAVE_TIME_TOLERANCE=2000` 墙钟兜底；`localTime` / `now` 补上本地 rev。
+- **参考取舍**：抄 Melvor Idle 的 Force Save / 覆盖前写明 / 云档刷新；不抄「本地/云端双列表由玩家自己选」（官方承认是覆盖事故重灾区）；AFK Arena 服务端权威与 Cookie Clicker 导出导入分别对应未做的 L4 与可选兜底；Egg, Inc. 上限资产化不适用。
+- 新增 `tests/save-identity-guard.test.mjs`（13 项，含 `chooseNewerSave` 真实执行断言），`tests/cloud-conflict.test.mjs` 与 `tests/ui-economy.test.mjs` 各更新 1 条旧断言；全量 **277/277** 全绿。真机探针（本地服务 + Edge + 闭包钩子注入）0 pageerror，模拟「云端读空 + 服务端未绑定」得到 `identityBroken=true`、确认框「账号需要验证」、同步状态可见、`cloudSwitchTo` 空白档未写入。
+- **零数据库改动**，正好绕开自 `.114` 起失效的 `sbp_` Access Token；L3 密码恢复 RPC / L4 服务端权威仍需新 token，按交接文档 6.20 与第 13 节排期。
+- 发版 `./release.sh 2026.12.9.115` 主体 6/6 成功，线上 HTTP 200；`[4/6]` 数据库版本同步仍受失效 token 阻塞，`ls_meta.version` 保持 `.113`，`check-consistency.sh` 静态 8/8 OK、数据库项 FAIL（第 1 节 SQL 可补）。

@@ -72,7 +72,7 @@ test('云存档按更新时间选较新一方，本机新则覆盖、云端新�
   assert.match(code, /var SAVE_TIME_TOLERANCE = 2000;/);
   assert.match(code, /function chooseNewerSave\(local, remote\)/);
   assert.match(code, /bootSaveAt = numOf\(o\.updatedAt\)/);
-  assert.match(code, /var localTime = \{ updatedAt: bootSaveAt/);
+  assert.match(code, /var localTime = \{ rev: numOf\(lr && lr\.rev\), updatedAt: bootSaveAt/);
   assert.match(code, /choice === 'local'/);
   assert.match(code, /choice === 'remote'/);
   assert.match(code, /本机存档较新 · 已同步到云端/);

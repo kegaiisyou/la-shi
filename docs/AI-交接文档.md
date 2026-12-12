@@ -1,8 +1,8 @@
 # 《拉屎大作战》AI 交接文档
 
-> 版本：`2026.12.9.114`
+> 版本：`2026.12.9.115`
 > 更新时间：2026-12-12
-> 文档状态：**本地 / 线上一致；数据库版本元数据待补**（`.114` 发版时 Access Token 失效导致 `ls_meta.version` 仍为 `.113`，修复方式见第 1 节；`docs/release-log.md` 记录 `.89`~`.114` 的逐版改动）
+> 文档状态：**本地 / 线上一致；数据库版本元数据待补**（自 `.114` 起本机 Access Token 失效导致 `ls_meta.version` 仍为 `.113`，修复方式见第 1 节；`docs/release-log.md` 记录 `.89`~`.115` 的逐版改动）
 > 适用对象：接手本项目开发的下一位 AI / 开发者
 > 本文是当前最新交接入口。根目录旧 `HANDOFF.md`（2026-12-05）与 `docs/vault/` 六篇（停在 `.59~.63`）仅作历史参考，不要直接当现状。
 
@@ -12,11 +12,11 @@
 
 | 项目 | 状态 | 说明 |
 |---|---|---|
-| 游戏代码 | ✅ 一致 | `.114` 版本化文件与线上字节一致；激励视频平台适配层双端化（TapTap H5 单例 + 错误兜底）已上线，`.113` 奖励数字链路统一取整、`.112` 统一提示层、`.111` 进行中进度条+跳队列/启动闪烁、`.110` 激励视频变现闭环、`.109` 成就墙+周常+配方梯度保留 |
-| 美术资源 | ✅ 一致 | `assets/art` 全部一致（`.87` 新增 70 张已接入；`.107`~`.114` 均未改动美术） |
-| 静态版本指针 | ✅ 一致 | `version.json` = `.114` |
-| 数据库版本元数据 | ⚠️ 待补 | `.114` 发版时 `[4/6]` 的 `sync-version-meta.sh` 报 `Invalid access token`（本机 Obsidian 凭证文件里的 `sbp_` token 已失效），`ls_meta.version` 仍为 `.113`；表结构无变化，仅版本指针待更新 |
-| 本地 git | ✅ 干净 | `.114` 平台适配层 + TapTap 包体构建脚本已提交推送 |
+| 游戏代码 | ✅ 一致 | `.115` 版本化文件与线上字节一致；存档身份闸门 L0–L2 + Force Save/同步状态/覆盖写明/rev 优先判定已上线，`.114` 激励视频平台适配层双端化、`.113` 奖励数字链路统一取整、`.112` 统一提示层、`.111` 进行中进度条+跳队列/启动闪烁、`.110` 激励视频变现闭环保留 |
+| 美术资源 | ✅ 一致 | `assets/art` 全部一致（`.87` 新增 70 张已接入；`.107`~`.115` 均未改动美术） |
+| 静态版本指针 | ✅ 一致 | `version.json` = `.115` |
+| 数据库版本元数据 | ⚠️ 待补 | 自 `.114` 起 `[4/6]` 的 `sync-version-meta.sh` 报 `Invalid access token`（本机 Obsidian 凭证文件里的 `sbp_` token 已失效），`ls_meta.version` 仍为 `.113`；`.107`~`.115` 均为纯前端改动，表结构无变化，仅版本指针待更新 |
+| 本地 git | ✅ 干净 | `.115` 存档身份闸门与可见性加固已提交推送 |
 | 发版自动化 | ✅ 已验证 | `sync-version-meta.sh` 用 service_role 写入成功；本机缺 key 时仍可手工 SQL |
 | 内容接入 | ✅ 已全量接入 | 33 便灵 / 150 装备 / 86 配方（`.87` 完成；详见 10.1） |
 | 旧设定文档 | ⚠️ 过时 | `HANDOFF.md`(80K) 与 `docs/vault/`(40K) 仅历史参考，建议归档；本文是唯一交接入口（详见 12 节 P2） |
@@ -26,7 +26,16 @@
 
 **结论：代码、美术、静态版本、数据库版本四条线已全部对齐；剩下的问题是产品体验与技术债。**
 
-### 0.0 近期变更（截至 `2026.12.9.114`）
+### 0.0 近期变更（截至 `2026.12.9.115`）
+
+- **存档身份闸门 L0–L2 + 存档可见性加固（.115）**：用户追问"玩家刷新/重新登录/退出登录的路径"与"什么情况会没重置却归零"，取证后确认总根源是 `auth.uid() != ls_users.anon_uid` 时 `ls_save_own` RLS 把云档读成空、本机随后被 `cloudSwitchTo` 写空白档。参考 Melvor Idle（Force Save / 覆盖前写明 / 云档刷新）、AFK Arena（服务端权威）、Cookie Clicker（导出导入）后，按"L0 防写 + L1 权威校验 + L2 有限重试"+ 用户指定的第 1/2/4 条落地，**零数据库改动**：
+  - **L1**：`cloud.v5.js` 新增 `identityCheck()`，调用**早已存在但前端从未用过**的 `ls_me_uid()` RPC，比对本地 `ls_me` 与服务端 `anon_uid` 绑定，导出到 `CloudAuth`。`doCloudPull` 读空档时不再靠猜，用 `matched` 区分"真的没档"与"身份失效"。
+  - **L0**：`identityBroken` 为真时 `cloudPush` / `profileSoon(true)` 拒写，`syncAccount` 连删本地档都不允许且删前先备份到 `ls_save_backup`；`cloudSwitchTo` 只在玩家点「开新号 · 清空」或「用本机开始」后才执行。`identityBlocked()` 弹「账号需要验证」确认框（写明服务端绑定与本机档内容），重试后再失败不再反复弹框。
+  - **L2**：`repairIdentity(3)` 退避重试替代单次重登，`savePull` 与 `tryAutoLogin` 均接入；`retryIdentity()` 提供显式恢复入口（复用 `repairIdentity` → `doCloudPull` → 解除身份锁），没记住密码时提示"退出后重新登录一次"。
+  - **第 1 条**：设置面板新增 `syncState` / `syncNote` / `forceSave`（立即同步）/ `cloudRefresh`（刷新云端）+ `renderSyncState()`，推送成功记 `lastSyncAt`、失败记 `lastSyncErr`，10 秒定时刷新"X 秒前已同步"；身份失效时按钮点击先修身份。
+  - **第 2 条**：新增 `saveBrief()` 展示累计/容器/科技/塔/rev/多久前，四处确认（存档冲突、账号在别处游玩、账号需要验证、云端还没有存档）都写明将被覆盖的是哪份档。
+  - **第 4 条**：`chooseNewerSave()` 改为**优先比较单调 `rev`**（与 `savePush` 的 CAS 同一序列），墙钟仅作无 rev 时兜底；`doCloudPull` 的 `localTime` 与 `onSaveConflict` 的 `now` 都带上本地 rev，避免设备时钟漂移指错档。
+  - 新增 `tests/save-identity-guard.test.mjs`（13 项，含 `chooseNewerSave` 真实执行断言），更新 2 条旧断言；全量 **277/277** 全绿。真机探针 0 pageerror，模拟「云端读空 + 服务端未绑定」得到 `identityBroken=true`、确认框「账号需要验证」、同步状态可见、**`cloudSwitchTo` 空白档未写入**。详见 **6.20**。
 
 - **激励视频平台适配层双端化 + TapTap 包体构建（.114）**：用户问「B TapTap 小游戏 H5 激励视频会不会很复杂、能否代做」，先完成 **12.4.1 深入评估**（纠正"H5 无需 adUnitId 指的是平台内 H5 小游戏，不是任意网页"、`tap` 由容器注入、真实成本在包体工程化、无 UV 门槛），再把技术侧全部落地：
   - 适配层：`hasTapRewardAd()` / `hasRealRewardAd()` / `tapRewardAdFor()`（全局单例、`orientation:'portrait'`、不传广告位 ID）/ `rewardAdFor(slotId)` 统一工厂（**TapTap 优先**，避免审核看到演示层）；`rewardAdPlay` 加 `settled` 防重复结算、`onClose` 注销、`onError` 端侧错误码归一（`Number(err.errCode ?? err.errno)`）、`show/load` 链最终失败给「广告暂时不可用，请稍后再试」；任务中心文案改为平台无关。
@@ -105,20 +114,20 @@ python3 -m http.server 8080
 
 ---
 
-## 1. 当前一致性结论（`2026.12.9.114`）
+## 1. 当前一致性结论（`2026.12.9.115`）
 
-`2026-12-12` 发 `.114` 后用 `./scripts/check-consistency.sh` 复核：**静态文件 8/8 全 OK，数据库项 FAIL**（`ls_meta.version=.113` ≠ `version.json .114`）：
+`2026-12-12` 发 `.115` 后用 `./scripts/check-consistency.sh` 复核：**静态文件 8/8 全 OK，数据库项 FAIL**（`ls_meta.version=.113` ≠ `version.json .115`，自 `.114` 起 Access Token 失效未补）：
 
 | 对象 | 结果 |
 |---|---|
-| `game.2026.12.9.114.js` | 一致 |
-| `main.2026.12.9.114.html` | 一致 |
-| `cloud.2026.12.9.114.js` | 一致 |
-| `config.2026.12.9.114.js` | 一致 |
+| `game.2026.12.9.115.js` | 一致 |
+| `main.2026.12.9.115.html` | 一致 |
+| `cloud.2026.12.9.115.js` | 一致 |
+| `config.2026.12.9.115.js` | 一致 |
 | `version.json` / `version.js` / `index.html` | 一致 |
 | `vendor/supabase.min.js` | 一致 |
-| `assets/art` 下美术文件 | 全部一致；`.107`~`.114` 均未改动美术 |
-| 本地 git | 干净，本地 = 远端 `09ea97b`（`.114` 发版提交） |
+| `assets/art` 下美术文件 | 全部一致；`.107`~`.115` 均未改动美术 |
+| 本地 git | 干净，本地 = 远端（`.115` 发版提交） |
 | 数据库版本指针 | ⚠️ 待补 | `ls_meta.version=.113`，见下方修复方式 |
 
 **修复方式（二选一，均不影响线上玩法）**：
@@ -127,7 +136,7 @@ python3 -m http.server 8080
 
 ```sql
 insert into public.ls_meta (key, value, updated_at)
-values ('version', '{"v":"2026.12.9.114","main":"/main.2026.12.9.114.html"}', now())
+values ('version', '{"v":"2026.12.9.115","main":"/main.2026.12.9.115.html"}', now())
 on conflict (key) do update set value = excluded.value, updated_at = now();
 ```
 
@@ -137,13 +146,13 @@ on conflict (key) do update set value = excluded.value, updated_at = now();
 
 历史记录：`ls_meta.version` 曾在 `2026-12-09T01:34:18Z` 从 `2026.12.8.65` 修正为 `2026.12.9.84`；`.86` 那轮通过浏览器已登录的 Supabase 控制台 SQL Editor UPSERT 补写，留迁移 `0007_version_2026_12_9_86.sql`，并用 `0006_grant_ls_meta_service_role.sql` 补上 `service_role` 的 `select/insert/update` 权限。
 
-当前状态：数据库已同步到 `.114`（`.107`~`.114` 均为纯前端改动，未新增表/列，仅版本元数据同步）。
+当前状态：数据库版本元数据仍停在 `.113`，待补到 `.115`（`.107`~`.115` 均为纯前端改动，未新增表/列，仅版本元数据同步）。静态版本指针已是 `.115`：
 
 ```json
-{"v":"2026.12.9.114","main":"/main.2026.12.9.114.html"}
+{"v":"2026.12.9.115","main":"/main.2026.12.9.115.html"}
 ```
 
-`2026-12-12` 发 `.114` 后复核：静态版本指针与线上一致；数据库 `ls_meta.version` 因 Access Token 失效仍停在 `.113`，按第 1 节任一方式补齐后 `./scripts/check-consistency.sh` 即可恢复 `PASS 三方一致`。
+`2026-12-12` 发 `.115` 后复核：静态版本指针与线上一致；数据库 `ls_meta.version` 因 Access Token 失效仍停在 `.113`，按第 1 节任一方式补齐后 `./scripts/check-consistency.sh` 即可恢复 `PASS 三方一致`。
 
 现在 `release.sh` 的 `[4/6]` 会自动调 `scripts/sync-version-meta.sh` 写 `ls_meta.version` 并读回校验；无密钥时打印 SQL 并 `WARN`，不能忽略。CLI 若已有登录态，也可执行：
 
@@ -617,6 +626,19 @@ python3 -m http.server 8080
 - **经验**：跨平台激励视频不要把平台判断散在 UI 与播放两处，用「能力探测 + 统一工厂 + 一个 finish/fail 收敛点」；单例语义差异（微信按广告位多实例 / TapTap 全局单例）必须在工厂里吸收。`main.<VER>.html` 全相对路径引用是能低成本出包的关键前提。
 - 契约测试 `tests/tap-reward-ad.test.mjs` 11 项 + `tests/taptap-package.test.mjs` 8 项，全量 **264/264** 绿。详见 **12.4.1** 的账号侧清单。
 
+### 6.20 存档身份闸门与可见性加固（`.115`）
+
+- **问题模型**：三条路径（刷新 / 重新登录 / 退出登录）共用判定点 `auth.uid() == ls_users.anon_uid`（0002 的 `ls_save_own` RLS 用 `ls_owns_save()` 校验）。uid 换绑后 `savePull()` 读空、`doCloudPull` 末尾落 `cloudSwitchTo(u)` 写空白档 → 玩家看到「没重置却归零」，**云档其实还在**。详见第 12/13 节排查记录。
+- **L1 权威校验**（`cloud.v5.js`）：`identityCheck()` 调 `ls_me_uid()`（该 RPC 自 0002 起已授权给 anon，但前端从未调用），返回 `{ok,user,bound,local,matched,reason}`；`doCloudPull` 只在拉档为空时调用，避免与静默重登的时序冲突。
+- **L0 禁写**（`game.js`）：`identityBroken` 为真时 `cloudPush()` / `profileSoon(true)` 直接拒写；`syncAccount()` 不删 `ls_save_v1`，且删档前先备份到 `ls_save_backup`；`cloudSwitchTo()` 从自动调用改为**仅玩家确认后**调用。`identityBlocked()` 弹「账号需要验证」，写明服务端绑定情况与 `saveBrief(本机)`，`identityRetrying` 避免重试后再失败反复弹框。
+- **L2 有限自愈**：`repairIdentity(3)`（退避 500/1000/1500ms）替代单次 `repairSaveOwnership()`，`savePull()` 与 `tryAutoLogin()` 均接入；`tryAutoLogin` 遇「密码错误/用户不存在」不重试。`retryIdentity()` 提供显式入口：修身份 → `doCloudPull` → 解除 `identityBroken`；无凭据时提示退出重登，不改任何数据。
+- **第 1 条 可见性**：设置面板 `setPane-game` 新增 `syncState` / `syncNote` / `forceSave` / `cloudRefresh`；`renderSyncState()` 由 `refreshSaveView()` 与 10 秒定时器驱动；`cloudPush` 成功记 `lastSyncAt`、失败记 `lastSyncErr`，统一 `done()` 收尾并解除身份锁。「刷新云端」走完整 `doCloudPull`（含冲突判定），不是裸 `savePull`。
+- **第 2 条 写明覆盖对象**：`saveBrief(o,label)` 输出 `累计 / 容器 / 科技数 / 塔层 / rev / 多久前`，用于存档冲突、账号在别处游玩、账号需要验证、云端还没有存档四处确认。
+- **第 4 条 rev 优先**：`chooseNewerSave()` 先比单调 `rev`（与 `savePush` 的 `baseRev` CAS 同序列），无 rev 才用 `SAVE_TIME_TOLERANCE=2000` 的墙钟兜底；`localTime`、`now` 都补上本地 rev。设备时钟漂移不再能把"较新时间"指错档。
+- **参考来源**：Melvor Idle（`Force Save`、覆盖前写明、云档刷新、存档损坏可见错误）、AFK Arena（服务端权威 = 架构层面消灭冲突，对应未做的 L4）、Cookie Clicker（导出/导入兜底）、Egg, Inc.（上限资产化，本项目不适用）。**不抄** Melvor 的"本地/云端双列表由玩家自己选"——官方 2022 年承认这是覆盖事故重灾区。
+- **未做（受外部条件约束）**：L3 密码恢复 RPC（需新建数据库函数）、L4 服务端权威（需重写认证并迁移账号），二者都要先换新 Supabase Access Token；玩家可见的导出/导入字符串本轮按用户指定范围未纳入。
+- 契约测试 `tests/save-identity-guard.test.mjs` 13 项（含 `chooseNewerSave` 真实执行断言），更新 2 条旧断言；全量 **277/277** 绿；真机探针 0 pageerror，身份失效场景确认 `cloudSwitchTo` 空白档未写入。
+
 ---
 
 ## 7. 页面与 UI 结构
@@ -955,7 +977,7 @@ cd C:/Users/Administrator/CodeBuddy/拉屎
 13. 签到翻倍：未签到时点不动（不弹广告、不扣次数）；已签到后看完再领一份，且不重复发皮肤 / 新手套。
 
 **D. 回归与回滚**
-14. `node --test tests/*.test.mjs` 全绿（基线 **264/264**）；`./scripts/check-consistency.sh` 输出 `PASS`。
+14. `node --test tests/*.test.mjs` 全绿（基线 **277/277**）；`./scripts/check-consistency.sh` 静态项 PASS、数据库项待补（见第 1 节）。
 15. 确认 H5 浏览器下仍走演示模式（无 `wx` 对象时不受填 ID 影响），老玩家存档 `rad` 正常读取。
 16. **回滚**：把 `ADS.REWARD_UNITS` 4 个值改回空字符串并重新发版，即降级回演示模式；已发放奖励与次数按存档保留，**不回滚玩家数据**。
 
@@ -1031,10 +1053,10 @@ cd C:/Users/Administrator/CodeBuddy/拉屎
 
 ## 13. 下一步建议（接手路线）
 
-> 本节只记 **当前（`.114`）仍未做的方向**，不是排期表。已完成项一律见 `docs/release-log.md` 与第 0.0 节，不要照旧版路线重做。
+> 本节只记 **当前（`.115`）仍未做的方向**，不是排期表。已完成项一律见 `docs/release-log.md` 与第 0.0 节，不要照旧版路线重做。
 
 ### 接手第一天：先建立事实
-1. 本地起 HTTP 服务进游戏，跑 `./scripts/check-consistency.sh` 与 `node --test tests/*.test.mjs`（当前基线 **264/264**）。
+1. 本地起 HTTP 服务进游戏，跑 `./scripts/check-consistency.sh` 与 `node --test tests/*.test.mjs`（当前基线 **277/277**）。
 2. 读 `docs/release-log.md` 最近 10 条，确认版本节奏与事实来源。
 3. 用调试台把等级拉到 40+，实际走一遍：点击 → 冲水 → 科技 → 制作（含梯度锁定卡）→ 装备 → 探索 → 塔 → 抽卡 → 队列 → 任务中心 7 个页签 → 组队。
 4. 核对 `version.json` 指向的版本与线上 `main.<VER>.html` 一致。
@@ -1049,11 +1071,13 @@ cd C:/Users/Administrator/CodeBuddy/拉屎
 4. **回归奖励**：复用 `exploreSettleOffline` 离线结算 + 断签天数，做回归礼包。
 5. **收集进度可视化**：图鉴 / 套装给「已收集 X/Y」与下一件获取途径，把收集欲串成主线。
 6. **好友系统（暂缓）**：唯一需动数据库的功能缺口（`ls_friend` + RLS + 云接口 + 前端面板）；线上仅 7 个测试用户，网络效应不足，等用户量起来再做。之上的战队 / 赛季榜 / 组队匹配都依赖好友基数，顺序不能颠倒。
+7. **存档根治 L3 / L4（受外部条件约束）**：L3 密码恢复 RPC（读 `hist:` 快照，绕开 uid 绑定）、L4 服务端权威（对齐 AFK Arena，架构层面消灭冲突）。二者都要先换新 Supabase Access Token 再做；`.115` 的 L0–L2 已让"静默归零"不再发生，L3/L4 属于增强而非救火。
 
 ### 文档 / 部署卫生（P2，不影响玩法）
 - 旧 `HANDOFF.md`（80K）与 `docs/vault/`（40K）内容过时，建议归档或删除，本文是唯一交接入口。
 - `assets/generated/` 已不存在，该条技术债已消除。
 - `.git` 约 1GB（每版提交完整版本化快照），push 超时处理见第 11 节。
+- `ls_meta.version` 仍停在 `.113`（静态指针已是 `.115`）：换新 `sbp_` Access Token 后跑 `./scripts/sync-version-meta.sh`，或按第 1 节 SQL 兜底。
 
 ### 全局判断
 功能密度已高（33 便灵 / 150 装备 / 86 配方 / 38 套 proc / 12 类机制怪 / 塔 100 层 / 轮回 / 签到 / 周常 / 成就墙 / 组队 / 聊天 / 激励视频闭环）。**继续堆内容或造新战斗系统，边际收益低于「留存第二曲线 + 变现落地 + 引导可见性」**。
@@ -1101,6 +1125,7 @@ cd C:/Users/Administrator/CodeBuddy/拉屎
 | 统一提示层（`.112`） | `toast()` / `banner()`、`plainNotifyText()`、`toastLines` / `TOAST_TTL` / `TOAST_MAX`、`taskRewardText()`（面板图标版仍是 `taskRewardLabel()`）、`applyReward()` 合并发奖提示 |
 | 激励视频平台适配（`.114`） | `hasTapRewardAd()` / `hasRealRewardAd()` / `tapRewardAdFor()` / `rewardAdFor()`、`rewardAdFor` 优先序、`settled` / `rewardAdLastErr`、`scripts/build-taptap-h5.sh`、12.4.1 |
 | 奖励数字链路（`.113`） | `fmt()` / `clampInt()`、`addRaw()` / `addToilet()`、`settleAuto()` 的 `made`、`towerBattle.rr`、`battleWin()`、组队 `s.reward.rr` 显示点、12.4 广告位路径 |
+| 存档身份闸门（`.115`） | `cloud.v5.js` 的 `identityCheck()` / `repairIdentity()`；`game.js` 的 `identityBroken` / `identityBlocked()` / `retryIdentity()` / `saveBrief()` / `renderSyncState()` / `syncStateText()` / `chooseNewerSave()` rev 优先、`cloudSwitchTo()` 确认制、`ls_save_backup`；`game.html` 的 `syncState` / `syncNote` / `forceSave` / `cloudRefresh` |
 | 转生 | `RB_GROUPS` |
 | 云存档 | `cloud.v5.js` 的 `savePush` / `savePull` / `pushHist` |
 | 账号 | `cloud.v5.js` 的 `register` / `login` / `bindEmail` |
@@ -1121,7 +1146,7 @@ cd C:/Users/Administrator/CodeBuddy/拉屎
 - [ ] 能找到并修改：容器容量、科技花费、配方产出、装备属性、塔层怪物。
 - [ ] 能发一次版，并知道 `release.sh` 会自动同步 `ls_meta.version`；无密钥时会打印 SQL，不能忽略。
 - [ ] 能登录账号、推/拉云存档、看到排行榜与聊天。
-- [ ] 知道 P0 队列 UI、抽卡反馈、聊天头像均已完成（`.85`/`.86`）；当前版本 `.114`，`./scripts/check-consistency.sh` 三方自检 `PASS`。
+- [ ] 知道 P0 队列 UI、抽卡反馈、聊天头像均已完成（`.85`/`.86`）；当前版本 `.115`，`./scripts/check-consistency.sh` 静态项 PASS、数据库版本指针待补（第 1 节）。
 - [ ] 跑 `./scripts/audit-content.sh` 核对口径：33 便灵 / 150 装备 / 38 套 / 86 配方；知道套装独特机制（`.101`）、战斗生态统筹（`.102`）、科技锁定原因可见（`.108`）、成就墙/周常/配方梯度（`.109`）、激励视频闭环（`.110`）均已落地，内容债已清空。
 - [ ] 能在任务中心逐个打开 7 个页签，确认成就墙进度、周常轮换目标、配方梯度锁定卡原因、激励位演示层倒计时后才可领取。
 - [ ] 知道真实广告尚未接入（`ADS.REWARD_UNITS` 为空），账号到位后按 **12.3** 验收；知道好友系统暂缓的原因。
@@ -1145,4 +1170,4 @@ cd C:/Users/Administrator/CodeBuddy/拉屎
 
 ## 18. 一句话交接
 
-**代码已到 `.114`，线上可用。最近五版：`.114` 激励视频平台适配层双端化（TapTap H5 单例 + 错误兜底）与 TapTap 包体构建脚本、`.113` 奖励数字链路统一取整 + 广告路径调研、`.112` 统一提示层（领奖纯文本 + toast 分行 3.4 秒）、`.111` 进行中卡片进度条+跳队列/启动空数据闪烁修复、`.110` 激励视频变现闭环。264 项回归全绿、静态文件三方自检 8/8 OK；数据库版本指针因 Access Token 失效待补（第 1 节有 SQL 与新 token 方式）。当前离「上线变现」只差账号侧：A 微信流量主需 UV>500 后拿 4 个广告位 ID（12.3 验收清单），B TapTap 路径无 UV 门槛也无需 ID，`.114` 已备好适配层与包体脚本，只差开发者认证/财务主体/上传提审（12.4.1）。好友系统暂缓（线上仅 7 用户）。功能密度已高，继续堆内容的边际收益低于「留存第二曲线 + 变现落地 + 引导可见性」。`docs/release-log.md` 是逐版事实来源，本文只记当前状态、接手路径与待办。**
+**代码已到 `.115`，线上可用。最近五版：`.115` 存档身份闸门 L0–L2（身份未确认禁写空白档 + `ls_me_uid()` 权威校验 + 有限重试）与 Force Save / 同步状态 / 覆盖写明 / rev 优先判定、`.114` 激励视频平台适配层双端化与 TapTap 包体构建脚本、`.113` 奖励数字链路统一取整 + 广告路径调研、`.112` 统一提示层、`.111` 进行中卡片进度条+跳队列/启动闪烁修复。277 项回归全绿、真机探针 0 pageerror、静态文件三方自检 8/8 OK；数据库版本指针因 Access Token 失效待补（第 1 节有 SQL 与新 token 方式）。当前离「上线变现」只差账号侧：A 微信流量主需 UV>500 后拿 4 个广告位 ID（12.3 验收清单），B TapTap 路径无 UV 门槛也无需 ID，`.114` 已备好适配层与包体脚本，只差开发者认证/财务主体/上传提审（12.4.1）。好友系统暂缓（线上仅 7 用户）；存档根治 L3/L4 同样等新 token。功能密度已高，继续堆内容的边际收益低于「留存第二曲线 + 变现落地 + 引导可见性」。`docs/release-log.md` 是逐版事实来源，本文只记当前状态、接手路径与待办。**

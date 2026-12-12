@@ -6773,6 +6773,7 @@
   function profileSoon(force) {
     if (!window.CloudAuth || !CloudAuth.isCloud || !CloudAuth.isCloud()) return;
     if (!cloudUser()) return;
+    if (identityBroken) return;            /* .115 L0：身份未确认不推初始模板资料 */
     if (!force && Date.now() - profileAt < 900000) return;
     profileAt = Date.now();
     var sk = spiritSkill(curSkin);
@@ -12567,6 +12568,34 @@
         });
       };
     }
+    /* .115 第 1 条：Force Save + 云档刷新 + 同步状态可见 */
+    var fs = $('forceSave');
+    if (fs && !fs._bound) {
+      fs._bound = true;
+      fs.onclick = function () {
+        if (!cloudUser()) return toast('先登录再同步');
+        if (identityBroken) { retryIdentity(cloudUser()); return; }
+        syncBusy = true; renderSyncState();
+        Promise.resolve(cloudSaveNow(true)).then(function (ok) {
+          syncBusy = false; renderSyncState();
+          toast(ok ? '已立即同步到云端' : '同步失败，进度仍在本机');
+        });
+      };
+    }
+    var crf = $('cloudRefresh');
+    if (crf && !crf._bound) {
+      crf._bound = true;
+      crf.onclick = function () {
+        var u = cloudUser();
+        if (!u) return toast('先登录再刷新');
+        syncBusy = true; renderSyncState();
+        Promise.resolve(doCloudPull(u, false)).then(function () {
+          syncBusy = false; renderSyncState();
+          toast('已刷新云端存档');
+        });
+      };
+    }
+    renderSyncState();
   }
   function isAdmin() {
     var m = window.CloudAuth && CloudAuth.me ? CloudAuth.me() : null;
@@ -12811,7 +12840,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.9.114';
+  var LS_VER = '2026.12.9.115';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -12958,11 +12987,28 @@
   /* 存档时间：本地用 updatedAt，云端再用 _at（服务器写入时间）兜底，避免只认客户端时钟 */
   var SAVE_TIME_TOLERANCE = 2000;
   function saveTimeOf(o) { return Math.max(numOf(o && o.updatedAt), numOf(o && o._at)); }
+  /* .115 第 4 条：优先用单调递增的 rev 判新旧（与 savePush 的 CAS 同一套序列），
+     墙钟只作兜底。设备时钟漂移/休眠丢时钟会让"较新时间"指向错误的档。 */
   function chooseNewerSave(local, remote) {
+    var lr = numOf(local && local.rev), rr = numOf(remote && remote.rev);
+    if (lr > 0 || rr > 0) {
+      if (lr > rr) return 'local';
+      if (rr > lr) return 'remote';
+      return 'close';
+    }
     var lt = saveTimeOf(local), rt = saveTimeOf(remote);
     if (lt >= rt + SAVE_TIME_TOLERANCE) return 'local';
     if (rt >= lt + SAVE_TIME_TOLERANCE) return 'remote';
     return 'close';
+  }
+  /* .115 第 2 条：覆盖前把两份档的实际内容摆出来，别让玩家盲选 */
+  function saveBrief(o, label) {
+    if (!o) return '<b>' + label + '</b>：无存档';
+    var t = saveTimeOf(o), ago = t ? Math.max(0, Math.round((Date.now() - t) / 1000)) : 0;
+    return '<b>' + label + '</b>：累计 ' + fmt(numOf(o.bag)) + ' · 容器 ' + fmt(numOf(o.toilet)) +
+      ' · 科技 ' + fmt(o.tech ? Object.keys(o.tech).length : 0) +
+      ' · 塔 ' + fmt(numOf(o.towerBest)) + ' · rev ' + fmt(numOf(o.rev)) +
+      (ago ? ' · ' + (ago < 60 ? ago + ' 秒前' : (ago < 3600 ? Math.round(ago / 60) + ' 分钟前' : Math.round(ago / 3600) + ' 小时前')) : '');
   }
   function localTechCount() {
     var o = null;
@@ -13281,6 +13327,29 @@
      规则：云端是唯一真相，本地只是缓存；整档覆盖，不做字段合并；
      写入带 baseRev 走 CAS；同一账号同一时刻只允许一台设备写（设备锁）。 */
   var cloudBaseRev = 0, pushingSave = false, saveDirty = false, conflicting = false;
+  /* .115 L0/L1/L2：身份未确认时禁止写空白档；同步状态对玩家可见 */
+  var identityBroken = false, lastSyncAt = 0, lastSyncErr = '', syncBusy = false;
+  function syncStateText() {
+    if (identityBroken) return '账号需要验证';
+    if (syncBusy) return '同步中…';
+    if (lastSyncErr) return '上次同步失败';
+    if (!lastSyncAt) return cloudUser() ? '尚未同步' : '未登录';
+    var s = Math.max(0, Math.round((Date.now() - lastSyncAt) / 1000));
+    return s < 60 ? s + ' 秒前已同步' : (s < 3600 ? Math.round(s / 60) + ' 分钟前已同步' : Math.round(s / 3600) + ' 小时前已同步');
+  }
+  function renderSyncState() {
+    var el = $('syncState'), note = $('syncNote');
+    if (el) el.textContent = syncStateText();
+    if (note) note.textContent = identityBroken
+      ? '云端存档暂时读不到，本机进度没有被改动。点「立即同步」重试，或退出后重新登录一次。'
+      : (lastSyncErr ? '同步失败：' + lastSyncErr + '。进度仍在本机，联网后会自动补推。'
+        : '云端是唯一正式存档。换设备前点「立即同步」，另一台设备点「刷新云端」。');
+    var fs = $('forceSave'), cr = $('cloudRefresh');
+    if (fs) fs.disabled = syncBusy || !cloudUser();
+    if (cr) cr.disabled = syncBusy || !cloudUser();
+  }
+  setInterval(function () { try { renderSyncState(); } catch (e) {} }, 10000);
+
   var saveExtras = {};   /* 云端档里有、当前逻辑还不认识的字段，原样留着重推回去 */
   var SAVE_KNOWN_KEYS = ['v','rev','updatedAt','bag','toilet','vesselLevel','autoOn','lastAutoAt',
     'tb','jobs','autoOfflineMs','holdSince','items','equipped','equipLv','spiritLv','constel','rawPoop','tech','daily','brilliant','acquired','quests',
@@ -13437,27 +13506,35 @@
       saveDirty = false;
       return Promise.resolve(false);
     }
+    /* .115 L0：身份未确认时不把本机状态推上云端，先由「立即同步」修身份 */
+    if (identityBroken) { saveDirty = true; renderSyncState(); return Promise.resolve(false); }
     if (pushingSave) { saveDirty = true; return Promise.resolve(false); }
-    pushingSave = true;
+    pushingSave = true; syncBusy = true; renderSyncState();
     var payload = buildSaveObj();
     Object.keys(saveExtras).forEach(function (k) { if (!(k in payload)) payload[k] = saveExtras[k]; });
     ownerSet(u);
+    function done(ok, err) {
+      pushingSave = false; syncBusy = false;
+      if (ok) { lastSyncAt = Date.now(); lastSyncErr = ''; identityBroken = false; }
+      else if (err) lastSyncErr = String(err).slice(0, 60);
+      renderSyncState();
+      return ok;
+    }
     return CloudAuth.savePush(payload, { baseRev: cloudBaseRev, force: !!force }).then(function (r) {
-      pushingSave = false;
       if (r && r.ok) {
         cloudBaseRev = numOf(r.rev);
         if (numOf(r.rev) > saveRev) saveRev = numOf(r.rev);
-        return true;
+        return done(true);
       }
-      if (r && r.code === 'conflict') { onSaveConflict(r.remote); return false; }
+      if (r && r.code === 'conflict') { done(false); onSaveConflict(r.remote); return false; }
       saveDirty = true;
-      return false;
-    }).catch(function () { pushingSave = false; saveDirty = true; return false; });
+      return done(false, (r && (r.msg || r.code)) || '网络异常');
+    }).catch(function () { saveDirty = true; return done(false, '网络异常'); });
   }
 
   function onSaveConflict(remote) {
     if (!remote || conflicting) return;
-    var now = { updatedAt: saveAt, bag: bag };
+    var now = localRawSave() || { updatedAt: saveAt, bag: bag, rev: saveRev };
     /* 本地是空档、云端有进度：直接载入云端，绝不把 0 覆盖上去 */
     if (numOf(remote.bag) > 0 && numOf(bag) <= 0 && numOf(saveRev) <= 0) {
       applyRemoteSave(remote, '已载入云端存档');
@@ -13473,8 +13550,10 @@
       return;
     }
     conflicting = true;
-    askConfirm('存档冲突',
-      '这个账号的存档在另一台设备上更新过。<br><br>点「载入云端」使用最新进度；点「保留本机」用本机这份覆盖云端。',
+    /* .115 第 2 条：写明将被覆盖的是哪份档，不让玩家盲选 */
+    askConfirm('存档冲突 · 两份档已分叉',
+      saveBrief(now, '本机') + '<br>' + saveBrief(remote, '云端') +
+      '<br><br>点「载入云端」会丢弃本机这份；点「保留本机」会用本机覆盖云端。',
       '载入云端', '保留本机').then(function (useCloud) {
       conflicting = false;
       if (useCloud) applyRemoteSave(remote, '已载入云端最新存档');
@@ -13514,6 +13593,7 @@
     try { renderTechPanel(); } catch (e) {}
     try { renderIdlePanel(); } catch (e) {}
     try { if (typeof refreshChat === 'function') refreshChat(true); } catch (e) {}
+    try { renderSyncState(); } catch (e) {}
   }
 
   /* 拉云端：本地与云端都存在时，按更新时间选较新一方；时间接近且另一台设备刚写过才确认 */
@@ -13557,7 +13637,7 @@
         }
         var sameOwner = !switching && ((ownerGet() === u) || (!ownerGet() && !!bootMeUser && bootMeUser === u));
         /* 用启动时读到的原时间，避免启动期间的自动保存把本地时间刷成“现在”，导致永远判本地新 */
-        var localTime = { updatedAt: bootSaveAt || saveTimeOf(lr) };
+        var localTime = { rev: numOf(lr && lr.rev), updatedAt: bootSaveAt || saveTimeOf(lr) };
         /* 空档绝不能覆盖有进度的云档：切号/启动期间产生的空白本地档一律以云端为准 */
         var localEmpty = !lr || numOf(lr.bag) <= 0;
         var choice = (lr && sameOwner && !(localEmpty && numOf(d.bag) > 0)) ? chooseNewerSave(localTime, d) : 'remote';
@@ -13583,7 +13663,8 @@
           /* 弹确认框必须先开闸，否则加载页盖在上面玩家点不到按钮 */
           bootGateResolve();
           return askConfirm('账号在别处游玩',
-            '这个账号 5 分钟前还在另一台设备上玩。<br><br>点「在这里继续」以云端进度为准；点「暂不打开」让那台设备照常保存。',
+            saveBrief(d, '云端') + '<br>' + saveBrief(lr, '本机') +
+            '<br><br>这个账号 5 分钟前还在另一台设备上玩。点「在这里继续」以云端进度为准；点「暂不打开」让那台设备照常保存。',
             '在这里继续', '暂不打开').then(function (go) {
             conflicting = false;
             if (!go) { toast('已暂停：先在另一台设备退出再进'); return 'hold'; }
@@ -13606,9 +13687,72 @@
         ownerSet(u);
         return 'wait-login';
       }
-      cloudSwitchTo(u);
-      return 'blank';
+      /* .115 L1：读空档时用权威 RPC 区分"真的没档"与"身份失效"，不再靠猜 */
+      return Promise.resolve(CloudAuth.identityCheck ? CloudAuth.identityCheck()
+        : { ok: true, matched: true, reason: 'legacy' }).then(function (id) {
+        if (!(id && id.matched) || (id && id.reason === 'error')) return identityBlocked(u, id, lr2);
+        /* 身份一致且云端确实没档：L0 仍要求玩家明确确认才写空白档 */
+        bootGateResolve();
+        conflicting = true;
+        return askConfirm('云端还没有存档',
+          saveBrief(lr2, '本机') + '<br><b>云端</b>：无存档' +
+          '<br><br>账号 ' + u + ' 在云端还没有进度。点「用本机开始」保存当前状态；点「稍后再说」不作任何改动。',
+          '用本机开始', '稍后再说').then(function (go) {
+          conflicting = false;
+          if (!go) { toast('已暂停同步，本机进度未改动'); return 'hold-blank'; }
+          cloudSwitchTo(u);
+          return 'blank-confirmed';
+        });
+      });
     });
+  }
+
+  /* .115 L0/L2：身份失效时停在可见状态，绝不写空白档；重试由玩家显式触发 */
+  var identityRetrying = false;
+  function identityBlocked(u, id, lr) {
+    identityBroken = true; lastSyncErr = ''; renderSyncState();
+    bootGateResolve();                     /* 确认框要先开闸，否则加载页盖住点不到 */
+    if (identityRetrying) {
+      toast('仍未读到云端存档，本机进度未改动，建议退出后重新登录一次');
+      return 'identity-broken';
+    }
+    conflicting = true;
+    return askConfirm('账号需要验证',
+      '本机记着账号 <b>' + u + '</b>，但当前设备没能读到云端存档' +
+      (id && id.bound ? '（服务端绑定的是 ' + id.bound + '）' : '（服务端未绑定账号）') + '。<br><br>' +
+      saveBrief(lr, '本机') +
+      '<br><br>本机进度没有被改动。点「重新验证」重试同步；点「开新号」才会清空本机（不可撤销）。',
+      '重新验证', '开新号 · 清空').then(function (retry) {
+      conflicting = false;
+      if (!retry) {
+        cloudSwitchTo(u);                 /* 玩家明确确认后允许写空白档 */
+        identityBroken = false; renderSyncState();
+        return 'blank-confirmed';
+      }
+      return retryIdentity(u);
+    });
+  }
+  function retryIdentity(u) {
+    syncBusy = true; identityRetrying = true; renderSyncState();
+    toast('正在重新验证账号…');
+    var cred = CloudAuth.savedCred && CloudAuth.savedCred();
+    var p = CloudAuth.repairIdentity ? CloudAuth.repairIdentity(3)
+      : (cred ? CloudAuth.login(cred.u, cred.p, true).then(function (r) { return !!(r && r.ok); })
+              : Promise.resolve(false));
+    function finish() { syncBusy = false; identityRetrying = false; renderSyncState(); }
+    return Promise.resolve(p).then(function (ok) {
+      if (!ok) {
+        return Promise.resolve(CloudAuth.identityCheck ? CloudAuth.identityCheck() : null)
+          .then(function (id) {
+            finish();
+            if (id && id.matched) { identityBroken = false; return doCloudPull(u, false); }
+            identityBroken = true; renderSyncState();
+            toast('请退出后重新登录一次该账号');
+            return 'identity-still-broken';
+          });
+      }
+      return doCloudPull(u, false).then(function (res) { finish(); identityBroken = false; renderSyncState(); return res; });
+    }, function () { finish(); return 'identity-retry-failed'; });
   }
 
   /* 换账号：本机是上一个账号的缓存，先清掉，再按新账号拉云端 */
@@ -13639,7 +13783,14 @@
     if (!u) { if (prev) ownerSet(prev); return; }
     var owner = ownerGet();
     if ((owner && owner !== u) || (!owner && bootMeUser && bootMeUser !== u)) {
-      try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+      /* .115 L0：删本地档前先留一份备份；身份未确认时连删都不允许 */
+      if (!identityBroken) {
+        try {
+          var bak = localStorage.getItem(SAVE_KEY);
+          if (bak) localStorage.setItem('ls_save_backup', bak);
+          localStorage.removeItem(SAVE_KEY);
+        } catch (e) {}
+      }
       saveExtras = {};
       /* 先别写空白档：先拉云端；云端有档就直接载入，只有确认没有档才新建 */
       ownerSet('');
@@ -14676,7 +14827,20 @@
     if (!cred || autoLoginTried || !window.CloudAuth) return;
     autoLoginTried = true;
     var epoch = resetEpoch, hadMe = !!window.CloudAuth.me();
-    window.CloudAuth.login(cred.u, cred.p, true).then(function (res) {
+    /* .115 L2：有限次退避重试，覆盖 SDK 刚就绪 / 网络抖动导致的单次重登失败 */
+    function attempt(k) {
+      function again(k2, res) {
+        if (k2 <= 1) return Promise.resolve(res || { ok: false, msg: '网络异常' });
+        return new Promise(function (r) { setTimeout(r, 700 * (4 - k2)); })
+          .then(function () { return attempt(k2 - 1); });
+      }
+      return window.CloudAuth.login(cred.u, cred.p, true).then(function (res) {
+        if (res && res.ok) return res;
+        var hard = res && (res.msg === '密码错误' || res.msg === '用户不存在');
+        return hard ? res : again(k, res);
+      }, function () { return again(k, null); });
+    }
+    attempt(3).then(function (res) {
       if (epoch !== resetEpoch) {
         /* 重置期间登录完成：只清云榜，绝不能把旧分数拉回来 */
         if (res.ok && window.CloudAuth.resetBest) window.CloudAuth.resetBest(res.me.user);
@@ -14814,7 +14978,7 @@
       if (el.getAttribute('data-waiting') !== '1') {
         el.setAttribute('data-waiting', '1');
         var tipEl = el.querySelector('.boot-tip');
-        if (tipEl) tipEl.textContent = '正在同步云端存档…';
+        if (tipEl) tipEl.textContent = identityBroken ? '账号需要验证…' : '正在同步云端存档…';
         Array.prototype.forEach.call(el.querySelectorAll('#boot .qkid, .qkid'), function (k) {
           k.style.animation = 'none'; k.style.opacity = '1';
         });

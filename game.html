@@ -5180,14 +5180,20 @@ try {
               <div class="set-row"><span><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:5px"><rect x="3.6" y="6.2" width="16.8" height="11.6" rx="2.2"/><path d="M4.6 7.4l7.4 5.4 7.4-5.4"/></svg>反馈收件箱</span><button id="fbRefresh" class="ghost sm">刷新</button></div>
               <div id="fbList" class="fb-list"></div>
             </div>
-            <div class="set-row"><span>云存档</span><button id="cloudRestore" class="ghost sm">从云端恢复</button></div>
+            <div class="set-row"><span>云存档状态</span><span id="syncState" class="nowrap">尚未同步</span></div>
+            <div class="set-row">
+              <button id="forceSave" class="ghost sm">立即同步</button>
+              <button id="cloudRefresh" class="ghost sm">刷新云端</button>
+              <button id="cloudRestore" class="ghost sm">从云端恢复</button>
+            </div>
+            <p class="panel-note" id="syncNote">云端是唯一正式存档。换设备前点「立即同步」，另一台设备点「刷新云端」。</p>
                       </div>
           <div class="set-pane" id="setPane-stat" hidden>
                         <div id="statBody"></div>
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.9.114</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.9.115</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -5332,9 +5338,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.9.114.js"></script>
-<script src="cloud.2026.12.9.114.js"></script>
-<script src="game.2026.12.9.114.js"></script>
+<script src="config.2026.12.9.115.js"></script>
+<script src="cloud.2026.12.9.115.js"></script>
+<script src="game.2026.12.9.115.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {

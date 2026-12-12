@@ -648,6 +648,25 @@
     }).catch(function () { return null; });
   }
 
+  /* .115 L1：权威身份校验。本地 ls_me 只是缓存，真正能读云档的是
+     ls_users.anon_uid = auth.uid()（0002 的 ls_save_own RLS）。
+     这个已存在的 RPC 之前前端从未调用过，导致"看着已登录、实际无权读档"。 */
+  function identityCheck() {
+    if (!cloud) return Promise.resolve({ ok: false, reason: 'nocloud' });
+    return ensureAuth().then(function () { return rpcCall('ls_me_uid', {}); })
+      .then(function (r) {
+        var row = Array.isArray(r) ? r[0] : r;
+        var m = me();
+        var bound = row && row.user ? String(row.user) : '';
+        var local = m && m.user ? String(m.user) : '';
+        return {
+          ok: !!bound, user: bound || local, bound: bound, local: local,
+          matched: !!bound && !!local && bound === local,
+          reason: bound ? '' : 'unbound'
+        };
+      }).catch(function (e) { return { ok: false, reason: 'error', msg: errMsg(e) }; });
+  }
+
   /* 刷新后 Supabase 匿名会话可能换了一个 uid，而 ls_me 仍记着旧账号；
      旧存档的 RLS 只认“当前匿名 uid”，于是读回空档、玩家看起来被重置。
      这里用本机记住的用户名/密码静默重登一次，把账号重新绑到当前匿名 uid，再重读一次。 */
@@ -664,13 +683,26 @@
       return ok;
     });
   }
+  /* .115 L2：网络抖动导致的单次重登失败不该直接判定"云端没档"。
+     有限次退避重试（默认 3 次），全部失败才交给上层做显式恢复。 */
+  function repairIdentity(tries) {
+    var n = Math.max(1, Math.min(3, tries || 3));
+    function attempt(k) {
+      return repairSaveOwnership().then(function (ok) {
+        if (ok || k <= 1) return ok;
+        return new Promise(function (r) { setTimeout(r, 500 * (n - k + 1)); })
+          .then(function () { return attempt(k - 1); });
+      });
+    }
+    return attempt(n);
+  }
   function savePull() {
     if (!cloud) return Promise.resolve(null);
     return pullSaveRaw().then(function (d) {
       if (d) return d;
       /* 刚启动时匿名会话可能还没写进 JWT：稍等再重登，避免 ls_login 拿到 null uid */
       return new Promise(function (r) { setTimeout(r, 450); }).then(function () {
-        return repairSaveOwnership();
+        return repairIdentity(3);
       }).then(function (ok) {
         return ok ? pullSaveRaw() : null;
       });
@@ -793,6 +825,7 @@
     chatList: chatList, chatSend: chatSend, chatSystem: chatSystem, chatSelf: self,
     fbSend: fbSend, fbList: fbList, fbHandle: fbHandle,
     savePush: savePush, savePull: savePull, saveClear: saveClear, deviceId: deviceId,
+    identityCheck: identityCheck, repairIdentity: repairIdentity,
     roomCreate: roomCreate, roomGet: roomGet, roomOpen: roomOpen, roomUpdate: roomUpdate, roomSelf: self,
     profileGet: profileGet, profilePush: profilePush, chatInbox: chatInbox
   };
