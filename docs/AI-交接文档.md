@@ -112,7 +112,7 @@ python3 -m http.server 8080
 | `version.json` / `version.js` / `index.html` | 一致 |
 | `vendor/supabase.min.js` | 一致 |
 | `assets/art` 下美术文件 | 全部一致；`.107`~`.113` 均未改动美术 |
-| 本地 git | 干净，本地 = 远端（`.113` 发版提交） |
+| 本地 git | 干净，本地 = 远端 `bb39388`（`.113` 发版提交） |
 
 ### 数据库版本元数据
 
