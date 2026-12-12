@@ -2,7 +2,7 @@
 
 > 版本：`2026.12.9.114`
 > 更新时间：2026-12-12
-> 文档状态：**本地 / 线上 / 数据库三方一致**（`docs/release-log.md` 记录 `.89`~`.114` 的逐版改动）
+> 文档状态：**本地 / 线上一致；数据库版本元数据待补**（`.114` 发版时 Access Token 失效导致 `ls_meta.version` 仍为 `.113`，修复方式见第 1 节；`docs/release-log.md` 记录 `.89`~`.114` 的逐版改动）
 > 适用对象：接手本项目开发的下一位 AI / 开发者
 > 本文是当前最新交接入口。根目录旧 `HANDOFF.md`（2026-12-05）与 `docs/vault/` 六篇（停在 `.59~.63`）仅作历史参考，不要直接当现状。
 
@@ -15,7 +15,7 @@
 | 游戏代码 | ✅ 一致 | `.114` 版本化文件与线上字节一致；激励视频平台适配层双端化（TapTap H5 单例 + 错误兜底）已上线，`.113` 奖励数字链路统一取整、`.112` 统一提示层、`.111` 进行中进度条+跳队列/启动闪烁、`.110` 激励视频变现闭环、`.109` 成就墙+周常+配方梯度保留 |
 | 美术资源 | ✅ 一致 | `assets/art` 全部一致（`.87` 新增 70 张已接入；`.107`~`.114` 均未改动美术） |
 | 静态版本指针 | ✅ 一致 | `version.json` = `.114` |
-| 数据库版本元数据 | ✅ 一致 | `ls_meta.version` 以 `version.json` 为准；`ls_chat.kind`、`ls_room.pending` 及补列已应用；`.107`~`.114` 未新增表/列 |
+| 数据库版本元数据 | ⚠️ 待补 | `.114` 发版时 `[4/6]` 的 `sync-version-meta.sh` 报 `Invalid access token`（本机 Obsidian 凭证文件里的 `sbp_` token 已失效），`ls_meta.version` 仍为 `.113`；表结构无变化，仅版本指针待更新 |
 | 本地 git | ✅ 干净 | `.114` 平台适配层 + TapTap 包体构建脚本已提交推送 |
 | 发版自动化 | ✅ 已验证 | `sync-version-meta.sh` 用 service_role 写入成功；本机缺 key 时仍可手工 SQL |
 | 内容接入 | ✅ 已全量接入 | 33 便灵 / 150 装备 / 86 配方（`.87` 完成；详见 10.1） |
@@ -32,6 +32,7 @@
   - 适配层：`hasTapRewardAd()` / `hasRealRewardAd()` / `tapRewardAdFor()`（全局单例、`orientation:'portrait'`、不传广告位 ID）/ `rewardAdFor(slotId)` 统一工厂（**TapTap 优先**，避免审核看到演示层）；`rewardAdPlay` 加 `settled` 防重复结算、`onClose` 注销、`onError` 端侧错误码归一（`Number(err.errCode ?? err.errno)`）、`show/load` 链最终失败给「广告暂时不可用，请稍后再试」；任务中心文案改为平台无关。
   - 包体：`scripts/build-taptap-h5.sh` 从 `version.json` 取版本，用 `main.<VER>.html` **单页直出**为 `game/index.html`（不套 iframe 凭据桥，否则拿不到 `tap`），收集相对路径资源 + 整目录美术 + 版本指针，自校验「顶层仅 `game/` / 入口存在 / 无路径穿越 / ≤300MB」。实测 457 文件 / 20.4MB。
   - 新增 `tests/tap-reward-ad.test.mjs`（11 项）与 `tests/taptap-package.test.mjs`（8 项），更新 1 条旧断言；全量 **264/264** 全绿。**账号认证/财务主体/上传提审仍须用户本人操作**，技术侧已就绪、线上普通 H5 仍走演示模式，零风险。
+  - **发版遗留**：`.114` 静态部分 6/6 成功，但 `[4/6]` 数据库版本同步因本机 `sbp_` Access Token 失效报 `Invalid access token`，`ls_meta.version` 仍 `.113`；修复 SQL 与新 token 更新方式见第 1 节，不影响玩法。
 
 - **奖励数字链路统一取整 + 广告路径调研（.113）**：用户反馈"击败获得便便币出现好多小数点的数字"，确认 `.112` 未修。根因是**浮点倍率在源头没取整，而入账用 `clampInt` 截断、提示显示原值**：① 探索精英战 `rr: fl.rr * 1.4`（22×1.4 = 30.799999999999997）；② 挂机 `made` 是多个倍率连乘后的浮点。修复：精英 rr 改 `Math.round`、`made` 改 `Math.floor(Math.min(n, room))`，从源头保证"实际入袋 == 提示数字"；战斗日志 / 胜利 toast / 组队结算 4 处 / 离线弹窗与提示统一走 `fmt()`。新增 `tests/reward-number.test.mjs`（5 项，含浮点取证），全量 **245/245** 全绿。另按用户"帮我找广告"补 **12.4 广告位获取路径对比**：查证微信小游戏流量主 UV>500、资格次日刷新、首版审核期接不了真实广告，并对比 TapTap H5 激励视频（H5 无需 adUnitId）/ uni-ad 等路径，明确"ID 必须由用户后台创建，我可代做适配与验收"。
 - **统一提示层修复乱码与闪退（.112）**：用户反馈领取任务奖励 / 击败怪物弹出"乱码"提示、"列表已满"等提示没看清就消失。根因有两条：① `taskRewardLabel()` 返回的是带 SVG 图标的 HTML，却被 `toast()` 用 `textContent` 当纯文本显示，出现源码样式的乱码；同类泄漏还有「制作完成」banner 直接拼 `outDef.icon`。② toast 是单条覆盖 + 1.7 秒定时，战斗胜利/发奖连续触发多条时后一条直接冲掉前一条。修复：新增 `taskRewardText()` 纯文本版只给 toast 用（面板继续用图标版），banner 改用 `outDef.name`；`plainNotifyText()` 在 toast/banner 入口兜底剥离 HTML；toast 改成分行队列（最多 3 行、3.4 秒、相同文案 800ms 内合并），`applyReward()` 多项奖励合并为一条；banner 时长 1.5s→2.2s。新增 `tests/toast-feedback.test.mjs`（6 项），全量 **240/240** 全绿。
@@ -106,7 +107,7 @@ python3 -m http.server 8080
 
 ## 1. 当前一致性结论（`2026.12.9.114`）
 
-`2026-12-12` 发 `.114` 后用 `./scripts/check-consistency.sh` 复核，输出 `PASS`：
+`2026-12-12` 发 `.114` 后用 `./scripts/check-consistency.sh` 复核：**静态文件 8/8 全 OK，数据库项 FAIL**（`ls_meta.version=.113` ≠ `version.json .114`）：
 
 | 对象 | 结果 |
 |---|---|
@@ -117,7 +118,20 @@ python3 -m http.server 8080
 | `version.json` / `version.js` / `index.html` | 一致 |
 | `vendor/supabase.min.js` | 一致 |
 | `assets/art` 下美术文件 | 全部一致；`.107`~`.114` 均未改动美术 |
-| 本地 git | 干净，本地 = 远端（`.114` 发版提交） |
+| 本地 git | 干净，本地 = 远端 `09ea97b`（`.114` 发版提交） |
+| 数据库版本指针 | ⚠️ 待补 | `ls_meta.version=.113`，见下方修复方式 |
+
+**修复方式（二选一，均不影响线上玩法）**：
+1. 在 Supabase Dashboard → Account → Access Tokens 重新生成 `sbp_` token，更新 `~/Documents/MyVault/拉屎大作战-Supabase凭证.md` 里的 Access Token，然后 `./scripts/sync-version-meta.sh` 一键补齐（推荐，后续发版不再卡）。
+2. 在 Supabase SQL Editor 执行以下 SQL，再重跑 `./scripts/check-consistency.sh`：
+
+```sql
+insert into public.ls_meta (key, value, updated_at)
+values ('version', '{"v":"2026.12.9.114","main":"/main.2026.12.9.114.html"}', now())
+on conflict (key) do update set value = excluded.value, updated_at = now();
+```
+
+已排除的无效路径：anon/publishable key 写 `ls_meta` 返回 `42501 permission denied`（RLS 正常）；`db.<ref>.supabase.co:5432` 直连 DNS 解析失败，本机无 service_role key。
 
 ### 数据库版本元数据
 
@@ -129,7 +143,7 @@ python3 -m http.server 8080
 {"v":"2026.12.9.114","main":"/main.2026.12.9.114.html"}
 ```
 
-`2026-12-12` 发 `.114` 后复核，`./scripts/check-consistency.sh` 输出 `PASS 本地 / 线上 / 数据库三方一致`。
+`2026-12-12` 发 `.114` 后复核：静态版本指针与线上一致；数据库 `ls_meta.version` 因 Access Token 失效仍停在 `.113`，按第 1 节任一方式补齐后 `./scripts/check-consistency.sh` 即可恢复 `PASS 三方一致`。
 
 现在 `release.sh` 的 `[4/6]` 会自动调 `scripts/sync-version-meta.sh` 写 `ls_meta.version` 并读回校验；无密钥时打印 SQL 并 `WARN`，不能忽略。CLI 若已有登录态，也可执行：
 
@@ -1131,4 +1145,4 @@ cd C:/Users/Administrator/CodeBuddy/拉屎
 
 ## 18. 一句话交接
 
-**代码已到 `.114`，线上可用。最近五版：`.114` 激励视频平台适配层双端化（TapTap H5 单例 + 错误兜底）与 TapTap 包体构建脚本、`.113` 奖励数字链路统一取整 + 广告路径调研、`.112` 统一提示层（领奖纯文本 + toast 分行 3.4 秒）、`.111` 进行中卡片进度条+跳队列/启动空数据闪烁修复、`.110` 激励视频变现闭环。264 项回归全绿、`check-consistency.sh` 三方 PASS。当前离「上线变现」只差账号侧：A 微信流量主需 UV>500 后拿 4 个广告位 ID（12.3 验收清单），B TapTap 路径无 UV 门槛也无需 ID，`.114` 已备好适配层与包体脚本，只差开发者认证/财务主体/上传提审（12.4.1）。好友系统暂缓（线上仅 7 用户）。功能密度已高，继续堆内容的边际收益低于「留存第二曲线 + 变现落地 + 引导可见性」。`docs/release-log.md` 是逐版事实来源，本文只记当前状态、接手路径与待办。**
+**代码已到 `.114`，线上可用。最近五版：`.114` 激励视频平台适配层双端化（TapTap H5 单例 + 错误兜底）与 TapTap 包体构建脚本、`.113` 奖励数字链路统一取整 + 广告路径调研、`.112` 统一提示层（领奖纯文本 + toast 分行 3.4 秒）、`.111` 进行中卡片进度条+跳队列/启动空数据闪烁修复、`.110` 激励视频变现闭环。264 项回归全绿、静态文件三方自检 8/8 OK；数据库版本指针因 Access Token 失效待补（第 1 节有 SQL 与新 token 方式）。当前离「上线变现」只差账号侧：A 微信流量主需 UV>500 后拿 4 个广告位 ID（12.3 验收清单），B TapTap 路径无 UV 门槛也无需 ID，`.114` 已备好适配层与包体脚本，只差开发者认证/财务主体/上传提审（12.4.1）。好友系统暂缓（线上仅 7 用户）。功能密度已高，继续堆内容的边际收益低于「留存第二曲线 + 变现落地 + 引导可见性」。`docs/release-log.md` 是逐版事实来源，本文只记当前状态、接手路径与待办。**
