@@ -8591,12 +8591,35 @@
     }
     persist(); renderSkins(); renderBagPanel(); renderStatPanel(); renderTaskPanel();
   }
+  /* .118 收集进度：把「下一只从哪来」写进便灵面板。
+     结伴抽卡池会优先给未拥有的（见 drawSpirit 的 fresh 过滤），这条提示是真能执行的；
+     另把能直送的两只写清楚，避免玩家只盯着随机池。 */
+  var SKIN_FREE_SOURCE = {
+    classic: '初始伙伴',
+    shades:  '七日签到第 3 天',
+    lava:    '新手任务 Lv.10'
+  };
+  function skinFreeHint() {
+    var out = [];
+    Object.keys(SKIN_FREE_SOURCE).forEach(function (id) {
+      if (!unlocked(skinById(id))) out.push(charName(id) + ' · ' + SKIN_FREE_SOURCE[id]);
+    });
+    return out;
+  }
+  function nextSkinHint() {
+    var left = SKINS.length - SKINS.filter(unlocked).length;
+    if (left <= 0) return '全部便灵已收集 · 重复抽到转为共鸣';
+    var free = skinFreeHint();
+    return '还差 ' + left + ' 只 · 结伴优先抽未拥有的' +
+      (free.length ? ' · 可直送：' + free[0] + (free.length > 1 ? ' 等 ' + free.length + ' 种' : '') : '');
+  }
   function renderGachaBox() {
     var gb = $('gachaBox'); if (!gb) return;
     var owned = SKINS.filter(unlocked).length;
     gb.innerHTML = '<div class="gacha-card compact"><div class="gacha-head"><b>✨ 结伴</b>' +
       '<span class="gacha-cur">' + ICONS.star + ' 已收集 ' + owned + '/' + SKINS.length + '</span>' +
-      '<button type="button" class="primary" data-gacha-go="1">去结伴</button></div></div>';
+      '<button type="button" class="primary" data-gacha-go="1">去结伴</button></div>' +
+      '<div class="gacha-next">' + nextSkinHint() + '</div></div>';
     var b = gb.querySelector('[data-gacha-go]');
     if (b) b.onclick = function () { openMenu('wish'); };
   }
@@ -9525,15 +9548,38 @@
     var short = (map[setId] && map[setId][t.n]) || t.short || t.desc;
     return t.n + '件 ' + short;
   }
-  /* 套装图鉴：23 套专属套装的 115 件图标全部可浏览，未拥有也能看 */
+  /* .118 收集进度：每件装备写清从哪来。need 在可掉落装备上是塔层档位
+     （equipDropCap = 100 + floor(塔层×7)），在 craftOnly 的便灵专属套上是角色等级，别混。 */
+  function equipSourceText(it) {
+    if (!it) return '';
+    if (it.set === 'starter') return '七日签到第 1 天';
+    if (it.craftOnly) return '制作台打造' + (it.need > 0 ? ' · 需 Lv.' + it.need : '');
+    var floor = Math.max(0, Math.ceil(((it.need || 100) - 100) / 7));
+    return '挑战塔第 ' + floor + ' 层起掉落';
+  }
+  function nextEquipGoal(items) {
+    var order = ['weapon', 'head', 'armor', 'shoes', 'amulet'];
+    for (var i = 0; i < order.length; i++) {
+      var slot = order[i];
+      var it = items.filter(function (x) { return x.slot === slot; })[0];
+      if (it && bagCount(it.id) <= 0) {
+        /* 来源按钮直达对应系统；新手套走签到页但需指定页签，这里不做跳转避免被智能落地带偏 */
+        var panel = it.set === 'starter' ? '' : (it.craftOnly ? 'craft' : 'tower');
+        return { name: it.name, source: equipSourceText(it), panel: panel };
+      }
+    }
+    return null;
+  }
+  /* 套装图鉴：专属套装的图标全部可浏览，未拥有也能看 */
   function equipBookHtml() {
     var sets = EQUIP_SETS.filter(function (s) { return s.id.indexOf('os_') === 0 || s.id.indexOf('uni_') === 0; });
     var rarCol = { '普通':'#B07A42', '稀有':'#4C9B78', '史诗':'#8A5AC8', '传说':'#C49225' };
-    var ownedAll = 0;
+    var ownedAll = 0, totalAll = 0;
     var rows = sets.map(function (set) {
       var items = EQUIP_ITEMS.filter(function (it) { return it.set === set.id; });
       var have = items.filter(function (it) { return bagCount(it.id) > 0; }).length;
       ownedAll += have;
+      totalAll += items.length;
       var on = equipSetCount(set);
       var icons = ['weapon','head','armor','shoes','amulet'].map(function (slot) {
         var it = items.filter(function (x) { return x.slot === slot; })[0];
@@ -9546,16 +9592,23 @@
       }).join('');
       var pr = SET_PROC[set.id];
       var procHtml = pr ? '<div class="setbook-proc' + (on >= pr.n ? ' on' : '') + '">✦ 独特机制（' + pr.n + '件）· ' + pr.label + '</div>' : '';
+      var goal = nextEquipGoal(items);
+      var srcHtml = goal && goal.panel
+        ? '<button type="button" class="next-go" data-panel-go="' + goal.panel + '">' + goal.source + '</button>'
+        : '<span class="next-go static">' + (goal ? goal.source : '') + '</span>';
+      var nextHtml = goal
+        ? '<div class="setbook-next">下一件 · ' + goal.name + srcHtml + '</div>'
+        : '<div class="setbook-next done">这套已集齐 ' + items.length + ' 件</div>';
       return '<div class="setbook-row">' +
         '<div class="setbook-head"><span class="setbook-dot" style="background:' + (rarCol[set.rarity] || '#C49225') + '"></span>' +
           '<div><b>' + set.name + '</b><span>' + set.charName + ' · ' + set.rarity + '</span></div>' +
           '<em>' + have + '/5' + (on ? ' · 已激活 ' + on + '件' : '') + '</em></div>' +
         '<div class="setbook-icons">' + icons + '</div>' +
-        '<div class="setbook-tiers">' + tiers + '</div>' + procHtml +
+        '<div class="setbook-tiers">' + tiers + '</div>' + procHtml + nextHtml +
       '</div>';
     }).join('');
     return '<button type="button" class="equip-back" data-back="1">‹ 返回装备栏</button>' +
-      '<div class="setbook-title"><b>套装图鉴</b><span>' + sets.length + ' 套 · ' + ownedAll + '/115 件 · 已拥有高亮 · 每套 2/4/5 件效果</span></div>' +
+      '<div class="setbook-title"><b>套装图鉴</b><span>' + sets.length + ' 套 · ' + ownedAll + '/' + totalAll + ' 件 · 已拥有高亮 · 每套 2/4/5 件效果</span></div>' +
       '<div class="setbook-list">' + rows + '</div>';
   }
 
@@ -9673,7 +9726,7 @@
     html += quickBarHtml();
     if (!equipPopSlot) {
       html += '<div class="panel-next">' +
-        '<button type="button" class="ghost" data-eq-book="1">套装图鉴 · 23 套</button>' +
+        '<button type="button" class="ghost" data-eq-book="1">套装图鉴 · ' + EQUIP_SETS.filter(function (s) { return s.id.indexOf('os_') === 0 || s.id.indexOf('uni_') === 0; }).length + ' 套</button>' +
         '<button type="button" class="ghost" data-eq-craft="1">去强化</button>' +
         '<button type="button" class="ghost" data-panel-go="tower">去探索</button></div>';
     }
@@ -13014,7 +13067,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.9.117';
+  var LS_VER = '2026.12.9.118';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {

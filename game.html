@@ -1287,6 +1287,11 @@
   .setbook-tier.on { color:#7A4A22; background:#FFE7BB; border-color:#E3B968; }
   .setbook-proc { margin-top:5px; font-size:8.5px; line-height:1.45; color:#9A8060; background:#F7F2E8; border:1px dashed #D9C6A4; border-radius:5px; padding:2px 6px; }
   .setbook-proc.on { color:#6B4A1E; background:#FFF0CE; border:1px solid #E0B65C; font-weight:600; }
+  .setbook-next { margin-top:5px; display:flex; align-items:baseline; gap:5px; font-size:8.5px; line-height:1.4; color:#8A6A45; }
+  .setbook-next .next-go { font-weight:700; color:#A85E1C; background:#FFF3DC; border:1px solid #EBD3A8; border-radius:4px; padding:0 4px; white-space:nowrap; font-size:8.5px; line-height:1.4; box-shadow:none; }
+  .setbook-next button.next-go { cursor:pointer; }
+  .setbook-next button.next-go:active { background:#F7DFB1; }
+  .setbook-next.done { color:#4C9B78; font-weight:600; }
 
   .equip-list { display: flex; flex-direction: column; gap: 7px; }
   .equip-item {
@@ -4525,6 +4530,7 @@ button.eq-info:active { box-shadow: none; }
 .gacha-card.compact .gacha-head b { flex: 1 1 auto; min-width: 0; font-size: 12px; }
 .gacha-card.compact .gacha-cur { flex: 0 0 auto; font-size: 9.5px; }
 .gacha-card.compact .gacha-head button { flex: 0 0 auto; min-width: 0; padding: 6px 8px; font-size: 10px; }
+.gacha-next { margin-top: 5px; padding-top: 4px; border-top: 1px dashed #E7D2AF; font-size: 8.5px; line-height: 1.4; color: #967144; }
 
 .spirit-filters { display: flex; gap: 6px; margin: 0 0 8px; }
 .spirit-filter { min-height: 32px; padding: 6px 11px; border-radius: 9px; border: 1px solid #E1C9A8; background: #FFFBF2; color: #8A6038; font-size: 10.5px; font-weight: 700; box-shadow: none; }
@@ -5212,7 +5218,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.9.117</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.9.118</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -5357,9 +5363,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.9.117.js"></script>
-<script src="cloud.2026.12.9.117.js"></script>
-<script src="game.2026.12.9.117.js"></script>
+<script src="config.2026.12.9.118.js"></script>
+<script src="cloud.2026.12.9.118.js"></script>
+<script src="game.2026.12.9.118.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {

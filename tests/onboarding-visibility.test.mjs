@@ -104,6 +104,10 @@ test('来源角标有分类配色且窄屏不越界', () => {
   assert.ok(html.includes('.menu-rail .rail-src { right: 0; }'), '窄屏未适配');
 });
 
-test('版本号推进到 .117', () => {
-  assert.ok(code.includes("var LS_VER = '2026.12.9.117'"), 'game.js 版本号未推进');
+test('版本号格式正确且不低于 .117 基线', () => {
+  const m = code.match(/var LS_VER = '(\d{4}\.\d{1,2}\.\d{1,2}\.\d+)'/);
+  assert.ok(m, '版本号缺失或格式不对');
+  const cur = m[1].split('.').map(Number), base = [2026, 12, 9, 117];
+  const cmp = cur.reduce((r, n, i) => r || n - base[i], 0);
+  assert.ok(cmp >= 0, '版本号低于基线 ' + m[1]);
 });

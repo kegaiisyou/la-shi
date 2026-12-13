@@ -929,3 +929,11 @@
 - **长线一次性提示（`game.js`）**：新增 `SYS_TIPS` 五条（塔机制怪/克制药水、背包自动用药、装备分解、任务中心页签、组队队列跳转）+ `sysTipOnce()`，状态存本机 `ls_sys_tip_v1`、**不进云存档**（只是 UI 引导不是进度）；首次主动打开对应面板时才弹，延迟 1100ms 避开面板 toast，`tutDone && !tutReplay` 才接入。
 - 新增 `tests/onboarding-visibility.test.mjs`（7 项，其中 `taskReadySources` 与 `sysTipOnce` 用 `vm` 真实执行而非只查字符串），全量 **301/301** 全绿。**本轮未做真机探针**：本机 `browser-use` CLI 未安装（`browser-use doctor` → command not found），角标实际排布与 toast 时序未真机确认；`check-consistency.sh` 静态 8/8 OK。
 - 发版 `./release.sh 2026.12.9.117` 主体 6/6 成功，线上 HTTP 200、脚本 875382 字节，`version.js` 返回 `.117`，本地=远端 `2509851`；`[4/6]` 数据库版本同步仍受失效 `sbp_` token 阻塞（401），`ls_meta.version` 保持 `.113`，`check-consistency.sh` 静态 8/8 OK、数据库项 FAIL（第 1 节 SQL 可补）。发版命令执行中安全策略拦截了一次 `reg.exe` 启动，不影响部署与提交结果。
+
+## v2026.12.9.118 · 收集进度可视化：图鉴「下一件从哪来」
+- **背景**：用户问「接下来做什么」，在留存第二曲线 / 收集进度可视化 / 收口数据库遗留 / 变现落地准备四项中选了收集进度可视化。纯展示层增量，不改掉落率、解锁条件与战力数值。
+- **取证**：结伴卡已有「已收集 X/33」、套装图鉴已有「X/115 件」且每行 `have/5`，但玩家不知道"下一件去哪拿"；`/115` 与入口「套装图鉴 · 23 套」都是硬编码。`EQUIP_ITEMS` 先声明 25 件再用 `push()` 追加 `os_`/`uni_`，测试取证必须整段执行。
+- **便灵（`game.js` / `game.html`）**：新增 `SKIN_FREE_SOURCE` / `skinFreeHint()` / `nextSkinHint()`，结伴卡下增一行「还差 N 只 · 结伴优先抽未拥有的 · 可直送：X 等 N 种」，全集齐改显「重复抽到转为共鸣」。依据抽卡池 `fresh` 过滤优先给未拥有；只取第一个可直送目标以免窄屏挤成三行。
+- **套装（`game.js` / `game.html`）**：新增 `equipSourceText()` / `nextEquipGoal()`，每套显示「下一件 · XXX + 来源按钮」。`starter`→签到第 1 天、`craftOnly`→制作台（带 `need` 角色等级）、可掉落装按 `equipDropCap` 反推「挑战塔第 X 层起掉落」（100→0 层 / 800→100 层）；按槽位顺序取第一件未拥有，集齐显示「这套已集齐 N 件」。来源按钮复用已有 `data-panel-go` 委托直达制作台/挑战塔；新手套刻意不跳，避免被 `.117` 任务智能落地带偏。
+- **顺手修**：套装图鉴总数分母改动态 `totalAll`，入口按钮套数改动态统计，去掉两处过时硬编码。
+- 新增 `tests/collection-progress.test.mjs` 6 项（真实 `EQUIP_ITEMS` vm 取证：need=100→第 0 层、need=800→第 100 层、craftOnly→需 Lv.N；便灵集齐前后文案），并把 `.117` 测试里写死的版本号断言改为「不低于基线」，避免每次发版改多个测试文件。全量 **307/307** 全绿。**本轮未做真机探针**：本机 `browser-use` CLI 未安装（已确认 `command not found`），窄屏文案排布与来源按钮跳转未真机确认，已在交接文档 6.23 写明检查重点。
