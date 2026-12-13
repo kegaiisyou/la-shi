@@ -966,3 +966,4 @@
 - 旧 `HANDOFF.md` 与 `docs/vault/` 六篇 `git mv` 到 `docs/archive/`（git 记为 rename，历史可追溯，内容未删改），新增 `docs/archive/README.md` 说明归档范围与权威入口。
 - 修复断链：`README.md` 的 AI 接手入口改指 `docs/AI-交接文档.md` + `docs/release-log.md`；归档后的 HANDOFF 内相对链接改 `../AI-交接文档.md`；交接文档 5 处旧路径 / 状态同步更新。`release-log.md` 里的旧路径是当时事实，保留原文。
 - 验证：`git status` 全程按 rename 识别；全量测试 **328/328** 绿；静态一致性不变（本地 / 线上均 `.120`）；无真机探针需求。
+- 本轮提交 `2320059`（本地=远端），无版本变动：静态一致性 8/8 OK、数据库项仍因 token 失效 FAIL（`ls_meta` 停在 `.113`），线上仍 `.120`。
