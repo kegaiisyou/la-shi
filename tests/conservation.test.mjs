@@ -74,6 +74,9 @@ function loadMergeSave() {
     blockAt('function mergeMap(', '\n  function mergeSave', 'mergeMap'),
     blockAt('function autoPotionFrom(', '\n  var equipLv', 'autoPotionFrom'),
     blockAt('function todayKey() {', '\n  function freshDaily', 'todayKey'),
+    /* .119 回归礼包：mergeSave 依赖档位查询，测试里注入等价桩（只用到 id/min） */
+    'var RETURN_TIERS = [{id:"r14",min:14},{id:"r7",min:7},{id:"r2",min:2}];',
+    'function returnTierById(id) { var t = null; RETURN_TIERS.forEach(function (x) { if (x.id === id) t = x; }); return t; }',
     blockAt('function mergeSave(local, remote) {', '\n  function applySaveToMemory', 'mergeSave'),
     'globalThis.__mergeSave = mergeSave;'
   ].join('\n');

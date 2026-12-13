@@ -1087,6 +1087,94 @@
   /* 七日签到：累计签到（不要求连续），每天一次 */
   var signin = { last: '', days: 0 };
 
+  /* ===== .119 留存第二曲线：回归礼包 + 每日限时补给 ===== */
+  /* 回归礼包按「真实离开天数」分三档，只取最高一档、不叠加，避免长时间流失后一次灌满背包。
+     pending 让资格在玩家回来后一直保留到领取，防止「回来当天没点、第二天就没了」。 */
+  var RETURN_TIERS = [
+    { id:'r14', min:14, title:'久别重逢', reward:{ brilliant:6, raw:3000, items:{ gearbox:1, wishcoin:1, crystal:1 } } },
+    { id:'r7',  min:7,  title:'欢迎回来', reward:{ brilliant:3, raw:1200, items:{ gearbox:1, towerkey:2 } } },
+    { id:'r2',  min:2,  title:'回来就好', reward:{ brilliant:1, raw:400,  items:{ shards:2 } } }
+  ];
+  var returnGift = { last:'', tier:'', pending:'' };
+  var lastOfflineAwayMs = 0;
+  function returnTierFor(awayMs) {
+    var days = Math.floor(clampInt(numOf(awayMs), 0, RES_MAX) / 86400000);
+    for (var i = 0; i < RETURN_TIERS.length; i++) if (days >= RETURN_TIERS[i].min) return RETURN_TIERS[i];
+    return null;
+  }
+  function returnTierById(id) {
+    var t = null;
+    RETURN_TIERS.forEach(function (x) { if (x.id === id) t = x; });
+    return t;
+  }
+  /* 由启动结算写入资格：必须真的离线 ≥2 天，且今天没领过 */
+  function returnGiftOnBoot(awayMs) {
+    lastOfflineAwayMs = clampInt(numOf(awayMs), 0, RES_MAX);
+    var t = returnTierFor(lastOfflineAwayMs);
+    if (t && returnGift.last !== todayKey()) {
+      /* 只升不降：7 天档资格不会被随后的 1 天离线冲掉 */
+      var old = returnTierById(returnGift.pending);
+      if (!old || t.min > old.min) returnGift.pending = t.id;
+    }
+    return returnGift.pending || '';
+  }
+  function returnReady() { return !!(returnGift.pending && returnGift.last !== todayKey()); }
+  function claimReturnGift() {
+    if (!returnReady()) return false;
+    var t = returnTierById(returnGift.pending);
+    if (!t) { returnGift.pending = ''; return false; }
+    applyReward(t.reward);
+    returnGift.last = todayKey();
+    returnGift.tier = t.id;
+    returnGift.pending = '';
+    banner('欢迎回来 · ' + t.title);
+    sfxUnlock();
+    toast('回归礼包已到账 · ' + taskRewardText({ reward: t.reward }));
+    persist(); renderTaskPanel(); renderBagPanel(); renderSkins(); updateRailTaskCount(); renderLive();
+    return true;
+  }
+
+  /* 每日限时补给：两个固定时间窗，无需做任务，在线即可领；跨天/改本地时间都不能重复 */
+  var TIME_GIFT_KEY = 'ls_time_gift_v1';
+  var TIME_WINDOWS = [
+    { id:'noon', name:'午间补给', from:11, to:14, reward:{ raw:200, items:{ flush:1 } } },
+    { id:'eve',  name:'晚间补给', from:18, to:21, reward:{ raw:300, items:{ shards:2 } } }
+  ];
+  var timeGift = { day:'', got:{} };
+  /* 只在本地存「哪天领过哪一段」，跨天由 timeGiftEnsureDay 清零；不进云档，避免跨设备各自刷一份 */
+  try {
+    var _tg = JSON.parse(localStorage.getItem(TIME_GIFT_KEY) || 'null');
+    if (_tg && typeof _tg === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(_tg.day || '')) {
+      timeGift.day = _tg.day;
+      if (_tg.got && typeof _tg.got === 'object') {
+        TIME_WINDOWS.forEach(function (w) { if (_tg.got[w.id]) timeGift.got[w.id] = 1; });
+      }
+    }
+  } catch (e) {}
+  function saveTimeGift() { try { localStorage.setItem(TIME_GIFT_KEY, JSON.stringify(timeGift)); } catch (e) {} }
+  function timeGiftEnsureDay() {
+    var k = todayKey();
+    if (timeGift.day !== k) { timeGift.day = k; timeGift.got = {}; saveTimeGift(); }
+  }
+  function timeWindowState(w) {
+    timeGiftEnsureDay();
+    if (timeGift.got[w.id]) return 'got';
+    var h = new Date().getHours();
+    return (h >= w.from && h < w.to) ? 'open' : 'wait';
+  }
+  function claimTimeGift(id) {
+    var w = null;
+    TIME_WINDOWS.forEach(function (x) { if (x.id === id) w = x; });
+    if (!w || timeWindowState(w) !== 'open') return false;
+    timeGift.got[w.id] = 1;
+    saveTimeGift();
+    applyReward(w.reward);
+    sfxUnlock();
+    toast(w.name + '已到账 · ' + taskRewardText({ reward: w.reward }));
+    renderTaskPanel(); renderBagPanel(); updateRailTaskCount(); renderLive();
+    return true;
+  }
+
   /* .110 激励视频变现：统一激励位 + 每日防刷（平台适配层在广告区） */
   var REWARD_SLOTS = [
     { id:'wish',   icon:'wish',  name:'免费结伴',  desc:'看一段视频，免费结伴 1 次（不花璀璨）', limit:3 },
@@ -6625,6 +6713,13 @@
           /* 老档不补发前面几天的签到，从第 1 天开始，避免开局白拿一堆 */
           signin.days = 0; signin.last = '';
         }
+        /* .119 回归礼包：按「最高档资格」继承，换设备也不会重复领同一档 */
+        returnGift = { last:'', tier:'', pending:'' };
+        if (o.rg && typeof o.rg === 'object') {
+          returnGift.last = typeof o.rg.last === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.rg.last) ? o.rg.last : '';
+          returnGift.tier = returnTierById(o.rg.tier) ? o.rg.tier : '';
+          returnGift.pending = returnTierById(o.rg.pending) ? o.rg.pending : '';
+        }
         /* .110 激励视频每日用量：非今天一律清零，防改本地时间刷奖励 */
         rewardDaily = { day: '', used: {} };
         if (o.rad && typeof o.rad === 'object' && o.rad.day === todayKey() && o.rad.used && typeof o.rad.used === 'object') {
@@ -6819,6 +6914,7 @@
       brilliant: brilliant, acquired: skinGranted, quests: questClaimed,
       life: { craft: lifeCraft, battle: lifeBattle, exploreKills: lifeExploreKills, bossRepeat: lifeBossRepeat, autoMs: lifeAutoMs },
       sg: { last: signin.last, days: signin.days },
+      rg: { last: returnGift.last, tier: returnGift.tier, pending: returnGift.pending },
       rad: { day: rewardDaily.day, used: rewardDaily.used },
       ach: achClaimed, wk: weekly, rgmV: 1,
       towerClimb: true, towerBest: towerBest, towerStars: towerStars, towerCleared: towerCleared, towerFight: towerFightSnap(),
@@ -8094,6 +8190,8 @@
     lifeCraft = 0; lifeBattle = 0; lifeExploreKills = 0; lifeBossRepeat = 0; lifeAutoMs = 0;
     signin = { last: '', days: 0 };
     rewardDaily = { day: '', used: {} };
+    returnGift = { last:'', tier:'', pending:'' }; lastOfflineAwayMs = 0;
+    timeGift = { day:'', got:{} }; saveTimeGift();
     achClaimed = {}; weekly = freshWeekly();
     clearTutDone();
     tutReplay = false;
@@ -11069,7 +11167,10 @@
     if (cat === 'reward') return rewardReadyCount();
     if (cat === 'daily') {
       ensureDaily();
-      return dailyPlan().filter(function (t) { return !daily.claimed[t.id] && dailyProgress(t) >= t.goal; }).length;
+      var n = dailyPlan().filter(function (t) { return !daily.claimed[t.id] && dailyProgress(t) >= t.goal; }).length;
+      if (returnReady()) n++;
+      TIME_WINDOWS.forEach(function (w) { if (timeWindowState(w) === 'open') n++; });
+      return n;
     }
     return QUEST_DEFS.filter(function (t) { return t.cat === cat && questReady(t); }).length;
   }
@@ -11084,9 +11185,27 @@
         grantDailyReward(t.reward);
         n++;
       });
+      /* .119 回归礼包 / 限时补给也进了角标，「领取全部」必须一起领，否则显示 N 个只领到日常 */
+      if (returnReady()) {
+        var rt = returnTierById(returnGift.pending);
+        if (rt) {
+          applyReward(rt.reward);
+          returnGift.last = todayKey();
+          returnGift.tier = rt.id;
+          returnGift.pending = '';
+          n++;
+        }
+      }
+      TIME_WINDOWS.forEach(function (w) {
+        if (timeWindowState(w) !== 'open') return;
+        timeGift.got[w.id] = 1;
+        saveTimeGift();
+        applyReward(w.reward);
+        n++;
+      });
       if (!n) return;
-      persist(); renderTaskPanel(); renderBagPanel(); renderTechPanel(); renderStatPanel(); updateRailTaskCount(); sfxUnlock();
-      toast('领取 ' + n + ' 个每日任务奖励');
+      persist(); renderTaskPanel(); renderBagPanel(); renderTechPanel(); renderStatPanel(); renderSkins(); updateRailTaskCount(); sfxUnlock();
+      toast('领取 ' + n + ' 项每日奖励');
       return;
     }
     QUEST_DEFS.forEach(function (t) {
@@ -11237,6 +11356,29 @@
       html += '<div class="daily-hero"><div><b>今日目标 · 难度 ' + (dailyTier() + 1) + '</b>' +
         '<span>按 Lv.' + lv + ' 与 ' + dailyOwnedSkins().length + ' 只便灵生成</span></div>' +
         '<span>' + claimedN + ' / ' + plan.length + '</span></div>';
+      /* .119 回来领 + 定时领：复用每日页签，不新增入口 */
+      if (returnReady()) {
+        var rt = returnTierById(returnGift.pending);
+        if (rt) html += '<div class="task-card return-ready"><div class="task-head">' +
+          uiBadge(ICONS.star, 'gold', 'task-badge') +
+          '<div class="task-main"><b>' + rt.title + ' · 回归礼包</b>' +
+          '<span class="task-desc">离开够久才有的补给 · 每天限领一次，只给最高一档</span>' +
+          '<span class="task-meta">' + taskRewardLabel({ reward: rt.reward }) + '</span></div>' +
+          '<button type="button" class="primary" data-return-gift="1">领取</button></div></div>';
+      }
+      TIME_WINDOWS.forEach(function (w) {
+        var st = timeWindowState(w);
+        var tip = st === 'open' ? '限时开放中 · 在线即可免费领' :
+          st === 'got' ? '今日已领 · 明天这时候再来' :
+          '下次开放 ' + (w.from < 10 ? '0' : '') + w.from + ':00 · 在线即可免费领';
+        html += '<div class="task-card time-gift ' + st + '"><div class="task-head">' +
+          uiBadge(ICONS.bolt, st === 'open' ? 'green' : 'slate', 'task-badge') +
+          '<div class="task-main"><b>' + w.name + '</b>' +
+          '<span class="task-desc">' + tip + '</span>' +
+          '<span class="task-meta">' + taskRewardLabel({ reward: w.reward }) + '</span></div>' +
+          (st === 'open' ? '<button type="button" class="primary" data-time-gift="' + w.id + '">领取</button>' :
+            '<span class="task-tag">' + (st === 'got' ? '已领取' : '未开放') + '</span>') + '</div></div>';
+      });
       plan.forEach(function (t) {
         var p = Math.min(dailyProgress(t), t.goal);
         var done = p >= t.goal, claimed = !!daily.claimed[t.id];
@@ -11282,6 +11424,10 @@
     if (lg) { openAuth(); return; }
     var sg = e.target.closest ? e.target.closest('[data-signin]') : null;
     if (sg) { claimSignin(); return; }
+    var rgf = e.target.closest ? e.target.closest('[data-return-gift]') : null;
+    if (rgf) { claimReturnGift(); return; }
+    var tgf = e.target.closest ? e.target.closest('[data-time-gift]') : null;
+    if (tgf) { claimTimeGift(tgf.getAttribute('data-time-gift')); return; }
     var gs = e.target.closest ? e.target.closest('[data-goto-signin]') : null;
     if (gs) { taskCat = 'signin'; renderTaskPanel(); return; }
     var cat = e.target.closest ? e.target.closest('[data-task-cat]') : null;
@@ -13067,7 +13213,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.9.118';
+  var LS_VER = '2026.12.9.119';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -13376,6 +13522,18 @@
     out.sg = (dr > dl) ? { last: sgr.last || '', days: dr }
       : (dl > dr) ? { last: sgl.last || '', days: dl }
       : { last: String(sgl.last || '') >= String(sgr.last || '') ? (sgl.last || '') : (sgr.last || ''), days: dl };
+    /* 回归礼包：领取日取更晚的一份（防跨设备重复领），资格档位只取更高的一份 */
+    function rgOf(o) { return (o && o.rg && typeof o.rg === 'object') ? o.rg : {}; }
+    var rla = rgOf(local), rlb = rgOf(remote);
+    function tierMin(id) { var t = returnTierById(id); return t ? t.min : 0; }
+    var pendA = returnTierById(rla.pending) ? rla.pending : '';
+    var pendB = returnTierById(rlb.pending) ? rlb.pending : '';
+    var pend = tierMin(pendA) >= tierMin(pendB) ? pendA : pendB;
+    out.rg = {
+      last: String(rla.last || '') >= String(rlb.last || '') ? String(rla.last || '') : String(rlb.last || ''),
+      tier: tierMin(rla.tier) >= tierMin(rlb.tier) ? (returnTierById(rla.tier) ? rla.tier : '') : (returnTierById(rlb.tier) ? rlb.tier : ''),
+      pending: pend
+    };
     out.acquired = mergeMap(local.acquired, remote.acquired);
     out.quests = mergeMap(local.quests, remote.quests);
     /* 运行记录按事件 id 取并集，避免冲突合并掉玩家离线期间发生过的事 */
@@ -13499,6 +13657,16 @@
     if (d.sg && typeof d.sg === 'object') {
       signin.last = typeof d.sg.last === 'string' ? d.sg.last : '';
       signin.days = clampInt(d.sg.days, 0, 7);
+    }
+    /* .119 回归礼包：云档整档覆盖时也只读领取记录，pending 资格只升不降 */
+    if (d.rg && typeof d.rg === 'object') {
+      var rgl = typeof d.rg.last === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.rg.last) ? d.rg.last : '';
+      var rgt = returnTierById(d.rg.tier) ? d.rg.tier : '';
+      var rgp = returnTierById(d.rg.pending) ? d.rg.pending : '';
+      var curT = returnTierById(returnGift.pending);
+      returnGift.last = rgl;
+      returnGift.tier = rgt;
+      returnGift.pending = (curT && (!rgp || curT.min > returnTierById(rgp).min)) ? curT.id : rgp;
     }
     /* .110 激励视频每日用量：仅当天的用量才认，跨天/云端旧档自动重置 */
     rewardDaily = { day: '', used: {} };
@@ -15019,6 +15187,9 @@
   function settleOfflineAfterBoot() {
     var autoFrom = lastAutoAt;
     var res = settleAuto();
+    /* .119 回归资格必须在 settleAuto 改写 lastAutoAt 之前用它的 awayMs 判定，别用墙钟重算 */
+    var pend = returnGiftOnBoot(res.awayMs);
+    if (pend) { persist(); setTimeout(function () { toast('欢迎回来 · 回归礼包已放到「每日任务」'); }, 1500); }
     if (res.made > 0) { helperPop('💪'); applyAuto(res, true); }
     if (res.awayMs >= 60000 || res.made > 0 || res.clamped || res.full || res.paused) {
       var parts = ['离线 ' + fmtAway(res.awayMs), '计入 ' + fmtAway(res.countedMs), '自动产出 ' + fmt(res.made) + ' 坨'];

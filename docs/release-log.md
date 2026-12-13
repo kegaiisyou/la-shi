@@ -938,3 +938,12 @@
 - **顺手修**：套装图鉴总数分母改动态 `totalAll`，入口按钮套数改动态统计，去掉两处过时硬编码。
 - 新增 `tests/collection-progress.test.mjs` 6 项（真实 `EQUIP_ITEMS` vm 取证：need=100→第 0 层、need=800→第 100 层、craftOnly→需 Lv.N；便灵集齐前后文案），并把 `.117` 测试里写死的版本号断言改为「不低于基线」，避免每次发版改多个测试文件。全量 **307/307** 全绿。**本轮未做真机探针**：本机 `browser-use` CLI 未安装（已确认 `command not found`），窄屏文案排布与来源按钮跳转未真机确认，已在交接文档 6.23 写明检查重点。
 - 发版 `./release.sh 2026.12.9.118` 主体 6/6 成功，线上 HTTP 200、脚本 878275 字节，`version.js` 返回 `.118`，本地=远端 `d7e6e91`；`[4/6]` 数据库版本同步仍受失效 `sbp_` token 阻塞（401），`ls_meta.version` 保持 `.113`，`check-consistency.sh` 静态 8/8 OK、数据库项 FAIL（第 1 节 SQL 可补）。收尾 reg.exe 仍被安全策略拦截，不影响结果。
+
+## 2026.12.9.119 — 留存第二曲线：回归礼包 + 每日限时补给
+
+- **范围**：纯前端增量，不改掉落率/战力数值、不新增页签或弹窗，两卡都挂在「每日任务」页签顶部。
+- **回归礼包（`game.js`）**：`RETURN_TIERS` 三档（≥2 天 400 币+1 璀璨 / ≥7 天 1200 币+3 璀璨+成长箱+2 门票 / ≥14 天 3000 币+6 璀璨+成长箱+结伴符+结晶）。资格由 `returnGiftOnBoot(awayMs)` 用 `settleOfflineAfterBoot()` 里 `settleAuto()` 的 `awayMs` 判定——云档拉取会改写 `lastAutoAt`，必须用结算返回的真实离开时长，且判定早于 `applyAuto()`。`pending` 只升不降（回来当天没点、隔天短暂上线不降级），领取后当天不再触发。
+- **云档防刷**：`rg:{last,tier,pending}` 进 `serialize`；`mergeSave` 领取日取更晚、资格取更高档（`tierMin`）；`applySaveToMemory` 保留本机更高档资格。老档无 `rg` 不补发。
+- **每日限时补给（`game.js`）**：11–14 午间（200 币+冲剂）、18–21 晚间（300 币+碎片×2），在线即可领。`timeWindowState` 三态 `open/wait/got`；记录仅本地 `ls_time_gift_v1`，不进云档（避免跨设备各刷一份），跨天自动清零、改本地时间不能重复领。
+- **自评修掉**：两卡计入 `taskReadyCountForCat('daily')` 后，侧栏角标会亮，但「领取全部」原本只领日常任务，会出现「角标 N 个、点了只领 1 个」。改为 `claimAllTasks('daily')` 一并领取回归与开放中的限时补给，文案改「N 项每日奖励」并补契约测试。
+- **验证**：新增 `tests/retention-gift.test.mjs` 11 项（vm 真跑分档/资格只升不降/时间窗三态，静态核对 mergeSave 与一键领取）；`conservation.test.mjs` 的 mergeSave 沙箱补 `returnTierById` 桩。全量 **318/318** 全绿。**本轮无真机探针**：本机 browser-use CLI 未安装，已在交接文档 6.24 写明三项检查重点（时间窗跨点、离线模拟回归卡、领后刷新角标残留）。

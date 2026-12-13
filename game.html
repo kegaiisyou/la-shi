@@ -3368,6 +3368,12 @@
   /* 任务「可领取」态 */
   .task-card.ready { border-color: #D08A2E; box-shadow: 0 0 0 2px rgba(208,138,46,.16), var(--shA); }
   .task-ready-tag { margin-left: auto; font-size: 9px; padding: 1px 6px; border-radius: 999px; background: #F6DCA9; color: #A9611C; }
+  /* .119 回归礼包 / 限时补给：复用任务卡，配色区分「送上门」与「定时福利」 */
+  .task-card.return-ready { border-color:#E1B45B; background:linear-gradient(180deg,#FFFAEC,#FFF2D2); box-shadow:0 0 0 2px rgba(225,180,91,.18), var(--shA); }
+  .task-card.return-ready .task-main b { color:#8A4B1E; }
+  .task-card.time-gift.open { border-color:#9BCB84; background:linear-gradient(180deg,#F7FCF1,#EAF6E2); }
+  .task-card.time-gift.wait, .task-card.time-gift.got { opacity:.72; }
+  .task-card.time-gift .task-main b { letter-spacing:.2px; }
 
   /* 统计面板：璀璨便便那一格容易撑爆，单独收一下 */
   .panel-stat.stat-br b { font-size: 12.5px; display: flex; align-items: center; gap: 3px; }
@@ -5218,7 +5224,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.9.118</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.9.119</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -5363,9 +5369,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.9.118.js"></script>
-<script src="cloud.2026.12.9.118.js"></script>
-<script src="game.2026.12.9.118.js"></script>
+<script src="config.2026.12.9.119.js"></script>
+<script src="cloud.2026.12.9.119.js"></script>
+<script src="game.2026.12.9.119.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {
