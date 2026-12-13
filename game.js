@@ -1806,6 +1806,67 @@
     return true;
   }
 
+  /* .121 节庆活动：按自然月换主题 + 轮换 4 个目标。复用 weekNow 的 lifetime 指标做「本月新增」差值（零埋点），
+     与周常共用指标但**独立基线与领取记录**，互不污染。进度跨设备取并集防刷，领取取并集防重复领。 */
+  var FEST_THEMES = ['元旦庆典', '新春庆典', '踏青庆典', '劳动庆典', '端午庆典', '儿童庆典',
+    '七夕庆典', '中秋庆典', '国庆庆典', '重阳庆典', '初冬庆典', '暖冬庆典'];
+  var FEST_BASE_KEYS = WEEK_BASE_KEYS.slice();
+  var FEST_POOL = [
+    { id:'f_craft',  icon:ICONS.craft, name:'节庆匠人', desc:'本月完成 12 次制作',     goal:12, metric:'craft',       reward:{ raw:900,  items:{ shards:6 } } },
+    { id:'f_battle', icon:ICONS.sword, name:'节庆武者', desc:'本月赢下 12 场战斗',     goal:12, metric:'battle',      reward:{ raw:900,  items:{ essence:2 } } },
+    { id:'f_explore',icon:ICONS.tower, name:'节庆清剿', desc:'本月击败 80 只怪',       goal:80, metric:'exploreKills',reward:{ raw:1200, items:{ moss:20 } } },
+    { id:'f_tower',  icon:ICONS.tower, name:'节庆登塔', desc:'本月爬塔提升 6 层',      goal:6,  metric:'towerBest',  reward:{ brilliant:2, items:{ shards:6 } } },
+    { id:'f_boss',   icon:ICONS.tower, name:'节庆猎首', desc:'本月重复挑战 Boss 8 次', goal:8,  metric:'bossRepeat', reward:{ raw:1500, items:{ essence:4 } } },
+    { id:'f_wish',   icon:ICONS.wish,  name:'节庆结伴', desc:'本月结伴 10 次',         goal:10, metric:'wish',       reward:{ brilliant:3 } }
+  ];
+  function festKey() {
+    var d = new Date(), m = d.getMonth() + 1;
+    return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m;
+  }
+  function festThemeName() { return FEST_THEMES[new Date().getMonth()] || '节庆活动'; }
+  function freshFestBase() {
+    var base = {};
+    FEST_BASE_KEYS.forEach(function (k) { base[k] = weekNow(k); });
+    return base;
+  }
+  var fest = { key: festKey(), base: freshFestBase(), claimed: {} };
+  function ensureFest() {
+    var key = festKey();
+    if (fest && fest.key === key) return;
+    fest = { key: key, base: freshFestBase(), claimed: {} };
+    persist();
+  }
+  function festProgress(k) { return Math.max(0, weekNow(k) - (fest.base[k] || 0)); }
+  function festPlan() {
+    ensureFest();
+    var seed = 0, k = fest.key;
+    for (var i = 0; i < k.length; i++) seed = (seed * 31 + k.charCodeAt(i)) % 100000;
+    var out = [], n = FEST_POOL.length, start = seed % n;
+    for (var j = 0; j < 4; j++) out.push(FEST_POOL[(start + j) % n]);
+    return out;
+  }
+  function festGoalProgress(t) { return Math.min(t.goal, festProgress(t.metric)); }
+  function festReady(t) { return !fest.claimed[t.id] && festGoalProgress(t) >= t.goal; }
+  function claimFestival(id) {
+    ensureFest();
+    var t = null; festPlan().forEach(function (x) { if (x.id === id) t = x; });
+    if (!t || fest.claimed[id] || festGoalProgress(t) < t.goal) return false;
+    fest.claimed[id] = true;
+    applyReward(t.reward);
+    persist(); renderTaskPanel(); renderBagPanel(); updateRailTaskCount();
+    return true;
+  }
+  function claimFestBonus() {
+    ensureFest();
+    var plan = festPlan();
+    if (fest.claimed.__bonus) return false;
+    if (!plan.every(function (t) { return fest.claimed[t.id]; })) return false;
+    fest.claimed.__bonus = true;
+    applyReward({ brilliant:4, raw:2000 });
+    persist(); renderTaskPanel(); renderBagPanel(); sfxUnlock();
+    return true;
+  }
+
   /* 科技树：只花可用便便解锁；容器/挂机仍用单卡渐进展示，普通科技全部显示 */
   var BASE_TECH_NODES = [
     { id: 'multi2', name: '双份挤压技术', icon: ICONS.bolt, desc: '肠腔分道：按住一次蓄满，同时挤出 2 坨便便', cost: 20, group: 'squeeze' },
@@ -6740,6 +6801,16 @@
             Object.keys(o.wk.claimed).forEach(function (k) { if (o.wk.claimed[k]) weekly.claimed[k] = true; });
           }
         }
+        /* .121 节庆：档期 key 必须等于本月，跨月旧档直接重开基线并清空领取，防拿上月进度刷本月奖 */
+        fest = { key: festKey(), base: freshFestBase(), claimed: {} };
+        if (o.fst && typeof o.fst === 'object' && o.fst.key === festKey()) {
+          if (o.fst.base && typeof o.fst.base === 'object') {
+            FEST_BASE_KEYS.forEach(function (k) { fest.base[k] = clampInt(o.fst.base[k], 0, RES_MAX); });
+          }
+          if (o.fst.claimed && typeof o.fst.claimed === 'object') {
+            Object.keys(o.fst.claimed).forEach(function (k) { if (o.fst.claimed[k]) fest.claimed[k] = true; });
+          }
+        }
         questClaimed = {};
         if (o.quests && typeof o.quests === 'object') {
           QUEST_DEFS.forEach(function (t) { if (o.quests[t.id]) questClaimed[t.id] = true; });
@@ -6916,7 +6987,7 @@
       sg: { last: signin.last, days: signin.days },
       rg: { last: returnGift.last, tier: returnGift.tier, pending: returnGift.pending },
       rad: { day: rewardDaily.day, used: rewardDaily.used },
-      ach: achClaimed, wk: weekly, rgmV: 1,
+      ach: achClaimed, wk: weekly, fst: fest, rgmV: 1,
       towerClimb: true, towerBest: towerBest, towerStars: towerStars, towerCleared: towerCleared, towerFight: towerFightSnap(),
       explore: { pro: exploreData.progress, kills: exploreData.kills, boss: exploreData.boss, gather: exploreData.gather,
         events: exploreData.events || {}, region: exploreData.region, queue: exploreQueue.slice(),
@@ -8230,6 +8301,7 @@
     returnGift = { last:'', tier:'', pending:'' }; lastOfflineAwayMs = 0;
     timeGift = { day:'', got:{} }; saveTimeGift();
     achClaimed = {}; weekly = freshWeekly();
+    fest = { key: festKey(), base: freshFestBase(), claimed: {} };
     clearTutDone();
     tutReplay = false;
     try { localStorage.removeItem('ls_tut_replay'); } catch (e0) {}
@@ -11173,7 +11245,7 @@
 
   var taskCat = 'novice';
   var TASK_CATS = [{ id:'signin', name:'七日签到' }, { id:'novice', name:'新手任务' }, { id:'main', name:'主线任务' }, { id:'daily', name:'每日任务' },
-    { id:'weekly', name:'周常活动' }, { id:'ach', name:'成就墙' }, { id:'reward', name:'看视频领奖' }];
+    { id:'weekly', name:'周常活动' }, { id:'fest', name:'节庆活动' }, { id:'ach', name:'成就墙' }, { id:'reward', name:'看视频领奖' }];
   function taskRewardLabel(t) {
     var r = t.reward, parts = [];
     if (r.skin) parts.push('赠送 ' + charName(r.skin));
@@ -11197,10 +11269,12 @@
   }
   function achReadyCount() { return ACH_DEFS.filter(achReady).length; }
   function weeklyReadyCount() { ensureWeek(); return weekPlan().filter(weekReady).length; }
+  function festReadyCount() { return festPlan().filter(festReady).length; }
   function taskReadyCountForCat(cat) {
     if (cat === 'signin') return signinReady() ? 1 : 0;
     if (cat === 'ach') return achReadyCount();
     if (cat === 'weekly') return weeklyReadyCount();
+    if (cat === 'fest') return festReadyCount();
     if (cat === 'reward') return rewardReadyCount();
     if (cat === 'daily') {
       ensureDaily();
@@ -11268,10 +11342,16 @@
         if (weekly.claimed[t.id] || weekGoalProgress(t) < t.goal) return;
         weekly.claimed[t.id] = true; applyReward(t.reward); n++;
       });
+    } else if (cat === 'fest') {
+      ensureFest();
+      festPlan().forEach(function (t) {
+        if (fest.claimed[t.id] || festGoalProgress(t) < t.goal) return;
+        fest.claimed[t.id] = true; applyReward(t.reward); n++;
+      });
     }
     if (!n) return;
     persist(); renderTaskPanel(); renderBagPanel(); renderStatPanel(); updateRailTaskCount(); sfxUnlock();
-    toast('领取 ' + n + ' 个' + (cat === 'ach' ? '成就' : '周常') + '奖励');
+    toast('领取 ' + n + ' 个' + (cat === 'ach' ? '成就' : cat === 'fest' ? '节庆' : '周常') + '奖励');
   }
   function questGoInfo(target) {
     if (target === 'craft') return { panel: 'craft', label: '去制作' };
@@ -11365,6 +11445,32 @@
         (weekly.claimed.__bonus ? '<span class="task-tag">已领取</span>' :
           wAll ? '<button type="button" class="primary" data-weekly-bonus="1">领取</button>' :
           '<span class="task-state">差 ' + (plan.length - wClaimed) + ' 个</span>') + '</div></div>';
+    } else if (taskCat === 'fest') {
+      ensureFest();
+      var fplan = festPlan(), fClaimed = 0;
+      fplan.forEach(function (t) { if (fest.claimed[t.id]) fClaimed++; });
+      html += '<div class="daily-hero fest-hero"><div><b>' + festThemeName() + ' · ' + fest.key + '</b>' +
+        '<span>每月 1 号刷新 · 进度按本月新增计算</span></div><span>' + fClaimed + ' / ' + fplan.length + '</span></div>';
+      fplan.forEach(function (t) {
+        var p = festGoalProgress(t), done = p >= t.goal, claimed = !!fest.claimed[t.id];
+        var pct = Math.min(100, p / t.goal * 100).toFixed(1);
+        html += '<div class="task-card' + (claimed ? ' done' : (done ? ' ready' : '')) + '">' +
+          '<div class="task-head">' + uiBadge(t.icon, 'green', 'task-badge') +
+          '<div class="task-main"><b>' + t.name + '</b>' +
+            '<span class="task-desc">' + t.desc + '</span>' +
+            '<span class="task-meta">' + fmt(p) + ' / ' + fmt(t.goal) + ' · ' + taskRewardLabel(t) + '</span></div>' +
+          (claimed ? '<span class="task-tag">已领取</span>' :
+            done ? '<button type="button" class="primary" data-festival="' + t.id + '">领取</button>' :
+            '<span class="task-state">进行中</span>') + '</div>' +
+          '<div class="task-bar"><i style="width:' + pct + '%"></i></div></div>';
+      });
+      var fAll = fplan.every(function (t) { return fest.claimed[t.id]; });
+      html += '<div class="task-card daily-bonus' + (fest.claimed.__bonus ? ' done' : '') + '">' +
+        '<div class="task-head">' + uiBadge(brilliantIcon(), 'gold', 'task-badge') +
+        '<div class="task-main"><b>节庆全勤</b><span class="task-desc">完成全部节庆目标 · 4 璀璨 + 2000 便便币</span></div>' +
+        (fest.claimed.__bonus ? '<span class="task-tag">已领取</span>' :
+          fAll ? '<button type="button" class="primary" data-fest-bonus="1">领取</button>' :
+          '<span class="task-state">差 ' + (fplan.length - fClaimed) + ' 个</span>') + '</div></div>';
     } else if (taskCat === 'signin') {
       var cur = signinDay(), ready = signinReady();
       html += '<div class="daily-hero signin-hero"><div><b>七日登录礼包</b>' +
@@ -11495,10 +11601,20 @@
       if (claimWeeklyBonus()) { sfxUnlock(); toast('周常全勤 · 2 璀璨 + 500 便便币'); }
       return;
     }
+    var fb = e.target.closest ? e.target.closest('[data-festival]') : null;
+    if (fb) {
+      if (claimFestival(fb.getAttribute('data-festival'))) { sfxUnlock(); toast('节庆完成 · 奖励已到账'); }
+      return;
+    }
+    var fbo = e.target.closest ? e.target.closest('[data-fest-bonus]') : null;
+    if (fbo) {
+      if (claimFestBonus()) { sfxUnlock(); toast('节庆全勤 · 4 璀璨 + 2000 便便币'); }
+      return;
+    }
     var ca = e.target.closest ? e.target.closest('[data-claim-all]') : null;
     if (ca) {
       var caCat = ca.getAttribute('data-claim-all');
-      if (caCat === 'ach' || caCat === 'weekly') { claimSpecialAll(caCat); return; }
+      if (caCat === 'ach' || caCat === 'weekly' || caCat === 'fest') { claimSpecialAll(caCat); return; }
       claimAllTasks(caCat); return;
     }
     var qg = e.target.closest ? e.target.closest('[data-quest-go]') : null;
@@ -11812,7 +11928,7 @@
     tower: '挑战塔高层有机制怪（中毒 / 冰冻 / 反伤）· 克制药水可在背包设为自动使用',
     bag:   '背包可设自动用药：血量 / 蓝量到阈值自动喝，塔里掉的药水正好接上',
     equip: '多余装备别扔 · 点背包里的装备可「分解」，换回套装强化核心',
-    task:  '成就墙 / 周常 / 看视频领奖都在任务中心 · 达成后页签亮红点',
+    task:  '成就墙 / 周常 / 节庆 / 看视频领奖都在任务中心 · 达成后页签亮红点',
     queue: '组队探索会进行动队列 · 点队列那一行可直接跳回房间'
   };
   function sysTipFor(panel) {
@@ -13237,16 +13353,17 @@
     for (var i = 0; i < QUEST_DEFS.length; i++) {
       if (questReady(QUEST_DEFS[i])) n++;
     }
-    n += achReadyCount() + weeklyReadyCount();
+    n += achReadyCount() + weeklyReadyCount() + festReadyCount();
     return n;
   }
   function taskDotOn() { return taskReadyCount() > 0; }
   /* .117 可见性：总数角标之外，把「藏在任务中心深处」的可领来源单独拎出来。
-     周常会过期优先级最高，其次一次性成就。签到与看视频是每日福利、天天都有，
-     算进来会让角标永久常亮，反而把真正「达成未领」的周常/成就淹没。 */
+     按过期紧迫性排序：周常（周）> 节庆（月）> 成就（永久）。签到与看视频是每日福利、
+     天天都有，算进来会让角标永久常亮，反而淹没真正「达成未领」的来源。 */
   function taskReadySources() {
     var out = [];
     var w = weeklyReadyCount();  if (w) out.push({ id:'weekly', name:'周常活动', short:'周', cls:'k-weekly', n:w });
+    var f = festReadyCount();    if (f) out.push({ id:'fest',   name:'节庆活动', short:'庆', cls:'k-fest',   n:f });
     var a = achReadyCount();     if (a) out.push({ id:'ach',    name:'成就墙',   short:'成', cls:'k-ach',    n:a });
     return out;
   }
@@ -13324,7 +13441,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.9.120';
+  var LS_VER = '2026.12.9.121';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {
@@ -13645,8 +13762,33 @@
       tier: tierMin(rla.tier) >= tierMin(rlb.tier) ? (returnTierById(rla.tier) ? rla.tier : '') : (returnTierById(rlb.tier) ? rlb.tier : ''),
       pending: pend
     };
+    /* 领取记录一律取并集：任一设备领过就算领过，防换设备重复领同一份奖励 */
     out.acquired = mergeMap(local.acquired, remote.acquired);
     out.quests = mergeMap(local.quests, remote.quests);
+    out.ach = mergeMap(local.ach, remote.ach);
+    /* 周常 / 节庆：同档期合并 claimed 并集；base 取更小的（进度算多的那份），
+       但档期 key 不同的整份取更晚的那期——上月的进度不能算到本月。 */
+    function schedOf(o, key) { return (o && o[key] && typeof o[key] === 'object') ? o[key] : {}; }
+    function mergeSched(la, lb, baseKeys, newKeyOf) {
+      var ka = la.key || '', kb = lb.key || '';
+      var win = ka >= kb ? la : lb, lose = ka >= kb ? lb : la;
+      var base = {};
+      if (ka === kb) {
+        baseKeys.forEach(function (k) {
+          var a = numOf(win.base && win.base[k]), b = numOf(lose.base && lose.base[k]);
+          base[k] = (a && b) ? Math.min(a, b) : (a || b || 0);
+        });
+      } else {
+        baseKeys.forEach(function (k) { base[k] = numOf(win.base && win.base[k]); });
+      }
+      return { key: ka >= kb ? ka : kb, base: base,
+        claimed: (ka === kb) ? mergeMap(la.claimed, lb.claimed) : mergeMap(win.claimed, {}) };
+    }
+    var wla = schedOf(local, 'wk'), wlb = schedOf(remote, 'wk');
+    var mergedWk = mergeSched({ key: wla.wk || '', base: wla.base, claimed: wla.claimed },
+      { key: wlb.wk || '', base: wlb.base, claimed: wlb.claimed }, WEEK_BASE_KEYS);
+    out.wk = { wk: mergedWk.key, base: mergedWk.base, claimed: mergedWk.claimed };
+    out.fst = mergeSched(schedOf(local, 'fst'), schedOf(remote, 'fst'), FEST_BASE_KEYS);
     /* 运行记录按事件 id 取并集，避免冲突合并掉玩家离线期间发生过的事 */
     out.eventLog = normalizeEventLog(mergeRecordLists(local.eventLog, remote.eventLog, EVENT_LOG_MAX));
     out.offlineReports = normalizeOfflineReports(mergeRecordLists(local.offlineReports, remote.offlineReports, OFFLINE_REPORT_MAX));
@@ -13797,6 +13939,15 @@
       }
       if (d.wk.claimed && typeof d.wk.claimed === 'object') {
         Object.keys(d.wk.claimed).forEach(function (k) { if (d.wk.claimed[k]) weekly.claimed[k] = true; });
+      }
+    }
+    fest = { key: festKey(), base: freshFestBase(), claimed: {} };
+    if (d.fst && typeof d.fst === 'object' && d.fst.key === festKey()) {
+      if (d.fst.base && typeof d.fst.base === 'object') {
+        FEST_BASE_KEYS.forEach(function (k) { fest.base[k] = clampInt(d.fst.base[k], 0, RES_MAX); });
+      }
+      if (d.fst.claimed && typeof d.fst.claimed === 'object') {
+        Object.keys(d.fst.claimed).forEach(function (k) { if (d.fst.claimed[k]) fest.claimed[k] = true; });
       }
     }
     questClaimed = {};

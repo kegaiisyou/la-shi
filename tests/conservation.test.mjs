@@ -77,6 +77,9 @@ function loadMergeSave() {
     /* .119 回归礼包：mergeSave 依赖档位查询，测试里注入等价桩（只用到 id/min） */
     'var RETURN_TIERS = [{id:"r14",min:14},{id:"r7",min:7},{id:"r2",min:2}];',
     'function returnTierById(id) { var t = null; RETURN_TIERS.forEach(function (x) { if (x.id === id) t = x; }); return t; }',
+    /* .121 节庆：mergeSave 现在合并 wk/fst 档期，沙箱补上基线键列表与档期键桩 */
+    'var WEEK_BASE_KEYS = ["craft","battle","exploreKills","bossRepeat","towerBest","wish"];',
+    'var FEST_BASE_KEYS = WEEK_BASE_KEYS.slice();',
     blockAt('function mergeSave(local, remote) {', '\n  function applySaveToMemory', 'mergeSave'),
     'globalThis.__mergeSave = mergeSave;'
   ].join('\n');

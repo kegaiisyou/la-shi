@@ -45,7 +45,7 @@ test('成就领取：一次性防重复、达成才发、发奖后刷新', () =>
 
 test('成就墙接入任务中心：tab/红点/渲染/点击委托齐全', () => {
   assert.ok(code.includes("{ id:'ach', name:'成就墙' }"), '未加入 TASK_CATS');
-  assert.ok(code.includes("if (caCat === 'ach' || caCat === 'weekly') { claimSpecialAll(caCat); return; }"), '批量领取未接成就/周常');
+  assert.ok(code.includes("caCat === 'ach' || caCat === 'weekly' || caCat === 'fest'"), '批量领取未接成就/周常/节庆');
   assert.ok(code.includes("data-ach-cat=\"'"), '缺成就分类切换按钮');
   assert.ok(code.includes("data-ach=\"' + a.id"), '缺成就领奖按钮');
   const render = sliceFn(code, 'renderTaskPanel', "$('taskBody').addEventListener");
@@ -113,7 +113,7 @@ test('成就/周常纳入双端存档序列化与恢复，老档缺字段不崩'
 
 test('顶部任务红点包含成就与周常，CSS 有成就墙样式', () => {
   const f = sliceFn(code, 'taskReadyCount', 'function taskDotOn');
-  assert.ok(f.includes('n += achReadyCount() + weeklyReadyCount();'), '红点未计入成就/周常');
+  assert.ok(f.includes('n += achReadyCount() + weeklyReadyCount() + festReadyCount();'), '红点未计入成就/周常/节庆');
   assert.ok(html.includes('.ach-grid') && html.includes('.ach-card'), '缺成就墙 CSS');
   assert.ok(html.includes('.daily-hero.weekly-hero'), '缺周常样式');
 });

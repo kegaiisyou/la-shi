@@ -61,7 +61,7 @@ test('老档一次性补正：只点亮等级已达标档位，绝不锁回老�
 });
 
 test('rgmV 版本号保证补正只跑一次，两处存档恢复都接了', () => {
-  assert.ok(code.includes('ach: achClaimed, wk: weekly, rgmV: 1,'), '存档未写 rgmV 标记');
+  assert.ok(/ach: achClaimed, wk: weekly,[^\\n]*rgmV: 1,/.test(code), '存档未写 rgmV 标记');
   assert.ok(code.includes('if (o && !o.rgmV) migrateRecipeGates();'), '本地老档未补正');
   assert.ok(code.includes('if (d && !d.rgmV) migrateRecipeGates();'), '云端老档未补正');
 });

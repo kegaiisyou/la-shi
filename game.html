@@ -4431,12 +4431,13 @@ button.eq-info:active { box-shadow: none; }
   border-radius: 8px; background: #D9452D; color: #FFF8EC; font-size: 8.5px; line-height: 14px;
   font-weight: 800; text-align: center; font-style: normal; box-shadow: 0 1px 3px rgba(120,30,20,.25);
 }
-/* .117 可领来源细分角标：周常橙 / 成就棕 / 视频紫，只在真有得领时出现 */
+/* .117 可领来源细分角标：周常橙 / 节庆红 / 成就棕 / 视频紫，只在真有得领时出现 */
 .menu-rail .rail-src {
   position: absolute; top: 19px; right: 3px; min-width: 13px; height: 12px; padding: 0 2px;
   border-radius: 4px; background: #E0912B; color: #FFF9EC; font-size: 8px; line-height: 12px;
   font-weight: 800; text-align: center; font-style: normal; box-shadow: 0 1px 2px rgba(120,60,10,.22);
 }
+.menu-rail .rail-src.k-fest { background: #C0452F; }
 .menu-rail .rail-src.k-ach { background: #A96A22; }
 .menu-rail .rail-src.k-reward { background: #8A6BB5; }
 
@@ -5008,6 +5009,11 @@ try {
 .daily-hero.weekly-hero b { color:#3F6B2E; }
 .daily-hero.weekly-hero span { color:#60894C; }
 .daily-hero.weekly-hero > span { color:#3E7526; }
+/* .121 节庆 hero：暖金红，与周常绿区分 */
+.daily-hero.fest-hero { border-color:#E9B36A; background:linear-gradient(180deg,#FFF4DC,#FBE3B6); }
+.daily-hero.fest-hero b { color:#9A4A18; }
+.daily-hero.fest-hero span { color:#A87038; }
+.daily-hero.fest-hero > span { color:#8E4112; }
 .ach-tabs { display:flex; gap:5px; flex-wrap:wrap; margin:2px 0 9px; }
 .ach-tabs button { flex:1 0 auto; min-width:52px; padding:5px 8px; border:1px solid #E3CBAB; border-radius:9px; background:#FFFBEF; color:#8A6338; font-size:10.5px; font-weight:700; cursor:pointer; }
 .ach-tabs button.on { background:linear-gradient(180deg,#F6C171,#CE7E28); border-color:#B96A1C; color:#FFF8EC; box-shadow:0 2px 6px rgba(190,110,30,.28); }
@@ -5239,7 +5245,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.9.120</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.9.121</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -5384,9 +5390,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.9.120.js"></script>
-<script src="cloud.2026.12.9.120.js"></script>
-<script src="game.2026.12.9.120.js"></script>
+<script src="config.2026.12.9.121.js"></script>
+<script src="cloud.2026.12.9.121.js"></script>
+<script src="game.2026.12.9.121.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {

@@ -22,6 +22,7 @@ test('taskReadySources 按周常 > 成就排序，签到与每日视频不抢细
   let rewardCalls = 0;
   const ctx = {
     weeklyReadyCount: () => 2,
+    festReadyCount: () => 0,
     achReadyCount: () => 3,
     rewardReadyCount: () => { rewardCalls++; return 4; }
   };
