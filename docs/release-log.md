@@ -947,3 +947,4 @@
 - **每日限时补给（`game.js`）**：11–14 午间（200 币+冲剂）、18–21 晚间（300 币+碎片×2），在线即可领。`timeWindowState` 三态 `open/wait/got`；记录仅本地 `ls_time_gift_v1`，不进云档（避免跨设备各刷一份），跨天自动清零、改本地时间不能重复领。
 - **自评修掉**：两卡计入 `taskReadyCountForCat('daily')` 后，侧栏角标会亮，但「领取全部」原本只领日常任务，会出现「角标 N 个、点了只领 1 个」。改为 `claimAllTasks('daily')` 一并领取回归与开放中的限时补给，文案改「N 项每日奖励」并补契约测试。
 - **验证**：新增 `tests/retention-gift.test.mjs` 11 项（vm 真跑分档/资格只升不降/时间窗三态，静态核对 mergeSave 与一键领取）；`conservation.test.mjs` 的 mergeSave 沙箱补 `returnTierById` 桩。全量 **318/318** 全绿。**本轮无真机探针**：本机 browser-use CLI 未安装，已在交接文档 6.24 写明三项检查重点（时间窗跨点、离线模拟回归卡、领后刷新角标残留）。
+- 发版 `./release.sh 2026.12.9.119` 主体 6/6 成功，线上 HTTP 200、脚本 887506 字节，`version.js` 返回 `.119`，本地=远端 `38a64fc`；`[4/6]` 数据库版本同步仍受失效 `sbp_` token 阻塞（401），`ls_meta.version` 保持 `.113`，静态 8/8 OK、数据库项 FAIL（第 1 节 SQL 可补）。收尾 push 曾报 HTTP 520，远端核对 HEAD 一致（响应回传断连，提交实际已上去）。
