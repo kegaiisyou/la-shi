@@ -937,3 +937,4 @@
 - **套装（`game.js` / `game.html`）**：新增 `equipSourceText()` / `nextEquipGoal()`，每套显示「下一件 · XXX + 来源按钮」。`starter`→签到第 1 天、`craftOnly`→制作台（带 `need` 角色等级）、可掉落装按 `equipDropCap` 反推「挑战塔第 X 层起掉落」（100→0 层 / 800→100 层）；按槽位顺序取第一件未拥有，集齐显示「这套已集齐 N 件」。来源按钮复用已有 `data-panel-go` 委托直达制作台/挑战塔；新手套刻意不跳，避免被 `.117` 任务智能落地带偏。
 - **顺手修**：套装图鉴总数分母改动态 `totalAll`，入口按钮套数改动态统计，去掉两处过时硬编码。
 - 新增 `tests/collection-progress.test.mjs` 6 项（真实 `EQUIP_ITEMS` vm 取证：need=100→第 0 层、need=800→第 100 层、craftOnly→需 Lv.N；便灵集齐前后文案），并把 `.117` 测试里写死的版本号断言改为「不低于基线」，避免每次发版改多个测试文件。全量 **307/307** 全绿。**本轮未做真机探针**：本机 `browser-use` CLI 未安装（已确认 `command not found`），窄屏文案排布与来源按钮跳转未真机确认，已在交接文档 6.23 写明检查重点。
+- 发版 `./release.sh 2026.12.9.118` 主体 6/6 成功，线上 HTTP 200、脚本 878275 字节，`version.js` 返回 `.118`，本地=远端 `d7e6e91`；`[4/6]` 数据库版本同步仍受失效 `sbp_` token 阻塞（401），`ls_meta.version` 保持 `.113`，`check-consistency.sh` 静态 8/8 OK、数据库项 FAIL（第 1 节 SQL 可补）。收尾 reg.exe 仍被安全策略拦截，不影响结果。
