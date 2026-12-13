@@ -958,3 +958,11 @@
 - **不主动推云**：导入后不调用 `cloudSaveNow/cloudPush`，避免把可能更旧的本地导入档灌进云端正式档；由玩家自行点「立即同步」。
 - **验证**：新增 `tests/save-code.test.mjs` 10 项（vm 用 Node 全局 btoa/atob 真跑往返含中文、各类损坏输入拒绝、自愈管线、确认框/备份约束、撤销回滚）；把 `.119` 写死版本号断言改成「不低于基线」。全量 **328/328** 全绿。**本轮无真机探针**：剪贴板非 HTTPS 降级、窄屏导入框排布待交接后复核，见交接文档 6.25。
 - 发版 `./release.sh 2026.12.9.120` 主体 6/6 成功并 `pushed`，线上 HTTP 200、脚本 893374 字节，`version.js` 返回 `.120`，本地=远端 `ab9707d`；`[4/6]` 数据库版本同步仍受失效 `sbp_` token 阻塞（401），`ls_meta.version` 保持 `.113`，静态 8/8 OK、数据库项 FAIL（第 1 节 SQL 可补）。收尾 reg.exe 被安全策略拦截，不影响部署与提交。
+
+## 2026-12-13 — 文档与技术债清理（无版本变动）
+
+- 纯维护，不改游戏代码、不发版、不动版本号（仍 `2026.12.9.120`）。
+- `.git/objects/pack/` 下 14 个 push 中断残留 `tmp_pack_*`（git 标记 garbage，共 132.79 MiB）已删除，`.git` 从 1023MB → 890MB；有效 pack 874.67 MiB 未动。剩余历史 pack 需重写历史才能压缩、且要强推远端，风险高暂不做，push 继续用 HTTP/1.1 兜底。
+- 旧 `HANDOFF.md` 与 `docs/vault/` 六篇 `git mv` 到 `docs/archive/`（git 记为 rename，历史可追溯，内容未删改），新增 `docs/archive/README.md` 说明归档范围与权威入口。
+- 修复断链：`README.md` 的 AI 接手入口改指 `docs/AI-交接文档.md` + `docs/release-log.md`；归档后的 HANDOFF 内相对链接改 `../AI-交接文档.md`；交接文档 5 处旧路径 / 状态同步更新。`release-log.md` 里的旧路径是当时事实，保留原文。
+- 验证：`git status` 全程按 rename 识别；全量测试 **328/328** 绿；静态一致性不变（本地 / 线上均 `.120`）；无真机探针需求。
