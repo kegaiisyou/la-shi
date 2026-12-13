@@ -6932,6 +6932,43 @@
       res: { earned: resEarned, spent: resSpent, itemEarned: itemEarned, itemSpent: itemSpent } };
   }
   var storageWarned = false;
+
+  /* ===== .120 存档导出 / 导入字符串：玩家自主备份，存档根治 L2 的最后一环 =====
+     格式 LS1.<校验和>.<base64(JSON)>。校验和只是防「复制漏了一半」，不是防篡改——
+     存档本来就在玩家本机，导入仍走 migrateSave/selfHealSave 全套自愈。 */
+  var SAVE_CODE_PREFIX = 'LS1.';
+  var SAVE_BACKUP_KEY = 'ls_save_backup_v1';
+  var SAVE_CODE_MAX = 2000000;         /* 2MB 上限，挡住误粘整页文本 */
+  function saveCodeChecksum(s) {
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h * 16777619) >>> 0; }
+    return h.toString(36);
+  }
+  function exportSaveCode() {
+    var json = JSON.stringify(buildSaveObj());
+    /* 先 UTF-8 编码再 btoa，直接 btoa 中文会抛 InvalidCharacterError */
+    var bytes = unescape(encodeURIComponent(json));
+    var b64 = btoa(bytes);
+    return SAVE_CODE_PREFIX + saveCodeChecksum(b64) + '.' + b64;
+  }
+  function importSaveCode(code) {
+    var raw = String(code || '').trim();
+    if (!raw || raw.length > SAVE_CODE_MAX) return { ok:false, msg:'存档码为空或过长' };
+    if (raw.indexOf(SAVE_CODE_PREFIX) !== 0) return { ok:false, msg:'存档码格式不对（应以 LS1. 开头）' };
+    var rest = raw.slice(SAVE_CODE_PREFIX.length);
+    var dot = rest.indexOf('.');
+    if (dot < 1) return { ok:false, msg:'存档码缺少校验段，可能复制不完整' };
+    var sum = rest.slice(0, dot), b64 = rest.slice(dot + 1);
+    if (!b64 || saveCodeChecksum(b64) !== sum) return { ok:false, msg:'存档码校验失败，请重新完整复制' };
+    var json;
+    try { json = decodeURIComponent(escape(atob(b64))); } catch (e) { return { ok:false, msg:'存档码内容无法解码' }; }
+    var d;
+    try { d = JSON.parse(json); } catch (e) { return { ok:false, msg:'存档码内容不是有效存档' }; }
+    if (!d || typeof d !== 'object' || Array.isArray(d)) return { ok:false, msg:'存档码内容不是有效存档' };
+    var o = selfHealSave(migrateSave(d));
+    if (!o || numOf(o.v) < 4 || numOf(o.bag) <= 0 && numOf(o.rev) <= 0) return { ok:false, msg:'存档码里没有有效进度' };
+    return { ok:true, save:o, bag:numOf(o.bag), rev:numOf(o.rev), at:numOf(o.updatedAt) };
+  }
   /* ===== 公开资料：登录后把昵称/便灵/战力/最高分/爬塔层推上去，别人点名字能看 ===== */
   var profileAt = 0;
   function profileSoon(force) {
@@ -12924,6 +12961,80 @@
         });
       };
     }
+    /* .120 存档码导出 / 导入：玩家自主备份，导入先备份当前档、二次确认后覆盖 */
+    var se = $('saveExport');
+    if (se && !se._bound) {
+      se._bound = true;
+      se.onclick = function () {
+        var code = exportSaveCode();
+        var done = function (ok) {
+          toast(ok ? '存档码已复制 · 存到备忘录，换设备时粘贴恢复' : '存档码已生成，请手动全选复制');
+          /* 复制失败时把码显示在弹框里，不让玩家对着按钮干瞪眼 */
+          if (!ok && typeof window.prompt === 'function') window.prompt('请复制下面这串存档码：', code);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+          navigator.clipboard.writeText(code).then(function () { done(true); }, function () { done(false); });
+        } else done(false);
+      };
+    }
+    var sio = $('saveImportOpen');
+    if (sio && !sio._bound) {
+      sio._bound = true;
+      sio.onclick = function () {
+        var box = $('saveImportBox');
+        if (!box) return;
+        box.hidden = !box.hidden;
+        if (!box.hidden) { $('saveImportText').value = ''; $('saveImportText').focus(); }
+      };
+    }
+    /* .120 撤销上次导入：回到导入前的备份，且不自动推云 */
+    var sr = $('saveRollback');
+    if (sr && !sr._bound) {
+      sr._bound = true;
+      sr.onclick = function () {
+        var txt;
+        try { txt = localStorage.getItem(SAVE_BACKUP_KEY); } catch (e) {}
+        if (!txt) return toast('没有可撤销的备份');
+        var bak;
+        try { bak = JSON.parse(txt); } catch (e) { return toast('备份已损坏，无法撤销'); }
+        askConfirm('撤销导入', '将恢复到<b>导入之前</b>的进度（' + fmt(numOf(bak.bag)) + ' 坨）。<br>导入进来的这份会被丢弃，确认继续？').then(function (yes) {
+          if (!yes) return;
+          if (applyRemoteSave(bak, '已撤销导入 · 恢复到导入前进度')) {
+            try { localStorage.removeItem(SAVE_BACKUP_KEY); } catch (e) {}
+            sr.hidden = true;
+          }
+        });
+      };
+      try { sr.hidden = !localStorage.getItem(SAVE_BACKUP_KEY); } catch (e) { sr.hidden = true; }
+    }
+    var sic = $('saveImportCancel');
+    if (sic && !sic._bound) {
+      sic._bound = true;
+      sic.onclick = function () { var b = $('saveImportBox'); if (b) b.hidden = true; };
+    }
+    var sd = $('saveImportDo');
+    if (sd && !sd._bound) {
+      sd._bound = true;
+      sd.onclick = function () {
+        var ta = $('saveImportText');
+        var res = importSaveCode(ta ? ta.value : '');
+        if (!res.ok) return toast(res.msg);
+        var msg = '存档码累计 <b>' + fmt(res.bag) + '</b> 坨 · rev ' + res.rev + '<br>' +
+          '当前进度 <b>' + fmt(bag) + '</b> 坨 · rev ' + saveRev + '<br><br>' +
+          '当前进度会自动备份，导入后仍可找回。确认覆盖？';
+        askConfirm('导入存档码', msg).then(function (yes) {
+          if (!yes) return toast('已取消，当前进度没有改动');
+          try { localStorage.setItem(SAVE_BACKUP_KEY, JSON.stringify(buildSaveObj())); }
+          catch (e) { return toast('备份失败，已取消导入'); }
+          var ok = applyRemoteSave(res.save, '存档码导入成功 · 当前进度已备份');
+          if (ok) {
+            $('saveImportBox').hidden = true; ta.value = '';
+            if ($('saveRollback')) $('saveRollback').hidden = false;
+          }
+          else toast('导入失败，当前进度未改动');
+        });
+      };
+    }
     renderSyncState();
   }
   function isAdmin() {
@@ -13213,7 +13324,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.9.119';
+  var LS_VER = '2026.12.9.120';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {

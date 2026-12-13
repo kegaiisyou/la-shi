@@ -159,6 +159,8 @@ test('样式区分回归卡与限时卡', () => {
   assert.ok(html.includes('.task-card.time-gift.wait, .task-card.time-gift.got'), '缺限时未开放态样式');
 });
 
-test('版本号推进到 .119', () => {
-  assert.ok(code.includes("var LS_VER = '2026.12.9.119'"), 'game.js 版本号未推进');
+test('版本号不低于 .119 基线', () => {
+  const m = code.match(/var LS_VER = '2026\.12\.9\.(\d+)'/);
+  assert.ok(m, 'game.js 缺版本号定义');
+  assert.ok(Number(m[1]) >= 119, '版本号不得回退到 .119 之前');
 });

@@ -948,3 +948,12 @@
 - **自评修掉**：两卡计入 `taskReadyCountForCat('daily')` 后，侧栏角标会亮，但「领取全部」原本只领日常任务，会出现「角标 N 个、点了只领 1 个」。改为 `claimAllTasks('daily')` 一并领取回归与开放中的限时补给，文案改「N 项每日奖励」并补契约测试。
 - **验证**：新增 `tests/retention-gift.test.mjs` 11 项（vm 真跑分档/资格只升不降/时间窗三态，静态核对 mergeSave 与一键领取）；`conservation.test.mjs` 的 mergeSave 沙箱补 `returnTierById` 桩。全量 **318/318** 全绿。**本轮无真机探针**：本机 browser-use CLI 未安装，已在交接文档 6.24 写明三项检查重点（时间窗跨点、离线模拟回归卡、领后刷新角标残留）。
 - 发版 `./release.sh 2026.12.9.119` 主体 6/6 成功，线上 HTTP 200、脚本 887506 字节，`version.js` 返回 `.119`，本地=远端 `38a64fc`；`[4/6]` 数据库版本同步仍受失效 `sbp_` token 阻塞（401），`ls_meta.version` 保持 `.113`，静态 8/8 OK、数据库项 FAIL（第 1 节 SQL 可补）。收尾 push 曾报 HTTP 520，远端核对 HEAD 一致（响应回传断连，提交实际已上去）。
+
+## 2026.12.9.120 — 存档导出 / 导入码与撤销
+
+- **定位**：`.115` L0–L2 防住静默归零，本轮补玩家可自控的一层兜底（Cookie Clicker 式）。零外部依赖、不动云存档协议。
+- **导出（`game.js`）**：`exportSaveCode()` 把 `buildSaveObj()` 完整存档先 `unescape(encodeURIComponent(json))` 转 UTF-8 再 `btoa`（直接 btoa 中文会抛错），生成 `LS1.<FNV1a 校验和>.<base64>`。设置面板新增「导出并复制」，`navigator.clipboard` 不可用时降级 `prompt` 展示文本。
+- **导入（`game.js`）**：`importSaveCode()` 校验前缀 / 2MB 上限 / 校验和（防复制漏半截）/ base64 / JSON / 非空进度，再走 `migrateSave → selfHealSave` 自愈。确认用项目内 `askConfirm()`——`cloud-conflict.test.mjs` 有硬约束：存档类确认禁用原生 `window.confirm`（踩坑：初版用了原生 confirm，被该测试拦下）。
+- **撤销（自评补强）**：导入前把当前完整档写独立 key `ls_save_backup_v1`；成功后显示「撤销上次导入」，确认后 `applyRemoteSave(bak)` 回滚并删除备份（只留一份，防无限反复回滚）。按钮 `hidden` 随备份存在状态刷新。
+- **不主动推云**：导入后不调用 `cloudSaveNow/cloudPush`，避免把可能更旧的本地导入档灌进云端正式档；由玩家自行点「立即同步」。
+- **验证**：新增 `tests/save-code.test.mjs` 10 项（vm 用 Node 全局 btoa/atob 真跑往返含中文、各类损坏输入拒绝、自愈管线、确认框/备份约束、撤销回滚）；把 `.119` 写死版本号断言改成「不低于基线」。全量 **328/328** 全绿。**本轮无真机探针**：剪贴板非 HTTPS 降级、窄屏导入框排布待交接后复核，见交接文档 6.25。
