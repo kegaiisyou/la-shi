@@ -169,17 +169,46 @@ python3 -m http.server 8080
 | 本地 git | 干净，本地 = 远端 `2db4798`（`.116` 发版提交） |
 | 数据库版本指针 | ⚠️ 待补 | `ls_meta.version=.113`，见下方修复方式 |
 
-**修复方式（二选一，均不影响线上玩法）**：
-1. 在 Supabase Dashboard → Account → Access Tokens 重新生成 `sbp_` token，更新 `~/Documents/MyVault/拉屎大作战-Supabase凭证.md` 里的 Access Token，然后 `./scripts/sync-version-meta.sh` 一键补齐（推荐，后续发版不再卡）。
-2. 在 Supabase SQL Editor 执行以下 SQL，再重跑 `./scripts/check-consistency.sh`：
-
-```sql
-insert into public.ls_meta (key, value, updated_at)
-values ('version', '{"v":"2026.12.9.116","main":"/main.2026.12.9.116.html"}', now())
-on conflict (key) do update set value = excluded.value, updated_at = now();
-```
+**修复方式**：详见下方「如何获取写入凭证（三条路径，照着点）」——只补本次版本走 SQL Editor、换 `sbp_` token、或配 `service_role` 一劳永逸，三条路径任选，均不影响线上玩法。
 
 已排除的无效路径：anon/publishable key 写 `ls_meta` 返回 `42501 permission denied`（RLS 正常）；`db.<ref>.supabase.co:5432` 直连 DNS 解析失败，本机无 service_role key。
+
+### 如何获取写入凭证（三条路径，照着点）
+
+> 背景：`ls_meta` 的 RLS 只给客户端 `select`，写入必须走「数据库 SQL Editor」或「带写权限的 key」。本机自 `.114` 起的 `sbp_` token 已失效，所以每次发版 `[4/6]` 都报 `Invalid access token`。下面三条路径任选其一，**前提都是：登录的 Supabase 账号必须是项目 `onzuouiehptrgpzsdsrt` 的成员 / 所有者**，否则拿到的 token 也会 403。
+
+**路径 A — 只补这一次版本（最省事，不用 token）**
+
+1. 浏览器打开 `https://supabase.com/dashboard`，登录 → 左侧选项目 `la-shi-d9g35yrnaef3ef5b9`（ref `onzuouiehptrgpzsdsrt`）。
+2. 左侧 **SQL Editor** → **+ New query**。
+3. 粘贴下面 SQL（版本号取当前 `version.json`，本例 `.121`；`value` 是 **text** 字段，**不要**写 `::jsonb`）：
+   ```sql
+   insert into public.ls_meta (key, value, updated_at)
+   values ('version', '{"v":"2026.12.9.121","main":"/main.2026.12.9.121.html"}', now())
+   on conflict (key) do update set value = excluded.value, updated_at = now();
+   ```
+4. 点 **Run**，看到 `Success. No rows returned` 即写入成功。
+5. 回来跑 `./scripts/check-consistency.sh`，数据库项应从 `FAIL` 变 `PASS`。
+
+> 更保险：直接复制 `./scripts/sync-version-meta.sh` 在无密钥时打印的那段 SQL——它永远按当前 `version.json` 生成，不会过时。
+
+**路径 B — 换 `sbp_` token（推荐长期，之后发版不再卡）**
+
+1. 打开 `https://supabase.com/dashboard/account/tokens`（或控制台左上角头像 → **Account settings** → **Access Tokens**）。
+2. 点 **Generate new token**，名字随意（如 `ls-game-release`），生成后**立刻复制**——`sbp_...` 只完整显示这一次。
+3. 编辑本机 `~/Documents/MyVault/拉屎大作战-Supabase凭证.md`，用新串**替换旧的** `sbp_...`（脚本用正则 `sbp_[A-Za-z0-9]+` 抓第一个匹配，别留两份）。
+4. 跑 `./scripts/sync-version-meta.sh`：脚本自动读该文件 → 走 Management API 写入 → 用 anon key 读回校验，全对即 OK。
+
+**路径 C — 配 `service_role` key（一劳永逸，每次发版全自动）**
+
+1. 控制台 → 项目 → **Settings → API → Project API keys** → 复制 `service_role` 行的 **secret**（注意不是 `anon` / `publishable`）。
+2. 本机 shell（**只放这里，绝不写进仓库、`config.v3.js` 或前端**）：
+   ```bash
+   export SUPABASE_SERVICE_ROLE_KEY='<service_role key>'
+   ```
+3. 之后 `release.sh` 的 `[4/6]` 直接用 REST 写 `ls_meta` 并读回校验，无需再管 token。想永久生效就把这行加进 `~/.bashrc` / `~/.bash_profile`。
+
+**如何判断走哪条**：只补当前版本 → 路径 A；后面要做 L3/L4、需要频繁改库 → 路径 C；只想要「脚本能自动同步」又不想碰 service_role → 路径 B。
 
 ### 数据库版本元数据
 
