@@ -2,7 +2,7 @@
 
 > 版本：`2026.12.9.122`
 > 更新时间：2026-12-14
-> 文档状态：**本地 / 线上 / 数据库三方一致**（`2026-12-14` 经 Supabase Dashboard SQL Editor 补写，`ls_meta.version` 已由 service_role 自动同步至 `.122`，`check-consistency.sh` 报 `PASS 三方一致`；`docs/release-log.md` 记录 `.89`~`.122` 的逐版改动）
+> 文档状态：**本地 / 线上 / 数据库三方一致**（`2026-12-14` 经 Supabase Dashboard SQL Editor 补写，`ls_meta.version` 已由 service_role 自动同步至 `.122`，`check-consistency.sh` 报 `PASS 三方一致`；`docs/release-log.md` 记录 `.89`~`.122` 的逐版改动）。⚠️ 同日给 `check-consistency.sh` 加了「工作区源码 vs 版本化文件」提示段：B 方案源码已改但未发版，脚本现会额外输出 `INFO 工作区有 4 个源码文件尚未发版`，避免把「版本化文件与线上一致」误读成「线上已是最新代码」。
 > 适用对象：接手本项目开发的下一位 AI / 开发者
 > 本文是当前最新交接入口。旧 `HANDOFF.md` 与 `docs/vault/` 六篇已于 2026-12-13 归档至 `docs/archive/`（停在 `.59~.84`），仅作历史追溯，不要直接当现状。
 
@@ -27,6 +27,8 @@
 **结论：代码 / 美术 / 静态版本 / 数据库四条线全部一致（`PASS 三方一致`）；剩下的问题是产品体验与技术债（见第 13 节）。**
 
 ### 0.0 近期变更（截至 `2026.12.9.122`，另有未发版工作区增量）
+
+- **系统体检 + 工具链盲区修复（2026-12-14，未发版）**：用户问「先看看还有没有别的要优化」。线上 iPhone Safari 冒烟 `smoke-live.mjs` PASS（真实新档 0 错误、挤便便 3→7/1,280、冲水归零）；补上 `.117` 遗留的窄屏真机验证缺口（新增 `scripts/probe-narrow-ui.mjs`，320/340/375/390px 共 17/17 PASS）；扫描 `game.js` 的 `JSON.parse`/`setInterval`/监听器绑定，确认存档读取、时间礼包、待推队列均有 try/catch，账号监听有 `curSyncUser` 守卫，聊天轮询有 `clearInterval` 与 `document.hidden` 判断，**未发现新的致命 bug**。抓到一个真盲区：`check-consistency.sh` 只比「版本化文件 vs 线上」，源码已改但未发版时仍报 PASS → 新增「工作区源码 vs 版本化文件」段，输出 `INFO 工作区有 N 个源码文件尚未发版`（只提示不算 FAIL），新增 `tests/consistency-guard.test.mjs` 2 项，全量 **357/357** 绿。
 
 - **TapTap 一键登录（B 方案）前端 + 云函数源码落地（工作区增量，未发版）**：用户在大白话版三方案里选了 **B**。官方 `code2Session` 硬约束（`GET https://cloud-miniapp.tapapis.cn/auth/v1/jscode2session`，参数 `appid/secret/js_code/grant_type`，`session_key` 绝不下发前端）决定了必须有服务端。已实现：`config.v3.js` 增 `TAPTAP_LOGIN.ENDPOINT`（留空即按钮不显示，网页版零影响）、`game.html` 隐藏按钮、`game.js` 的 `tapLoginAvailable/tapLoginCode/tapLoginStart/tapLoginAfter`（只在 TapTap 容器显示、防连点锁、与账号密码登录同款收尾）、`cloud.v5.js` 的 `acceptExternalLogin`（复用 `finishLogin`，`remember=false` 不写 `ls_cred`）与 `anonToken`、`supabase/functions/taptap-login/index.ts`（零外部依赖，验 JWT 取 uid → 换 openid → sha256 推导账号名 → 建/绑 `anon_uid` → 返回现有 `me` 格式；不抢绑已有账号）。新增 `tests/taptap-login.test.mjs` 10 项、`scripts/probe-taptap-login.mjs` 真机探针 **8/8 PASS**，全量 **355/355** 绿。`docs/taptap/TapTap一键登录-部署清单.md` 给出用户需做的 4 步（拿 MiniApp ID/密钥 → 部署云函数 → 填 5 个环境变量 → 填 ENDPOINT 并发版重传包体）。**故意未发版**：等用户填 ENDPOINT 时一起发版，避免白传一次包体。
 
@@ -731,7 +733,7 @@ python3 -m http.server 8080
 - **侧栏角标**：`buildRail()` 的 task 按钮输出 `<i class="rail-src k-weekly|k-ach">周|成</i>` + `title="任务 · 周常 N 个可领 / 成就 M 个可领"`；`railSourceBadge()` 抽成独立函数，`updateRailTaskCount()` 末尾调用，领奖后刷新时不会残留旧角标。`game.html` 加 `.rail-src` 两种配色与 340px 窄屏 `right:0` 避让。
 - **智能落地**：`openMenu()` 记录 `prevPanel`，仅当 `p.id === 'task' && prevPanel !== 'task' && (tutDone || tutReplay)` 时用 `taskReadyFocus().id` 覆盖 `taskCat`，并延迟 380ms toast「周常活动 · 2 个奖励可领」。三个约束缺一不可：引导期间必须落到签到页；`refreshRail()` 在 overlay 打开时反复调 `openMenu(curPanel)`，若不查 `prevPanel` 会把玩家手动切换的页签拽回去；toast 错开面板渲染。
 - **长线一次性提示**：新增 `LS_SYS_TIP='ls_sys_tip_v1'`（本机 localStorage，**不进云存档**，因为它只是 UI 引导不是游戏进度）、`sysTipOnce(id,text)`（seen 判定 + 写盘 + 延迟 1100ms toast）、`SYS_TIPS` 五条：tower 机制怪与克制药水、bag 自动用药、equip 多余装备分解、task 三个页签入口、queue 组队行可跳回房间。`openMenu()` 末尾只在 `tutDone && !tutReplay` 时调用 `sysTipFor(p.id)`，避免与新手引导和面板自身 toast 叠屏。
-- **验证边界**：`tests/onboarding-visibility.test.mjs` 7 项，其中 `taskReadySources` 与 `sysTipOnce` 用 `vm` 真实执行（不是只查源码字符串），其余查渲染分支与样式；全量 **301/301** 绿。`check-consistency.sh` 静态 8/8 OK，数据库项仍因 token 失效 FAIL。**本轮没有真机探针**：本机 `browser-use` CLI 未安装（已试 `browser-use doctor` → command not found），所以角标的实际排布与 toast 时序未做真机确认；接手者若有浏览器环境，重点看窄屏 320/340px 下 `.rail-src` 是否与 `.rail-count` 重叠、以及进入任务中心时两条 toast 是否叠屏。
+- **验证边界**：`tests/onboarding-visibility.test.mjs` 7 项，其中 `taskReadySources` 与 `sysTipOnce` 用 `vm` 真实执行（不是只查源码字符串），其余查渲染分支与样式；全量 **301/301** 绿。`check-consistency.sh` 静态 8/8 OK，数据库项仍因 token 失效 FAIL。**本轮没有真机探针**：本机 `browser-use` CLI 未安装（已试 `browser-use doctor` → command not found），所以角标的实际排布与 toast 时序未做真机确认；接手者若有浏览器环境，重点看窄屏 320/340px 下 `.rail-src` 是否与 `.rail-count` 重叠、以及进入任务中心时两条 toast 是否叠屏。**已于 2026-12-14 补验**：`scripts/probe-narrow-ui.mjs`（Playwright + 系统 Edge）在 320/340/375/390px 四档打开真实面板后实测，角标互不重叠且不越按钮右边界、toast 三行不叠屏且在视口内、关键元素无横向溢出，17/17 PASS。注意 `#menuRail` 在 `#menuOverlay` 内，未打开面板时整层 `display:none`、`getBoundingClientRect()` 全 0 是正常态，探针必须先点开面板再测几何。
 - **未做**：没有给「看视频领奖」加侧栏常亮角标（刻意）；没有把长线提示写进云存档（跨设备会各提示一次，可接受）；没有做限时/节庆活动、回归奖励、收集进度可视化（第 13 节第 3/4/5 条，仍为可选增强）。
 
 ### 6.23 收集进度可视化：图鉴「下一件从哪来」（`.118`）

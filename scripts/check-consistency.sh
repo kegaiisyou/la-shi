@@ -32,6 +32,28 @@ for f in "game.$VER.js" "main.$VER.html" "cloud.$VER.js" "config.$VER.js" versio
   fi
 done
 
+echo "== 工作区源码 vs 版本化文件 =="
+# 只比「本地 / 线上 / 数据库」会漏掉「源码已改但没发版」：版本化文件与线上一致时
+# 仍会报 PASS，接手者容易误以为线上已是最新代码。这里单独提示，不算失败。
+PENDING=0
+for pair in "game.js:game.$VER.js" "cloud.v5.js:cloud.$VER.js" "config.v3.js:config.$VER.js" "game.html:main.$VER.html"; do
+  src="${pair%%:*}"; ver_file="${pair##*:}"
+  printf "%-28s " "$src"
+  if [ ! -f "$ver_file" ]; then
+    echo "未生成 $ver_file"
+    PENDING=$((PENDING+1))
+    continue
+  fi
+  s="$(sha256sum "$src" | cut -d' ' -f1)"
+  v="$(sha256sum "$ver_file" | cut -d' ' -f1)"
+  if [ "$s" = "$v" ]; then
+    echo "OK 已发版"
+  else
+    echo "有未发版改动（线上仍是 $VER 旧内容）"
+    PENDING=$((PENDING+1))
+  fi
+done
+
 echo "== 数据库版本 =="
 python3 - "$VER" <<'PY' || FAIL=1
 import json,re,sys,urllib.request
@@ -82,6 +104,9 @@ fi
 echo
 if [ "$FAIL" -eq 0 ]; then
   echo "PASS 本地 / 线上 / 数据库三方一致"
+  if [ "$PENDING" -gt 0 ]; then
+    echo "INFO 工作区有 $PENDING 个源码文件尚未发版；发版后线上才会更新"
+  fi
 else
   echo "FAIL 存在不一致，见上方标记"
   exit 1
