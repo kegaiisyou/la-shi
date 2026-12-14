@@ -21,3 +21,9 @@ assets/generated/
 # TapTap H5 小游戏包体构建产物（由 scripts/build-taptap-h5.sh 生成）
 taptap-build/
 taptap-h5-*.zip
+
+# TapTap 提审素材（图标源图 + 脚本截取的真实玩法截图，本地生成不入库）
+assets/icon-source/
+assets/taptap-icon-512.png
+assets/taptap-icon-512.jpg
+assets/taptap-shots/
