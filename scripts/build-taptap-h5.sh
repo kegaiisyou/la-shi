@@ -44,7 +44,18 @@ allrel = ['index.html'] + sorted(set(static + art))
 for p in allrel:
     dst = os.path.join(root, p.replace('/', os.sep))
     os.makedirs(os.path.dirname(dst), exist_ok=True)
-    if p != 'index.html': shutil.copyfile(p, dst)
+    if p == 'index.html': continue
+    # TapTap 包是单页直出、游戏即顶层，不需要短地址/CloudBase 的凭据桥接 iframe。
+    # 保留它会在 TapTap 容器内跨域加载 kegaiisyou.github.io 并把凭据 postMessage 出去，
+    # 既有隐私合规风险，也可能被审核判为"偷偷访问外部站点"。只改包体副本，线上源码不动。
+    if re.match(r'^cloud\..*\.js$', os.path.basename(p)):
+        src = io.open(p, encoding='utf-8', newline='').read()
+        marker = 'installBridge();'
+        assert marker in src, 'cloud js 未找到 installBridge(); 调用，构建中止（检查源码是否改版）'
+        src = src.replace(marker, '/* tapbuild: credential bridge disabled */', 1)
+        io.open(dst, 'w', encoding='utf-8', newline='').write(src)
+    else:
+        shutil.copyfile(p, dst)
 
 with zipfile.ZipFile(zipname, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as z:
     for p in allrel:

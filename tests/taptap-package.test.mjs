@@ -49,6 +49,13 @@ test('上传提示含竖屏选择（TapTap 包体硬要求）', () => {
   assert.ok(sh.includes('竖屏'), '缺竖屏提示');
 });
 
+test('包体内禁用凭据桥接 iframe，避免容器内跨域取外部站点/凭据出域', () => {
+  assert.ok(sh.includes("re.match(r'^cloud\\..*\\.js$'"), '未定位到包体内的 cloud js');
+  assert.ok(sh.includes("marker = 'installBridge();'"), '未定位 installBridge 调用点');
+  assert.ok(sh.includes('tapbuild: credential bridge disabled'), '未把桥接调用替换为注释');
+  assert.ok(sh.includes('assert marker in src'), '调用点变化时应构建失败，而不是静默跳过');
+});
+
 test('构建脚本可执行且当前版本产物已生成', () => {
   assert.ok(existsSync(path.join(root, 'scripts/build-taptap-h5.sh')), '脚本缺失');
   assert.ok(existsSync(path.join(root, 'main.' + ver + '.html')), '当前版本主页面缺失');
