@@ -39,20 +39,29 @@ echo "[sync-meta] 目标版本 $VER ($MAIN)"
 # 任何 AI / 脚本在本机运行时，只要没有显式 export 密钥，就自动从这里读取。
 # 凭证文件：~/Documents/MyVault/拉屎大作战-Supabase凭证.md
 if [ -z "${SUPABASE_SERVICE_ROLE_KEY:-}" ] && [ -z "${SUPABASE_ACCESS_TOKEN:-}" ]; then
-  TOKEN_FROM_VAULT="$(python3 - <<'PY'
+  read -r SR_KEY_FROM_VAULT TOKEN_FROM_VAULT <<EOF
+$(python3 - <<'PY'
 import os, re
 p = os.path.join(os.path.expanduser('~'), 'Documents', 'MyVault', '拉屎大作战-Supabase凭证.md')
 try:
     t = open(p, encoding='utf-8', errors='replace').read()
-    m = re.search('sbp_[A-Za-z0-9]+', t)
-    print(m.group(0) if m else '')
 except Exception:
-    print('')
+    t = ''
+# 新版项目用 sb_secret_...，旧版项目用 eyJ.../service_role 字样；两者都不会过期。
+sr = re.search(r'sb_secret_[A-Za-z0-9_-]+', t)
+if not sr:
+    sr = re.search(r'service_role[^\n]*?\beyJ[A-Za-z0-9._-]+', t)
+pat = re.search(r'sbp_[A-Za-z0-9]+', t)
+print((sr.group(0) if sr else ''), (pat.group(0) if pat else ''))
 PY
-)"
-  if [ -n "$TOKEN_FROM_VAULT" ]; then
+)
+EOF
+  if [ -n "$SR_KEY_FROM_VAULT" ]; then
+    export SUPABASE_SERVICE_ROLE_KEY="$SR_KEY_FROM_VAULT"
+    echo "[sync-meta] 已从本机凭证文件读取 service_role key（不打印，长期有效）"
+  elif [ -n "$TOKEN_FROM_VAULT" ]; then
     export SUPABASE_ACCESS_TOKEN="$TOKEN_FROM_VAULT"
-    echo "[sync-meta] 已从本机 Obsidian 凭证文件读取 Access Token（不打印）"
+    echo "[sync-meta] 已从本机凭证文件读取 Access Token（不打印）"
   fi
 fi
 
