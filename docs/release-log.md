@@ -5,8 +5,8 @@
 
 ## 关键地址（当前生效）
 - 游戏短地址：`https://kegaiisyou.github.io/la-shi/`
-- 游戏本体（当前线上）：`https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.9.121.html`
-- **当前线上版本：v2026.12.9.121**（以线上 `version.json` 为准）
+- 游戏本体（当前线上）：`https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.9.122.html`
+- **当前线上版本：v2026.12.9.122**（以线上 `version.json` 为准）
 - 交接文档：`docs/AI-交接文档.md`（当前状态、接口、发版、技术债）
 - 后端：Supabase（ref `onzuouiehptrgpzsdsrt`，新加坡区域）；静态托管仍在 CloudBase
 - 豆包笔记体系：本仓库 `docs/vault/`（总览/版本/联机/数据/踩坑/待办 六篇，仅历史参考，已落后于 `.86`）
@@ -1010,3 +1010,15 @@
 - **变现落地清单**：新增 `docs/变现落地清单.md`，基于 12.3 / 12.4.1 查证结论，把两条变现路径拆成可照办步骤。推荐先走 B（TapTap，无 UV 门槛/免广告位 ID）：账号侧 5 步（认证→财务→建游戏→传包→申请广告变现+提审）只能用户本人操作；代码侧 `.114` 已就绪。A（微信流量主）卡在 UV>500，拿到 4 个 ID 后 AI 填配置并发版。
 - **包体验证**：实跑 `./scripts/build-taptap-h5.sh` 产出 `taptap-h5-2026.12.9.121.zip`（457 文件 / 20.4MB / 顶层仅 `game/` / 入口 `game/index.html`），产物被 gitignore、不进仓库。
 - **TapTap 提审加固（git `3554302`，无版本变动）**：自查发现 `cloud.<VER>.js` 的凭据桥接 `installBridge()` 在 TapTap 单页直出容器内仍会建 iframe 指向 `kegaiisyou.github.io` 并把凭据 postMessage 出去（隐私合规 + 「偷偷跨域」审核风险）；线上 H5 需要该桥接、不能动源码。改为在构建脚本里对**包体副本**的 cloud js 做字符串替换关掉调用（`assert` 防源码改版静默跳过），重新出包验证通过。广告逻辑核实 tap 优先、演示仅降级、审核看不到假广告。`tests/taptap-package.test.mjs` 加 1 条锁定加固，全量 **338/338** 绿。包体可直接上传提审。
+
+## 2026.12.9.122 — 激励视频启动预热 + 双端差异/登录方案评估
+- 起因：用户上线后反馈「广告的打开感觉有点卡顿」，同时追问「服务器跟网页版一样没区别吗」「可以设置用 TapTap 注册登录吗，哪种方式更好」「是否还有 bug」。
+- **双端事实核对**：TapTap 包体 `game/index.html` 即 `main.<VER>.html` 原样拷入，包体 `config.<VER>.js` 与线上同一 Supabase 项目/anon key → **后端同一套、代码同一份**。真实差异 4 条：① 域名不同 → localStorage 按域隔离，**游客存档互不互通**；② TapTap 容器注入 `tap` 全局才有真实激励视频，普通浏览器降级演示；③ 包体禁用 `installBridge()` 凭据桥接（线上源码不动）；④ iOS 内置网页 localStorage 写入受限。官方形态划分：本项目是 **H5 游戏**（`minigameapidoc`），不是 Tap 小游戏(WebGL) 也不是 APK，不能套错文档。
+- **广告卡顿根因**：原 `rewardAdPlay` 只在点击时才经 `rewardAdFor → tapRewardAdFor` 创建单例，而官方「实例创建后会自动拉取广告素材」；创建后立刻 `show()` → reject → 才 `load()` → 再 `show()`。等待期无 UI 反馈，玩家易连点，触发官方错误码 `2004`/`2005`（频控或重复调用）；且 `onError` 每次播放重复注册、从不 `offError`，单例下监听器累积。
+- **修复**：新增 `rewardAdWarmup()` 在启动区创建单例触发自动拉素材（刻意不主动 `load()` 避免重复调用）；`tapRewardAdFor` 常驻绑一次 `onLoad` 置 `tapAdReady`；`rewardAdPlay` 分流为「就绪直接 `show()`」/「未就绪 `toast('广告加载中，稍等一下…')` + `load()` 后再 show」；新增 `rewardAdBusy` 锁（close/fail 统一释放）挡连点；`onError` 改具名 `errorHandler` + `offError` 解绑，错误时清就绪态并收敛为明确提示。
+- **验证**：新增 `tests/reward-ad-preload.test.mjs` 7 项，全量 **345/345** 绿。新增 `scripts/probe-ad-preload.mjs`（本地静态服务 + 注入 mock `tap` + Playwright/Edge）**9/9 PASS**：启动只 create 1 次且不主动 load、素材就绪点击即播（现场 load 0 次）、连点被锁、看完发奖并解绑、结算后可播下一条、onError 后解绑、0 个未预期错误。唯一环境项是本地探针服务缺 `favicon.ico` 的 404。
+- **顺手修真 bug**：`index.html` 本地与 CloudBase 线上 DIFF（上次 favicon 修复只 commit+push，GitHub Pages 自动生效但没部署 CloudBase 上的 `index.html`）。本次 `release.sh` 会部署 `index.html`，`check-consistency.sh` **PASS 三方一致**（静态 8/8 + 数据库）。
+- **线上冒烟** `smoke-live.mjs`：真实新档 0 错误 / 0 网络异常，挤便便 `3 → 7 / 1,280`、冲水归零，frame 已是 `main.2026.12.9.122.html`；403 仍是演示态假账号「试玩员」触发的 RLS 预期拒绝。
+- **新增** `docs/taptap/线上双端差异与登录方案评估.md`：官方 `tap.login()` → **开发者服务端** `code2Session` 换 openid/unionid/session_key（`session_key` 不能下发前端、code 一次性、`tap.checkSession()` 验时效）是硬约束，纯前端做不了 TapTap 登录。对比 A 完整替换（推翻已验证的存档链路、双端双份维护，不建议）/ B 新增第三种登录方式（openid 映射现有 `ls_users`，存档链路一行不动，推荐中期）/ C 注册后置（零依赖立即可做，解决首屏劝退与 iOS 丢档），建议 **先 C 再 B、不做 A**；给出 B 的落地骨架与需用户开通游戏服务的前置，并提醒平台云存档与 Supabase 云存档必须二选一、别让两套 rev 打架。
+- 发版 `./release.sh 2026.12.9.122`：主体 6/6 成功（含 `[4/6]` service_role 自动同步 `ls_meta.version` 至 `.122`），线上 `main.2026.12.9.122.html` HTTP 200、脚本 904938 字节；收尾 push 遇 `curl 56 schannel` 断连，用 `git -c http.version=HTTP/1.1 push` 补推 `4da3b61`，本地=远端。
+- `./scripts/build-taptap-h5.sh` 重出 `taptap-h5-2026.12.9.122.zip`（457 文件 / 20.4MB / 顶层仅 `game/`），包体内 `game.2026.12.9.122.js` 已含 `rewardAdWarmup`。**需用户在开发者中心重新上传 H5 包体，修复才会在 TapTap 端生效。**
