@@ -1,93 +1,91 @@
 # -*- coding: utf-8 -*-
 """生成 TapTap 1:1 宣传图：1440x1440（竖版实机录屏的视频封面）。
 
-平台要求（版本发布页提示）：
-  - 竖版游戏实机录屏需额外上传一张 1:1 宣传图
+重要：后台实际已上传的 16:9 宣传图是【插画版】（艺术字标题 + 角色群 +
+浅黄绿背景），不是实机截图。按平台「不同尺寸宣传图核心视觉元素应保持一致」
+的要求，1:1 必须沿用同一张插画，不能换成实机截图构图。
+
+平台要求：
   - 图中只能有游戏标题，不得出现标题以外的宣传性文字
   - 不得出现游戏图标
   - 高清精美，不得直接使用游戏截图或简单拼贴
   - 与 16:9 宣传图核心视觉元素保持一致
   - 仅 JPG/PNG，<4MB，尺寸不低于 1440x1440
 
-做法：与 scripts/make-taptap-promo.py 完全相同的视觉语言——
-  同一张实机主界面截图放大居中为绝对主体、同图模糊铺底压暗做氛围、
-  白边圆角 + 投影、底部标题条只放「便便放置物语」。
-仅画布改为 1440x1440，前景高度随画布增高，其余参数（模糊半径/压暗/
-白边/圆角/阴影/字体/字号/标题条配色）与 16:9 版逐项对齐。
+做法：以同一张 1920x1080 插画为唯一素材，做「中央清晰 + 四周柔和虚化」的
+方形延展——中央层完整保留标题与全部角色（不裁切、不缩放变形），上下用
+同一张图的放大模糊版铺底并羽化融合，再点缀从原图抠出的星星。整体是一张
+连续的方形海报，没有框中框、没有多图平铺拼接。
+
+源图：assets/promo-src/promo-16x9-source.jpg（后台已上传的 16:9 件，入库保存）
+产出：assets/taptap-shots/submit/00-宣传图-1440x1440.png（提审素材，不入库）
 """
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 import os
 
-W, H = 1440, 1440
+W = H = 1440
+SRC = 'assets/promo-src/promo-16x9-source.jpg'
 OUT = 'assets/taptap-shots/submit/00-宣传图-1440x1440.png'
-FONT_BD = 'C:/Windows/Fonts/msyhbd.ttc'
-SHOT = 'assets/taptap-shots/submit/01-主界面.png'
+GREEN = (216, 231, 162)   # 原图背景主色，采样自四角
 
-# —— 以下参数与 16:9 版保持一致（改动需同步两个脚本）——
-BG_BLUR = 28
-BG_DARK_ALPHA = 0.35
-BG_DARK_RGB = '#3A2A18'
-FRAME_PAD = 12
-FRAME_RGB = '#FFFFFF'
-RADIUS = 30
-SHADOW_PAD = 20
-SHADOW_RGBA = (20, 12, 6, 150)
-SHADOW_BLUR = 26
-TITLE = '便便放置物语'
-TITLE_SIZE = 60
-TITLE_STRIP = (40, 26, 14, 175)
-TITLE_STRIP_H = 96
-TITLE_RGBA = (255, 250, 240, 255)
-# ————————————————————————————————————————
+src = Image.open(SRC).convert('RGB')
+assert src.size == (1920, 1080), '源图应为后台已上传的 1920x1080 插画，实际 %s' % (src.size,)
+os.makedirs(os.path.dirname(OUT), exist_ok=True)
 
-src = Image.open(SHOT).convert('RGB')
-sw, sh = src.size
+# 中央清晰层：等比缩放到满宽，完整保留标题与全部角色
+mh = round(W * src.height / src.width)  # 810
+mid = src.resize((W, mh), Image.LANCZOS)
+my = (H - mh) // 2
 
-# 背景：同图放大铺满 + 高斯模糊 + 压暗
-scale = max(W / sw, H / sh)
-bg = src.resize((int(sw * scale), int(sh * scale)), Image.LANCZOS)
+# 背景层：同一张图放大铺满 + 高斯模糊，与浅绿混合保持明亮氛围
+scale = max(W / src.width, H / src.height)
+bg = src.resize((int(src.width * scale), int(src.height * scale)), Image.LANCZOS)
 bx = (bg.width - W) // 2
 by = (bg.height - H) // 2
-bg = bg.crop((bx, by, bx + W, by + H)).filter(ImageFilter.GaussianBlur(BG_BLUR))
-bg = Image.blend(bg, Image.new('RGB', (W, H), BG_DARK_RGB), BG_DARK_ALPHA)
+bg = bg.crop((bx, by, bx + W, by + H)).filter(ImageFilter.GaussianBlur(48))
+bg = Image.blend(bg, Image.new('RGB', (W, H), GREEN), 0.26)
 canvas = bg.convert('RGBA')
 
-# 前景：同一张实机截图等比放大居中（方形画布更高，前景随之放大）
-fh = 1240
-fw = int(sw * fh / sh)
-fg = src.resize((fw, fh), Image.LANCZOS)
-fx = (W - fw) // 2
-fy = (H - fh) // 2 - 10
+# 中央层上下羽化，与模糊背景自然融合（避免硬接缝 / 框中框）
+feather = 90
+alpha = Image.new('L', (W, mh), 255)
+ad = ImageDraw.Draw(alpha)
+for y in range(feather):
+    v = int(255 * y / feather)
+    ad.line([(0, y), (W, y)], fill=v)
+    ad.line([(0, mh - 1 - y), (W, mh - 1 - y)], fill=v)
+mid.putalpha(alpha)
+canvas.alpha_composite(mid, (0, my))
 
-pad = SHADOW_PAD
-shadow = Image.new('RGBA', (fw + pad * 2, fh + pad * 2), (0, 0, 0, 0))
-ImageDraw.Draw(shadow).rounded_rectangle(
-    (pad, pad, pad + fw - 1, pad + fh - 1), radius=RADIUS + 6, fill=SHADOW_RGBA)
-shadow = shadow.filter(ImageFilter.GaussianBlur(SHADOW_BLUR))
-canvas.alpha_composite(shadow, (fx - pad, fy - pad))
+# 点缀：从原图抠出星星（颜色键去浅绿底），散落在上下虚化区
+def cut_star(cx, cy, half, size, opacity):
+    s = src.crop((cx - half, cy - half, cx + half, cy + half)).convert('RGBA')
+    px = s.load()
+    for yy in range(s.height):
+        for xx in range(s.width):
+            r, g, b = px[xx, yy][:3]
+            dist = abs(r - GREEN[0]) + abs(g - GREEN[1]) + abs(b - GREEN[2])
+            if dist < 55:
+                px[xx, yy] = (r, g, b, 0)
+            elif dist < 115:
+                px[xx, yy] = (r, g, b, int(255 * (dist - 55) / 60))
+    s = s.resize((size, size), Image.LANCZOS)
+    s.putalpha(s.getchannel('A').point(lambda a: int(a * opacity)))
+    return s
 
-frame = Image.new('RGB', (fw + FRAME_PAD, fh + FRAME_PAD), FRAME_RGB)
-fmask = Image.new('L', frame.size, 0)
-ImageDraw.Draw(fmask).rounded_rectangle(
-    (0, 0, frame.width - 1, frame.height - 1), radius=RADIUS + 6, fill=255)
-canvas.paste(frame, (fx - FRAME_PAD // 2, fy - FRAME_PAD // 2), fmask)
-gmask = Image.new('L', fg.size, 0)
-ImageDraw.Draw(gmask).rounded_rectangle((0, 0, fw - 1, fh - 1), radius=RADIUS, fill=255)
-canvas.paste(fg, (fx, fy), gmask)
-
-# 标题：唯一文字，叠在前景画面底部
-fb = ImageFont.truetype(FONT_BD, TITLE_SIZE)
-d = ImageDraw.Draw(canvas)
-tw = d.textlength(TITLE, font=fb)
-ty = fy + fh - 108
-strip = Image.new('RGBA', (fw, TITLE_STRIP_H), TITLE_STRIP)
-canvas.alpha_composite(strip, (fx, ty - 8))
-ImageDraw.Draw(canvas).text(
-    (fx + (fw - tw) // 2, ty + 8), TITLE, font=fb, fill=TITLE_RGBA)
+stars = [
+    (1102, 178, 82, 96, (270, 92, 0.62)),    # 大金星
+    (1653, 178, 82, 88, (1130, 168, 0.55)),  # 大金星
+    (1084, 320, 68, 70, (210, 1250, 0.50)),  # 蓝星
+    (1724, 320, 68, 78, (1170, 1290, 0.48)), # 蓝星
+]
+for cx, cy, half, size, (dx, dy, op) in stars:
+    st = cut_star(cx, cy, half, size, op)
+    canvas.alpha_composite(st, (dx, dy))
 
 canvas.convert('RGB').save(OUT)
 size = os.path.getsize(OUT)
-print('输出:', OUT, canvas.size, '%.2f MB' % (size / 1048576.0))
 assert canvas.size == (W, H)
 assert size < 4 * 1024 * 1024, '超过 4MB 上限'
-print('校验通过：1440x1440 PNG / <4MB')
+print('输出:', OUT, canvas.size, '%.2f MB' % (size / 1048576.0))
+print('校验通过：1440x1440 PNG / <4MB / 与 16:9 同一张源插画')
