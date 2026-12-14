@@ -5,8 +5,8 @@
 
 ## 关键地址（当前生效）
 - 游戏短地址：`https://kegaiisyou.github.io/la-shi/`
-- 游戏本体（当前线上）：`https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.9.102.html`
-- **当前线上版本：v2026.12.9.102**（以线上 `version.json` 为准）
+- 游戏本体（当前线上）：`https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.9.121.html`
+- **当前线上版本：v2026.12.9.121**（以线上 `version.json` 为准）
 - 交接文档：`docs/AI-交接文档.md`（当前状态、接口、发版、技术债）
 - 后端：Supabase（ref `onzuouiehptrgpzsdsrt`，新加坡区域）；静态托管仍在 CloudBase
 - 豆包笔记体系：本仓库 `docs/vault/`（总览/版本/联机/数据/踩坑/待办 六篇，仅历史参考，已落后于 `.86`）
