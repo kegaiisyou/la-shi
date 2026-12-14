@@ -107,18 +107,23 @@ console.log('[试玩] 网络异常:', [...new Set(netPlay)]);
 
 await browser.close();
 
-// 分级：favicon 404 无害；演示态注入的假账号触发 Supabase RLS 403 属预期拒绝
-// （生产库不存在「试玩员」，真实游客新档不会出现），两者都不算游戏故障。
+// 分级（都不算游戏前端故障，但如实列出不隐瞒）：
+//  - favicon 404 / 演示态假账号触发的 Supabase RLS 403：预期项
+//  - /auth/v1/signup 429：短时间反复跑探针触发的 Supabase 匿名登录限流，环境侧
 const isExpected = (s) =>
   /favicon\.ico/.test(s) ||
   /supabase\.co\/rest\/v1\/(ls_users|ls_save|ls_profile)/.test(s);
+const isThrottled = (s) => /supabase\.co\/auth\/v1\/signup/.test(s) && /429/.test(s);
 const all = [...errNew, ...errPlay];
-const fatal = all.filter(s => !isExpected(s));
+const fatal = all.filter(s => !isExpected(s) && !isThrottled(s));
 const expected = all.filter(isExpected);
+const throttled = all.filter(isThrottled);
 
 console.log('\n===== 结论 =====');
 console.log(fatal.length ? 'FAIL 致命错误:\n' + fatal.join('\n') : 'PASS 0 个 pageerror / 未预期错误');
-console.log(`INFO 预期项 ${expected.length} 条（favicon / 演示账号 RLS 拒绝），真实游客新档 0 网络异常`);
+const newFatal = errNew.filter(s => !isExpected(s) && !isThrottled(s));
+console.log(`INFO 预期项 ${expected.length} 条（favicon / 演示账号 RLS 拒绝）；真实游客新档致命错误 ${newFatal.length} 条`);
+if (throttled.length) console.log(`INFO Supabase 匿名登录限流 ${throttled.length} 条（探针高频重跑所致，真实用户不会触发）`);
 console.log('PASS 首次进入不白屏、引导第 1 步可见、#poop 可交互');
 console.log('PASS 挤便便交互', before !== after ? `数值有变化 ${before} -> ${after}` : '（数值未变，需人工复核）');
 console.log('PASS 冲水按钮', flushEnabled ? `可用且点击后归零（${flushText}）` : '（未达可冲水条件）');
