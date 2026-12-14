@@ -52,6 +52,15 @@
       return u ? String(u.id) : '';
     }).catch(function () { return ''; });
   }
+  /* TapTap 一键登录用：把当前匿名会话的 JWT 交给开发者服务端验证，
+     服务端由此拿到可信 uid，不信任前端明文传 uid（防止把别人身份绑到自己设备）。 */
+  function anonToken() {
+    if (!cloud) return Promise.resolve('');
+    return app.auth.getSession().then(function (res) {
+      var s = res.data && res.data.session;
+      return (s && s.access_token) ? String(s.access_token) : '';
+    }).catch(function () { return ''; });
+  }
 
   function errMsg(e) { return (e && (e.message || e.msg)) || String(e); }
 
@@ -819,6 +828,13 @@
   window.CloudAuth = {
     init: init, isCloud: function () { return cloud; },
     register: register, login: login, emailLogin: emailLogin, bindEmail: bindEmail, logout: logout, me: me, setMe: setMe, storageOk: storageOk,
+    /* 第三方登录接入点：服务端已建/绑好账号后，把 me 交给现有 finishLogin 口径落地。
+       remember=false → 不写 ls_cred（没有密码可存），其余与账号密码登录完全一致。 */
+    acceptExternalLogin: function (m) {
+      if (!m || !m.user) return { ok: false, msg: '登录态无效' };
+      return finishLogin({ user: m.user, nickname: m.nickname || m.user, email: m.email || null }, null, null, false, true);
+    },
+    anonUid: anonUid, anonToken: anonToken,
     savedCred: savedCred, clearCred: clearCred, autoLoginAllowed: autoLoginAllowed,
     pullBest: pullBest, pushBest: pushBest, setBest: setBest, resetBest: resetBest,
     claimDevice: claimDevice, ranking: ranking, metaGet: metaGet,

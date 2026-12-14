@@ -9051,6 +9051,9 @@
     $('authForget').style.display = c ? '' : 'none';
     $('authMsg').textContent = c ? '已记住账号，刷新后自动登录；点下方按钮可彻底清除' : '未记住账号，勾选后刷新自动登录';
     $('authOverlay').classList.add('show');
+    var tapBtn = $('authTapLogin'), tapWrap = $('authTapWrap'), showTap = tapLoginAvailable();
+    if (tapBtn) tapBtn.hidden = !showTap;
+    if (tapWrap) tapWrap.hidden = !showTap;
     renderLive();
     setTimeout(function(){ if (!c) $('au').focus(); }, 120);
   }
@@ -9097,6 +9100,87 @@
       }
     });
   };
+
+  /* ============================================================
+     11.x TapTap 一键登录（增量：不改动现有账号 / 云存档链路）
+     ------------------------------------------------------------
+     官方约束：tap.login() 拿到的是一次性 code（5 分钟有效），必须由
+     开发者服务端调 jscode2session 换 openid，session_key 绝不下发前端。
+     所以前端只做「拿 code + 传当前匿名会话 JWT」，账号建立/绑定全在云函数。
+     普通浏览器没有 tap 全局、或没配 ENDPOINT 时按钮保持隐藏。
+     ============================================================ */
+  var TAP_LOGIN_CFG = (window.LS_CONFIG && window.LS_CONFIG.TAPTAP_LOGIN) || {};
+  var tapLoginBusy = false;
+  function tapLoginEndpoint() {
+    var ep = String((TAP_LOGIN_CFG || {}).ENDPOINT || '').trim();
+    return /^https:\/\//.test(ep) ? ep : '';
+  }
+  function tapLoginAvailable() {
+    return !!(window.tap && typeof window.tap.login === 'function' &&
+      tapLoginEndpoint() && window.CloudAuth && CloudAuth.acceptExternalLogin);
+  }
+  function tapLoginCode() {
+    return new Promise(function (resolve, reject) {
+      try {
+        window.tap.login({
+          timeout: 10000,
+          success: function (res) {
+            if (res && res.code) resolve(String(res.code));
+            else reject(new Error('没拿到登录凭证，请重试'));
+          },
+          fail: function (err) { reject(new Error((err && err.errMsg) || 'TapTap 登录未完成')); }
+        });
+      } catch (e) { reject(e); }
+    });
+  }
+  function tapLoginAfter(res) {
+    /* 与账号密码登录成功分支同一套收尾，保证云档 / 排行榜 / 资料口径一致 */
+    $('authOverlay').classList.remove('show');
+    refreshUser(); renderTaskPanel();
+    toast('欢迎回来，' + (res.me ? res.me.nickname : ''));
+    setTimeout(function () { profileSoon(true); }, 400);
+    if (res.me && cloudOn && lv >= RANK_UNLOCK_LV) {
+      window.CloudAuth.pullBest(res.me.user).then(function (b) {
+        if (b > bag) { var add = b - bag; bag = b; best = bag; addRaw(add); lv = levelFrom(bag); refreshRail(); persist(); render(); renderSkins(); renderBagPanel(); }
+        else if (b < bag) scheduleSave();
+      });
+    }
+  }
+  function tapLoginStart() {
+    if (tapLoginBusy || !tapLoginAvailable()) return;
+    tapLoginBusy = true;
+    var btn = $('authTapLogin');
+    if (btn) btn.disabled = true;
+    $('authMsg').textContent = 'TapTap 登录中…';
+    var code = '';
+    tapLoginCode().then(function (c) {
+      code = c;
+      return window.CloudAuth.anonToken ? window.CloudAuth.anonToken() : '';
+    }).then(function (tok) {
+      if (!tok) throw new Error('云端身份未就绪，请刷新后重试');
+      return fetch(tapLoginEndpoint(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: code, token: tok })
+      });
+    }).then(function (r) {
+      return r.json()['catch'](function () { return {}; });
+    }).then(function (r) {
+      if (!r || r.ok !== true || !r.me || !r.me.user) throw new Error((r && r.msg) || '登录失败，请稍后重试');
+      return window.CloudAuth.acceptExternalLogin(r.me);
+    }).then(function (res) {
+      if (!res || !res.ok) throw new Error((res && res.msg) || '登录态写入失败');
+      $('authMsg').textContent = '';
+      tapLoginAfter(res);
+    })['catch'](function (e) {
+      $('authMsg').textContent = (e && e.message) || 'TapTap 登录失败，请改用账号密码';
+    }).then(function () {
+      tapLoginBusy = false;
+      if (btn) btn.disabled = false;
+    });
+  }
+  var tapLoginBtn = $('authTapLogin');
+  if (tapLoginBtn) tapLoginBtn.onclick = tapLoginStart;
 
   /* ============================================================
      12. 排行榜 UI

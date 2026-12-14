@@ -20,6 +20,13 @@ window.LS_CONFIG = {
   },
   TABLE: 'ls_users',
   SAVE_DEBOUNCE_MS: 1500,
+  /* ===== TapTap 一键登录（增量，仅在 TapTap 容器内生效）=====
+     ENDPOINT: 部署 supabase/functions/taptap-login 后的公网地址。
+     这里只放地址，绝不放 MiniApp ID / 小游戏密钥（那些只能进云函数环境变量）。
+     留空 = 登录框不显示「用 TapTap 一键登录」，网页版完全不受影响。 */
+  TAPTAP_LOGIN: {
+    ENDPOINT: ''
+  },
   /* ===== 小屎崽助手（自动产出）=====
      ENABLED       : 首次进入时默认开/关，玩家可在底部按钮随时切换
      INTERVAL_MS   : 在线每多少毫秒挤出一坨（原型先给 2 分钟，方便看效果）

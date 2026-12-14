@@ -1801,6 +1801,9 @@
   button.forget:active { transform: none; filter: none; }
   .card-msg { min-height: 17px; font-size: 11.5px; color: #B05252; text-align: center; margin: 4px 0 8px; }
   .auth-gift { font-size: 11.5px; color: #8A5A2B; background: #FBF3E6; border: 1px solid #E8D9BC; border-radius: 9px; padding: 6px 10px; margin: 0 0 10px; text-align: center; }
+  .auth-or { font-size: 11.5px; color: #A98A66; text-align: center; margin: 9px 0 7px; }
+  .tap-login { width: 100%; background: #24B6A8; color: #FFF; border: none; border-radius: 11px; padding: 11px; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+  .tap-login:disabled { opacity: .6; cursor: default; }
   .card .primary { width: 100%; margin-top: 2px; padding: 13px; }
   .card .close { width: 100%; margin-top: 12px; background: transparent; color: #96734E; box-shadow: none; font-size: 12.5px; }
   .card .close:active { box-shadow: none; transform: scale(.98); }
@@ -5302,6 +5305,8 @@ try {
     <button type="button" id="authForget" class="forget" style="display:none">清除已记住的账号密码（两个入口都会清除）</button>
     <div class="card-msg" id="authMsg"></div>
     <button id="authSubmit" class="primary">登录</button>
+    <div class="auth-or" id="authTapWrap" hidden>或</div>
+    <button type="button" id="authTapLogin" class="tap-login" hidden>用 TapTap 一键登录</button>
     <button id="authClose" class="close">取消</button>
   </div>
 </div>

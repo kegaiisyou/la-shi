@@ -26,7 +26,9 @@
 
 **结论：代码 / 美术 / 静态版本 / 数据库四条线全部一致（`PASS 三方一致`）；剩下的问题是产品体验与技术债（见第 13 节）。**
 
-### 0.0 近期变更（截至 `2026.12.9.122`）
+### 0.0 近期变更（截至 `2026.12.9.122`，另有未发版工作区增量）
+
+- **TapTap 一键登录（B 方案）前端 + 云函数源码落地（工作区增量，未发版）**：用户在大白话版三方案里选了 **B**。官方 `code2Session` 硬约束（`GET https://cloud-miniapp.tapapis.cn/auth/v1/jscode2session`，参数 `appid/secret/js_code/grant_type`，`session_key` 绝不下发前端）决定了必须有服务端。已实现：`config.v3.js` 增 `TAPTAP_LOGIN.ENDPOINT`（留空即按钮不显示，网页版零影响）、`game.html` 隐藏按钮、`game.js` 的 `tapLoginAvailable/tapLoginCode/tapLoginStart/tapLoginAfter`（只在 TapTap 容器显示、防连点锁、与账号密码登录同款收尾）、`cloud.v5.js` 的 `acceptExternalLogin`（复用 `finishLogin`，`remember=false` 不写 `ls_cred`）与 `anonToken`、`supabase/functions/taptap-login/index.ts`（零外部依赖，验 JWT 取 uid → 换 openid → sha256 推导账号名 → 建/绑 `anon_uid` → 返回现有 `me` 格式；不抢绑已有账号）。新增 `tests/taptap-login.test.mjs` 10 项、`scripts/probe-taptap-login.mjs` 真机探针 **8/8 PASS**，全量 **355/355** 绿。`docs/taptap/TapTap一键登录-部署清单.md` 给出用户需做的 4 步（拿 MiniApp ID/密钥 → 部署云函数 → 填 5 个环境变量 → 填 ENDPOINT 并发版重传包体）。**故意未发版**：等用户填 ENDPOINT 时一起发版，避免白传一次包体。
 
 - **激励视频启动预热 + 双端差异/登录方案评估（.122）**：用户上线后反馈「广告打开有点卡顿」，并追问服务器差异、能否用 TapTap 注册登录、还有哪些 bug。核对确认 TapTap 版与网页版**后端同一套**（同 Supabase 项目、同 `main.<VER>.html`），差异在 localStorage 按域隔离 / `tap` 全局注入 / 包体禁用凭据桥接 / iOS 内置网页存储受限。广告卡顿根因是「点击才创建单例、show 失败才 load」，改为启动预热 + `onLoad` 就绪态 + 防连点锁 + `offError` 解绑；新增 7 项契约测试与 9/9 真机探针，全量 **345/345** 绿。随发版修掉 `index.html` 线上 DIFF，`PASS 三方一致`。另新增 `docs/taptap/线上双端差异与登录方案评估.md`：官方 `tap.login()` 必须经开发者服务端 `code2Session`，故建议 **先做「注册后置」、再做「TapTap 一键登录作为第三种方式」，不推翻现有账号/存档链路**。详见 `docs/release-log.md`。
 
@@ -1205,7 +1207,7 @@ cd C:/Users/Administrator/CodeBuddy/拉屎
 
 ### 等外部条件 / 等用户决策的功能
 - **广告变现已上线**：TapTap H5 包体已上传并对外可玩（iOS 可进），容器注入 `tap` 后走真实激励视频，`.122` 修掉首播卡顿；A 微信流量主仍卡 `config.v3.js` 的 `ADS.REWARD_UNITS` 4 个 ID（UV>500 后按 **12.3 验收清单**验收）。仍需用户在开发者中心确认「商店 → 小游戏广告」开通状态与正式广告位提审结果；若首播无填充（`errCode=1004`）是平台侧配置，非前端实现。
-- **TapTap 一键登录（未做，待用户决策）**：硬约束是 `tap.login()` 的 code 必须由开发者服务端调 `code2Session` 换 openid，`session_key` 不能下发前端。推荐「新增第三种登录方式」而非替换现有账号体系，需用户开通游戏服务并给服务端凭证，见 `docs/taptap/线上双端差异与登录方案评估.md` §2.3。
+- **TapTap 一键登录（前端与云函数源码已做，待用户凭证 + 发版）**：用户已选 B 方案。硬约束是 `tap.login()` 的 code 必须由开发者服务端调 `code2Session` 换 openid，`session_key` 不能下发前端。现有账号体系不替换、存档链路一行不动；只差用户开通游戏服务、拿 MiniApp ID/密钥、部署 `supabase/functions/taptap-login`、填 `TAPTAP_LOGIN.ENDPOINT` 后发版重传包体。照 `docs/taptap/TapTap一键登录-部署清单.md` 4 步做。
 
 ### 可选增强（按价值 × 成本排序，均非必须）
 1. ~~**周常 / 成就接入侧栏角标**~~ **已在 `.117` 完成**：`.rail-src` 来源角标 + 智能落地 + title 细分。
@@ -1315,4 +1317,4 @@ cd C:/Users/Administrator/CodeBuddy/拉屎
 
 ## 18. 一句话交接
 
-**代码已到 `.122`，网页版与 TapTap H5 均已上线可玩（iOS 已验证可进）。最近七版：`.122` 激励视频启动预热 + 双端差异/登录方案评估、`.121` 节庆活动月度轮换（含 wk/ach 云档合并补修）、`.120` 存档导出/导入码 + 撤销、`.119` 回归礼包 + 每日限时补给、`.118` 便灵/套装收集进度、`.117` 侧栏来源角标 + 长线引导、`.116` 装备掉落分档/分解出口 + 配方等级锁。345 项回归全绿，静态文件三方自检 8/8 OK，`check-consistency.sh` 报 `PASS 三方一致`（`ls_meta.version` 已随发版由 service_role 自动同步至 `.122`，token 问题根治）。当前待办在**账号侧与产品决策**：TapTap 一键登录需开通游戏服务并部署服务端 `code2Session`（推荐作为第三种登录方式，不推翻现有存档链路）；微信流量主需 UV>500 后拿 4 个广告位 ID；好友系统暂缓（线上仅 7 用户）；存档根治 L3/L4 用户已决定暂缓。功能密度已高，继续堆内容的边际收益低于「留存第二曲线 + 变现落地 + 引导可见性」。`docs/release-log.md` 是逐版事实来源，本文只记当前状态、接手路径与待办。**
+**代码已到 `.122`，网页版与 TapTap H5 均已上线可玩（iOS 已验证可进）。最近七版：`.122` 激励视频启动预热 + 双端差异/登录方案评估、`.121` 节庆活动月度轮换（含 wk/ach 云档合并补修）、`.120` 存档导出/导入码 + 撤销、`.119` 回归礼包 + 每日限时补给、`.118` 便灵/套装收集进度、`.117` 侧栏来源角标 + 长线引导、`.116` 装备掉落分档/分解出口 + 配方等级锁。355 项回归全绿，静态文件三方自检 8/8 OK，`check-consistency.sh` 报 `PASS 三方一致`（`ls_meta.version` 已随发版由 service_role 自动同步至 `.122`，token 问题根治）。当前待办在**账号侧与产品决策**：TapTap 一键登录前端/云函数源码已就绪（355 项回归全绿、探针 8/8），只差开通游戏服务拿凭证 + 部署云函数 + 填 `ENDPOINT` 发版（推荐作为第三种登录方式，不推翻现有存档链路）；微信流量主需 UV>500 后拿 4 个广告位 ID；好友系统暂缓（线上仅 7 用户）；存档根治 L3/L4 用户已决定暂缓。功能密度已高，继续堆内容的边际收益低于「留存第二曲线 + 变现落地 + 引导可见性」。`docs/release-log.md` 是逐版事实来源，本文只记当前状态、接手路径与待办。**
