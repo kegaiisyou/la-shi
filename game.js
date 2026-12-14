@@ -15263,6 +15263,8 @@
   var wxRewardAds = {};                             /* slotId -> wx rewardedVideoAd 实例 */
   var tapRewardAd = null;                           /* TapTap H5：全局单例 */
   var rewardAdLastErr = 0;                          /* 归一化后的最近广告错误码，便于真机排查 */
+  var tapAdReady = false;                           /* onLoad 已到：素材就绪，可立即 show */
+  var rewardAdBusy = false;                         /* 播放/加载中锁：防连点触发 2004/2005 频控 */
   function hasWxRewardAd() {
     return typeof wx !== 'undefined' && wx && typeof wx.createRewardedVideoAd === 'function';
   }
@@ -15292,11 +15294,19 @@
       /* H5 / TapTap 制造无需广告位 ID；单例，多次 create 返回同一实例 */
       tapRewardAd = tap.createRewardedVideoAd({ orientation: 'portrait' });
     } catch (e) { return null; }
+    /* 官方：实例创建后会自动拉取素材，onLoad 到达即可 show。
+       只绑一次常驻监听（单例），别在每次播放时重复注册。 */
+    if (tapRewardAd.onLoad) tapRewardAd.onLoad(function () { tapAdReady = true; });
     return tapRewardAd;
   }
   /* 统一工厂：TapTap 容器优先，避免审核/玩家看到演示层；否则按广告位走微信 */
   function rewardAdFor(slotId) {
     return tapRewardAdFor() || wxRewardAdFor(slotId);
+  }
+  /* 进游戏就创建实例触发自动拉素材，把等素材的时间从「点击后」挪到「进游戏后」。
+     不做主动 load()：官方创建即自动拉取，重复 load 可能触发 2004/2005 频控。 */
+  function rewardAdWarmup() {
+    if (hasTapRewardAd()) tapRewardAdFor();
   }
   var rewardDemoTimer = null;
   function rewardDemoClose() {
@@ -15327,6 +15337,8 @@
   }
   /* 统一入口：播放激励视频；只有确认看完才回调 credited=true */
   function rewardAdPlay(slotId, onDone) {
+    /* 官方错误码 2004/2005 = 频控或重复调用：点一下没反应就连点是卡顿的主因之一 */
+    if (rewardAdBusy) { onDone(false, '广告正在加载，稍等一下'); return; }
     var slot = rewardSlot(slotId);
     if (!slot || !REWARD_ENABLED) { onDone(false, '暂不可用'); return; }
     if (rewardAdLeft(slotId) <= 0) { onDone(false, '今日次数已用完，明天再来'); return; }
@@ -15347,34 +15359,59 @@
     var ad = rewardAdFor(slotId);
     if (ad) {
       /* 平台真实激励视频（微信小游戏 / TapTap H5 小游戏同构） */
+      rewardAdBusy = true;
+      var release = function () { rewardAdBusy = false; };
       var closeHandler = null, settled = false;
+      var errorHandler = null;
       closeHandler = function (res) {
         if (settled) return;
         settled = true;
+        release();
         if (ad.offClose) ad.offClose(closeHandler);
+        if (ad.offError && errorHandler) ad.offError(errorHandler);
         finish(!!(res && res.isEnded));
       };
       if (ad.onClose) ad.onClose(closeHandler);
       var fail = function () {
         if (settled) return;
         settled = true;
+        release();
         if (ad.offClose && closeHandler) ad.offClose(closeHandler);
+        if (ad.offError && errorHandler) ad.offError(errorHandler);
         onDone(false, '广告暂时不可用，请稍后再试');
       };
-      if (ad.onError) ad.onError(function (err) {
-        /* 端侧错误码归一：iOS errCode 为字符串，Android/PC 为数字且 errno=-1 */
-        var n = Number(err && (err.errCode != null ? err.errCode : err.errno));
-        if (!isNaN(n)) rewardAdLastErr = n;
-      });
-      var p = ad.show();
-      if (p && typeof p.catch === 'function') {
-        p.catch(function () {
-          if (ad.load && typeof ad.load === 'function') {
-            var lp = ad.load();
-            if (lp && typeof lp.then === 'function') lp.then(function () { return ad.show(); })['catch'](fail);
-            else fail();
-          } else fail();
-        });
+      if (ad.onError) {
+        /* 具名 + offError 解绑：单例复用时不再逐次累积监听 */
+        errorHandler = function (err) {
+          /* 端侧错误码归一：iOS errCode 为字符串，Android/PC 为数字且 errno=-1 */
+          var n = Number(err && (err.errCode != null ? err.errCode : err.errno));
+          if (!isNaN(n)) rewardAdLastErr = n;
+          tapAdReady = false;
+          if (!settled) fail();
+        };
+        ad.onError(errorHandler);
+      }
+      var showNow = function () {
+        var p = ad.show();
+        if (p && typeof p.catch === 'function') {
+          p.catch(function () {
+            tapAdReady = false;
+            if (ad.load && typeof ad.load === 'function') {
+              var lp = ad.load();
+              if (lp && typeof lp.then === 'function') lp.then(function () { return ad.show(); })['catch'](fail);
+              else fail();
+            } else fail();
+          });
+        }
+      };
+      if (tapAdReady || !hasTapRewardAd()) {
+        showNow();                                  /* 预热已完成：点击即播，无等待 */
+      } else {
+        /* 预热还没回来：给明确反馈，素材到位再 show，别表现为「点了没反应」 */
+        toast('广告加载中，稍等一下…');
+        var lp = ad.load && ad.load();
+        if (lp && typeof lp.then === 'function') lp.then(function () { return showNow(); })['catch'](fail);
+        else showNow();
       }
     } else {
       /* H5 演示模式 */
@@ -15657,6 +15694,8 @@
       setTimeout(function () { el.style.display = 'none'; }, 460);
     }, wait);
   }
+  /* 激励视频预热：进游戏即创建单例触发自动拉素材，首次点击不再现场等加载 */
+  rewardAdWarmup();
   hideBoot();
   window.addEventListener('load', hideBoot);
   setTimeout(hideBoot, 3000);
