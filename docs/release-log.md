@@ -985,3 +985,11 @@
 - 新增「如何获取写入凭证（三条路径，照着点）」：路径 A SQL Editor 只补本次版本（含 `.121` 可直接粘贴的 UPSERT、`value` 是 text 不要 `::jsonb`）；路径 B 去 `supabase.com/dashboard/account/tokens` 生成 `sbp_` 并更新本机凭证文件；路径 C 配 `service_role` 一劳永逸。标注共同前提（账号须为项目 `onzuouiehptrgpzsdsrt` 成员/所有者，否则 403）与「如何判断走哪条」。
 - 顶部旧「修复方式（二选一）」改为指向新章节，避免两处 SQL 版本号打架；历史示例 `.110`/`.116` 保留为当时事实。
 - 验证：全量 **337/337** 绿，文档版本引用与新章节就位。
+
+## 2026-12-14 — 数据库版本指针补齐至 .121（无版本变动）
+- 纯运维，不改游戏代码、不发版、不动版本号（仍 `.121`）。
+- 起因：用户问「token 去哪里拿」。确认要拿的是 Supabase Personal Access Token（`sbp_`），本机凭证文件 `~/Documents/MyVault/拉屎大作战-Supabase凭证.md` 里的旧 token 自 `.114` 起已失效，导致发版 `[4/6]` 一直报 `Invalid access token`。
+- 处理：在交接文档第 1 节新增「如何获取写入凭证（三条路径，照着点）」——A SQL Editor 只补本次版本、B  Dashboard 生成新 `sbp_` token、C 配 `service_role` 一劳永逸，并标注共同前提（账号须为项目 `onzuouiehptrgpzsdsrt` 成员/所有者）。
+- 实际操作：用户已在 Dashboard 登录，走**路径 A** —— AI 把 UPSERT SQL 写入用户剪贴板（终端回读因宽度折行显示为 `no/w()`，同命令内精确校验 212 字符完整），用户在 SQL Editor 粘贴并 Run，返回 `Success. No rows returned`（UPSERT 正常回显）。
+- 校验：`./scripts/check-consistency.sh` 报 `ls_meta: {"v":"2026.12.9.121","main":"/main.2026.12.9.121.html"}`，**`PASS 本地 / 线上 / 数据库三方一致`**——从 `.114` 起卡了 8 个版本的遗留问题收口。
+- 文档：状态看板、文档头、第 1 节/「数据库版本元数据」小节补「已解决」现状说明（历史快照原文保留）、第 13 节待办与结尾「当前状态」更新。本机 `sbp_` token 仍失效，后续发版补版本继续按第 1 节操作；全量测试仍 **337/337** 绿。
