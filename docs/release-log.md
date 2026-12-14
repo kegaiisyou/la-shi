@@ -993,3 +993,12 @@
 - 实际操作：用户已在 Dashboard 登录，走**路径 A** —— AI 把 UPSERT SQL 写入用户剪贴板（终端回读因宽度折行显示为 `no/w()`，同命令内精确校验 212 字符完整），用户在 SQL Editor 粘贴并 Run，返回 `Success. No rows returned`（UPSERT 正常回显）。
 - 校验：`./scripts/check-consistency.sh` 报 `ls_meta: {"v":"2026.12.9.121","main":"/main.2026.12.9.121.html"}`，**`PASS 本地 / 线上 / 数据库三方一致`**——从 `.114` 起卡了 8 个版本的遗留问题收口。
 - 文档：状态看板、文档头、第 1 节/「数据库版本元数据」小节补「已解决」现状说明（历史快照原文保留）、第 13 节待办与结尾「当前状态」更新。本机 `sbp_` token 仍失效，后续发版补版本继续按第 1 节操作；全量测试仍 **337/337** 绿。
+
+## 2026-12-14 — 根治失效 token：改用 service_role key（无版本变动）
+- 纯运维 + 脚本修复，不改游戏代码、不发版、不动版本号（仍 `.121`）。
+- 起因：上条只是手动补了数据库指针，本机 `sbp_` token 依旧失效（实测 `curl` 管理 API 返回 `HTTP 401 {"message":"Invalid access token"}`），每次发版 `[4/6]` 仍会报 401。
+- 处理：用户在 Settings → API → Project API keys 复制 `service_role` secret（`sb_secret_...`，不会过期）。
+  1. 改 `scripts/sync-version-meta.sh`：凭证读取逻辑升级为优先找 `sb_secret_[...]` / `service_role ... eyJ...`（长期有效），读不到才退回旧 `sbp_` token；写入仍走 REST + anon 读回校验。
+  2. 本机凭证文件 `~/Documents/MyVault/拉屎大作战-Supabase凭证.md` 写入新 service_role key，旧 `sbp_` 标注「已失效，勿再使用」仅留历史。
+- 验证：单独 `curl` REST 写入返回 **HTTP 200**；跑 `./scripts/sync-version-meta.sh` 输出「已从本机凭证文件读取 service_role key → service_role 写入成功 → 读回一致 → OK」，**退出码 0**，401 问题根治。
+- git：脚本修复已提交推送 `2cc7620`；交接文档状态看板、第 1 节凭证指南（改为「当前方案 + SQL 兜底」）、遗留说明同步更新。**以后发版全自动，无需再碰 token。**

@@ -15,9 +15,9 @@
 | 游戏代码 | ✅ 一致 | `.121` 版本化文件与线上字节一致；节庆活动（月度轮换 + 独立基线，补修 wk/ach 云档合并）已上线，`.120` 存档导出/导入码 + 撤销回滚，`.119` 回归礼包 + 每日限时补给，`.118` 便灵/套装收集进度与「下一件从哪来」直达入口，`.117` 侧栏来源角标 + 任务中心智能落地 + 五个长线系统一次性提示，`.116` 装备掉落分档/分解出口 + 配方等级锁，`.115` 存档身份闸门 L0–L2、`.114` 激励视频平台适配、`.113` 奖励数字取整、`.112` 统一提示层保留 |
 | 美术资源 | ✅ 一致 | `assets/art` 全部一致（`.87` 新增 70 张已接入；`.107`~`.116` 均未改动美术） |
 | 静态版本指针 | ✅ 一致 | `version.json` = `.121` |
-| 数据库版本元数据 | ✅ 一致 | `2026-12-14` 经 Dashboard SQL Editor 执行 UPSERT，`ls_meta.version` 从 `.113` 追平 `.121`；`check-consistency.sh` 报 `PASS 三方一致`。本机 `sbp_` token 仍失效（见第 1 节），后续发版若需自动补版本按第 1 节换 token 或手工 SQL |
-| 本地 git | ✅ 干净 | `.121` 节庆活动已提交推送（`a920683`），本地=远端；此后文档更新见 release-log |
-| 发版自动化 | ⚠️ 部分可用 | `sync-version-meta.sh` 用 service_role 写入成功（历史上）；本机当前 `sbp_` token 失效、`[4/6]` 报 401，补版本需走第 1 节 SQL Editor 或换新 token |
+| 数据库版本元数据 | ✅ 一致 | `2026-12-14` 经 Dashboard SQL Editor 执行 UPSERT，`ls_meta.version` 从 `.113` 追平 `.121`；`check-consistency.sh` 报 `PASS 三方一致`。写入凭证已换成长期有效的 service_role key（见第 1 节） |
+| 本地 git | ✅ 干净 | `.121` 节庆活动已提交推送（`a920683`），发版同步脚本修复已推送（`2cc7620`），本地=远端；此后文档更新见 release-log |
+| 发版自动化 | ✅ 可用 | `2026-12-14` 旧 `sbp_` token 报 401 已根治：本机凭证文件写入 service_role key（`sb_secret_...`，不会过期），`sync-version-meta.sh` 自动读取并走 REST 写入 + anon 读回校验，实测全通过（退出码 0）|
 | 内容接入 | ✅ 已全量接入 | 33 便灵 / 150 装备 / 86 配方（`.87` 完成；详见 10.1） |
 | 旧设定文档 | ✅ 已归档 | `HANDOFF.md` 与 `vault/` 六篇已移至 `docs/archive/`（2026-12-13，git rename 可追溯），本文是唯一交接入口（详见 6.26） |
 | P0 队列 UI | ✅ 已做 | `.85` 常驻胶囊 + 统一队列 + 入队高亮 |
@@ -173,15 +173,23 @@ python3 -m http.server 8080
 | 本地 git | 干净，本地 = 远端 `2db4798`（`.116` 发版提交） |
 | 数据库版本指针 | ⚠️ 待补 | `ls_meta.version=.113`，见下方修复方式 |
 
-**修复方式**：详见下方「如何获取写入凭证（三条路径，照着点）」——只补本次版本走 SQL Editor、换 `sbp_` token、或配 `service_role` 一劳永逸，三条路径任选，均不影响线上玩法。
+**修复方式**：`2026-12-14` 已根治——本机凭证文件改存 **service_role key**（`sb_secret_...`，长期有效、不会过期），`sync-version-meta.sh` 自动读取并写入，发版 `[4/6]` 不再报 401。详见下方「如何获取写入凭证」。
 
-已排除的无效路径：anon/publishable key 写 `ls_meta` 返回 `42501 permission denied`（RLS 正常）；`db.<ref>.supabase.co:5432` 直连 DNS 解析失败，本机无 service_role key。
+已排除的无效路径：anon/publishable key 写 `ls_meta` 返回 `42501 permission denied`（RLS 正常）；`db.<ref>.supabase.co:5432` 直连 DNS 解析失败。
 
-### 如何获取写入凭证（三条路径，照着点）
+### 如何获取写入凭证（当前方案 + 兜底）
 
-> 背景：`ls_meta` 的 RLS 只给客户端 `select`，写入必须走「数据库 SQL Editor」或「带写权限的 key」。本机自 `.114` 起的 `sbp_` token 已失效，所以每次发版 `[4/6]` 都报 `Invalid access token`。下面三条路径任选其一，**前提都是：登录的 Supabase 账号必须是项目 `onzuouiehptrgpzsdsrt` 的成员 / 所有者**，否则拿到的 token 也会 403。
+> 背景：`ls_meta` 的 RLS 只给客户端 `select`，写入必须走「数据库 SQL Editor」或「带写权限的 key」。**前提都是：登录的 Supabase 账号必须是项目 `onzuouiehptrgpzsdsrt` 的成员 / 所有者。**
 
-**路径 A — 只补这一次版本（最省事，不用 token）**
+**✅ 当前方案（已配置，不用再动）— service_role key**
+
+1. 控制台 → 项目 → **Settings → API → Project API keys** → `service_role` 行的 **secret**（新版是 `sb_secret_...`，旧版是 `eyJ...`）。
+2. 本机 `~/Documents/MyVault/拉屎大作战-Supabase凭证.md` 里已存该 key。`sync-version-meta.sh` 会自动读取（正则 `sb_secret_[...]`，读不到才退回旧 `sbp_` token），走 REST `/rest/v1/ls_meta` 写入 + anon key 读回校验。
+3. `2026-12-14` 实测：`./scripts/sync-version-meta.sh` 输出「已从本机凭证文件读取 service_role key → service_role 写入成功 → OK 已写入并与 version.json 一致」，退出码 0。**以后发版全自动，无需再管 token。**
+4. 旧 `sbp_` Access Token 已失效（实测 401 `Invalid access token`），保留在凭证文件里仅作历史记录，**勿再使用**；脚本已改为优先用 service_role key，不再依赖它。
+5. 只要不手动吊销/轮换，service_role key 不会过期；万一失效，重新生成后替换凭证文件里那一行即可。
+
+**路径 A — 只补这一次版本（兜底，不用任何 key）**
 
 1. 浏览器打开 `https://supabase.com/dashboard`，登录 → 左侧选项目 `la-shi-d9g35yrnaef3ef5b9`（ref `onzuouiehptrgpzsdsrt`）。
 2. 左侧 **SQL Editor** → **+ New query**。
@@ -196,23 +204,9 @@ python3 -m http.server 8080
 
 > 更保险：直接复制 `./scripts/sync-version-meta.sh` 在无密钥时打印的那段 SQL——它永远按当前 `version.json` 生成，不会过时。
 
-**路径 B — 换 `sbp_` token（推荐长期，之后发版不再卡）**
+**如何判断走哪条**：正常发版 → 当前方案（已配置好，什么都不用做）；`sync-version-meta.sh` 意外报 401 / 想手动补一次版本 → 路径 A（SQL Editor 粘贴 SQL）。
 
-1. 打开 `https://supabase.com/dashboard/account/tokens`（或控制台左上角头像 → **Account settings** → **Access Tokens**）。
-2. 点 **Generate new token**，名字随意（如 `ls-game-release`），生成后**立刻复制**——`sbp_...` 只完整显示这一次。
-3. 编辑本机 `~/Documents/MyVault/拉屎大作战-Supabase凭证.md`，用新串**替换旧的** `sbp_...`（脚本用正则 `sbp_[A-Za-z0-9]+` 抓第一个匹配，别留两份）。
-4. 跑 `./scripts/sync-version-meta.sh`：脚本自动读该文件 → 走 Management API 写入 → 用 anon key 读回校验，全对即 OK。
-
-**路径 C — 配 `service_role` key（一劳永逸，每次发版全自动）**
-
-1. 控制台 → 项目 → **Settings → API → Project API keys** → 复制 `service_role` 行的 **secret**（注意不是 `anon` / `publishable`）。
-2. 本机 shell（**只放这里，绝不写进仓库、`config.v3.js` 或前端**）：
-   ```bash
-   export SUPABASE_SERVICE_ROLE_KEY='<service_role key>'
-   ```
-3. 之后 `release.sh` 的 `[4/6]` 直接用 REST 写 `ls_meta` 并读回校验，无需再管 token。想永久生效就把这行加进 `~/.bashrc` / `~/.bash_profile`。
-
-**如何判断走哪条**：只补当前版本 → 路径 A；后面要做 L3/L4、需要频繁改库 → 路径 C；只想要「脚本能自动同步」又不想碰 service_role → 路径 B。
+> 密钥写入优先级（脚本内）：`SUPABASE_SERVICE_ROLE_KEY` 环境变量 → `SUPABASE_ACCESS_TOKEN` 环境变量 → 凭证文件里的 `sb_secret_` / `service_role` → 凭证文件里的 `sbp_`（已失效，兜底）。任何密钥都**绝不写进仓库、`config.v3.js` 或前端**。
 
 ### 数据库版本元数据
 
@@ -226,7 +220,7 @@ python3 -m http.server 8080
 
 `2026-12-12` 发 `.116` 后复核：静态版本指针与线上一致；数据库 `ls_meta.version` 因 Access Token 失效仍停在 `.113`，按第 1 节任一方式补齐后 `./scripts/check-consistency.sh` 即可恢复 `PASS 三方一致`。
 
-> **已解决（2026-12-14）**：本段所述「仍停在 `.113`」是 `.116` 当时的状态。`2026-12-14` 用户在 Supabase Dashboard SQL Editor 执行 UPSERT（见第 1 节路径 A），`ls_meta.version` 已追平 `.121`，`check-consistency.sh` 报 `PASS 三方一致`。本机 `sbp_` token 仍失效，后续发版补版本继续按第 1 节操作。
+> **已解决（2026-12-14）**：本段所述「仍停在 `.113`」是 `.116` 当时的状态。`2026-12-14` 用户在 Supabase Dashboard SQL Editor 执行 UPSERT（见第 1 节路径 A），`ls_meta.version` 已追平 `.121`，`check-consistency.sh` 报 `PASS 三方一致`。同日旧 `sbp_` token 的 401 问题也已根治：写入凭证换成长期有效的 service_role key（见第 1 节当前方案），发版同步全自动。
 
 现在 `release.sh` 的 `[4/6]` 会自动调 `scripts/sync-version-meta.sh` 写 `ls_meta.version` 并读回校验；无密钥时打印 SQL 并 `WARN`，不能忽略。CLI 若已有登录态，也可执行：
 
@@ -1222,7 +1216,7 @@ cd C:/Users/Administrator/CodeBuddy/拉屎
 - ~~旧 `HANDOFF.md`（80K）与 `docs/vault/`（40K）内容过时~~ **已归档**至 `docs/archive/`（2026-12-13），本文是唯一交接入口。
 - `assets/generated/` 已不存在，该条技术债已消除。
 - `.git` 从 1023MB 降至 **890MB**（2026-12-13 清理 14 个 push 中断残留 `tmp_pack_*`，回收 133MB）；剩余 875MB 是每版完整快照的历史 pack，重写历史风险高、暂不处理，push 超时用 HTTP/1.1 兜底见第 11 节。
-- ~~`ls_meta.version` 仍停在 `.113`（静态指针已是 `.121`）~~ **已于 2026-12-14 补齐至 `.121`，三方一致**。后续发版若 `[4/6]` 报 401：换新 `sbp_` Access Token 后跑 `./scripts/sync-version-meta.sh`，或按第 1 节 SQL Editor 兜底。
+- ~~`ls_meta.version` 仍停在 `.113`（静态指针已是 `.121`）~~ **已于 2026-12-14 补齐至 `.121`，三方一致**；~~本机 `sbp_` token 失效、发版 `[4/6]` 报 401~~ **同日已根治**：写入凭证换成长期有效的 service_role key，`sync-version-meta.sh` 自动读取，实测退出码 0。若将来仍报 401（如 key 被轮换），重新生成 service_role key 替换凭证文件那行，或按第 1 节 SQL Editor 兜底。
 
 ### 全局判断
 功能密度已高（33 便灵 / 150 装备 / 86 配方 / 38 套 proc / 12 类机制怪 / 塔 100 层 / 轮回 / 签到 / 周常 / 成就墙 / 组队 / 聊天 / 激励视频闭环）。**继续堆内容或造新战斗系统，边际收益低于「留存第二曲线 + 变现落地 + 引导可见性」**。
