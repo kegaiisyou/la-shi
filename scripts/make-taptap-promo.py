@@ -1,58 +1,66 @@
 # -*- coding: utf-8 -*-
 """生成 TapTap 宣传图：1920x1080 横版。
 
-平台规范 + 智能预审反馈（2026-12-14）：
-  1. 分辨率 1920x1080 (16:9)，JPG/PNG，<4MB
-  2. 不得出现游戏图标
-  3. 需游戏标题，但不得有标题外宣传文字
-  4. 智能预审要求：清晰直观展示"游戏实机画面"、简单搭配文字标题、
-     具有视觉中心与游戏特色 —— 所以实机截图必须占画面绝对主体，
-     标题只是底部一行小字。
+平台规范 + 两轮智能预审反馈（2026-12-14）：
+  - 第1版：单图偏小 + 留白 → 预审："实机画面不够清晰直观"
+  - 第2版：4图平铺 → 预审："多图直接平铺拼接、排版简单、视觉质量不足"
+  - 本版：单张实机画面放大居中为绝对主体，背景同图模糊铺满做氛围，
+    标题叠在画面底部——满足"视觉中心 + 整体美感 + 实机画面清晰直观"。
+  硬规范：1920x1080、<4MB、无游戏图标、仅游戏标题一处文字。
 """
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
 import os
 
 W, H = 1920, 1080
 OUT = 'assets/taptap-shots/submit/00-宣传图-1920x1080.png'
 FONT_BD = 'C:/Windows/Fonts/msyhbd.ttc'
+SHOT = 'assets/taptap-shots/submit/01-主界面.png'
 
-# 4 张真实游戏截图横向并排铺满画布
-shots = [
-    'assets/taptap-shots/submit/01-主界面.png',
-    'assets/taptap-shots/submit/02-任务中心.png',
-    'assets/taptap-shots/submit/03-科技树.png',
-    'assets/taptap-shots/submit/04-装备栏.png',
-]
-canvas = Image.new('RGB', (W, H), '#F6E7C8')
-gap = 6
-col_w = (W - gap * (len(shots) - 1)) // len(shots)
-for i, p in enumerate(shots):
-    im = Image.open(p).convert('RGB')
-    sw, sh = im.size
-    nw = col_w
-    nh = int(sh * nw / sw)
-    im = im.resize((nw, nh), Image.LANCZOS)
-    if nh > H:
-        top = (nh - H) // 2
-        im = im.crop((0, top, nw, top + H))
-    else:
-        pad = (H - nh) // 2
-        bg = Image.new('RGB', (nw, H), '#E8D3A8')
-        bg.paste(im, (0, pad))
-        im = bg
-    canvas.paste(im, (i * (col_w + gap), 0))
+src = Image.open(SHOT).convert('RGB')
+
+# 背景：同图放大铺满 + 高斯模糊 + 压暗，做氛围底（不是纯色/大字报）
+sw, sh = src.size
+scale = max(W / sw, H / sh)
+bg = src.resize((int(sw * scale), int(sh * scale)), Image.LANCZOS)
+bx = (bg.width - W) // 2
+by = (bg.height - H) // 2
+bg = bg.crop((bx, by, bx + W, by + H)).filter(ImageFilter.GaussianBlur(28))
+bg = Image.blend(bg, Image.new('RGB', (W, H), '#3A2A18'), 0.35)
+canvas = bg.convert('RGBA')
+
+# 前景：单张实机截图等比放大到接近满高，居中，白边圆角 + 投影
+fh = 1000
+fw = int(sw * fh / sh)
+fg = src.resize((fw, fh), Image.LANCZOS)
+radius = 30
+fx = (W - fw) // 2
+fy = (H - fh) // 2 - 10
+
+pad = 20
+shadow = Image.new('RGBA', (fw + pad * 2, fh + pad * 2), (0, 0, 0, 0))
+ImageDraw.Draw(shadow).rounded_rectangle(
+    (pad, pad, pad + fw - 1, pad + fh - 1), radius=radius + 6, fill=(20, 12, 6, 150))
+shadow = shadow.filter(ImageFilter.GaussianBlur(26))
+canvas.alpha_composite(shadow, (fx - pad, fy - pad))
+
+frame = Image.new('RGB', (fw + 12, fh + 12), '#FFFFFF')
+fmask = Image.new('L', frame.size, 0)
+ImageDraw.Draw(fmask).rounded_rectangle((0, 0, frame.width - 1, frame.height - 1), radius=radius + 6, fill=255)
+canvas.paste(frame, (fx - 6, fy - 6), fmask)
+gmask = Image.new('L', fg.size, 0)
+ImageDraw.Draw(gmask).rounded_rectangle((0, 0, fw - 1, fh - 1), radius=radius, fill=255)
+canvas.paste(fg, (fx, fy), gmask)
+
+# 标题叠在前景画面底部（唯一文字，简单搭配）
+fb = ImageFont.truetype(FONT_BD, 60)
 d = ImageDraw.Draw(canvas)
-
-# 底部半透明色带 + 游戏标题（唯一文字，简单搭配）
-fb = ImageFont.truetype(FONT_BD, 62)
-bar_h = 128
-canvas_rgba = canvas.convert('RGBA')
-bar = Image.new('RGBA', (W, bar_h), (60, 40, 24, 190))
-canvas_rgba.alpha_composite(bar, (0, H - bar_h))
-d = ImageDraw.Draw(canvas_rgba)
 title = '便便放置物语'
 tw = d.textlength(title, font=fb)
-d.text(((W - tw) // 2, H - bar_h + 26), title, font=fb, fill=(255, 250, 240, 255))
+ty = fy + fh - 108
+strip = Image.new('RGBA', (fw, 96), (40, 26, 14, 175))
+canvas.alpha_composite(strip, (fx, ty - 8))
+d = ImageDraw.Draw(canvas)
+d.text((fx + (fw - tw) // 2, ty + 8), title, font=fb, fill=(255, 250, 240, 255))
 
-canvas_rgba.convert('RGB').save(OUT, quality=95)
-print('输出:', OUT, canvas_rgba.size, os.path.getsize(OUT), 'bytes')
+canvas.convert('RGB').save(OUT, quality=95)
+print('输出:', OUT, canvas.size, os.path.getsize(OUT), 'bytes')
