@@ -9160,7 +9160,9 @@
       if (!tok) throw new Error('云端身份未就绪，请刷新后重试');
       return fetch(tapLoginEndpoint(), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        /* 同时带 Authorization 头：Supabase Edge Function 默认开 Verify JWT，
+           只把 token 放 body 会被网关挡在门外（401），带头上则开不开都能通。 */
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + tok, 'apikey': (window.LS_CONFIG && window.LS_CONFIG.ANON_KEY) || '' },
         body: JSON.stringify({ code: code, token: tok })
       });
     }).then(function (r) {

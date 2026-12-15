@@ -1,7 +1,9 @@
 # TapTap 一键登录：部署清单（大白话版）
 
 > 方案 B：登录框里**多一个「用 TapTap 一键登录」按钮**，现有账号密码、云存档、排行榜、聊天、组队**一行都不动**。
-> 前端、云函数源码、测试都写好了；只差**一把只有你能拿的钥匙**和一次上传。
+> 前端、云函数源码、测试都写好了。**2026-12-15 更新：4 项凭证已全部拿到并逐一实测通过**（MiniApp ID 真实存在、小游戏密钥正确、service_role 有效、anon key 可用）；唯一失效的是 Supabase Access Token，导致命令行部署走不通，改走**网页后台部署**（见第 2 步）。
+>
+> ⚠️ 密钥值**只在本机凭证文件与对话里**，绝不写进本仓库（仓库是公开的 GitHub Pages）。本文件只记「从哪拿、填什么名字」。
 
 ---
 
@@ -16,35 +18,43 @@ TapTap 规定：玩家点登录时给的「临时条子」必须**在你的服�
 
 ## 2. 你要做的 4 步（照着点）
 
-### 第 1 步：拿两串字符
+### 第 1 步：拿两串字符 ✅ 已完成（2026-12-15）
 
-TapTap 开发者中心 → 你的游戏 → **游戏服务 / 小游戏配置**（找不到就搜「MiniApp ID」）：
+TapTap 开发者中心 → 你的游戏 → **游戏服务 / 小游戏配置**：
 
-- `MiniApp ID`（官方叫 appid）
-- `小游戏密钥`（官方叫 secret）
+- `MiniApp ID`（官方叫 appid）：已拿到，**实测为真实小游戏 ID**
+- `小游戏密钥`（官方叫 secret）：已拿到，**实测正确**（官方接口返回「code 无效」= 密钥通过，假密钥会返回 `InvalidArgument`）
 
-> 如果这里显示「未开通」，先开通游戏服务。这步和以前 Supabase SQL Editor 一样，只能你本人登录操作。
+> 注意：之前给的 `Client ID / Client Secret` 是 **OAuth/SDK 那套，不是这串**，已实测排除。5 个环境变量的值已在对话里逐条给出，本文件不复述密钥。
 
-### 第 2 步：把云函数放到服务器上
+### 第 2 步：把云函数放到服务器上（网页后台部署，仅剩这步要你本人点）
 
-源码已经写好：`supabase/functions/taptap-login/index.ts`（一个文件，没有额外依赖）。
+源码：`supabase/functions/taptap-login/index.ts`（一个文件、零外部依赖）。
 
-**首选（Supabase 后台）**：Supabase Dashboard → Edge Functions → 新建 `taptap-login` → 把文件内容贴进去 → 部署。
-命令行方式：`supabase functions deploy taptap-login`
+**⚠️ 命令行部署走不通**：本机 Supabase Access Token 已失效（`401 Invalid access token`），`supabase functions deploy` 和 Management API 都登不上。所以改走**网页后台**——你本人有 Supabase 登录态，照着点即可：
 
-> 如果 Supabase CLI 登录不上（以前那个 `sbp_` 凭证失效过），**换个能跑 JS 的地方也行**：任意云函数 / Node 服务器，把这段逻辑贴上去、暴露成一个 HTTPS 地址即可。它只做三件事：收条子 → 问 TapTap 换身份 → 在账号表里建/绑账号。
+1. 浏览器登录 `https://supabase.com/dashboard` → 选项目 `onzuouiehptrgpzsdsrt`
+2. 左侧 **Edge Functions** → **Create a new function**
+3. 名字填 `taptap-login`，把 `index.ts` 全文贴进编辑器
+4. **Verify JWT 保持默认开启即可**——前端 `tapLoginStart` 已同时带 `Authorization: Bearer <玩家token>` 和 `apikey` 头，开不开都能通（2026-12-15 修复，见 §3）。
+5. 点 **Deploy**，等部署完成
+6. 部署成功后，函数详情页顶部有 **Function URL**（形如 `https://onzuouiehptrgpzsdsrt.supabase.co/functions/v1/taptap-login`）——把它发给我，我填进 `config.v3.js` 并发版
 
-### 第 3 步：填 5 个环境变量（只在服务器上填）
+> 备选：任意能跑 JS 的云函数平台，暴露一个 HTTPS 地址，逻辑照抄 `index.ts` 即可（收 code → 问 TapTap 换 openid → 建/绑账号）。
 
-| 变量名 | 填什么 |
-| --- | --- |
-| `TAPTAP_MINIAPP_ID` | 第 1 步的 MiniApp ID |
-| `TAPTAP_MINIAPP_SECRET` | 第 1 步的小游戏密钥 |
-| `SUPABASE_URL` | `https://onzuouiehptrgpzsdsrt.supabase.co` |
-| `SUPABASE_SERVICE_ROLE_KEY` | Supabase → 项目设置 → API → service_role（**不是** anon key） |
-| `SUPABASE_ANON_KEY` | 同一个页面里的 anon / publishable key |
+### 第 3 步：填 5 个环境变量（只在服务器上填，值已在对话里逐条给出）
 
-> ⚠️ 这 5 个**一个都不能**写进 `config.v3.js` 或任何网页文件。前两个是钥匙，后三个是数据库权限。
+| 变量名 | 从哪拿 | 状态 |
+| --- | --- | --- |
+| `TAPTAP_MINIAPP_ID` | 第 1 步的 MiniApp ID | ✅ 已拿到并验证 |
+| `TAPTAP_MINIAPP_SECRET` | 第 1 步的小游戏密钥 | ✅ 已拿到并验证 |
+| `SUPABASE_URL` | `https://onzuouiehptrgpzsdsrt.supabase.co` | ✅ 已确认 |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase → 项目设置 → API → service_role（**不是** anon key） | ✅ 本机凭证文件里有，有效 |
+| `SUPABASE_ANON_KEY` | 同一个页面里的 anon / publishable key | ✅ config 里有，可用 |
+
+**在哪填**：Edge Functions → 点开 `taptap-login` → 顶部 **Secrets** 标签 → 逐个 **Add secret**（name 填左列，value 填对话里对应的值）。或 Project Settings → Edge Functions → Secrets 集中添加。
+
+> ⚠️ 这 5 个**一个都不能**写进 `config.v3.js` 或任何网页文件。前两个是钥匙，后三个是数据库权限。仓库是公开的，写进去等于公开。
 
 ### 第 4 步：把地址填进来，重新打包上传
 
@@ -74,7 +84,8 @@ TAPTAP_LOGIN: { ENDPOINT: 'https://你的云函数地址/taptap-login' }
 | `game.js` | 只在 TapTap 容器里显示按钮；点后拿 code + 当前匿名会话凭证发给云函数；拿到结果走**和账号密码登录完全一样**的收尾；带防连点锁和明确报错 |
 | `cloud.v5.js` | 新增 `acceptExternalLogin`（复用现有 `finishLogin`，不写密码凭据）和 `anonToken`（给服务端验身份） |
 | `supabase/functions/taptap-login/index.ts` | 云函数：验身份 → 换 openid → 建/绑账号 → 返回现有 `me` 格式 |
-| `tests/taptap-login.test.mjs` | 契约测试；全量回归仍全绿 |
+| `game.js` tapLoginStart | **2026-12-15 修复**：POST 头同时带 `Authorization: Bearer <玩家token>` + `apikey`，兼容 Edge Function 默认开启的 Verify JWT（否则会被网关 401 挡在门外）；契约测试已锁定 |
+| `tests/taptap-login.test.mjs` | 契约测试 11 项；全量回归 **358/358** 全绿 |
 
 ---
 

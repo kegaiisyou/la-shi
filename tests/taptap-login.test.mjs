@@ -58,6 +58,12 @@ test('前端只发送 code 与匿名会话 JWT，不发送明文 anon_uid', () =
   assert.ok(f.includes('CloudAuth.acceptExternalLogin(r.me)'), '未走云层统一落地');
 });
 
+test('请求同时带 Authorization / apikey 头，兼容 Edge Function 的 Verify JWT', () => {
+  const f = sliceFn(game, 'tapLoginStart', 'var tapLoginBtn');
+  assert.ok(/'Authorization':\s*'Bearer '\s*\+\s*tok/.test(f), '缺 Authorization 头，Verify JWT 开启会被网关 401');
+  assert.ok(f.includes('LS_CONFIG.ANON_KEY'), '缺 apikey 头');
+});
+
 test('云函数用 /auth/v1/user 校验 JWT 后取 uid', () => {
   assert.ok(fn.includes("'/auth/v1/user'"), '未调 Supabase Auth 校验');
   assert.ok(/Authorization:\s*'Bearer '\s*\+\s*token/.test(fn), '未用玩家 token 校验');
