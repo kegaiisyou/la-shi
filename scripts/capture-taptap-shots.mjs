@@ -52,11 +52,8 @@ await ctx.addInitScript((save) => {
     localStorage.setItem('ls_save_v1', JSON.stringify(save));
     localStorage.setItem('ls_tut_done', '1');
     localStorage.setItem('ls_me', JSON.stringify({ nickname: '可盖测试员', user: '可盖测试员', uid: 'demo' }));
-    // 关掉一次性系统提示条，保持截图干净
-    localStorage.setItem('ls_sys_tip_v1', JSON.stringify({
-      'tip-bag': 1, 'tip-task': 1, 'tip-queue': 1, 'tip-tech': 1,
-      'tip-equip': 1, 'tip-craft': 1, 'tip-spirit': 1, 'tip-explore': 1,
-    }));
+    // 关掉一次性面板提示卡片，保持截图干净
+    localStorage.setItem('ls_panel_tip_v2', JSON.stringify({ seen: {}, off: true }));
   } catch (e) {}
 }, DEMO_SAVE);
 

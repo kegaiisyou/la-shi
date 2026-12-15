@@ -73,10 +73,7 @@ await ctxPlay.addInitScript((save) => {
     localStorage.setItem('ls_save_v1', JSON.stringify(save));
     localStorage.setItem('ls_tut_done', '1');
     localStorage.setItem('ls_me', JSON.stringify({ nickname: '试玩员', user: '试玩员', uid: 'demo' }));
-    localStorage.setItem('ls_sys_tip_v1', JSON.stringify({
-      'tip-bag': 1, 'tip-task': 1, 'tip-queue': 1, 'tip-tech': 1,
-      'tip-equip': 1, 'tip-craft': 1, 'tip-spirit': 1, 'tip-explore': 1,
-    }));
+    localStorage.setItem('ls_panel_tip_v2', JSON.stringify({ seen: {}, off: true }));
   } catch (e) {}
 }, SAVE);
 const errPlay = [], netPlay = [];

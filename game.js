@@ -629,32 +629,47 @@
     return '<svg class="poop-svg skin-' + skin.id + (skin.rainbow ? ' rainbow' : '') + '" viewBox="0 0 210 210" xmlns="http://www.w3.org/2000/svg">' +
       capeMarkup() + tiers() + '</svg>';
   }
-  function spawnLandedPoop(skin, combo, dir, instant) {
-    var pile = $('poopPile');
-    if (!pile) return;
+  /* 飞行体的 SVG 按皮肤缓存：一次挤多坨时不重复拼接几十个 SVG 节点 */
+  var LM_CACHE = {};
+  function cachedLandedMarkup(skin) {
+    var k = skin.id + (skin.rainbow ? '|r' : '');
+    return LM_CACHE[k] || (LM_CACHE[k] = landedMarkup(skin));
+  }
+  /* 一次挤压只量一次几何：getBoundingClientRect 会强制同步布局，连挤时是最贵的一步 */
+  function pileGeo() {
+    var pileEl = $('poopPile');
+    if (!pileEl) return null;
+    var pr = poop.getBoundingClientRect(), plr = pileEl.getBoundingClientRect();
+    return { el: pileEl, pw: pileEl.clientWidth || 340, ph: pileEl.clientHeight || 300,
+      x0: pr.left + pr.width / 2 - plr.left, y0: pr.top + pr.height * 0.5 - plr.top };
+  }
+  function spawnLandedPoop(skin, combo, dir, instant, geo, order) {
+    var g = geo || pileGeo();
+    if (!g) return;
+    var pile = g.el, pw = g.pw, ph = g.ph, x0 = g.x0, y0 = g.y0;
     var i = landed.length, row = Math.floor(i / 5), col = i % 5;
-    var pw = pile.clientWidth || 340, ph = pile.clientHeight || 300;
     var sz = 46 - row * 2;
-    var pr = poop.getBoundingClientRect(), plr = pile.getBoundingClientRect();
-    var x0 = pr.left + pr.width / 2 - plr.left;
-    var y0 = pr.top + pr.height * 0.5 - plr.top;
-    var x1 = pw * (0.15 + col * 0.18 + (row % 2 ? 0.045 : 0) + (Math.random() - .5) * 0.025);
-    var y1 = ph - 24 - row * 19 + (Math.random() - .5) * 4;
+    /* 落点：网格做骨架，加随机错位，避免多坨像排队一样砸在同一条线上 */
+    var x1 = pw * (0.15 + col * 0.18 + (row % 2 ? 0.045 : 0) + (Math.random() - .5) * 0.055);
+    var y1 = ph - 24 - row * 19 + (Math.random() - .5) * 8;
     var rot = (Math.random() - .5) * 14 + (dir || 0) * 8;
-    /* 真抛物线：给一个向上的初速度，重力把它拉回目标点 */
-    var g = 2100, rise = 68 + Math.random() * 34;
-    var vy0 = -Math.sqrt(2 * g * rise);
-    var disc = vy0 * vy0 - 2 * g * (y0 - y1);
-    var T = (-vy0 + Math.sqrt(disc)) / g;
+    /* 真抛物线：每坨起跳高度略有差异，落地时间自然错开 */
+    var g0 = 2100, rise = 62 + Math.random() * 46 + (order || 0) * 6;
+    var vy0 = -Math.sqrt(2 * g0 * rise);
+    var disc = vy0 * vy0 - 2 * g0 * (y0 - y1);
+    var T = (-vy0 + Math.sqrt(disc)) / g0;
     if (!(T > .2 && T < 1.4)) T = .7;
     var vx = (x1 - x0) / T;
+    /* 一次多坨：约 90ms 一坨依次发射，不要一瞬间全扔出去 */
+    var delay = instant ? 0 : (order || 0) * 0.09;
     var el = document.createElement('div');
-    el.className = 'landed-poop' + (combo >= 8 ? ' hot' : '') + (instant ? ' instant' : '');
+    el.className = 'landed-poop' + (combo >= 8 ? ' hot' : '') + (instant ? ' instant' : '') +
+      (delay > 0 ? ' waiting' : '');
     el.style.cssText = varsStyle(skin) +
       ';width:' + sz + 'px;height:' + sz + 'px;z-index:' + (10 + i) +
       ';--rot:' + rot.toFixed(1) + 'deg;--flydur:' + T.toFixed(3) + 's;';
     /* 空中是「和挤压时同一个 SVG 形象」，落地才换成便便皮肤插画 */
-    el.innerHTML = '<div class="poop-inner">' + landedMarkup(skin) +
+    el.innerHTML = '<div class="poop-inner">' + cachedLandedMarkup(skin) +
       '<img class="landed-img" alt="" draggable="false" src="assets/art/s_' + skinArt(skin) + '.webp"' +
         (skinFilter(skin) ? ' style="filter:' + skinFilter(skin) + '"' : '') + '></div>';
     if (instant) el.classList.add('landed');
@@ -663,9 +678,12 @@
       ((instant ? y1 : y0) - sz / 2).toFixed(1) + 'px)';
     pile.appendChild(el);
     landed.push(el);
-    if (!instant) flyers.push({ el: el, x0: x0, y0: y0, vx: vx, vy0: vy0, g: g, t: 0, T: T, sz: sz });
+    if (!instant) flyers.push({ el: el, x0: x0, y0: y0, vx: vx, vy0: vy0, g: g0,
+      t: 0, T: T, sz: sz, delay: delay });
     if (landed.length > MAX_LANDED) {
       var old = landed.shift();
+      /* 被挤掉的坨可能还在飞，一并摘掉，别再对已脱离文档的节点写 transform */
+      for (var fi = flyers.length - 1; fi >= 0; fi--) if (flyers[fi].el === old) flyers.splice(fi, 1);
       old.classList.add('gone');
       setTimeout(function () { if (old.parentNode) old.parentNode.removeChild(old); }, 340);
     }
@@ -680,7 +698,8 @@
   function restorePile() {
     var skin = skinById(curSkin);
     var shown = Math.min(toilet, visualCap());
-    for (var i = 0; i < shown; i++) spawnLandedPoop(skin, 0, 0, true);
+    var geo = pileGeo();
+    for (var i = 0; i < shown; i++) spawnLandedPoop(skin, 0, 0, true, geo, 0);
   }
 
   /* ============================================================
@@ -7133,7 +7152,18 @@
     var r = stage.getBoundingClientRect();
     return { x: r.width / 2, y: r.height * 0.52 };
   }
-  function push(p) { if (parts.length > 250) parts.shift(); parts.push(p); }
+  /* 同一渲染帧复用一次几何读数：氛围粒子 / 小动作每帧最多十几次强制布局 → 2 次 */
+  var rectFrame = -1, cachedPR = null, cachedSR = null;
+  function frameRects() {
+    if (rectFrame !== tsec) {
+      rectFrame = tsec;
+      cachedPR = poop.getBoundingClientRect();
+      cachedSR = stage.getBoundingClientRect();
+    }
+    return { pr: cachedPR, sr: cachedSR };
+  }
+  /* 粒子预算收紧到 160：连挤时旧上限 250 会让每帧 canvas 绘制成本翻倍 */
+  function push(p) { if (parts.length > 160) parts.shift(); parts.push(p); }
 
   function ring(x, y, r, color, w, grow, fade) {
     push({ t: 'ring', x: x, y: y, s: r, gs: grow || 210, w: w || 4,
@@ -7141,7 +7171,8 @@
   }
   function drops(x, y, skin, n, power) {
     power = power || 1;
-    var cnt = RM ? 2 : (4 + Math.floor(Math.random() * 3)) * power;
+    /* n 才是数量（旧版只按 power 随机，传进来的 n 被忽略，连挤时会越堆越多） */
+    var cnt = RM ? 2 : Math.max(1, Math.min(Math.round(n || 4), 16));
     for (var i = 0; i < cnt; i++) {
       var ang = -Math.PI / 2 + (Math.random() - .5) * 2.1;
       var sp = (60 + Math.random() * 190) * power;
@@ -7461,7 +7492,7 @@
         actAcc += d;
         if (actAcc > act.every * (0.78 + Math.random() * 0.44)) {
           actAcc = 0; actBeat++;
-          var br = poop.getBoundingClientRect(), srt = stage.getBoundingClientRect();
+          var fr2 = frameRects(), br = fr2.pr, srt = fr2.sr;
           var ax = br.left - srt.left + br.width * 0.58;
           var ay = br.top - srt.top + br.height * (act.kind === 'frost' ? 0.50 : 0.62);
           var cnt = act.n;
@@ -7499,9 +7530,15 @@
     shadowEl.style.opacity = Math.min(1, grow * 3.2) * Math.max(.35, 1 - Math.abs(ch.sx - 1) * .8);
     shadowEl.style.width = (62 + Math.min(grow, 1.2) * 62).toFixed(0) + 'px';
 
-    /* 飞行屎：JS 驱动真抛物线位移（内层 CSS 负责挤压弹射与落地回弹） */
+    /* 飞行屎：JS 驱动真抛物线位移（内层 CSS 负责挤压弹射与落地回弹）
+       一次挤多坨时按 delay 依次发射，别在同一帧全部丢出去 */
     for (var f = flyers.length - 1; f >= 0; f--) {
       var fl = flyers[f];
+      if (fl.delay > 0) {
+        fl.delay -= dt;
+        if (fl.delay > 0) continue;   /* 还没轮到它：留在起点、保持隐藏 */
+        fl.el.classList.remove('waiting');
+      }
       fl.t += dt;
       if (fl.t >= fl.T) {
         fl.t = fl.T;
@@ -7548,7 +7585,7 @@
       var guard = 0;
       while (fxAcc > gap && guard++ < 6) {
         fxAcc -= gap;
-        var pr = poop.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+        var fr = frameRects(), pr = fr.pr, sr = fr.sr;
         if (!pr.width) continue;
         var bw = pr.width * 0.46, bh = pr.height * 0.62;
         var bx = pr.left - sr.left + pr.width / 2 + (Math.random() - .5) * bw;
@@ -7573,7 +7610,7 @@
       dripAcc += dt;
       if (dripAcc > (curSkin === 'lava' ? .55 : .8)) {
         dripAcc = 0;
-        var dp = poop.getBoundingClientRect(), ds = stage.getBoundingClientRect();
+        var frd = frameRects(), dp = frd.pr, ds = frd.sr;
         if (dp.width) {
           push({
             t: 'ember', x: dp.left - ds.left + dp.width * (0.3 + Math.random() * 0.4),
@@ -8125,6 +8162,7 @@
     if (navigator.vibrate) navigator.vibrate(8);
   }
 
+  var lastBurstFxAt = 0;
   function burst(ev) {
     var cap = currentVessel().cap;
     if (toilet >= cap) { pressing = false; pq = 0; overflowSquirt(ev); return; }
@@ -8155,15 +8193,20 @@
 
     /* 高倍率只做批量表现，不能真生成上千个物件，否则手机会卡死 */
     var visual = Math.min(mult, 24);
-    drops(c.x, c.y + 30, skin, Math.min(2 * mult, 16), 1.25);
-    if (!RM) sparks(c.x, c.y - 16, skin, Math.min(2 + Math.floor(visual / 4), 8), 1.25 * Math.min(mult, 16));
+    /* 连挤节流：300ms 内的第二次挤压把粒子压到四成，避免粒子 + DOM 同时爆发 */
+    var fxNow = performance.now();
+    var dense = fxNow - lastBurstFxAt < 300;
+    lastBurstFxAt = fxNow;
+    var fxScale = dense ? 0.4 : 1;
+    drops(c.x, c.y + 30, skin, Math.round(Math.min(2 * mult, 16) * fxScale), 1.25);
+    if (!RM) sparks(c.x, c.y - 16, skin, 1, 1.25 * Math.min(Math.min(mult, 16), 2.2) * fxScale);
     ring(c.x, c.y + 26, Math.min(12 + (visual - 1) * 7, 110), 'rgba(255,247,228,.72)', 3,
       Math.min(170 + (visual - 1) * 60, 620), 2.4);
-    if (!RM) confetti(c.x, c.y + 6, Math.min((combo >= 5 ? 8 : 5) + Math.max(0, visual - 1) * 3, 28));
-    /* 一次挤多坨：只演前 24 坨，数量用 +N 数字表达 */
-    var flyEl = null;
+    if (!RM) confetti(c.x, c.y + 6, Math.round(Math.min((combo >= 5 ? 8 : 5) + Math.max(0, visual - 1) * 3, 28) * fxScale));
+    /* 一次挤多坨：只演前 24 坨，数量用 +N 数字表达；几何只量一次，按序错峰发射 */
+    var flyEl = null, geo = pileGeo();
     for (var mi = 0; mi < visual; mi++) {
-      var fe = spawnLandedPoop(skin, combo, dir + (mi ? (mi % 2 ? 1 : -1) * mi * 0.22 : 0));
+      var fe = spawnLandedPoop(skin, combo, dir + (mi ? (mi % 2 ? 1 : -1) * mi * 0.22 : 0), false, geo, mi);
       if (fe) {
         fe.classList.add('charge');
         (function (el) {
@@ -12029,30 +12072,67 @@
   }
 
   /* ============================================================
-     长线系统一次性提示（.117）：新手引导只覆盖前期挤便便，组队 / 塔机制怪 /
-     自动用药 / 成就墙 / 激励位都没有引导。这里不打断引导，只在玩家首次主动
-     打开对应面板时给一句话；状态存本机，不进云存档——它只是 UI 引导，不是进度。
+     面板引导（.126）：不做 14 步强制引导（会打断游玩），只在玩家首次主动打开
+     某个面板时给一张可关闭的小卡片。三个出口：知道了 / 全部跳过 / 设置里重开。
+     状态存本机，不进云存档——它只是 UI 引导，不是进度。
      ============================================================ */
-  var LS_SYS_TIP = 'ls_sys_tip_v1', sysTipSeen = {};
-  try { sysTipSeen = JSON.parse(localStorage.getItem(LS_SYS_TIP) || '{}') || {}; } catch (e) { sysTipSeen = {}; }
-  function sysTipOnce(id, text) {
-    if (sysTipSeen[id]) return false;
-    sysTipSeen[id] = 1;
-    try { localStorage.setItem(LS_SYS_TIP, JSON.stringify(sysTipSeen)); } catch (e) {}
-    /* 面板渲染 / 智能落地都有自己的 toast，错开一点避免叠在一起 */
-    setTimeout(function () { try { toast(text); } catch (e) {} }, 1100);
-    return true;
+  var LS_PANEL_TIP = 'ls_panel_tip_v2', panelTipState = { seen: {}, off: false };
+  try {
+    var _pt = JSON.parse(localStorage.getItem(LS_PANEL_TIP) || 'null');
+    if (_pt && typeof _pt === 'object') {
+      panelTipState.seen = (_pt.seen && typeof _pt.seen === 'object') ? _pt.seen : {};
+      panelTipState.off = !!_pt.off;
+    }
+  } catch (e) { panelTipState = { seen: {}, off: false }; }
+  function savePanelTip() {
+    try { localStorage.setItem(LS_PANEL_TIP, JSON.stringify(panelTipState)); } catch (e) {}
   }
-  var SYS_TIPS = {
-    tower: '挑战塔高层有机制怪（中毒 / 冰冻 / 反伤）· 克制药水可在背包设为自动使用',
-    bag:   '背包可设自动用药：血量 / 蓝量到阈值自动喝，塔里掉的药水正好接上',
-    equip: '多余装备别扔 · 点背包里的装备可「分解」，换回套装强化核心',
-    task:  '成就墙 / 周常 / 节庆 / 看视频领奖都在任务中心 · 达成后页签亮红点',
-    queue: '组队探索会进行动队列 · 点队列那一行可直接跳回房间'
+  var PANEL_TIPS = {
+    bag:   ['背包', '道具和装备都放这儿：可设自动用药，多余装备点一下能「分解」换强化核心。'],
+    equip: ['装备栏', '5 个槽位穿同一套有额外加成；点空格就能从背包挑一件换上。'],
+    skin:  ['便灵', '喂养升级后设为出战：便灵帮你挂机产出，还能在战斗里协同。'],
+    tech:  ['科技树', '研究要排队等一会儿，完成自动生效；左右滑动可切到其它分组。'],
+    queue: ['行动队列', '研究、制作、组队都在这儿排队，点某一行能直接跳回对应面板。'],
+    idle:  ['挂机收益', '离线也在产出，回来记得领；容器满了助手会停工，先冲水。'],
+    task:  ['任务中心', '签到、每日、周常 / 节庆 / 看视频领奖、成就墙都在这一页，达成会亮红点。'],
+    craft: ['制作', '用材料做装备和料理，配方随科技与等级逐步解锁。'],
+    tower: ['探索', '自动探索会遇怪；高层有中毒 / 冰冻 / 反伤机制怪，克制药水可设自动使用。'],
+    rb:    ['轮回转生', '攒够进度转生换轮回点换永久加成，但会重置当前这一轮进度。'],
+    wish:  ['结伴', '抽卡拿便灵和皮肤，抽到重复的会自动折算成材料。'],
+    rank:  ['排行榜', '按累计便便排位，每天刷新；想冲榜记得先升级容器。'],
+    set:   ['设置', '音效、账号、云存档、重看新手引导和面板提示都在这一页。']
   };
-  function sysTipFor(panel) {
-    var text = SYS_TIPS[panel];
-    return text ? sysTipOnce('tip-' + panel, text) : false;
+  function hidePanelTip() {
+    var old = document.querySelector('.panel-tip');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+  }
+  function showPanelTip(id) {
+    hidePanelTip();
+    if (panelTipState.off || panelTipState.seen[id]) return;
+    var tip = PANEL_TIPS[id];
+    if (!tip) return;
+    var pane = $('panel-' + id);
+    if (!pane) return;
+    var el = document.createElement('div');
+    el.className = 'panel-tip';
+    el.innerHTML = '<span class="pt-ico">' + ICONS.idea + '</span>' +
+      '<div class="pt-txt"><b>' + tip[0] + ' · 小提示</b><span>' + tip[1] + '</span></div>' +
+      '<button type="button" class="pt-ok" data-pt-ok="1">知道了</button>' +
+      '<button type="button" class="pt-off" data-pt-off="1">全部跳过</button>';
+    el.addEventListener('click', function (e) {
+      if (e.target.closest('[data-pt-off]')) {
+        panelTipState.off = true; savePanelTip(); hidePanelTip();
+        toast('已关闭全部面板提示 · 设置里可重新打开');
+      } else if (e.target.closest('[data-pt-ok]')) {
+        panelTipState.seen[id] = 1; savePanelTip(); hidePanelTip();
+      }
+    });
+    pane.insertBefore(el, pane.firstChild);
+  }
+  function resetPanelTip() {
+    panelTipState = { seen: {}, off: false };
+    savePanelTip(); hidePanelTip();
+    toast('面板提示已重开 · 下次打开面板会再提示一次');
   }
 
   /* ===================== 联机组队：房主权威 + 轮询同步 ===================== */
@@ -13155,6 +13235,14 @@
       (rst ? rst.parentNode.parentNode : d.parentNode).insertBefore(rb, rst ? rst.parentNode.nextSibling : d.nextSibling);
       d._tutBtn = rb;
     }
+    if (!d._ptBtn && d._tutBtn) {
+      var pb = document.createElement('button');
+      pb.type = 'button'; pb.className = 'sm ghost tut-replay';
+      pb.textContent = '重看面板提示';
+      pb.onclick = function () { resetPanelTip(); };
+      d._tutBtn.parentNode.insertBefore(pb, d._tutBtn.nextSibling);
+      d._ptBtn = pb;
+    }
     var cr = $('cloudRestore');
     if (cr && !cr._bound) {
       cr._bound = true;
@@ -13371,7 +13459,7 @@
     /* 面板打开时收起新手引导条，免得压住内容 */
     if (window.__gdHold) window.__gdHold(true);
     updBattleMini();
-    if (tutDone && !tutReplay) sysTipFor(p.id);
+    if (tutDone && !tutReplay) showPanelTip(p.id);
   }
   /* 队列行跳转：开面板前先把面板定位到该任务的具体对象。
      kind+focus 决定落点：探索→具体地图详情、研究/制作→对应分组、战斗→战斗视图。
@@ -13560,7 +13648,7 @@
   }
 
   /* ===================== 版本 / 更新检查 ===================== */
-  var LS_VER = '2026.12.9.125';
+  var LS_VER = '2026.12.9.126';
   var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
   var latestVer = '', latestMain = '';
   function showVer() {

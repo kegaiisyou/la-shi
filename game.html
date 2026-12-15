@@ -186,6 +186,9 @@
   .landed-poop.gone { opacity: 0; }
   .landed-poop.gone .poop-inner { animation: none; transform: scale(.7) rotate(var(--rot)); }
   .landed-poop.instant .poop-inner { animation: none; transform: rotate(var(--rot)); }
+  /* 一次挤多坨：未轮到的坨先藏好并暂停弹射动画，按序发射时才一起启动 */
+  .landed-poop.waiting { opacity: 0; }
+  .landed-poop.waiting .poop-inner { animation-play-state: paused; }
   .landed-poop.flushed { animation: poopFlush .44s cubic-bezier(.5,0,.9,.5) forwards; }
   @keyframes poopFlush {
     0%   { opacity: 1; }
@@ -2681,6 +2684,26 @@
   .menu-rail button.on .ic { color: #FFF8EA; }
 
   .panel-scroll { padding: 4px 14px 28px; }
+
+  /* 面板引导小卡片：首次打开面板给一句可关闭的说明，不再用长 toast 叠加挡内容 */
+  .panel-tip {
+    display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px;
+    margin: 4px 0 12px; padding: 10px 11px;
+    border-radius: 14px; border: 1px solid rgba(192,103,28,.28);
+    background: linear-gradient(180deg, #FFF6E4 0%, #FFEACB 100%);
+    box-shadow: 0 3px 10px rgba(120,70,20,.10);
+  }
+  .panel-tip .pt-ico { flex: 0 0 26px; width: 26px; height: 26px; display: grid; place-items: center;
+    border-radius: 9px; background: #E9A33C; color: #fff; }
+  .panel-tip .pt-ico svg { width: 16px; height: 16px; }
+  .panel-tip .pt-txt { flex: 1 1 180px; min-width: 0; }
+  .panel-tip .pt-txt b { display: block; font-size: 12px; color: #6B3F14; margin-bottom: 3px; }
+  .panel-tip .pt-txt span { display: block; font-size: 11px; line-height: 1.55; color: #8A6437; }
+  .panel-tip button { flex: 0 0 auto; border: 0; cursor: pointer; border-radius: 999px;
+    font-size: 10.5px; font-weight: 700; padding: 5px 10px; }
+  .panel-tip .pt-ok { color: #fff; background: #C0702A; margin-left: 34px; }
+  .panel-tip .pt-off { color: #8A6437; background: rgba(255,255,255,.7);
+    border: 1px solid rgba(192,103,28,.3); margin-left: 6px; }
 
   .panel-note {
     margin: 2px 0 12px; padding-left: 9px; font-size: 10.5px; line-height: 1.6; color: #9A7A52;
@@ -5257,7 +5280,7 @@ try {
           </div>
           <div class="set-pane" id="setPane-ver" hidden>
             <div class="set-row"><span class="nowrap">版本更新</span><button id="verBtn" class="ghost sm nowrap">检查更新</button></div>
-            <p class="panel-note" id="verNote">当前版本 2026.12.9.125</p>
+            <p class="panel-note" id="verNote">当前版本 2026.12.9.126</p>
             <p class="panel-note" id="diagNote">环境检测中…</p>
           </div>
         </section>
@@ -5404,9 +5427,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.2026.12.9.125.js"></script>
-<script src="cloud.2026.12.9.125.js"></script>
-<script src="game.2026.12.9.125.js"></script>
+<script src="config.2026.12.9.126.js"></script>
+<script src="cloud.2026.12.9.126.js"></script>
+<script src="game.2026.12.9.126.js"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {

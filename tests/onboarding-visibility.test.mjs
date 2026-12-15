@@ -62,38 +62,62 @@ test('任务中心智能落地只在新进入且引导已完成时改写 taskCat
   assert.ok(f.includes('toast(focus.name'), '未给可见提示');
 });
 
-/* ---------- 长线系统一次性提示 ---------- */
+/* ---------- 面板引导小卡片 ---------- */
 
-test('sysTipOnce 同 id 只提示一次并写入本机记录', () => {
-  const src = sliceFn(code, 'sysTipOnce', 'var SYS_TIPS');
-  const store = {};
-  let toastCount = 0;
-  const ctx = {
-    LS_SYS_TIP: 'ls_sys_tip_v1',
-    sysTipSeen: {},
-    localStorage: { getItem: k => store[k] || null, setItem: (k, v) => { store[k] = v; } },
-    setTimeout: fn => { toastCount++; fn(); },
-    toast: () => {},
-    JSON
-  };
-  vm.createContext(ctx);
-  vm.runInContext(src + '\nthis.__f = sysTipOnce;', ctx);
-  assert.equal(ctx.__f('tip-tower', '机制怪提示'), true);
-  assert.equal(ctx.__f('tip-tower', '机制怪提示'), false, '同一提示重复弹出');
-  assert.equal(toastCount, 1);
-  assert.deepEqual(JSON.parse(store.ls_sys_tip_v1), { 'tip-tower': 1 });
+test('面板提示覆盖全部玩家面板，且只在引导完成后接入面板打开', () => {
+  const i = code.indexOf('var PANEL_TIPS = {');
+  const j = code.indexOf('function hidePanelTip', i);
+  assert.ok(i >= 0 && j > i, '缺 PANEL_TIPS 定义');
+  const defs = code.slice(i, j);
+  ['bag', 'equip', 'skin', 'tech', 'queue', 'idle', 'task', 'craft', 'tower', 'rb', 'wish', 'rank', 'set']
+    .forEach(id => assert.ok(new RegExp('\\b' + id + ':\\s*\\[').test(defs), '缺 ' + id + ' 的提示文案'));
+  const f = sliceFn(code, 'openMenu', '/* 队列行跳转');
+  assert.ok(f.includes('if (tutDone && !tutReplay) showPanelTip(p.id);'),
+    '提示未接入面板打开，或会与新手引导冲突');
+  assert.ok(!code.includes('sysTipFor('), '旧 toast 版一次性提示应已移除');
+  assert.ok(html.includes('.panel-tip {'), '缺面板提示卡片样式');
+  assert.ok(code.includes('data-pt-off') && code.includes('重看面板提示'), '缺跳过 / 重开出口');
 });
 
-test('五个长线系统都有一次性提示，只在引导完成后接入面板打开', () => {
-  const i = code.indexOf('var SYS_TIPS = {');
-  const j = code.indexOf('function sysTipFor', i);
-  assert.ok(i >= 0 && j > i, '缺 SYS_TIPS 定义');
-  const defs = code.slice(i, j);
-  ['tower', 'bag', 'equip', 'task', 'queue'].forEach(id =>
-    assert.ok(defs.includes(id + ':'), '缺 ' + id + ' 的提示'));
-  const f = sliceFn(code, 'openMenu', '/* 队列行跳转');
-  assert.ok(f.includes('if (tutDone && !tutReplay) sysTipFor(p.id);'),
-    '提示未接入面板打开，或会与新手引导冲突');
+test('面板提示：已读或全部跳过后不再插入卡片', () => {
+  const src = sliceFn(code, 'showPanelTip', 'function resetPanelTip');
+  let created = 0;
+  const ctx = {
+    panelTipState: { seen: {}, off: false },
+    PANEL_TIPS: { bag: ['背包', '说明'], tech: ['科技', '说明'] },
+    ICONS: { idea: '' },
+    hidePanelTip: () => {},
+    $: () => ({ insertBefore() {} }),
+    document: { createElement: () => { created++; return { className: '', innerHTML: '', addEventListener() {} }; } },
+    savePanelTip: () => {}, toast: () => {}
+  };
+  vm.createContext(ctx);
+  vm.runInContext(src + '\nthis.__f = showPanelTip;', ctx);
+  ctx.__f('bag');
+  assert.equal(created, 1);
+  ctx.panelTipState.seen.bag = 1;
+  ctx.__f('bag');
+  assert.equal(created, 1, '已读面板不应再插卡片');
+  ctx.panelTipState.off = true;
+  ctx.__f('tech');
+  assert.equal(created, 1, '全部跳过后不应再插卡片');
+});
+
+test('重看面板提示会清空已读与跳过标记', () => {
+  const src = sliceFn(code, 'resetPanelTip', 'var COOP_MAX = 4;');
+  const store = {};
+  const ctx = {
+    panelTipState: { seen: { bag: 1 }, off: true },
+    localStorage: { setItem: (k, v) => { store[k] = v; } },
+    savePanelTip: () => { store.ls_panel_tip_v2 = JSON.stringify(ctx.panelTipState); },
+    hidePanelTip: () => {}, toast: () => {}, JSON
+  };
+  vm.createContext(ctx);
+  vm.runInContext(src + '\nthis.__f = resetPanelTip;', ctx);
+  ctx.__f();
+  assert.equal(ctx.panelTipState.off, false, '跳过标记应清掉');
+  assert.equal(Object.keys(ctx.panelTipState.seen).length, 0, '已读记录应清掉');
+  assert.equal(JSON.parse(store.ls_panel_tip_v2).off, false);
 });
 
 /* ---------- 样式与版本 ---------- */
