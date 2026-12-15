@@ -25,7 +25,7 @@ window.LS_CONFIG = {
      这里只放地址，绝不放 MiniApp ID / 小游戏密钥（那些只能进云函数环境变量）。
      留空 = 登录框不显示「用 TapTap 一键登录」，网页版完全不受影响。 */
   TAPTAP_LOGIN: {
-    ENDPOINT: ''
+    ENDPOINT: 'https://onzuouiehptrgpzsdsrt.supabase.co/functions/v1/taptap-login'
   },
   /* ===== 小屎崽助手（自动产出）=====
      ENABLED       : 首次进入时默认开/关，玩家可在底部按钮随时切换

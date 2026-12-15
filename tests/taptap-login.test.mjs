@@ -21,8 +21,12 @@ function sliceFn(src, name, next) {
 
 /* ---------- 前端零密钥 ---------- */
 
-test('config 只留 ENDPOINT 占位，前端不出现任何 TapTap 密钥字段', () => {
-  assert.ok(/TAPTAP_LOGIN:\s*\{\s*ENDPOINT:\s*''\s*\}/.test(cfg), 'ENDPOINT 应留空');
+test('config 只放 ENDPOINT 地址(或留空占位)，前端不出现任何 TapTap 密钥字段', () => {
+  // 部署前可留空占位；部署后填合法的 https 云函数地址。两种情况都允许。
+  const m = cfg.match(/TAPTAP_LOGIN:\s*\{\s*ENDPOINT:\s*'([^']*)'\s*\}/);
+  assert.ok(m, '缺 TAPTAP_LOGIN.ENDPOINT 配置');
+  assert.ok(m[1] === '' || /^https:\/\/[^\s]+\/functions\/v1\/taptap-login$/.test(m[1]),
+    'ENDPOINT 应留空或为合法的 taptap-login 云函数地址，实际=' + m[1]);
   assert.ok(!/TAPTAP_MINIAPP_SECRET|MINIAPP_ID|appid\s*:/.test(cfg), '密钥不能进前端配置');
   for (const p of ['game.js', 'cloud.v5.js', 'game.html', 'config.v3.js']) {
     assert.ok(!read(p).includes('TAPTAP_MINIAPP_SECRET'), p + ' 不应出现服务端密钥名');
