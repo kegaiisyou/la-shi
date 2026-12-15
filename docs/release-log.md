@@ -1022,3 +1022,12 @@
 - **新增** `docs/taptap/线上双端差异与登录方案评估.md`：官方 `tap.login()` → **开发者服务端** `code2Session` 换 openid/unionid/session_key（`session_key` 不能下发前端、code 一次性、`tap.checkSession()` 验时效）是硬约束，纯前端做不了 TapTap 登录。对比 A 完整替换（推翻已验证的存档链路、双端双份维护，不建议）/ B 新增第三种登录方式（openid 映射现有 `ls_users`，存档链路一行不动，推荐中期）/ C 注册后置（零依赖立即可做，解决首屏劝退与 iOS 丢档），建议 **先 C 再 B、不做 A**；给出 B 的落地骨架与需用户开通游戏服务的前置，并提醒平台云存档与 Supabase 云存档必须二选一、别让两套 rev 打架。
 - 发版 `./release.sh 2026.12.9.122`：主体 6/6 成功（含 `[4/6]` service_role 自动同步 `ls_meta.version` 至 `.122`），线上 `main.2026.12.9.122.html` HTTP 200、脚本 904938 字节；收尾 push 遇 `curl 56 schannel` 断连，用 `git -c http.version=HTTP/1.1 push` 补推 `4da3b61`，本地=远端。
 - `./scripts/build-taptap-h5.sh` 重出 `taptap-h5-2026.12.9.122.zip`（457 文件 / 20.4MB / 顶层仅 `game/`），包体内 `game.2026.12.9.122.js` 已含 `rewardAdWarmup`。**需用户在开发者中心重新上传 H5 包体，修复才会在 TapTap 端生效。**
+
+## 2026.12.9.126 — 面板引导小卡片 + 连挤掉帧治理 + 多坨错峰发射
+- 用户三问：面板能否也做新手引导（会不会太复杂 / 需不需要能跳过）；连续挤、尤其一次挤 3 坨掉帧是不是内存溢出；掉落便便太多突然扔到一起很奇怪。
+- **卡顿根因判定：不是内存溢出**。`MAX_LANDED=8`、粒子上限 250 都有兜底，内存收敛；真因是主线程被「强制同步布局 + DOM 爆发 + 粒子绘制」打满：`spawnLandedPoop` 每坨 4 次 rect/clientWidth（3 坨 = 12 次）、每坨塞一个完整 SVG+img 的 innerHTML、MAX_LANDED 淘汰时 DOM 增删抖动、氛围粒子每颗读 2 次 rect。
+- **性能修复**：`pileGeo()` 一次挤压只量一次几何（burst / restorePile 复用）；`cachedLandedMarkup()` 按皮肤缓存飞行 SVG 字符串；`frameRects()` 同帧复用几何读数（ambient / 小动作 / 熔岩滴落三处）；淘汰 `landed` 时同步从 `flyers` 摘除（旧 bug：已脱离文档节点仍被每帧写 transform）；粒子上限 250→160；`drops()` 的 `n` 参数真正生效（旧版忽略 n，只按 power 随机放大数量）；`burst` 加 300ms 连挤节流 `fxScale=0.4`。不动 `persist()` 存档链路，避免引入丢档风险。
+- **掉落观感**：`spawnLandedPoop(..., geo, order)` 加 `delay = order*0.09s` 依次发射，配合 CSS `.landed-poop.waiting { opacity:0 }` + `animation-play-state:paused`，tick 按 delay 放行；落点加横向随机 0.055*pw、纵向 ±8，`rise` 按序差异化 → 抛物线高低错落，不再一瞬间齐刷刷堆一起。
+- **面板引导（可跳过）**：不做 14 步强制引导以免打断游玩。旧 `SYS_TIPS` 5 条长 toast（会叠起挡内容）换成 `PANEL_TIPS` 13 条 + `.panel-tip` 卡片，首次打开面板时插在 pane 顶部；三个出口「知道了」逐条已读 /「全部跳过」置 off / 设置页「重看面板提示」清状态。状态 `ls_panel_tip_v2` 存本机不进云档，新手引导期间不弹。`smoke-live.mjs` / `capture-taptap-shots.mjs` 预置 key 同步。
+- **验证**：全量 **373/373** 绿（新增 `tests/squeeze-perf.test.mjs` 6 项、更新 `onboarding-visibility.test.mjs` 3 项、festival 文案补「节庆」）。本地 Playwright/Edge 探针 **10/10**：卡片出现/关闭/全部跳过、连挤 4s 0 JS 错误、错峰 waiting 峰值 2、落坨 DOM 收敛到 8、平均帧间隔 17.7ms / 0 慢帧；同条件 `.125` 基线强制布局回流 82 次 → 新版 50 次（−39%）。headless 桌面复现不出真机掉帧，需手机实测确认。
+- 发版 `./release.sh 2026.12.9.126`：6/6 成功（含 `ls_meta.version` 同步），线上 `main.2026.12.9.126.html` HTTP 200、脚本 916387 字节；`smoke-live.mjs` 0 致命错误（429/403 为探针限流与演示账号 RLS 预期项）；`taptap-h5-2026.12.9.126.zip`（457 文件 / 20.4MB）。**需用户在开发者中心重新上传 H5 包体并手机自测。**
