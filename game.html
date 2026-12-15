@@ -2532,6 +2532,8 @@
   /* ---------------- 顶部 ---------------- */
   .hud { padding: 13px 15px 0; }
   .hud-top { align-items: center; gap: 8px; }
+  /* TapTap 小游戏右上角胶囊（约 32px 高、贴顶 8px）：把整块 HUD 下移，别让按钮/标签被压住 */
+  .taptap-env .hud { padding-top: calc(46px + env(safe-area-inset-top, 0px)); }
 
   .who {
     min-height: 34px; padding: 4px 12px 4px 5px; gap: 7px;

@@ -2,6 +2,12 @@
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var RM = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* TapTap 小游戏容器右上角有固定胶囊按钮（关闭/菜单），给页面打标以便 CSS 留出安全区 */
+  try {
+    if ((typeof tap !== 'undefined' && tap && (typeof tap.login === 'function' || typeof tap.createRewardedVideoAd === 'function'))) {
+      document.documentElement.classList.add('taptap-env');
+    }
+  } catch (e) {}
 
   /* 全站统一线条图标（同一套笔画/圆角/尺寸） */
   var ico = function (d) {
@@ -1237,12 +1243,12 @@
   function weekProgress(k) { return Math.max(0, weekNow(k) - (weekly.base[k] || 0)); }
   var RANK_UNLOCK_LV = 14;   /* 排行榜 Lv.14 开放，与解锁表对齐，低等级不写榜 */
   /* 系统渐进解锁：先只给核心三件事，等级到了再逐块开，别一开局把十个入口全摊开 */
-  /* 渐进解锁：三件套 Lv3/5/7 快速开（玩法地基 + 兼容新手引导），社交/深度系统从 Lv10 起每 2 级一个，避免扎堆。 */
-  var SYSTEM_LV = { equip: 3, craft: 5, spirit: 7, wish: 10, coop: 12, rank: 14, alch: 16, cook: 18, tower: 20 };
+  /* 渐进解锁：装备/便灵开局就开（新手引导第4步就要装备、签到送便灵，卡等级会让新手懵），制作 Lv5；社交/深度系统从 Lv10 起每 2 级一个。 */
+  var SYSTEM_LV = { equip: 1, craft: 5, spirit: 1, wish: 10, coop: 12, rank: 14, alch: 16, cook: 18, tower: 20 };
   /* 升级跨越的解锁线 → 中文提示。一次升多级（离线补算/老档补正）会全部列出。 */
   var UNLOCK_LABELS = [
-    { lv: SYSTEM_LV.equip, name: '装备' }, { lv: SYSTEM_LV.craft, name: '制作' },
-    { lv: SYSTEM_LV.spirit, name: '便灵' }, { lv: SYSTEM_LV.wish, name: '结伴抽卡' },
+    /* 装备/便灵开局就开，不算升级解锁 */
+    { lv: SYSTEM_LV.craft, name: '制作' }, { lv: SYSTEM_LV.wish, name: '结伴抽卡' },
     { lv: SYSTEM_LV.coop, name: '联机' }, { lv: RANK_UNLOCK_LV, name: '排行榜' },
     { lv: SYSTEM_LV.alch, name: '炼金' }, { lv: SYSTEM_LV.cook, name: '烹饪' },
     { lv: SYSTEM_LV.tower, name: '挑战塔' }
@@ -1642,6 +1648,7 @@
       skinGranted[r.skin] = true;
       if (!sysSeen.spirit) { sysSeen.spirit = 1; setTimeout(refreshRail, 0); }
       parts.push('便灵 · ' + charName(r.skin));
+      spiritFirstGuide();
     }
     if (r.brilliant) { addItem('brilliant', r.brilliant); parts.push('璀璨便便 ×' + r.brilliant); }
     if (r.raw) { addRaw(r.raw); parts.push('便便币 ×' + fmt(r.raw)); }
@@ -1869,6 +1876,7 @@
 
   /* 科技树：只花可用便便解锁；容器/挂机仍用单卡渐进展示，普通科技全部显示 */
   var BASE_TECH_NODES = [
+    { id: 'warmup', name: '入门研究 · 开窍', icon: ICONS.bolt, desc: '新手第一课：2 秒完成，先尝尝研究成功的滋味，并解锁「双份挤压技术」', cost: 1, dur: 2, group: 'squeeze' },
     { id: 'multi2', name: '双份挤压技术', icon: ICONS.bolt, desc: '肠腔分道：按住一次蓄满，同时挤出 2 坨便便', cost: 20, group: 'squeeze' },
     { id: 'multi3', name: '三份挤压技术', icon: ICONS.whirl, desc: '肠腔三分：一次蓄满同时挤出 3 坨便便', cost: 80, group: 'squeeze' },
 
@@ -2196,7 +2204,7 @@
   );
   /* 科技树前置：不满足就只能看到锁，不能越级研究 */
   var TECH_REQ = {
-    multi3:'multi2', multi4:'multi3',
+    multi2:'warmup', multi3:'multi2', multi4:'multi3',
     dry1:'compress1', recycle1:'compress1',
     ferment1:'dry1', gold1:'ferment1', goldboost:'gold1',
     unclog2:'unclog1',
@@ -2270,6 +2278,7 @@
   }
   function researchFactor() { return Math.max(0.5, 1 - 0.1 * rspdLv()); }
   function researchBaseDur(t) {
+    if (t.dur) return t.dur;   /* 入门科技可指定更短的引导时长（如秒解锁） */
     var c = t.cost || 0;
     if (c <= 30) return 25;
     if (c <= 100) return 70;
@@ -2325,7 +2334,8 @@
     applyTechUnlock(t);
     persist(); refreshRail(); renderTechPanel(); renderBagPanel();
     banner('研究完成 · ' + t.name); sfxUnlock(); confetti(anchor().x, anchor().y, 26);
-    toast(t.vesselLevel ? '容器升级 · ' + currentVessel().name :
+    toast(t.id === 'warmup' ? '开窍成功！下一项「双份挤压」已解锁' :
+      t.vesselLevel ? '容器升级 · ' + currentVessel().name :
       t.autoFlush ? '满桶自动冲水已开启' :
       t.offlineMs ? '挂机时长 · ' + fmtCap(t.offlineMs) :
       (t.id === 'multi2' || t.id === 'multi3')
@@ -7806,6 +7816,20 @@
   $('confirmYes').onclick = function () { closeConfirm(true); };
   $('confirmNo').onclick = function () { closeConfirm(false); };
   $('confirmOverlay').addEventListener('click', function (e) { if (e.target === this) closeConfirm(false); });
+
+  /* 首次获得便灵：只引导一次，用确认框避免像 toast 那样一闪而过被错过 */
+  var SPIRIT_GUIDE_KEY = 'ls_spirit_guide';
+  function spiritFirstGuide() {
+    var seen = false;
+    try { seen = localStorage.getItem(SPIRIT_GUIDE_KEY) === '1'; } catch (e) {}
+    if (seen) return;
+    try { localStorage.setItem(SPIRIT_GUIDE_KEY, '1'); } catch (e) {}
+    setTimeout(function () {
+      askConfirm('新伙伴 · 便灵',
+        '你刚得到了第一只<b>便灵</b>！它能帮你挂机产出、还能出战协同。<br><br>点「去看看」打开便灵面板，用便便和材料喂养升级，再把它设为出战。',
+        '去看看', '稍后再说').then(function (go) { if (go) openMenu('skin'); });
+    }, 700);
+  }
   function popNum(text, skin, combo) {
     var r = stage.getBoundingClientRect();
     var c = anchor();
@@ -8411,9 +8435,12 @@
         banner('LEVEL UP · Lv.' + lv); sfxLevel();
         if (crossed.length) {
           setTimeout(function () {
-            toast('新解锁 · ' + crossed.join('、'));
             if (crossed.indexOf('排行榜') >= 0) syncBagToCloud();
             sfxUnlock();
+            /* 系统解锁是关键信息，改用需点击关闭的确认框，避免一闪而过被错过 */
+            askConfirm('新功能解锁 · Lv.' + lv,
+              '恭喜升级！本次解锁：<br><b>' + crossed.join('、') + '</b><br><br>可以在「更多」里找到新功能。',
+              '知道了', '好的');
           }, 500);
         }
         confetti(c.x, c.y + 6, 40);
@@ -8795,6 +8822,7 @@
       skinGranted[pick.id] = true;
       if (!sysSeen.spirit) { sysSeen.spirit = 1; setTimeout(refreshRail, 0); }
       toast('结伴成功 · ' + charName(pick.id));
+      spiritFirstGuide();
     }
     persist(); renderSkins(); renderBagPanel(); renderStatPanel(); renderTaskPanel();
   }
@@ -9471,7 +9499,7 @@
     var cmp = '';
     if (d.equip) {
       var dIt = equipItemDef(d.id), delta = equipDeltaText(dIt);
-      cmp = '<div class="bag-pop-cmp"><b>' + esc(equipVerdict(d.id)) + '</b>' +
+      cmp = '<div class="bag-pop-cmp"><b>' + equipVerdict(d.id) + '</b>' +
         (delta ? '<span>换上后 ' + delta + '</span>' : '') +
         (equipSetFor(d.id) ? '<span>' + esc(equipSetDesc(d.id)) + '</span>' : '') + '</div>';
     }
@@ -11761,8 +11789,13 @@
       target: '#flush', tip: '点这里',
       reward: { raw: 40 },
       check: function () { return bag > 0; } },
-    { id: 'tech', title: '科技树：先点「双份挤压」',
-      desc: '点「去科技树」，研究「双份挤压技术」（20 便便币 · 25 秒）。研究期间可以先回去挤便便，完成后自动进下一步。',
+    { id: 'warmup', title: '科技树：先做个 2 秒的小研究',
+      desc: '点「去科技树」，第一项「入门研究 · 开窍」只要 1 便便币、2 秒就完成。先尝尝研究成功的滋味——完成后会自动解锁「双份挤压」。',
+      panel: 'tech', btn: '去科技树', target: '#tabbar [data-tab="tech"]', tip: '点科技',
+      reward: { raw: 30 },
+      check: function () { return techUnlocked('warmup'); } },
+    { id: 'tech', title: '再研究「双份挤压」',
+      desc: '接着研究「双份挤压技术」（20 便便币 · 25 秒），以后一次蓄满能挤 2 坨。研究期间可以先回去挤便便，完成后自动进下一步。',
       panel: 'tech', btn: '去科技树', target: '#tabbar [data-tab="tech"]', tip: '点科技',
       reward: { raw: 60 },
       check: function () { return techUnlocked('multi2'); } },
@@ -14532,6 +14565,7 @@
           var bak = localStorage.getItem(SAVE_KEY);
           if (bak) localStorage.setItem('ls_save_backup', bak);
           localStorage.removeItem(SAVE_KEY);
+          localStorage.removeItem('ls_spirit_guide');
         } catch (e) {}
       }
       saveExtras = {};

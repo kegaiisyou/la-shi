@@ -28,16 +28,16 @@ test('升级曲线 14×n^1.7：平滑递增、Lv20 门槛 2280，节奏较旧平
   assert.ok(need(20) > 2000 && need(20) < 2600, `Lv.20 需求 ${need(20)} 应在 2000-2600 之间`);
 });
 
-test('解锁表：三件套低位，社交/深度系统从 Lv10 起每 2 级一个，无扎堆', () => {
-  assert.match(code, /var SYSTEM_LV = \{ equip: 3, craft: 5, spirit: 7, wish: 10, coop: 12, rank: 14, alch: 16, cook: 18, tower: 20 \};/);
+test('解锁表：装备/便灵开局开放，制作 Lv5，社交/深度系统从 Lv10 起每 2 级一个，无扎堆', () => {
+  assert.match(code, /var SYSTEM_LV = \{ equip: 1, craft: 5, spirit: 1, wish: 10, coop: 12, rank: 14, alch: 16, cook: 18, tower: 20 \};/);
   assert.match(code, /var ALCH_LV = 16;/);
   assert.match(code, /var RANK_UNLOCK_LV = 14;/);
-  // 引导依赖装备 Lv.3 / 制作 Lv.5 保持低位
-  const sys = { equip: 3, craft: 5, spirit: 7, wish: 10, coop: 12, rank: 14, alch: 16, cook: 18, tower: 20 };
-  assert.equal(sys.equip, 3);
+  // 新手引导第4步就要装备、签到送便灵：这俩开局就开，不能卡等级
+  const sys = { equip: 1, craft: 5, spirit: 1, wish: 10, coop: 12, rank: 14, alch: 16, cook: 18, tower: 20 };
+  assert.equal(sys.equip, 1, '装备开局开放');
+  assert.equal(sys.spirit, 1, '便灵开局开放');
   assert.equal(sys.craft, 5);
-  // 三件套 3/5/7 之后，从 Lv10 起相邻解锁间隔均为 2 级，彻底消除原 Lv9/10/11 三连
-  assert.equal(sys.spirit, 7);
+  // 从 Lv10 起相邻解锁间隔均为 2 级，彻底消除原 Lv9/10/11 三连
   assert.equal(sys.wish, 10);
   const late = [10, 12, 14, 16, 18, 20];
   for (let i = 1; i < late.length; i++) {
@@ -72,14 +72,16 @@ test('炼金/烹饪首个配方门槛与系统解锁级对齐，开面板即有�
 test('升级跨过解锁线时批量提示，提示顺序按等级排列，且排行榜仍触发云同步', () => {
   assert.match(code, /function unlockNotices\(oldLv, newLv\)/);
   assert.match(code, /var crossed = unlockNotices\(oldLv, newLv\)/);
-  assert.match(code, /toast\('新解锁 · ' \+ crossed\.join\('、'\)\)/);
+  assert.match(code, /askConfirm\('新功能解锁 · Lv\.' \+ lv/);   /* 关键解锁改确认框，不再一闪而过 */
   assert.match(code, /crossed\.indexOf\('排行榜'\) >= 0\) syncBagToCloud\(\)/);
-  // 提示表覆盖全部渐进解锁系统
-  for (const name of ['装备', '制作', '便灵', '联机', '结伴抽卡', '排行榜', '炼金', '烹饪', '挑战塔']) {
+  // 提示表覆盖全部「升级才解锁」的系统；装备/便灵开局就有，不应出现在解锁提示里
+  for (const name of ['制作', '联机', '结伴抽卡', '排行榜', '炼金', '烹饪', '挑战塔']) {
     assert.ok(code.includes(`name: '${name}'`), `解锁提示表应含 ${name}`);
   }
-  // 提示表按解锁等级升序：wish(10) 应在 coop(12) 之前
   const block = code.split('var UNLOCK_LABELS = [')[1].split('];')[0];
+  assert.ok(!block.includes("name: '装备'"), '装备开局开放，不应弹解锁提示');
+  assert.ok(!block.includes("name: '便灵'"), '便灵开局开放，不应弹解锁提示');
+  // 提示表按解锁等级升序：wish(10) 应在 coop(12) 之前
   const wishIdx = block.indexOf("name: '结伴抽卡'");
   const coopIdx = block.indexOf("name: '联机'");
   assert.ok(wishIdx >= 0 && coopIdx >= 0 && wishIdx < coopIdx, '结伴抽卡(10) 应排在联机(12) 之前');
