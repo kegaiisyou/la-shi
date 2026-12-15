@@ -102,7 +102,7 @@ test('来源角标有分类配色且窄屏不越界', () => {
   assert.ok(html.includes('.menu-rail .rail-src {'), '缺来源角标样式');
   assert.ok(html.includes('.menu-rail .rail-src.k-ach'), '缺成就配色');
   assert.ok(html.includes('.menu-rail .rail-src.k-reward'), '缺视频配色');
-  assert.ok(html.includes('.menu-rail .rail-src { right: 0; }'), '窄屏未适配');
+  assert.ok(html.includes('.menu-rail .rail-src { left: 0; }'), '窄屏角标应保持左上（与右上总数角标错开，不压住「任务」文字）');
 });
 
 test('版本号格式正确且不低于 .117 基线', () => {

@@ -1876,7 +1876,7 @@
 
   /* 科技树：只花可用便便解锁；容器/挂机仍用单卡渐进展示，普通科技全部显示 */
   var BASE_TECH_NODES = [
-    { id: 'warmup', name: '入门研究 · 开窍', icon: ICONS.bolt, desc: '新手第一课：2 秒完成，先尝尝研究成功的滋味，并解锁「双份挤压技术」', cost: 1, dur: 2, group: 'squeeze' },
+    { id: 'warmup', name: '入门研究 · 开窍', icon: ICONS.bolt, desc: '新手第一课：几秒就完成，先尝尝研究成功的滋味，并解锁「双份挤压技术」', cost: 1, dur: 2, group: 'squeeze' },
     { id: 'multi2', name: '双份挤压技术', icon: ICONS.bolt, desc: '肠腔分道：按住一次蓄满，同时挤出 2 坨便便', cost: 20, group: 'squeeze' },
     { id: 'multi3', name: '三份挤压技术', icon: ICONS.whirl, desc: '肠腔三分：一次蓄满同时挤出 3 坨便便', cost: 80, group: 'squeeze' },
 
@@ -11789,8 +11789,8 @@
       target: '#flush', tip: '点这里',
       reward: { raw: 40 },
       check: function () { return bag > 0; } },
-    { id: 'warmup', title: '科技树：先做个 2 秒的小研究',
-      desc: '点「去科技树」，第一项「入门研究 · 开窍」只要 1 便便币、2 秒就完成。先尝尝研究成功的滋味——完成后会自动解锁「双份挤压」。',
+    { id: 'warmup', title: '科技树：先做个秒懂的小研究',
+      desc: '点「去科技树」，第一项「入门研究 · 开窍」只要 1 便便币、几秒就完成。先尝尝研究成功的滋味——完成后会自动解锁「双份挤压」。',
       panel: 'tech', btn: '去科技树', target: '#tabbar [data-tab="tech"]', tip: '点科技',
       reward: { raw: 30 },
       check: function () { return techUnlocked('warmup'); } },
