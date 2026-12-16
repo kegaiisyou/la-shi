@@ -189,6 +189,8 @@
   /* 一次挤多坨：未轮到的坨先藏好并暂停弹射动画，按序发射时才一起启动 */
   .landed-poop.waiting { opacity: 0; }
   .landed-poop.waiting .poop-inner { animation-play-state: paused; }
+  /* 落地后释放合成层：静态坨常驻到冲水，别让几十个 will-change 层占着 GPU 内存 */
+  .landed-poop.landed, .landed-poop.instant { will-change: auto; }
   .landed-poop.flushed { animation: poopFlush .44s cubic-bezier(.5,0,.9,.5) forwards; }
   @keyframes poopFlush {
     0%   { opacity: 1; }
@@ -5428,9 +5430,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.preview.js?t=1797431537"></script>
-<script src="cloud.preview.js?t=1797431537"></script>
-<script src="game.preview.js?t=1797431537"></script>
+<script src="config.preview.js?t=1797441362"></script>
+<script src="cloud.preview.js?t=1797441362"></script>
+<script src="game.preview.js?t=1797441362"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {

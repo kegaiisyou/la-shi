@@ -644,14 +644,18 @@
       x0: pr.left + pr.width / 2 - plr.left, y0: pr.top + pr.height * 0.5 - plr.top };
   }
   function spawnLandedPoop(skin, combo, dir, instant, geo, order) {
+    /* 堆满就停手：绝不为了给新坨腾位置把老坨淡出删掉（那是「没冲水却诡异消失」的根因）。
+       静态坨不参与每帧 JS，留着比反复增删 DOM 更省；超额数量由数字表达。 */
+    if (landed.length >= PILE_MAX) return null;
     var g = geo || pileGeo();
     if (!g) return;
     var pile = g.el, pw = g.pw, ph = g.ph, x0 = g.x0, y0 = g.y0;
     var i = landed.length, row = Math.floor(i / 5), col = i % 5;
-    var sz = 46 - row * 2;
+    /* 层数多时缩到最小 20px 并夹在便池内，别让高处的坨跑出屏幕或变成负尺寸 */
+    var sz = Math.max(20, 46 - row * 2);
     /* 落点：网格做骨架，加随机错位，避免多坨像排队一样砸在同一条线上 */
     var x1 = pw * (0.15 + col * 0.18 + (row % 2 ? 0.045 : 0) + (Math.random() - .5) * 0.055);
-    var y1 = ph - 24 - row * 19 + (Math.random() - .5) * 8;
+    var y1 = Math.max(6, ph - 24 - row * 19 + (Math.random() - .5) * 8);
     var rot = (Math.random() - .5) * 14 + (dir || 0) * 8;
     /* 真抛物线：每坨起跳高度略有差异，落地时间自然错开 */
     var g0 = 2100, rise = 62 + Math.random() * 46 + (order || 0) * 6;
@@ -668,8 +672,9 @@
     el.style.cssText = varsStyle(skin) +
       ';width:' + sz + 'px;height:' + sz + 'px;z-index:' + (10 + i) +
       ';--rot:' + rot.toFixed(1) + 'deg;--flydur:' + T.toFixed(3) + 's;';
-    /* 空中是「和挤压时同一个 SVG 形象」，落地才换成便便皮肤插画 */
-    el.innerHTML = '<div class="poop-inner">' + cachedLandedMarkup(skin) +
+    /* 空中是「和挤压时同一个 SVG 形象」，落地才换成便便皮肤插画。
+       instant（读档/挂机补坨）直接是落地态，不用生成那棵大 SVG，省下常驻节点。 */
+    el.innerHTML = '<div class="poop-inner">' + (instant ? '' : cachedLandedMarkup(skin)) +
       '<img class="landed-img" alt="" draggable="false" src="assets/art/s_' + skinArt(skin) + '.webp"' +
         (skinFilter(skin) ? ' style="filter:' + skinFilter(skin) + '"' : '') + '></div>';
     if (instant) el.classList.add('landed');
@@ -680,13 +685,6 @@
     landed.push(el);
     if (!instant) flyers.push({ el: el, x0: x0, y0: y0, vx: vx, vy0: vy0, g: g0,
       t: 0, T: T, sz: sz, delay: delay });
-    if (landed.length > MAX_LANDED) {
-      var old = landed.shift();
-      /* 被挤掉的坨可能还在飞，一并摘掉，别再对已脱离文档的节点写 transform */
-      for (var fi = flyers.length - 1; fi >= 0; fi--) if (flyers[fi].el === old) flyers.splice(fi, 1);
-      old.classList.add('gone');
-      setTimeout(function () { if (old.parentNode) old.parentNode.removeChild(old); }, 340);
-    }
     return el;
   }
   function clearLanded() {
@@ -694,13 +692,19 @@
     if (pile) pile.innerHTML = '';
     landed.length = 0; flyers.length = 0;
   }
-  /* 刷新后把存档里的便池坨数原样摆回去，不播飞出动画 */
-  function restorePile() {
+  /* 把便池补到应有坨数（读档 / 便灵挂机结算都用）：只增量追加，不清空重摆。
+     旧版 applyAuto 会 clearLanded + restorePile，整堆闪一下重出现，也是「诡异消失」来源。 */
+  function syncPile() {
+    var pile = $('poopPile');
+    if (pile && pile.classList.contains('flushing')) return;  /* 冲水动画期间别往里补 */
     var skin = skinById(curSkin);
-    var shown = Math.min(toilet, visualCap());
+    var target = Math.min(toilet, visualCap());
+    if (landed.length >= target) return;
     var geo = pileGeo();
-    for (var i = 0; i < shown; i++) spawnLandedPoop(skin, 0, 0, true, geo, 0);
+    for (var i = landed.length; i < target; i++) spawnLandedPoop(skin, 0, 0, true, geo, 0);
   }
+  /* 刷新后把存档里的便池坨数原样摆回去，不播飞出动画 */
+  function restorePile() { syncPile(); }
 
   /* ============================================================
      小屎崽助手：墙钟结算 + 离线补算 + 视觉状态
@@ -918,7 +922,7 @@
     if (!res.made) { updateHelper(); return; }
     helperPop(res.made > 1 ? '咔嚓' : '噗');
     if (res.made > 1) {
-      clearLanded(); restorePile();
+      syncPile();   /* 增量补坨，不再整堆清空重摆 */
       if (!quiet) {
         toast(autoMsg(res));
         banner('后勤便灵代班 · +' + fmt(res.made));
@@ -6686,7 +6690,10 @@
     for (var i = 0; i < 5; i++) g.classList.remove('scene-' + i);
     g.classList.add('scene-' + t);
   }
-  function visualCap(v) { return Math.min((v || currentVessel()).cap, 8); }
+  /* 便池视觉坨上限：与容器容量无关（cap 最大上亿，不能真画那么多）。
+     到顶后不再新建 DOM，多出来的数量用 +N / 「N 坨待入袋」表达；
+     已经落下的坨一直留着，只有冲水 / 重置账号 / 换存档才清。 */
+  function visualCap(v) { return Math.min((v || currentVessel()).cap, PILE_MAX); }
   function trimZeros(s) { return s.indexOf('.') < 0 ? s : s.replace(/\.?0+$/, ''); }
   function fmt(n) {
     n = Math.floor(n) || 0;
@@ -6695,7 +6702,7 @@
     if (n < 1000000000000) return trimZeros((n / 100000000).toFixed(2)) + '亿';
     return trimZeros((n / 1000000000000).toFixed(2)) + '万亿';
   }
-  var landed = [], flyers = [], MAX_LANDED = 8;
+  var landed = [], flyers = [], PILE_MAX = 60;
   function clampInt(v, min, max) { v = parseInt(v, 10); if (!isFinite(v)) v = min; return Math.max(min, Math.min(max, v)); }
   function loadSave() {
     try {
@@ -7542,7 +7549,12 @@
       fl.t += dt;
       if (fl.t >= fl.T) {
         fl.t = fl.T;
-        if (fl.el) fl.el.classList.add('landed');   /* 落地瞬间换成皮肤形象 */
+        if (fl.el) {
+          fl.el.classList.add('landed');   /* 落地瞬间换成皮肤形象 */
+          /* 飞行用的大 SVG 已完成使命，摘掉：静态坨常驻到冲水，别白养几百个节点 */
+          var flySvg = fl.el.querySelector('.poop-svg');
+          if (flySvg && flySvg.parentNode) flySvg.parentNode.removeChild(flySvg);
+        }
         flyers.splice(f, 1);
       }
       var fx = fl.x0 + fl.vx * fl.t;
@@ -8204,7 +8216,7 @@
       Math.min(170 + (visual - 1) * 60, 620), 2.4);
     if (!RM) confetti(c.x, c.y + 6, Math.round(Math.min((combo >= 5 ? 8 : 5) + Math.max(0, visual - 1) * 3, 28) * fxScale));
     /* 一次挤多坨：只演前 24 坨，数量用 +N 数字表达；几何只量一次，按序错峰发射 */
-    var flyEl = null, geo = pileGeo();
+    var geo = pileGeo();
     for (var mi = 0; mi < visual; mi++) {
       var fe = spawnLandedPoop(skin, combo, dir + (mi ? (mi % 2 ? 1 : -1) * mi * 0.22 : 0), false, geo, mi);
       if (fe) {
@@ -8213,7 +8225,6 @@
           setTimeout(function () { el.classList.remove('charge'); }, 320);
         })(fe);
       }
-      if (mi === 0) flyEl = fe;
     }
     /* 原坨立刻消失，只留飞出去的 */
     resetToSeed();
