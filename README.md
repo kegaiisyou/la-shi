@@ -13,6 +13,16 @@ H5 长按憋屎小游戏。按住 💩 蓄力、憋满一格掉一坨；便池�
 
 > 为什么用 iframe：GitHub Pages 域名（`github.io`）无法加入 CloudBase 免费版的跨域白名单，从它直接请求会被 CORS 拦截。用 iframe 后游戏在 CloudBase 自己的域名下运行，跨域自动放行，用户看到的地址仍是短的 GitHub Pages 地址。
 
+### 试玩通道（改动先试，不正式发版）
+
+**https://kegaiisyou.github.io/la-shi/preview.html**
+
+- 与正式短地址同源，账号凭据和存档**互通**，可直接用自己的进度试手感。
+- 固定加载云端 `/main.preview.html`，**不读 `version.js`**；正式短地址始终指向 `version.json` 里的已发版本，两者互不影响。
+- 改完代码执行 `./scripts/deploy-preview.sh` 即可更新试玩内容：只覆盖 4 个 `*.preview.*` 文件（外加 assets），**不改版本号、不改 `LS_VER`、不动数据库 `ls_meta.version`、不出 TapTap 包、不写 release commit**。
+- 约定：日常改动一律先上试玩通道，攒够一批再执行 `./release.sh <新版本号>` 发一版，避免频繁发版。
+- `preview.html` 本身在 GitHub Pages 根目录，仅首次上线（或改外壳）需要 git push；之后只跑部署脚本即可。
+
 ## 容器与背包（存档）
 
 - **容器**：`localStorage.ls_save_v1` 存 `bag`（累计入袋数）、`toilet`（当前容器里的坨数）和 `vesselLevel`（科技树升级的档位）；刷新后屎堆原样恢复。

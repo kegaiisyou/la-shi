@@ -972,6 +972,10 @@ UI 约定（来自用户偏好）：
 
 ## 11. 发版流程
 
+> **先试玩，别频繁发版（2026-12-16 约定）**：日常改动一律先执行 `./scripts/deploy-preview.sh` 更新试玩通道，玩家打开 `https://kegaiisyou.github.io/la-shi/preview.html` 试手感；攒够一批、用户确认后再跑一次 `release.sh` 正式发版并出 TapTap 包。
+> 试玩通道固定部署 `/main.preview.html`、`game.preview.js`、`cloud.preview.js`、`config.preview.js`（带批次时间戳绕缓存），**不读 `version.js`、不改 `version.json`/`LS_VER`/`ls_meta.version`、不出包、不写 release commit**。
+> 外壳 `preview.html` 在 GitHub Pages 根目录，与正式短地址同源 → 凭据与存档互通；仅改外壳时才需 git push。契约测试 `tests/preview-channel.test.mjs` 锁定上述约束。
+
 ```bash
 cd C:/Users/Administrator/CodeBuddy/拉屎
 ./release.sh 2026.12.9.110   # 版本号按 version.json 递增

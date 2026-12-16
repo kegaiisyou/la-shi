@@ -36,6 +36,10 @@ h = re.sub(r'game\.(?:v)?(?:[0-9][0-9.]*)?\.js', 'game.preview.js?t=' + ts, h)
 h = re.sub(r'cloud\.[0-9A-Za-z.]*?\.js', 'cloud.preview.js?t=' + ts, h)
 h = re.sub(r'config\.[0-9A-Za-z.]*?\.js', 'config.preview.js?t=' + ts, h)
 h = re.sub(r'当前版本 [0-9.]+', '试玩版 · 基于 ' + ver, h)
+# 版本号由 game.js 运行时重写 #verNote，静态文案会被覆盖；用 CSS 给试玩页加固定醒目标识
+badge = '<style id="preview-badge">#verNote::before{content:"试玩版 · ";color:#A3341C;font-weight:700}</style>\n</head>'
+assert '</head>' in h, 'game.html 缺 </head>，无法注入试玩标识'
+h = h.replace('</head>', badge, 1)
 assert 'src="game.js"' not in h, 'main.preview.html 仍引用裸 game.js'
 io.open('preview-build/main.preview.html', 'w', encoding='utf-8', newline='').write(h)
 print('  -> main.preview.html + 3 个 preview.js（批次 ' + ts + '）')
