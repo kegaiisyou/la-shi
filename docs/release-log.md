@@ -4,8 +4,9 @@
 > 豆包：请基于本页内容回答「拉屎大作战」发版历史相关问题，最新记录在最下方。
 
 ## 关键地址（当前生效）
-- 游戏短地址：`https://kegaiisyou.github.io/la-shi/`
-- 游戏本体（当前线上）：`https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/main.2026.12.9.122.html`
+- 游戏短地址：`https://kegaiisyou.github.io/la-shi/`（2026-12-16 起 GitHub Pages 同源直出；当前云端 `version.js` 指向试玩入口）
+- 游戏本体（正式版）：`https://kegaiisyou.github.io/la-shi/main.2026.12.9.126.html`
+- 后端：Supabase `onzuouiehptrgpzsdsrt.supabase.co`（CloudBase 已弃用，不再使用）
 - **当前线上版本：v2026.12.9.122**（以线上 `version.json` 为准）
 - 交接文档：`docs/AI-交接文档.md`（当前状态、接口、发版、技术债）
 - 后端：Supabase（ref `onzuouiehptrgpzsdsrt`，新加坡区域）；静态托管仍在 CloudBase
@@ -1031,3 +1032,11 @@
 - **面板引导（可跳过）**：不做 14 步强制引导以免打断游玩。旧 `SYS_TIPS` 5 条长 toast（会叠起挡内容）换成 `PANEL_TIPS` 13 条 + `.panel-tip` 卡片，首次打开面板时插在 pane 顶部；三个出口「知道了」逐条已读 /「全部跳过」置 off / 设置页「重看面板提示」清状态。状态 `ls_panel_tip_v2` 存本机不进云档，新手引导期间不弹。`smoke-live.mjs` / `capture-taptap-shots.mjs` 预置 key 同步。
 - **验证**：全量 **373/373** 绿（新增 `tests/squeeze-perf.test.mjs` 6 项、更新 `onboarding-visibility.test.mjs` 3 项、festival 文案补「节庆」）。本地 Playwright/Edge 探针 **10/10**：卡片出现/关闭/全部跳过、连挤 4s 0 JS 错误、错峰 waiting 峰值 2、落坨 DOM 收敛到 8、平均帧间隔 17.7ms / 0 慢帧；同条件 `.125` 基线强制布局回流 82 次 → 新版 50 次（−39%）。headless 桌面复现不出真机掉帧，需手机实测确认。
 - 发版 `./release.sh 2026.12.9.126`：6/6 成功（含 `ls_meta.version` 同步），线上 `main.2026.12.9.126.html` HTTP 200、脚本 916387 字节；`smoke-live.mjs` 0 致命错误（429/403 为探针限流与演示账号 RLS 预期项）；`taptap-h5-2026.12.9.126.zip`（457 文件 / 20.4MB）。**需用户在开发者中心重新上传 H5 包体并手机自测。**
+
+## 2026-12-17 — 落地坨常驻到冲水（无版本变动，仅更试玩通道）
+- 用户反馈：连挤已不卡，但「掉落太多的时候还是会诡异消失」，想要「掉落的在那边一直存活直到冲马桶」，并问会不会更卡。
+- **两个真实根因**：① `MAX_LANDED=8` 硬上限，超出就 `landed.shift()` 把**最老的一坨** `.gone` 淡出 + 340ms 删除 —— 玩家没冲水却看着坨消失；`visualCap()` 也只摆 8 坨。② `applyAuto()` 便灵一次挂机产出多坨时 `clearLanded(); restorePile()` **整堆清空重摆**，会闪一下。
+- **改动**：`PILE_MAX=60`（5 列 × 12 行，cap 最大 3.35 亿不能真画）；`spawnLandedPoop` 开头 `landed.length >= PILE_MAX` 直接返回，**删掉淘汰淡出逻辑**，超额数量沿用 `+N` / 「N 坨待入袋」数字表达；`sz` 用 `Math.max(20, ...)`、`y1` 用 `Math.max(6, ...)` 夹在便池内。新增 `syncPile()` 只增量补坨（冲水 `flushing` 期间跳过），`restorePile()` 委托它，`applyAuto` 改 `syncPile()` 不再整堆重摆；唯一清堆时机仍是 `flushToilet` / 重置账号 / 换存档。
+- **性能结论：不会更卡，反而更省**。落地坨是静态 DOM、落地即从 `flyers` 摘除，不参与每帧 JS；代价只在一次性 DOM/内存。为此再压两刀：CSS `.landed-poop.landed, .instant { will-change: auto }` 落地释放合成层；`instant` 坨不生成飞行 SVG、飞行坨落地时 `removeChild` 摘掉那棵大 SVG，只留 `landed-img`。顺手删掉 burst 里无用的 `flyEl`。
+- **实测**：全量 **383/383**；本地 Playwright/Edge 探针 **8/8**（读档摆回、连挤坨数单调不减 `3→13→23→33→43→60`、堆到 60 停手、冲水清空、冲后可重堆、0 JS 错误）。同条件 `.126` 基线稳定 8 坨（每挤 10 坨淘汰 2 坨）；新版 60 坨 **平均帧间隔 18.2ms vs 基线 18.2ms、慢帧 2/749 vs 4/750、DOM 节点 3497 vs 4662**（比旧版 8 坨还少，因落地坨只剩 img）。headless 桌面仍测不出真机 GPU 手感，需手机确认。
+- 按「不频繁发版」约定：只跑 `./scripts/deploy-preview.sh` 更新原短地址试玩通道（批次 `1797441362`），`version.json` / `LS_VER` / `ls_meta.version` / 正式版号 `.126` 全未改动，不出包。线上试玩脚本已核实含 `PILE_MAX = 60`；`check-consistency.sh` PASS 三方一致（预期 INFO 3 个源码未发版）；`smoke-live.mjs` 0 致命错误。
