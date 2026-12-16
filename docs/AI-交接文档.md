@@ -1,8 +1,8 @@
 # 《拉屎大作战》AI 交接文档
 
-> 版本：`2026.12.9.122`
-> 更新时间：2026-12-14
-> 文档状态：**本地 / 线上 / 数据库三方一致**（`2026-12-14` 经 Supabase Dashboard SQL Editor 补写，`ls_meta.version` 已由 service_role 自动同步至 `.122`，`check-consistency.sh` 报 `PASS 三方一致`；`docs/release-log.md` 记录 `.89`~`.122` 的逐版改动）。⚠️ 同日给 `check-consistency.sh` 加了「工作区源码 vs 版本化文件」提示段：B 方案源码已改但未发版，脚本现会额外输出 `INFO 工作区有 4 个源码文件尚未发版`，避免把「版本化文件与线上一致」误读成「线上已是最新代码」。
+> 版本：`2026.12.9.126`（正式版号已冻结，日常改动走试玩通道）
+> 更新时间：2026-12-16
+> 文档状态：**本地 / 线上 / 数据库三方一致**（`ls_meta.version` 由 `release.sh` 用 service_role key 自动同步至 `.126`，`check-consistency.sh` 报 `PASS 三方一致`；`docs/release-log.md` 记录 `.89`~`.126` 的逐版改动）。⚠️ 当前**云端 `/version.js` 指向试玩入口** `/main.preview.html?t=<批次>`，所以短地址 `https://kegaiisyou.github.io/la-shi/` 打开的是试玩版；本地 `version.json` 仍指向正式 `main.2026.12.9.126.html`。`release.sh` 会重新生成正式 `version.js` **自动回切**，无需人工操作。工作区 `game.js` / `config.v3.js` 有 2 个尚未正式发版的源码改动（仅上了试玩通道），自检会输出预期 `INFO`。
 > 适用对象：接手本项目开发的下一位 AI / 开发者
 > 本文是当前最新交接入口。旧 `HANDOFF.md` 与 `docs/vault/` 六篇已于 2026-12-13 归档至 `docs/archive/`（停在 `.59~.84`），仅作历史追溯，不要直接当现状。
 
@@ -12,12 +12,14 @@
 
 | 项目 | 状态 | 说明 |
 |---|---|---|
-| 游戏代码 | ✅ 一致 | `.122` 版本化文件与线上字节一致；节庆活动（月度轮换 + 独立基线，补修 wk/ach 云档合并）已上线，`.120` 存档导出/导入码 + 撤销回滚，`.119` 回归礼包 + 每日限时补给，`.118` 便灵/套装收集进度与「下一件从哪来」直达入口，`.117` 侧栏来源角标 + 任务中心智能落地 + 五个长线系统一次性提示，`.116` 装备掉落分档/分解出口 + 配方等级锁，`.115` 存档身份闸门 L0–L2、`.114` 激励视频平台适配、`.113` 奖励数字取整、`.112` 统一提示层保留 |
-| 美术资源 | ✅ 一致 | `assets/art` 全部一致（`.87` 新增 70 张已接入；`.107`~`.116` 均未改动美术） |
-| 静态版本指针 | ✅ 一致 | `version.json` = `.122` |
-| 数据库版本元数据 | ✅ 一致 | `2026-12-14` 经 Dashboard SQL Editor 执行 UPSERT，`ls_meta.version` 随发版自动同步至 `.122`；`check-consistency.sh` 报 `PASS 三方一致`。写入凭证已换成长期有效的 service_role key（见第 1 节） |
-| 本地 git | ✅ 干净 | `.121` 节庆活动已提交推送（`a920683`），发版同步脚本修复已推送（`2cc7620`），本地=远端；此后文档更新见 release-log |
-| 发版自动化 | ✅ 可用 | `2026-12-14` 旧 `sbp_` token 报 401 已根治：本机凭证文件写入 service_role key（`sb_secret_...`，不会过期），`sync-version-meta.sh` 自动读取并走 REST 写入 + anon 读回校验，实测全通过（退出码 0）|
+| 游戏代码 | ✅ 一致 | `.126` 版本化文件与线上字节一致；`.126` 面板提示小卡片（13 面板、可跳过/可重开）+ 连挤掉帧治理 + 多坨错峰发射，`.125` 深度实测 3 修，`.124` 装备 HTML 逃逸/开局开放/入门科技/胶囊安全区等，`.123` TapTap 一键登录（B 方案）上线；更早版本见 `docs/release-log.md` |
+| 美术资源 | ✅ 一致 | `assets/art` 全部一致（`.87` 新增 70 张已接入；`.107`~`.126` 均未改动美术） |
+| 静态版本指针 | ✅ 一致 | 本地 `version.json` = `.126`；**云端 `version.js` 临时指向试玩入口**（发版自动回切） |
+| 托管 / 后端 | ✅ 零费用 | 静态站在 **GitHub Pages 同源直出**（2026-12-16 起，CloudBase 已完全移除）；存档/账号/排行榜/`ls_meta` 在 **Supabase Free**，无超额/扣费风险 |
+| 数据库版本元数据 | ✅ 一致 | `ls_meta.version` = `.126`，由 `release.sh` 用长期有效的 service_role key 自动同步；`check-consistency.sh` 报 `PASS 三方一致` |
+| 本地 git | ✅ 干净 | 2026-12-16 托管迁移、试玩通道与文档收口均已推送，本地=远端 |
+| 发版自动化 | ✅ 可用 | 去 `tcb` 改 `git push` + 等待 Pages 构建校验；push 断连有 3 次显式重试；`sync-version-meta.sh` 走 REST + anon 读回校验 |
+| 试玩通道 | ✅ 在跑 | `./scripts/deploy-preview.sh` 生成 `main.preview.html` + 3 个 `*.preview.js` 到仓库根并 push，只切云端 `version.js`；**不改版本号 / `LS_VER` / `ls_meta.version` / 不出包 / 不写 release commit** |
 | 内容接入 | ✅ 已全量接入 | 33 便灵 / 150 装备 / 86 配方（`.87` 完成；详见 10.1） |
 | 旧设定文档 | ✅ 已归档 | `HANDOFF.md` 与 `vault/` 六篇已移至 `docs/archive/`（2026-12-13，git rename 可追溯），本文是唯一交接入口（详见 6.26） |
 | P0 队列 UI | ✅ 已做 | `.85` 常驻胶囊 + 统一队列 + 入队高亮 |
@@ -26,11 +28,15 @@
 
 **结论：代码 / 美术 / 静态版本 / 数据库四条线全部一致（`PASS 三方一致`）；剩下的问题是产品体验与技术债（见第 13 节）。**
 
-### 0.0 近期变更（截至 `2026.12.9.122`，另有未发版工作区增量）
+### 0.0 近期变更（截至 `2026.12.9.126`）
+
+- **托管迁移 + 试玩通道 + 文档收口（2026-12-16，无版本变动）**：用户决定不续费 CloudBase、并要求「不要更新太频繁，先在原短地址试玩」。静态站迁到 GitHub Pages 同源直出（`index.html` 同源常量、`game.js` 的 `CLOUD_HOST`、`release.sh`/`deploy-preview.sh`/`check-consistency.sh`/`fetch-generated-assets.sh` 全部去 `tcb`），Supabase 继续做后端；评估 Free 额度（500MB 库 / 5万 MAU / 5GB 出网 / 50万次云函数）后确认线上 7 用户**无超额、无扣费风险**。试玩通道改用**原短地址**：只把云端 `version.js` 指向 `/main.preview.html?t=<批次>`，正式版号冻结不动，发版自动回切。踩坑修复：Pages 发布 LF 而本地 CRLF → 自检比对前 `tr -d '\r'`；gh-proxy 520 断连 → push 显式重试。全量 **380/380**、浏览器探针 9/9、冒烟 0 致命错误。⚠️ 游戏改在 `github.io` 域，与旧 CloudBase 域 localStorage 是两份，登录同一账号即可从 Supabase 恢复云存档。
+
+- **`.123`~`.126` 四版汇总**：`.123` TapTap 一键登录（用户凭证到位后由 AI 经 Management API 部署 `taptap-login` 云函数、修库权限、填 secrets 与 `ENDPOINT`）；`.124` 装备背包详情 HTML 代码泄露（根因 `esc(equipVerdict())`）、装备/便灵开局开放、入门科技 + 便灵首次引导、重要提示确认框、TapTap 胶囊安全区；`.125` 深度实测 3 修（warmup 文案、任务角标重叠、重置账号警告醒目化）；`.126` 面板提示小卡片（13 面板、可跳过/重开，替代旧 `SYS_TIPS` 长 toast）、连挤掉帧治理（非内存溢出，强制布局回流 −39%）、多坨错峰发射。详见 `docs/release-log.md`。**当前 `.126` 包体尚待用户在 TapTap 开发者中心重新上传并手机自测连挤手感。**
 
 - **系统体检 + 工具链盲区修复（2026-12-14，未发版）**：用户问「先看看还有没有别的要优化」。线上 iPhone Safari 冒烟 `smoke-live.mjs` PASS（真实新档 0 错误、挤便便 3→7/1,280、冲水归零）；补上 `.117` 遗留的窄屏真机验证缺口（新增 `scripts/probe-narrow-ui.mjs`，320/340/375/390px 共 17/17 PASS）；扫描 `game.js` 的 `JSON.parse`/`setInterval`/监听器绑定，确认存档读取、时间礼包、待推队列均有 try/catch，账号监听有 `curSyncUser` 守卫，聊天轮询有 `clearInterval` 与 `document.hidden` 判断，**未发现新的致命 bug**。抓到一个真盲区：`check-consistency.sh` 只比「版本化文件 vs 线上」，源码已改但未发版时仍报 PASS → 新增「工作区源码 vs 版本化文件」段，输出 `INFO 工作区有 N 个源码文件尚未发版`（只提示不算 FAIL），新增 `tests/consistency-guard.test.mjs` 2 项，全量 **357/357** 绿。
 
-- **TapTap 一键登录（B 方案）前端 + 云函数源码落地（工作区增量，未发版）**：用户在大白话版三方案里选了 **B**。官方 `code2Session` 硬约束（`GET https://cloud-miniapp.tapapis.cn/auth/v1/jscode2session`，参数 `appid/secret/js_code/grant_type`，`session_key` 绝不下发前端）决定了必须有服务端。已实现：`config.v3.js` 增 `TAPTAP_LOGIN.ENDPOINT`（留空即按钮不显示，网页版零影响）、`game.html` 隐藏按钮、`game.js` 的 `tapLoginAvailable/tapLoginCode/tapLoginStart/tapLoginAfter`（只在 TapTap 容器显示、防连点锁、与账号密码登录同款收尾）、`cloud.v5.js` 的 `acceptExternalLogin`（复用 `finishLogin`，`remember=false` 不写 `ls_cred`）与 `anonToken`、`supabase/functions/taptap-login/index.ts`（零外部依赖，验 JWT 取 uid → 换 openid → sha256 推导账号名 → 建/绑 `anon_uid` → 返回现有 `me` 格式；不抢绑已有账号）。新增 `tests/taptap-login.test.mjs` 10 项、`scripts/probe-taptap-login.mjs` 真机探针 **8/8 PASS**，全量 **355/355** 绿。`docs/taptap/TapTap一键登录-部署清单.md` 给出用户需做的 4 步（拿 MiniApp ID/密钥 → 部署云函数 → 填 5 个环境变量 → 填 ENDPOINT 并发版重传包体）。**故意未发版**：等用户填 ENDPOINT 时一起发版，避免白传一次包体。
+- **TapTap 一键登录（B 方案）前端 + 云函数源码落地（工作区增量，未发版）**：用户在大白话版三方案里选了 **B**。官方 `code2Session` 硬约束（`GET https://cloud-miniapp.tapapis.cn/auth/v1/jscode2session`，参数 `appid/secret/js_code/grant_type`，`session_key` 绝不下发前端）决定了必须有服务端。已实现：`config.v3.js` 增 `TAPTAP_LOGIN.ENDPOINT`（留空即按钮不显示，网页版零影响）、`game.html` 隐藏按钮、`game.js` 的 `tapLoginAvailable/tapLoginCode/tapLoginStart/tapLoginAfter`（只在 TapTap 容器显示、防连点锁、与账号密码登录同款收尾）、`cloud.v5.js` 的 `acceptExternalLogin`（复用 `finishLogin`，`remember=false` 不写 `ls_cred`）与 `anonToken`、`supabase/functions/taptap-login/index.ts`（零外部依赖，验 JWT 取 uid → 换 openid → sha256 推导账号名 → 建/绑 `anon_uid` → 返回现有 `me` 格式；不抢绑已有账号）。新增 `tests/taptap-login.test.mjs` 10 项、`scripts/probe-taptap-login.mjs` 真机探针 **8/8 PASS**，全量 **355/355** 绿。`docs/taptap/TapTap一键登录-部署清单.md` 给出用户需做的 4 步（拿 MiniApp ID/密钥 → 部署云函数 → 填 5 个环境变量 → 填 ENDPOINT 并发版重传包体）。**当时故意未发版**：等用户填 ENDPOINT 时一起发版，避免白传一次包体。**现状（2026-12-16）**：用户凭证到位后已由 AI 经 Supabase Management API 部署云函数、修库权限、填 secrets 与 `ENDPOINT`，`.123` 正式上线；网页版不显示该按钮、零影响。
 
 - **激励视频启动预热 + 双端差异/登录方案评估（.122）**：用户上线后反馈「广告打开有点卡顿」，并追问服务器差异、能否用 TapTap 注册登录、还有哪些 bug。核对确认 TapTap 版与网页版**后端同一套**（同 Supabase 项目、同 `main.<VER>.html`），差异在 localStorage 按域隔离 / `tap` 全局注入 / 包体禁用凭据桥接 / iOS 内置网页存储受限。广告卡顿根因是「点击才创建单例、show 失败才 load」，改为启动预热 + `onLoad` 就绪态 + 防连点锁 + `offError` 解绑；新增 7 项契约测试与 9/9 真机探针，全量 **345/345** 绿。随发版修掉 `index.html` 线上 DIFF，`PASS 三方一致`。另新增 `docs/taptap/线上双端差异与登录方案评估.md`：官方 `tap.login()` 必须经开发者服务端 `code2Session`，故建议 **先做「注册后置」、再做「TapTap 一键登录作为第三种方式」，不推翻现有账号/存档链路**。详见 `docs/release-log.md`。
 
@@ -147,7 +153,7 @@ python3 -m http.server 8080
 8. 打开任意面板，确认队列胶囊仍在原位置，没有压住面板内容。
 9. 打开「任务中心」逐个切换页签（签到/日常/周常/成就墙/主线/看视频领奖），确认成就墙与周常有进度、激励位能打开演示层且倒计时后才可领取。
 
-如果某一步与本文不符，先查 `version.json` 是否指向当前版本（`.110`），再看控制台报错。
+如果某一步与本文不符，先查 `version.json` 是否指向当前版本（`.126`），再看控制台报错。
 
 ### 0.3 一键体检
 
@@ -1062,7 +1068,7 @@ set value = excluded.value, updated_at = now();
 11. ~~挑战塔 100 层的怪物/掉落/专属材料平衡仍需实测~~ **`.101` 实测 + `.102` 重构完成**：权威战力对撞 + 200 次取样确认原曲线合理；`.102` 按目标重构为前 30 层收紧/70 层起高压/100 层塔冠门槛，并加入 12 类机制怪物与轮回联动，再次用真机探针验证（20/20 PASS）。
 12. ~~转生、排行、任务、日常之间的经济闭环需要防止“多套货币”~~ **`.102` 已核对**：73 个 BAG_ITEMS 产消扫描无死货币/卡死缺口，`res` 守恒 + `itemEarned/itemSpent` 已有覆盖；补上消耗品产出通道闭合自动用药的持续消耗。
 
-13. **真实广告位 ID 未填（`.110`）**：`config.v3.js` 的 `ADS.REWARD_UNITS` 4 个值为空，当前 H5 走演示模式；账号与小游戏环境到位后按 **12.3 验收清单**接入，不改 `game.js`。
+13. **微信流量主 4 个真实广告位 ID 未填**：`config.v3.js` 的 `ADS.REWARD_UNITS` 4 个值为空，需 UV>500 后按 **12.3 验收清单**接入，不改 `game.js`。**注意区分**：TapTap 端的真实激励视频已随包体上线（容器注入 `tap` 即走真实广告），只有微信端仍卡 ID；普通浏览器走演示模式是设计内降级。
 14. ~~**周常 / 成就缺侧栏角标**~~ **已在 `.117` 完成**：总数角标之外新增 `.rail-src` 来源角标（周/成）+ 完整 title + 任务中心智能落地，且刻意排除每日福利避免常亮（详见 6.22）。
 15. ~~**长线系统缺新手引导**~~ **已在 `.117` 完成**：新增 `SYS_TIPS` 五条一次性提示，首次打开对应面板时才弹，不进云存档（详见 6.22）。
 16. **好友系统暂缓**：唯一需动数据库的功能缺口（`ls_friend` + RLS + 云接口 + 前端面板）；线上仅 7 个测试用户，网络效应不足，等用户量起来再做（详见第 13 节）。
@@ -1142,7 +1148,7 @@ cd C:/Users/Administrator/CodeBuddy/拉屎
 13. 签到翻倍：未签到时点不动（不弹广告、不扣次数）；已签到后看完再领一份，且不重复发皮肤 / 新手套。
 
 **D. 回归与回滚**
-14. `node --test tests/*.test.mjs` 全绿（基线 **345/345**，2026-12-14 实测）；`./scripts/check-consistency.sh` 报 `PASS 三方一致`（静态 8/8 + 数据库版本均已一致，见第 1 节）。
+14. `node --test tests/*.test.mjs` 全绿（基线 **380/380**，2026-12-16 实测）；`./scripts/check-consistency.sh` 报 `PASS 三方一致`（比对前 `tr -d '\r'` 消除 Pages LF / 本地 CRLF 差异；试玩态 `version.js` 有预期 INFO 例外）。
 15. 确认 H5 浏览器下仍走演示模式（无 `wx` 对象时不受填 ID 影响），老玩家存档 `rad` 正常读取。
 16. **回滚**：把 `ADS.REWARD_UNITS` 4 个值改回空字符串并重新发版，即降级回演示模式；已发放奖励与次数按存档保留，**不回滚玩家数据**。
 
@@ -1218,17 +1224,19 @@ cd C:/Users/Administrator/CodeBuddy/拉屎
 
 ## 13. 下一步建议（接手路线）
 
-> 本节只记 **当前（`.122`）仍未做的方向**，不是排期表。已完成项一律见 `docs/release-log.md` 与第 0.0 节，不要照旧版路线重做。
+> 本节只记 **当前（`.126`）仍未做的方向**，不是排期表。已完成项一律见 `docs/release-log.md` 与第 0.0 节，不要照旧版路线重做。
+> **2026-12-16 用户约定**：不频繁发版；日常改动先 `./scripts/deploy-preview.sh` 更到原短地址试玩，攒够一批经用户确认再跑 `release.sh` 正式发版。
 
 ### 接手第一天：先建立事实
-1. 本地起 HTTP 服务进游戏，跑 `./scripts/check-consistency.sh` 与 `node --test tests/*.test.mjs`（当前基线 **345/345**，2026-12-14 实测）。
+1. 本地起 HTTP 服务进游戏，跑 `./scripts/check-consistency.sh` 与 `node --test tests/*.test.mjs`（当前基线 **380/380**，2026-12-16 实测）。
 2. 读 `docs/release-log.md` 最近 10 条，确认版本节奏与事实来源。
 3. 用调试台把等级拉到 40+，实际走一遍：点击 → 冲水 → 科技 → 制作（含梯度锁定卡）→ 装备 → 探索 → 塔 → 抽卡 → 队列 → 任务中心 7 个页签 → 组队。
 4. 核对 `version.json` 指向的版本与线上 `main.<VER>.html` 一致。
 
 ### 等外部条件 / 等用户决策的功能
-- **广告变现已上线**：TapTap H5 包体已上传并对外可玩（iOS 可进），容器注入 `tap` 后走真实激励视频，`.122` 修掉首播卡顿；A 微信流量主仍卡 `config.v3.js` 的 `ADS.REWARD_UNITS` 4 个 ID（UV>500 后按 **12.3 验收清单**验收）。仍需用户在开发者中心确认「商店 → 小游戏广告」开通状态与正式广告位提审结果；若首播无填充（`errCode=1004`）是平台侧配置，非前端实现。
-- **TapTap 一键登录（前端与云函数源码已做，待用户凭证 + 发版）**：用户已选 B 方案。硬约束是 `tap.login()` 的 code 必须由开发者服务端调 `code2Session` 换 openid，`session_key` 不能下发前端。现有账号体系不替换、存档链路一行不动；只差用户开通游戏服务、拿 MiniApp ID/密钥、部署 `supabase/functions/taptap-login`、填 `TAPTAP_LOGIN.ENDPOINT` 后发版重传包体。照 `docs/taptap/TapTap一键登录-部署清单.md` 4 步做。
+- **广告变现已上线**：TapTap H5 包体已上传并对外可玩（iOS 可进），容器注入 `tap` 后走真实激励视频，`.122` 修掉首播卡顿；A 微信流量主仍卡 `config.v3.js` 的 `ADS.REWARD_UNITS` 4 个 ID（UV>500 后按 **12.3 验收清单**验收）。仍需用户在开发者中心确认「商店 → 小游戏广告」开通状态与正式广告位提审结果；若首播无填充（`errCode=1004`）是平台侧配置，非前端实现。`.126` 包体仍待重新上传，审核中旧版不含 `.124`~`.126` 优化。
+- **TapTap 一键登录（B 方案）已完成上线**：`.123` 起云函数 `taptap-login` 已部署、`TAPTAP_LOGIN.ENDPOINT` 已填、包体含绿色「用 TapTap 一键登录」按钮；官方 `tap.login()` 的 code 经服务端 `code2Session` 换 openid，`session_key` 不下发前端，现有账号/存档链路一行未动。不再列为待办。
+- **本轮（2026-12-16）用户选择「先真机试玩再定」**：待确认三件事 —— 手机连挤 3 坨是否还掉帧（headless 桌面测不出 GPU 真机手感）、多坨错峰掉落观感、面板提示小卡片是否碍事；并确认托管迁到 `github.io` 域后登录同一账号能正常恢复云存档。反馈回来再决定下一批优化，不提前动数值/存档。
 
 ### 可选增强（按价值 × 成本排序，均非必须）
 1. ~~**周常 / 成就接入侧栏角标**~~ **已在 `.117` 完成**：`.rail-src` 来源角标 + 智能落地 + title 细分。
@@ -1244,7 +1252,7 @@ cd C:/Users/Administrator/CodeBuddy/拉屎
 - ~~旧 `HANDOFF.md`（80K）与 `docs/vault/`（40K）内容过时~~ **已归档**至 `docs/archive/`（2026-12-13），本文是唯一交接入口。
 - `assets/generated/` 已不存在，该条技术债已消除。
 - `.git` 从 1023MB 降至 **890MB**（2026-12-13 清理 14 个 push 中断残留 `tmp_pack_*`，回收 133MB）；剩余 875MB 是每版完整快照的历史 pack，重写历史风险高、暂不处理，push 超时用 HTTP/1.1 兜底见第 11 节。
-- ~~`ls_meta.version` 仍停在 `.113`（静态指针已是 `.121`）~~ **已随发版自动同步至 `.122`，三方一致**；~~本机 `sbp_` token 失效、发版 `[4/6]` 报 401~~ **同日已根治**：写入凭证换成长期有效的 service_role key，`sync-version-meta.sh` 自动读取，实测退出码 0。若将来仍报 401（如 key 被轮换），重新生成 service_role key 替换凭证文件那行，或按第 1 节 SQL Editor 兜底。
+- ~~`ls_meta.version` 仍停在 `.113`（静态指针已是 `.121`）~~ **已随发版自动同步至 `.126`，三方一致**；~~本机 `sbp_` token 失效、发版 `[4/6]` 报 401~~ **同日已根治**：写入凭证换成长期有效的 service_role key，`sync-version-meta.sh` 自动读取，实测退出码 0。若将来仍报 401（如 key 被轮换），重新生成 service_role key 替换凭证文件那行，或按第 1 节 SQL Editor 兜底。
 
 ### 全局判断
 功能密度已高（33 便灵 / 150 装备 / 86 配方 / 38 套 proc / 12 类机制怪 / 塔 100 层 / 轮回 / 签到 / 周常 / 成就墙 / 组队 / 聊天 / 激励视频闭环）。**继续堆内容或造新战斗系统，边际收益低于「留存第二曲线 + 变现落地 + 引导可见性」**。
@@ -1314,7 +1322,8 @@ cd C:/Users/Administrator/CodeBuddy/拉屎
 - [ ] 能找到并修改：容器容量、科技花费、配方产出、装备属性、塔层怪物。
 - [ ] 能发一次版，并知道 `release.sh` 会自动同步 `ls_meta.version`；无密钥时会打印 SQL，不能忽略。
 - [ ] 能登录账号、推/拉云存档、看到排行榜与聊天。
-- [ ] 知道 P0 队列 UI、抽卡反馈、聊天头像均已完成（`.85`/`.86`）；当前版本 `.121`，`./scripts/check-consistency.sh` 报 `PASS 三方一致`（静态 8/8 + 数据库版本元数据均已一致）。
+- [ ] 知道 P0 队列 UI、抽卡反馈、聊天头像均已完成（`.85`/`.86`）；当前正式版本 `.126`（云端 `version.js` 可能临时指向试玩入口），`./scripts/check-consistency.sh` 报 `PASS 三方一致`。
+- [ ] 知道静态站在 GitHub Pages 同源直出、数据在 Supabase Free（零费用，1 周无活动会暂停需后台恢复）；`./scripts/deploy-preview.sh` 只更试玩通道、不涨版本号，`release.sh` 会自动回切正式入口。
 - [ ] 跑 `./scripts/audit-content.sh` 核对口径：33 便灵 / 150 装备 / 38 套 / 86 配方；知道套装独特机制（`.101`）、战斗生态统筹（`.102`）、科技锁定原因可见（`.108`）、成就墙/周常/配方梯度（`.109`）、激励视频闭环（`.110`）均已落地，内容债已清空。
 - [ ] 能在任务中心逐个打开 7 个页签，确认成就墙进度、周常轮换目标、配方梯度锁定卡原因、激励位演示层倒计时后才可领取。
 - [ ] 知道真实广告尚未接入（`ADS.REWARD_UNITS` 为空），账号到位后按 **12.3** 验收；知道好友系统暂缓的原因。
@@ -1338,4 +1347,6 @@ cd C:/Users/Administrator/CodeBuddy/拉屎
 
 ## 18. 一句话交接
 
-**代码已到 `.122`，网页版与 TapTap H5 均已上线可玩（iOS 已验证可进）。最近七版：`.122` 激励视频启动预热 + 双端差异/登录方案评估、`.121` 节庆活动月度轮换（含 wk/ach 云档合并补修）、`.120` 存档导出/导入码 + 撤销、`.119` 回归礼包 + 每日限时补给、`.118` 便灵/套装收集进度、`.117` 侧栏来源角标 + 长线引导、`.116` 装备掉落分档/分解出口 + 配方等级锁。355 项回归全绿，静态文件三方自检 8/8 OK，`check-consistency.sh` 报 `PASS 三方一致`（`ls_meta.version` 已随发版由 service_role 自动同步至 `.122`，token 问题根治）。当前待办在**账号侧与产品决策**：TapTap 一键登录前端/云函数源码已就绪（355 项回归全绿、探针 8/8），只差开通游戏服务拿凭证 + 部署云函数 + 填 `ENDPOINT` 发版（推荐作为第三种登录方式，不推翻现有存档链路）；微信流量主需 UV>500 后拿 4 个广告位 ID；好友系统暂缓（线上仅 7 用户）；存档根治 L3/L4 用户已决定暂缓。功能密度已高，继续堆内容的边际收益低于「留存第二曲线 + 变现落地 + 引导可见性」。`docs/release-log.md` 是逐版事实来源，本文只记当前状态、接手路径与待办。**
+**代码已到 `.126`，正式版号已冻结；网页版（GitHub Pages 同源直出）与 TapTap H5 均可玩，数据统一在 Supabase Free，零费用、无超额/扣费风险。最近四版：`.126` 面板提示小卡片 + 连挤掉帧治理 + 多坨错峰发射、`.125` 深度实测 3 修、`.124` 装备 HTML 逃逸/开局开放/入门科技/胶囊安全区等、`.123` TapTap 一键登录（B 方案）上线。380 项回归全绿，`check-consistency.sh` 报 `PASS 三方一致`（静态 8/8 + 数据库 `.126`）。按 2026-12-16 用户约定：日常改动先跑 `./scripts/deploy-preview.sh` 更到原短地址试玩，攒够一批经确认再 `release.sh` 正式发版；当前云端 `version.js` 指向试玩入口，发版自动回切。**
+
+**当前待办不在代码侧，而在真机确认与账号侧**：① 用户手机实玩确认连挤掉帧、掉落错峰、面板卡片，并登录同一账号验证迁到 `github.io` 域后云存档可恢复（headless 桌面测不出 GPU 手感）；② 在 TapTap 开发者中心重新上传 `taptap-h5-2026.12.9.126.zip`（审核中旧版不含 `.124`~`.126` 优化）；③ 微信流量主 4 个广告位 ID 卡 UV>500；④ 好友系统暂缓（线上仅 7 用户），存档根治 L3/L4 用户已决定暂缓。可选零风险增强：便灵面板顶部说明小字偏密、队列是否显示血量/蓝量/便灵挂机未定；装备数值倒挂需先做数值推演再决定。功能密度已高，继续堆内容的边际收益低于「真机手感确认 + 变现落地 + 引导可见性」。`docs/release-log.md` 是逐版事实来源，本文只记当前状态、接手路径与待办。
