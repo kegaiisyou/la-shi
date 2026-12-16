@@ -1028,6 +1028,29 @@ set value = excluded.value, updated_at = now();
 
 ## 12. 已知问题 / 技术债
 
+### CloudBase 到期影响与应急切换（2026-12-16 核查）
+
+依赖矩阵（**CloudBase 只剩静态托管一个用途**）：
+
+| 组件 | 谁在扛 | 到期是否受影响 |
+| --- | --- | --- |
+| 网页版/试玩版游戏本体（HTML/JS/assets/vendor/version.js） | CloudBase 静态托管 | **受影响**：短地址 iframe 加载失败 → 白屏 |
+| 云存档 / 账号 / 排行榜 / `ls_meta.version` | Supabase（`onzuouiehptrgpzsdsrt.supabase.co`） | 不受影响，**不会丢档** |
+| 短地址外壳 `index.html` / 隐私政策 / 文档 | GitHub Pages | 不受影响 |
+| 完整游戏本体副本（`main.<VER>.html` + 版本化 js + assets + vendor） | GitHub Pages（仓库文件自动发布） | 不受影响，可作兜底 |
+| TapTap H5 包体 | 本地打包上传，资源全在包内 | 不受影响 |
+
+- `game.js` 的 `CLOUD_HOST` 只用于 `checkUpdate()` 的静态 `version.json` 兜底和"更新到新版"跳转；主来源是 Supabase `ls_meta`，所以静态站挂掉只是版本栏提示"无法连接云端"，不影响游玩。
+- `cloud.v5.js` 的 `installBridge()` 凭据桥接用的是 `PAGES_ORIGIN`（GitHub Pages），与 CloudBase 域名无关。
+- **优先处理**：去 CloudBase 控制台看环境到期/欠费状态并续期（免费额度到期或按量欠费），零代码改动、零存档影响。
+- **万一真停服（应急切换，已验证可行）**：
+  1. GitHub Pages 上 `main.<VER>.html` / `game.<VER>.js` / `config.<VER>.js` / `cloud.<VER>.js` / `assets/` / `vendor/supabase.min.js` 均已 200；同源直出实测不白屏、可挤压、版本栏经 Supabase 正常显示。
+  2. 改 `index.html`：CLOUD 常量改为 `https://kegaiisyou.github.io/la-shi`，`postMessage` 目标与 `e.origin` 校验改为同源；或让外壳直接指向 `/la-shi/main.<VER>.html`。
+  3. 改 `game.js` 的 `CLOUD_HOST` 为同源路径，消除 `fetch` 跨域 CORS 报错与"更新到新版"跳到失效域名。
+  4. 部署脚本（`release.sh` / `deploy-preview.sh`）目标改为 git push（Pages 自动发布）；`check-consistency.sh` 的 BASE 同步改。
+  5. **⚠️ 存档域会变**：现在游戏 iframe 在 CloudBase 域，localStorage 归该域；切到 Pages 同源后是另一份 localStorage，未登录的游客进度看起来会"清空"。切换前务必提醒玩家登录同一账号走云存档，或做一次凭据/存档迁移。
+- 2026-12-16 探活：短地址、CloudBase 各静态资源、Pages 各资源全部 HTTP 200，说明处于到期提醒/宽限期，仍有处理时间。
+
 按优先级：
 
 **P0**
