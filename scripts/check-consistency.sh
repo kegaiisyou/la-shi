@@ -24,6 +24,14 @@ for f in "game.$VER.js" "main.$VER.html" "cloud.$VER.js" "config.$VER.js" versio
   fi
   l="$(sha256sum "$f" | cut -d' ' -f1)"
   r="$(curl -fsSL "$BASE/$f" 2>/dev/null | sha256sum | cut -d' ' -f1 || true)"
+  # 试玩通道会临时把云端 version.js 指向 /main.preview.html，与本地正式版不同属预期差异
+  if [ "$f" = "version.js" ] && [ "$l" != "$r" ]; then
+    live="$(curl -fsS "$BASE/version.js?t=$(date +%s)" 2>/dev/null || true)"
+    if echo "$live" | grep -q '/main.preview.html'; then
+      echo "INFO 云端 version.js 指向试玩通道，release.sh 发版后自动回切"
+      continue
+    fi
+  fi
   if [ "$l" = "$r" ]; then
     echo "OK"
   else

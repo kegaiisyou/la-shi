@@ -15,13 +15,13 @@ H5 长按憋屎小游戏。按住 💩 蓄力、憋满一格掉一坨；便池�
 
 ### 试玩通道（改动先试，不正式发版）
 
-**https://kegaiisyou.github.io/la-shi/preview.html**
+**https://kegaiisyou.github.io/la-shi/** —— 就是原来的短地址，不另配新地址。
 
-- 与正式短地址同源，账号凭据和存档**互通**，可直接用自己的进度试手感。
-- 固定加载云端 `/main.preview.html`，**不读 `version.js`**；正式短地址始终指向 `version.json` 里的已发版本，两者互不影响。
-- 改完代码执行 `./scripts/deploy-preview.sh` 即可更新试玩内容：只覆盖 4 个 `*.preview.*` 文件（外加 assets），**不改版本号、不改 `LS_VER`、不动数据库 `ls_meta.version`、不出 TapTap 包、不写 release commit**。
-- 约定：日常改动一律先上试玩通道，攒够一批再执行 `./release.sh <新版本号>` 发一版，避免频繁发版。
-- `preview.html` 本身在 GitHub Pages 根目录，仅首次上线（或改外壳）需要 git push；之后只跑部署脚本即可。
+- 执行 `./scripts/deploy-preview.sh`：把工作区代码部署为云端 `/main.preview.html` + 3 个 `*.preview.js`，并把**云端** `/version.js` 临时指向它；短地址外壳 `index.html` 原样不动，读 `version.js` 后自然加载试玩版。
+- 账号凭据和存档与之前正式版**互通**，可直接用自己的进度试手感；设置页有「试玩版」红字标识。
+- **不改** `version.json`、本地 `version.js`、`LS_VER`、数据库 `ls_meta.version`；不出 TapTap 包、不写 release commit，正式版号冻结不动。
+- 发版自动回切：`release.sh` 会重新生成并部署正式 `/version.js`（指向 `main.<VER>.html`），短地址自动回到正式版，无需人工切换。
+- 约定：日常改动一律先上试玩通道，攒够一批、确认后再执行 `./release.sh <新版本号>` 发一版，避免频繁发版。
 
 ## 容器与背包（存档）
 
