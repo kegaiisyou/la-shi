@@ -24,11 +24,14 @@ test('发版前强制同步远端并拒绝旧版本号', () => {
   assert.match(release, /新版本必须大于当前版本/);
 });
 
-test('发版命令禁止 Git Bash 路径转换，并容忍 version.js 的 CDN 缓存', () => {
+test('发版命令禁止 Git Bash 路径转换，容忍 Pages 构建延迟，且不再依赖 CloudBase', () => {
   assert.match(release, /export MSYS_NO_PATHCONV=1/);
-  assert.match(release, /TCB="npm exec --yes --package=@cloudbase\/cli@3\.9\.5 -- tcb"/);
+  assert.doesNotMatch(release, /@cloudbase\/cli|tcb hosting deploy/);
+  assert.match(release, /GitHub Pages 从 main 分支自动发布/);
+  assert.match(release, /SITE="https:\/\/kegaiisyou\.github\.io\/la-shi"/);
+  assert.match(release, /等待 Pages 构建/);
   assert.match(release, /WARN version\.js 尚未返回目标版本/);
-  assert.match(release, /main\.\$\{VER\}\.html 不存在或未部署/);
+  assert.match(release, /main\.\$\{VER\}\.html 未发布/);
   assert.doesNotMatch(release, /^\s*(?:if ! )?\w+=?\(?curl[^\n]*-o \/dev\/null/m);   /* Git Bash 下会 exit 23 误判失败 */
   assert.match(release, /TMP_CHECK="\.release_check\.tmp"/);
 });

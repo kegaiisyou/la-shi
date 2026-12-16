@@ -14,7 +14,9 @@
 <iframe id="gameFrame" allow="autoplay; fullscreen" title="拉屎大作战"></iframe>
 <script>
 (function () {
-  var CLOUD = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
+  /* 同源直出：游戏文件已由 GitHub Pages 发布，不再依赖 CloudBase 静态托管 */
+  var SITE = 'https://kegaiisyou.github.io/la-shi';
+  var ORIGIN = location.origin;
   var CRED = 'ls_cred', CLEAR = 'ls_cred_cleared';
   function read() {
     var v = '', c = false;
@@ -36,13 +38,13 @@
     function target() {
       try {
         if (location.ancestorOrigins && location.ancestorOrigins.length)
-          return location.ancestorOrigins[location.ancestorOrigins.length - 1] || CLOUD;
+          return location.ancestorOrigins[location.ancestorOrigins.length - 1] || ORIGIN;
       } catch (e) {}
       return CLOUD;
     }
     function allowed(origin) {
       var o = String(origin || '');
-      return o === CLOUD || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o);
+      return o === ORIGIN || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o);
     }
     function reply() {
       var s = read();
@@ -69,26 +71,26 @@
     if (iframe.src) return;
     iframe.src = withCred(u);
   }
-  var guard = setTimeout(function () { boot(CLOUD + '/'); }, 2600);
+  /* 同源 script 标签读版本清单（新版本是独立文件名，天然绕开缓存）；
+     读不到时不递归加载外壳本身，交给 script.onerror 提示，避免 iframe 套娃。 */
   try {
-    /* version.json 跨域 fetch 会被静态托管 CORS 拦截；script 标签不受 CORS 限制 */
     var vs = document.createElement('script');
-    vs.src = CLOUD + '/version.js?t=' + Date.now();
+    vs.src = SITE + '/version.js?t=' + Date.now();
     vs.async = true;
     vs.onload = function () {
       var v = window.__LS_VER;
-      if (v && v.main) { clearTimeout(guard); boot(CLOUD + v.main); }
+      if (v && v.main) boot(SITE + v.main);
     };
-    vs.onerror = function () {};
+    vs.onerror = function () { document.title = '拉屎大作战 · 加载失败，请稍后刷新'; };
     document.head.appendChild(vs);
   } catch (e) {}
   iframe.addEventListener('load', function () {
     var s = read();
     if (!s.value && !s.cleared) return;
-    try { iframe.contentWindow.postMessage(outgoing(s.value, s.cleared), CLOUD); } catch (e) {}
+    try { iframe.contentWindow.postMessage(outgoing(s.value, s.cleared), ORIGIN); } catch (e) {}
   });
   window.addEventListener('message', function (e) {
-    if (e.origin !== CLOUD || e.source !== iframe.contentWindow) return;
+    if (e.origin !== ORIGIN || e.source !== iframe.contentWindow) return;
     var d = e.data;
     if (!d || d.__lsBridge !== 1 || d.type !== 'cred' || d.from !== 'game') return;
     write(d.value || '', true);

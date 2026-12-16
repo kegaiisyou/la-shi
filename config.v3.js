@@ -8,7 +8,8 @@
    ============================================================ */
 function VICON(k){return '<img class="ii" src="assets/art/v_'+k+'.webp" alt="" draggable="false">';}
 window.LS_CONFIG = {
-  /* 旧 CloudBase 环境 ID（已弃用：2026-12-05 PG 数据库资源隔离；静态托管仍走 CloudBase，数据库/认证已迁 Supabase） */
+  /* 旧 CloudBase 环境 ID（已弃用：2026-12-05 PG 数据库资源隔离；2026-12-16 静态托管也迁到 GitHub Pages，
+     现仅 Supabase 承担数据库/认证/云存档，本项目不再依赖 CloudBase） */
   ENV: 'la-shi-d9g35yrnaef3ef5b9',
   /* ===== Supabase（2026.12 起数据库/认证后端）=====
      建库：supabase/migrations/0001_init_ls.sql 整段在 SQL Editor 跑一次

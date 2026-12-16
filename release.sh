@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
 # 一键发版：改完 game.js / game.html 后执行  ./release.sh 2026.12.03.1
-# 做四件事：生成新文件名（绕开 CDN 路径缓存）→ 同步版本描述文件 → 部署 → 线上校验
+# 生成版本化文件 → 同步数据库版本 → git push（GitHub Pages 自动发布）→ 线上校验
+# 托管已迁到 GitHub Pages（同源），不再使用 CloudBase / tcb CLI。
 set -euo pipefail
 cd "$(dirname "$0")"
 export MSYS_NO_PATHCONV=1
 
 VER="${1:?用法: ./release.sh 2026.12.03.1}"
-CLOUD="https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com"
-ENV_ID="la-shi-d9g35yrnaef3ef5b9"
-TCB="npm exec --yes --package=@cloudbase/cli@3.9.5 -- tcb"
+SITE="https://kegaiisyou.github.io/la-shi"
 
 echo "[0/6] 发版前检查"
 [[ "$VER" =~ ^[0-9]{4}\.[0-9]{1,2}\.[0-9]{1,2}\.[0-9]+$ ]] || { echo "  FAIL 版本号格式应为 YYYY.M.D.N"; exit 1; }
@@ -34,7 +33,7 @@ node -e "new Function(require('fs').readFileSync('cloud.v5.js','utf8'))"
 echo "[2/6] 版本号写入脚本"
 sed -i "s/var LS_VER = '[0-9.]*'/var LS_VER = '$VER'/" game.js
 
-echo "[2/6] 生成新文件"
+echo "[2/6] 生成新文件（仓库根，Pages 直接发布）"
 cp game.js "game.${VER}.js"
 cp cloud.v5.js "cloud.${VER}.js"
 cp config.v3.js "config.${VER}.js"
@@ -54,16 +53,8 @@ io.open('version.js', 'w', encoding='utf-8').write('window.__LS_VER={"v":"%s","m
 print('  -> game.%s.js / cloud.%s.js / main.%s.html / version.json / version.js' % (ver, ver, ver))
 PY
 
-echo "[3/6] 部署"
-for f in "game.${VER}.js" "cloud.${VER}.js" "config.${VER}.js" "main.${VER}.html" version.json version.js index.html; do
-  $TCB hosting deploy "$f" "/$f" -e "$ENV_ID" >/dev/null 2>&1 && echo "  ok $f" || { echo "  FAIL $f"; exit 1; }
-done
-$TCB hosting deploy vendor/supabase.min.js "/vendor/supabase.min.js" -e "$ENV_ID" >/dev/null 2>&1 && echo "  ok vendor/supabase.min.js" || { echo "  FAIL vendor/supabase.min.js"; exit 1; }
-
-echo "[3/6] 同步美术资源"
-if [ -d assets ]; then
-  $TCB hosting deploy assets /assets -e "$ENV_ID" >/dev/null 2>&1 && echo "  ok assets" || echo "  WARN 美术资源未同步"
-fi
+echo "[3/6] 静态托管：无需 tcb 部署（GitHub Pages 从 main 分支自动发布）"
+echo "  ok 版本化文件、assets、vendor 均已在仓库内，push 后 1-2 分钟生效"
 
 echo "[4/6] 同步数据库版本（Supabase ls_meta.version）"
 set +e
@@ -73,7 +64,7 @@ set -e
 if [ "$META_RC" -eq 2 ]; then
   echo "  WARN 数据库版本未同步：客户端可能仍提示旧版，按上方 SQL 手工执行后重跑本脚本"
   if [ "${META_STRICT:-0}" = "1" ]; then
-    echo "  META_STRICT=1，发版中止（静态文件已部署，数据库未同步）"
+    echo "  META_STRICT=1，发版中止（数据库未同步）"
     exit 1
   fi
 elif [ "$META_RC" -ne 0 ]; then
@@ -81,26 +72,23 @@ elif [ "$META_RC" -ne 0 ]; then
   exit 1
 fi
 
-echo "[5/6] 线上校验"
-if ! got=$(curl -fsS --retry 2 "$CLOUD/version.js?t=$(date +%s)"); then
-  echo "  WARN version.js 读取失败，继续校验版本化文件"
-  got=""
-fi
-echo "  $got"
-if ! echo "$got" | grep -q "$VER"; then
-  echo "  WARN version.js 尚未返回目标版本（CDN 缓存或网络）；短地址可能滞后 5–10 分钟"
-fi
-# 注意：Git Bash 下 curl -o /dev/null 写入会返回 exit 23，导致 set -e 误判失败。
-# 统一用真实临时文件接收，再读 http_code / 字节数，避免成功部署却卡在校验。
-# 固定文件放项目内并覆盖写，不用 mktemp/rm（safe-delete 会拦 /tmp 路径的删除）。
-TMP_CHECK=".release_check.tmp"
-main_code=$(curl -sS --retry 2 -o "$TMP_CHECK" -w '%{http_code}' "$CLOUD/main.${VER}.html" || echo 000)
-[ "$main_code" = "200" ] || { echo "  FAIL main.${VER}.html 不存在或未部署（HTTP $main_code）"; exit 1; }
-size=$(curl -sS --retry 2 -o "$TMP_CHECK" -w '%{size_download}' "$CLOUD/game.${VER}.js" || echo 0)
-local_size=$(wc -c < "game.${VER}.js")
-[ "$size" -eq "$local_size" ] || { echo "  脚本大小不一致: 线上 $size / 本地 $local_size"; exit 1; }
-echo "  ok main.${VER}.html HTTP 200，脚本 $size 字节"
-
-echo "[6/6] 提交"
+echo "[5/6] 提交推送"
 git add -A && git -c user.email=dev@local -c user.name=dev commit -q -m "release: $VER" && git push -q origin main && echo "  pushed"
-echo "发版完成 -> $CLOUD/main.${VER}.html"
+
+echo "[6/6] 线上校验（等待 Pages 构建）"
+# Git Bash 下 curl -o /dev/null 会返回 exit 23，统一用项目内固定临时文件接收
+TMP_CHECK=".release_check.tmp"
+ok=0
+for i in $(seq 1 24); do
+  code=$(curl -sS --retry 2 -o "$TMP_CHECK" -w '%{http_code}' "$SITE/main.${VER}.html?t=$(date +%s)" || echo 000)
+  if [ "$code" = "200" ] && grep -q "game.${VER}.js" "$TMP_CHECK"; then ok=1; break; fi
+  sleep 5
+done
+[ "$ok" = "1" ] || { echo "  FAIL main.${VER}.html 未发布（等待 120s 后仍不就绪）"; exit 1; }
+size=$(curl -sS --retry 2 -o "$TMP_CHECK" -w '%{size_download}' "$SITE/game.${VER}.js?t=$(date +%s)" || echo 0)
+local_size=$(wc -c < "game.${VER}.js")
+[ "$size" -eq "$local_size" ] || { echo "  FAIL 脚本大小不一致: 线上 $size / 本地 $local_size"; exit 1; }
+vjs=$(curl -fsS --retry 2 "$SITE/version.js?t=$(date +%s)" || echo "")
+echo "$vjs" | grep -q "$VER" || echo "  WARN version.js 尚未返回目标版本，短地址可能滞后几分钟"
+echo "  ok main.${VER}.html HTTP 200，脚本 $size 字节"
+echo "发版完成 -> $SITE/main.${VER}.html"

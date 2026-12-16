@@ -13649,7 +13649,8 @@
 
   /* ===================== 版本 / 更新检查 ===================== */
   var LS_VER = '2026.12.9.126';
-  var CLOUD_HOST = 'https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com';
+  /* 版本检查的静态兜底与「更新到新版」跳转：站点由 GitHub Pages 同源发布，不再依赖 CloudBase */
+  var CLOUD_HOST = 'https://kegaiisyou.github.io/la-shi';
   var latestVer = '', latestMain = '';
   function showVer() {
     var note = $('verNote');

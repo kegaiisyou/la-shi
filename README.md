@@ -8,19 +8,19 @@ H5 长按憋屎小游戏。按住 💩 蓄力、憋满一格掉一坨；便池�
 
 **https://kegaiisyou.github.io/la-shi/** （短地址，推荐）
 
-该页是 iframe 包装，内嵌 CloudBase 静态托管的游戏本体：
-`https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/`
+该页是 iframe 包装，内嵌**同源**由 GitHub Pages 发布的游戏本体（`main.<VER>.html`）：外壳读 `version.js` 决定加载哪一版，并通过 `postMessage` 同步账号凭据。
 
-> 为什么用 iframe：GitHub Pages 域名（`github.io`）无法加入 CloudBase 免费版的跨域白名单，从它直接请求会被 CORS 拦截。用 iframe 后游戏在 CloudBase 自己的域名下运行，跨域自动放行，用户看到的地址仍是短的 GitHub Pages 地址。
+> 2026-12-16 起不再使用 CloudBase 静态托管（续费要收费）。游戏文件、美术、供应商脚本全部入库，由 GitHub Pages 从 `main` 分支自动发布；后端（存档/账号/排行榜/版本元数据）继续走 Supabase。iframe 保留是为了外壳做版本路由与凭据同步，不再是跨域 workaround。
+> ⚠️ 切换后游戏运行在 `github.io` 域，浏览器本地存档与旧 CloudBase 域是**两份**；登录同一账号即可从 Supabase 恢复云存档。
 
 ### 试玩通道（改动先试，不正式发版）
 
 **https://kegaiisyou.github.io/la-shi/** —— 就是原来的短地址，不另配新地址。
 
-- 执行 `./scripts/deploy-preview.sh`：把工作区代码部署为云端 `/main.preview.html` + 3 个 `*.preview.js`，并把**云端** `/version.js` 临时指向它；短地址外壳 `index.html` 原样不动，读 `version.js` 后自然加载试玩版。
-- 账号凭据和存档与之前正式版**互通**，可直接用自己的进度试手感；设置页有「试玩版」红字标识。
-- **不改** `version.json`、本地 `version.js`、`LS_VER`、数据库 `ls_meta.version`；不出 TapTap 包、不写 release commit，正式版号冻结不动。
-- 发版自动回切：`release.sh` 会重新生成并部署正式 `/version.js`（指向 `main.<VER>.html`），短地址自动回到正式版，无需人工切换。
+- 执行 `./scripts/deploy-preview.sh`：把工作区代码生成到仓库根（`main.preview.html` + 3 个 `*.preview.js`），git push 后由 GitHub Pages 发布，并把 `version.js` 临时指向试玩入口；短地址外壳 `index.html` 原样不动，读 `version.js` 后自然加载试玩版。
+- 账号凭据与游戏存档**同源**；设置页有「试玩版」红字标识。托管切换后浏览器本地存档是新的一份，登录同一账号即可从 Supabase 恢复云存档。
+- **不改** `version.json`、`LS_VER`、数据库 `ls_meta.version`；不出 TapTap 包、不写 release commit，正式版号冻结不动。
+- 发版自动回切：`release.sh` 会重新生成并 push 正式 `version.js`（指向 `main.<VER>.html`），短地址自动回到正式版，无需人工切换。
 - 约定：日常改动一律先上试玩通道，攒够一批、确认后再执行 `./release.sh <新版本号>` 发一版，避免频繁发版。
 
 ## 容器与背包（存档）
@@ -50,7 +50,7 @@ H5 长按憋屎小游戏。按住 💩 蓄力、憋满一格掉一坨；便池�
 
 ## 账号系统
 
-- 环境：CloudBase PG 模式，环境 ID `la-shi-d9g35yrnaef3ef5b9`
+- 环境：Supabase（PostgreSQL + Auth，项目 `onzuouiehptrgpzsdsrt`）；旧 CloudBase 环境已弃用
 - 认证：匿名登录 + 自建账号表（`ls_users`）
 - 密码：SHA-256 + 随机盐哈希，不明文存库
 - 登录态：localStorage，刷新免登录
@@ -97,18 +97,12 @@ H5 长按憋屎小游戏。按住 💩 蓄力、憋满一格掉一坨；便池�
 
 ## 部署说明
 
-### 游戏本体改了之后（一键部署）
+### 游戏本体改了之后
 
-改完 `game.html` / `game.js` / `cloud.js` / `config.js` 后，在项目目录运行：
+- 试玩：`./scripts/deploy-preview.sh`（生成试玩文件 + git push，Pages 1-2 分钟自动发布）
+- 正式发版：`./release.sh <新版本号>`（生成版本化文件 + 同步 Supabase 版本 + git push + 线上校验）
 
-```
-powershell -ExecutionPolicy Bypass -File deploy.ps1
-```
-
-脚本会自动把 4 个文件上传到 CloudBase 静态托管（本地 `game.html` 传成云端 `/index.html`）。
-前提：本机 `tcb` CLI 已登录（`tcb env list` 能看到 `la-shi-d9g35yrnaef3ef5b9`），凭据由 CLI 持久化保存，无需密钥。
-
-短地址（GitHub Pages）无需改动，它只是 iframe 包装。只有改短地址页面本身才需要 git 提交推送。
+静态文件全部入库，不再需要 `tcb` CLI 或 CloudBase 凭据；`index.html` 外壳仅在改版本路由/凭据桥接时才需动。
 
 ### 数据库权限（已配置）
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 一致性自检：本地发版文件 vs CloudBase 线上 vs Supabase ls_meta.version。
+# 一致性自检：本地发版文件 vs GitHub Pages 线上 vs Supabase ls_meta.version。
 #
 # 用法：
 #   ./scripts/check-consistency.sh            # 核心文件 + 数据库版本
@@ -7,7 +7,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-BASE="https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com"
+BASE="https://kegaiisyou.github.io/la-shi"
 VER="$(python3 -c "import json;print(json.load(open('version.json'))['v'])")"
 FAIL=0
 

@@ -122,7 +122,7 @@
 
 - 工作副本：`C:/Users/Administrator/CodeBuddy/拉屎`
 
-- 线上根入口：`https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com/index.html`
+- 线上根入口：`https://kegaiisyou.github.io/la-shi/main.<VER>.html`（GitHub Pages 同源直出）
 - 短地址：`https://kegaiisyou.github.io/la-shi/`
 - 代码仓库：`https://github.com/kegaiisyou/la-shi`
 - 公开发版记录：`https://kegaiisyou.github.io/la-shi/docs/release-log.md`
@@ -339,7 +339,7 @@ python3 -m http.server 8080
 - 渲染：字符串模板 + `innerHTML`，局部重绘；大量 `data-*` 属性做事件委托。
 - 存档：`localStorage` 为主，登录后 Supabase 云存档双向同步。
 - 后端：Supabase（Auth + Postgres + PostgREST + RPC），前端通过 `@supabase/supabase-js` 访问。
-- 部署：腾讯 CloudBase 静态托管（主）+ GitHub Pages（短地址/文档）。
+- 部署：GitHub Pages（静态站，从 `main` 分支自动发布）+ Supabase（数据库/认证）；**2026-12-16 起不再使用 CloudBase 静态托管**（续费收费）。
 - 无服务端游戏逻辑：战斗、掉落、抽卡、科技全部在客户端计算；服务端只存结果与社交数据。
 
 ### 关键前端对象
@@ -973,8 +973,8 @@ UI 约定（来自用户偏好）：
 ## 11. 发版流程
 
 > **先试玩，别频繁发版（2026-12-16 约定）**：日常改动一律先执行 `./scripts/deploy-preview.sh` 更新试玩通道，玩家直接打开原来的短地址 `https://kegaiisyou.github.io/la-shi/` 试手感（**不另配新地址**）；攒够一批、用户确认后再跑一次 `release.sh` 正式发版并出 TapTap 包。
-> 试玩通道固定部署 `/main.preview.html`、`game.preview.js`、`cloud.preview.js`、`config.preview.js`（带批次时间戳绕缓存），并把**云端** `/version.js` 临时指向 `/main.preview.html`；短地址外壳 `index.html` 原样不动，读 `version.js` 后加载试玩版。
-> **不读改** `version.json`、本地 `version.js`、`LS_VER`、`ls_meta.version`；不出包、不写 release commit。发版自动回切：`release.sh` 会重新生成并部署正式 `/version.js`（指向 `main.<VER>.html`），无需人工切换。
+> 试玩通道生成到仓库根 `main.preview.html`、`game.preview.js`、`cloud.preview.js`、`config.preview.js`（带批次时间戳绕缓存），git push 后由 GitHub Pages 发布，并把 `version.js` 临时指向 `/main.preview.html`；短地址外壳 `index.html` 原样不动，读 `version.js` 后加载试玩版。
+> **不改** `version.json`、`LS_VER`、`ls_meta.version`；不出包、不写 release commit。发版自动回切：`release.sh` 会重新生成并 push 正式 `version.js`（指向 `main.<VER>.html`），无需人工切换。
 > 凭据与存档同域互通；设置页有「试玩版」红字标识。契约测试 `tests/preview-channel.test.mjs` 锁定上述约束。
 
 ```bash
@@ -986,10 +986,10 @@ cd C:/Users/Administrator/CodeBuddy/拉屎
 
 1. `[1/6]` 语法检查 `game.js` / `cloud.v5.js`。
 2. `[2/6]` 写入 `LS_VER`，并生成当版 `game.<VER>.js`、`main.<VER>.html`、`cloud.<VER>.js`、`config.<VER>.js`、`version.json`、`version.js`。
-3. `[3/6]` 部署到 CloudBase 静态环境 `la-shi-d9g35yrnaef3ef5b9`，并同步整个 `assets`。
+3. `[3/6]` 静态托管无需命令：版本化文件、`assets`、`vendor` 均在仓库内，push 后 GitHub Pages 自动发布（不再用 `tcb` CLI）。
 4. `[4/6]` 调 `scripts/sync-version-meta.sh` 写 `ls_meta.version` 并读回校验；无密钥则打印 SQL 并 `WARN`。
-5. `[5/6]` 校验 `version.js` 与线上脚本字节。
-6. `[6/6]` `git commit` + `git push`。
+5. `[5/6]` `git commit` + `git push`（Pages 发布入口）。
+6. `[6/6]` 等待 Pages 构建（最多 120s）后校验 `main.<VER>.html` HTTP 200、`game.<VER>.js` 字节数、`version.js` 版本。
 
 > **push 超时处理**：`.git` 已约 1GB（每版提交整份版本化快照），走 gh-proxy 时 HTTP/2 大包可能报 `HTTP 408` / `unexpected disconnect`。
 > 用 `git -c http.version=HTTP/1.1 -c http.postBuffer=104857600 push origin main` 重试即可成功。
@@ -1028,28 +1028,19 @@ set value = excluded.value, updated_at = now();
 
 ## 12. 已知问题 / 技术债
 
-### CloudBase 到期影响与应急切换（2026-12-16 核查）
+### 托管迁移到 GitHub Pages 与 Supabase 免费额度评估（2026-12-16，已完成）
 
-依赖矩阵（**CloudBase 只剩静态托管一个用途**）：
+用户决定**不续费 CloudBase**。静态站已迁到 GitHub Pages 同源直出，Supabase 继续做后端（存档/账号/排行榜/`ls_meta.version`）。
 
-| 组件 | 谁在扛 | 到期是否受影响 |
-| --- | --- | --- |
-| 网页版/试玩版游戏本体（HTML/JS/assets/vendor/version.js） | CloudBase 静态托管 | **受影响**：短地址 iframe 加载失败 → 白屏 |
-| 云存档 / 账号 / 排行榜 / `ls_meta.version` | Supabase（`onzuouiehptrgpzsdsrt.supabase.co`） | 不受影响，**不会丢档** |
-| 短地址外壳 `index.html` / 隐私政策 / 文档 | GitHub Pages | 不受影响 |
-| 完整游戏本体副本（`main.<VER>.html` + 版本化 js + assets + vendor） | GitHub Pages（仓库文件自动发布） | 不受影响，可作兜底 |
-| TapTap H5 包体 | 本地打包上传，资源全在包内 | 不受影响 |
+改动：`index.html`（`SITE`/`ORIGIN` 常量、同源 `postMessage` 与来源校验、去掉递归 guard）、`game.js`（`CLOUD_HOST` 改 Pages 站点）、`release.sh`（去掉 `tcb` 部署，改 push 后等待 Pages 构建再校验）、`deploy-preview.sh`（生成到仓库根 + push）、`check-consistency.sh` / `fetch-generated-assets.sh`（BASE 改 Pages）、`config.v3.js` 注释、`tests/preview-channel.test.mjs` 与 `tests/release-ui.test.mjs` 契约锁定。
 
-- `game.js` 的 `CLOUD_HOST` 只用于 `checkUpdate()` 的静态 `version.json` 兜底和"更新到新版"跳转；主来源是 Supabase `ls_meta`，所以静态站挂掉只是版本栏提示"无法连接云端"，不影响游玩。
-- `cloud.v5.js` 的 `installBridge()` 凭据桥接用的是 `PAGES_ORIGIN`（GitHub Pages），与 CloudBase 域名无关。
-- **优先处理**：去 CloudBase 控制台看环境到期/欠费状态并续期（免费额度到期或按量欠费），零代码改动、零存档影响。
-- **万一真停服（应急切换，已验证可行）**：
-  1. GitHub Pages 上 `main.<VER>.html` / `game.<VER>.js` / `config.<VER>.js` / `cloud.<VER>.js` / `assets/` / `vendor/supabase.min.js` 均已 200；同源直出实测不白屏、可挤压、版本栏经 Supabase 正常显示。
-  2. 改 `index.html`：CLOUD 常量改为 `https://kegaiisyou.github.io/la-shi`，`postMessage` 目标与 `e.origin` 校验改为同源；或让外壳直接指向 `/la-shi/main.<VER>.html`。
-  3. 改 `game.js` 的 `CLOUD_HOST` 为同源路径，消除 `fetch` 跨域 CORS 报错与"更新到新版"跳到失效域名。
-  4. 部署脚本（`release.sh` / `deploy-preview.sh`）目标改为 git push（Pages 自动发布）；`check-consistency.sh` 的 BASE 同步改。
-  5. **⚠️ 存档域会变**：现在游戏 iframe 在 CloudBase 域，localStorage 归该域；切到 Pages 同源后是另一份 localStorage，未登录的游客进度看起来会"清空"。切换前务必提醒玩家登录同一账号走云存档，或做一次凭据/存档迁移。
-- 2026-12-16 探活：短地址、CloudBase 各静态资源、Pages 各资源全部 HTTP 200，说明处于到期提醒/宽限期，仍有处理时间。
+**Supabase Free 官方额度（2026-12-16 定价页）**：$0/月；500MB 数据库、无限 API 请求、50,000 MAU、5GB egress、5GB cached egress、1GB 文件存储、Edge Functions 50 万次调用/月、Realtime 200 万消息/月；免费项目 1 周不活跃自动暂停；最多 2 个活跃免费项目。
+
+- **不能用 Supabase 托管网页**：官方 Edge Functions 限制明确写「Serving of HTML content is only supported with custom domains」且「Static files cannot be deployed using the API flag」；Storage 还会吃 5GB cached egress，不适合放 31MB 静态站。所以网页放 GitHub Pages，Supabase 只扛数据。
+- **用量评估**：线上仅 7 个测试用户；存档/榜单/meta 每次几 KB JSON；`taptap-login` 只在 TapTap 一键登录时调用；未使用 Storage。**离各项额度差几个数量级，无超额风险**。
+- **扣费风险**：Free 计划不会自动扣费；只有主动升级 Pro（$25/月起）或关闭 spend cap 才产生费用，Pro 默认开启 spend cap。真正的注意点是「1 周无活动自动暂停」——长期无人玩时需在 Dashboard 手动恢复（免费）。
+- ⚠️ **存档域变化**：切换后游戏在 `github.io` 域，与旧 CloudBase 域的 localStorage 是两份；登录同一账号即可从 Supabase 恢复云存档。
+- 迁移前探活：短地址、CloudBase 各静态资源、Pages 各资源全部 HTTP 200；Pages 同源直出实测不白屏、可挤压、版本栏经 Supabase 正常显示。
 
 按优先级：
 

@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # 从线上把 assets/generated 的“已生成、未接入”素材拉回本地。
-# 这些文件被 .gitignore 排除，换机器 clone 后不会自动出现；线上仍在。
+# 注：2026-12-16 托管迁到 GitHub Pages（只发布入库文件），assets/generated 未入库，
+#     不再存在于线上；未接入素材已归档 docs/_archive/。本脚本保留作历史参考。
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-BASE="https://la-shi-d9g35yrnaef3ef5b9-1359624150.tcloudbaseapp.com"
+BASE="https://kegaiisyou.github.io/la-shi"
 DEST="assets/generated"
 mkdir -p "$DEST"
 
