@@ -73,7 +73,15 @@ elif [ "$META_RC" -ne 0 ]; then
 fi
 
 echo "[5/6] 提交推送"
-git add -A && git -c user.email=dev@local -c user.name=dev commit -q -m "release: $VER" && git push -q origin main && echo "  pushed"
+git add -A && git -c user.email=dev@local -c user.name=dev commit -q -m "release: $VER"
+# gh-proxy 偶发 HTTP 408/520 回传断连（提交常常已上去，重试会显示 up-to-date）
+PUSHED=0
+for i in 1 2 3; do
+  if git push -q origin main; then PUSHED=1; break; fi
+  echo "  WARN push 断连，重试 $i/3"; sleep 3
+done
+[ "$PUSHED" = "1" ] || { echo "  FAIL push 失败，先用 git ls-remote origin main 核对远端"; exit 1; }
+echo "  pushed"
 
 echo "[6/6] 线上校验（等待 Pages 构建）"
 # Git Bash 下 curl -o /dev/null 会返回 exit 23，统一用项目内固定临时文件接收

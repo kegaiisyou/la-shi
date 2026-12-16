@@ -22,8 +22,9 @@ for f in "game.$VER.js" "main.$VER.html" "cloud.$VER.js" "config.$VER.js" versio
     FAIL=1
     continue
   fi
-  l="$(sha256sum "$f" | cut -d' ' -f1)"
-  r="$(curl -fsSL "$BASE/$f" 2>/dev/null | sha256sum | cut -d' ' -f1 || true)"
+  # 本地文件可能是 CRLF、GitHub Pages 发布的是 LF，统一去掉 CR 再比哈希（换行符差异不影响功能）
+  l="$(tr -d '\r' < "$f" | sha256sum | cut -d' ' -f1)"
+  r="$(curl -fsSL "$BASE/$f" 2>/dev/null | tr -d '\r' | sha256sum | cut -d' ' -f1 || true)"
   # 试玩通道会临时把云端 version.js 指向 /main.preview.html，与本地正式版不同属预期差异
   if [ "$f" = "version.js" ] && [ "$l" != "$r" ]; then
     live="$(curl -fsS "$BASE/version.js?t=$(date +%s)" 2>/dev/null || true)"

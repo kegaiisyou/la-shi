@@ -49,7 +49,15 @@ git add main.preview.html game.preview.js cloud.preview.js config.preview.js ver
 if git diff --cached --quiet; then echo "  ok 无变化，跳过提交"; else
   git -c user.email=dev@local -c user.name=dev commit -q -m "preview: 更新试玩通道 $TS"
 fi
-git push -q origin main && echo "  ok pushed"
+# gh-proxy 偶发 HTTP 520 回传断连（提交常常已上去，重试会显示 up-to-date）
+PUSHED=0
+for i in 1 2 3; do
+  if git push -q origin main; then PUSHED=1; break; fi
+  echo "  WARN push 断连，重试 $i/3"
+  sleep 3
+done
+[ "$PUSHED" = "1" ] || { echo "  FAIL push 失败，先用 git ls-remote origin main 核对远端"; exit 1; }
+echo "  ok pushed"
 
 echo "[3/4] 线上校验（Pages 构建需 1-2 分钟）"
 TMP_CHECK=".release_check.tmp"
