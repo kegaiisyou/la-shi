@@ -30,3 +30,6 @@ assets/taptap-shots/
 
 # 归档素材（美术原图/切图中间产物，保留在本地备查，不入库）
 docs/_archive/
+
+# 临时校验/探针产物
+*.tmp
