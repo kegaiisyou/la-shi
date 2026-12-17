@@ -650,6 +650,23 @@
   function pileSlot(i) {
     return { layer: Math.floor(i / PILE_COLS), col: i % PILE_COLS, n: PILE_COLS };
   }
+  /* 落点洗牌：每层内列顺序打乱，但层仍自下而上填（不会凭空浮在半空）。
+     每坨占唯一槽、铺满不留缝，冲水后重洗，避免「从左到右排队」的机械感。 */
+  var PILE_ORDER = null;
+  function pileOrder() {
+    if (!PILE_ORDER) {
+      PILE_ORDER = [];
+      for (var L = 0; L < PILE_ROWS; L++) {
+        var row = [];
+        for (var c = 0; c < PILE_COLS; c++) row.push(L * PILE_COLS + c);
+        for (var k = row.length - 1; k > 0; k--) {
+          var j = Math.floor(Math.random() * (k + 1)), t = row[k]; row[k] = row[j]; row[j] = t;
+        }
+        PILE_ORDER = PILE_ORDER.concat(row);
+      }
+    }
+    return PILE_ORDER;
+  }
   var MERGE_CAP = 5, mergingCount = 0;   /* 同时在飞的「落进堆里被盖住」坨上限 */
   function spawnLandedPoop(skin, combo, dir, instant, geo, order) {
     /* 堆满后仍放几坨飞出来：保持挤压的飞出反馈，但落地就沉进堆里被盖住、立即消失，
@@ -660,8 +677,8 @@
     if (!g) return;
     var pile = g.el, pw = g.pw, ph = g.ph, x0 = g.x0, y0 = g.y0;
     var ord = merged ? (order || 0) % MERGE_CAP : (order || 0);
-    /* 满堆飞出的坨落在堆体任意位置（会被前排盖住），普通坨按序占下一个槽 */
-    var i = merged ? Math.floor(Math.random() * PILE_MAX) : landed.length;
+    /* 满堆飞出的坨落在堆体任意位置（会被前排盖住）；普通坨按洗牌后的槽序落点，左右不再排队 */
+    var i = merged ? Math.floor(Math.random() * PILE_MAX) : pileOrder()[landed.length];
     var slot = pileSlot(i), layer = slot.layer, col = slot.col, n = slot.n;
     /* 上层错开半格咬住下层，列距小于坨宽 → 互相压叠看不到后面的缝 */
     var stagger = layer % 2 ? 0.5 : 0;
@@ -714,6 +731,7 @@
     var pile = $('poopPile');
     if (pile) pile.innerHTML = '';
     landed.length = 0; flyers.length = 0; mergingCount = 0;
+    PILE_ORDER = null;   /* 每冲一次水重新洗牌，下一堆落点又不一样 */
   }
   /* 把便池补到应有坨数（读档 / 便灵挂机结算都用）：只增量追加，不清空重摆。
      旧版 applyAuto 会 clearLanded + restorePile，整堆闪一下重出现，也是「诡异消失」来源。 */
@@ -1922,7 +1940,7 @@
 
   /* 科技树：只花可用便便解锁；容器/挂机仍用单卡渐进展示，普通科技全部显示 */
   var BASE_TECH_NODES = [
-    { id: 'warmup', name: '入门研究 · 开窍', icon: ICONS.bolt, desc: '新手第一课：几秒完成，容器永久多装 2 坨，同时解锁「双份挤压技术」', cost: 1, dur: 2, group: 'squeeze' },
+    { id: 'warmup', name: '入门研究 · 开窍', icon: ICONS.bolt, desc: '新手第一课：几秒完成，容器永久多装 2 坨，并展开科技树全部分类', cost: 1, dur: 2, group: 'squeeze' },
     { id: 'multi2', name: '双份挤压技术', icon: ICONS.bolt, desc: '肠腔分道：按住一次蓄满，同时挤出 2 坨便便', cost: 20, group: 'squeeze' },
     { id: 'multi3', name: '三份挤压技术', icon: ICONS.whirl, desc: '肠腔三分：一次蓄满同时挤出 3 坨便便', cost: 80, group: 'squeeze' },
 
@@ -2380,7 +2398,7 @@
     applyTechUnlock(t);
     persist(); refreshRail(); renderTechPanel(); renderBagPanel();
     banner('研究完成 · ' + t.name); sfxUnlock(); confetti(anchor().x, anchor().y, 26);
-    toast(t.id === 'warmup' ? '开窍成功！容器永久 +2 坨，下一项「双份挤压」已解锁' :
+    toast(t.id === 'warmup' ? '开窍成功！容器永久 +2 坨 · 科技分类已全部展开' :
       t.vesselLevel ? '容器升级 · ' + currentVessel().name :
       t.autoFlush ? '满桶自动冲水已开启' :
       t.offlineMs ? '挂机时长 · ' + fmtCap(t.offlineMs) :
@@ -6900,7 +6918,7 @@
         }
         try { if (localStorage.getItem(TUT_DONE_KEY) === '1') tutDone = true; } catch (e) {}
         if (o.tutDone) markTutDone();
-        if (typeof o.tutStep === 'number') tutStep = clampInt(o.tutStep, 0, 9);
+        if (typeof o.tutStep === 'number') tutStep = clampInt(o.tutStep, 0, 8);
         if (!tutDone && bag > 2000) markTutDone();   /* 老玩家不打扰，并记住已经完成过 */
         constelMap = {};
         if (o.constel && typeof o.constel === 'object') {
@@ -10414,10 +10432,18 @@
   }
 
   function renderTechPanel() {
+    var bodyEl = $('techBody');
+    /* 新手首屏：开窍没研究出来前，科技面板只露「开窍」一张卡，不铺分类标签；
+       研究完成那一刻自然切成完整分类视图，做到「先不分类，完成后再展开」。 */
+    if (!techUnlocked('warmup') && bodyEl) {
+      var warm = techById('warmup');
+      bodyEl.innerHTML = '<div class="tech-intro">先做「入门研究 · 开窍」，完成后展开全部科技分类。</div>' +
+        (warm ? techCardHtml(warm) : '');
+      return;
+    }
     var visGroups = TECH_GROUPS.filter(function (g) { return techGroupVisible(g.id); });
     /* 保留横向分类条的滚动位置：此函数被高频调用（研究进度/资源变化/战斗 tick 等 20+ 处），
        每次 innerHTML 重建会让 scrollLeft 归零，表现为右滑后自动弹回最左的挤压产出 */
-    var bodyEl = $('techBody');
     var mapEl = bodyEl ? bodyEl.querySelector('.tech-map') : null;
     var savedScroll = mapEl ? mapEl.scrollLeft : 0;
     var activeWasVisible = visGroups.some(function (g) { return g.id === techActive; });
@@ -11882,15 +11908,10 @@
       reward: { raw: 40 },
       check: function () { return bag > 0; } },
     { id: 'warmup', title: '科技树：先做个秒懂的小研究',
-      desc: '点「去科技树」，第一项「入门研究 · 开窍」只要 1 便便币、几秒就完成。研究完容器永久多装 2 坨，还会解锁「双份挤压」。',
+      desc: '点「去科技树」，第一项「入门研究 · 开窍」只要 1 便便币、几秒就完成。研究完容器永久多装 2 坨，科技面板会展开全部分类。接下来去领第一件装备。',
       panel: 'tech', btn: '去科技树', target: '#tabbar [data-tab="tech"]', tip: '点科技',
       reward: { raw: 30 },
       check: function () { return techUnlocked('warmup'); } },
-    { id: 'tech', title: '再研究「双份挤压」',
-      desc: '接着研究「双份挤压技术」（20 便便币 · 25 秒），以后一次蓄满能挤 2 坨。研究期间可以先回去挤便便，完成后自动进下一步。',
-      panel: 'tech', btn: '去科技树', target: '#tabbar [data-tab="tech"]', tip: '点科技',
-      reward: { raw: 60 },
-      check: function () { return techUnlocked('multi2'); } },
     { id: 'weapon', title: '领第一件装备：实习便勺',
       desc: '收下「实习便勺」，它会自动装进武器槽。打开装备栏你会发现：武器有了，另外 4 格还空着——后面自己穿。',
       gift: 'weapon', btn: '收下实习便勺', target: '#tabbar [data-tab="equip"]', tip: '点装备' },
@@ -12007,18 +12028,10 @@
     tutSpotEl.style.width = (r.width + 10) + 'px';
     tutSpotEl.style.height = (r.height + 10) + 'px';
     tutSpotEl.style.borderRadius = st.round ? '999px' : '14px';
-    if (!st.tip) { tutArrowEl.style.display = 'none'; return; }
-    tutArrowEl.style.display = 'block';
-    tutArrowEl.textContent = st.tip;
-    var aw = tutArrowEl.offsetWidth || 68;
-    var center = r.left + r.width / 2;
-    var left = Math.max(8, Math.min(window.innerWidth - aw - 8, center - aw / 2));
-    var tail = Math.max(12, Math.min(aw - 12, center - left));
-    var above = r.top > 74;
-    tutArrowEl.style.left = left + 'px';
-    tutArrowEl.style.top = above ? (r.top - 30) + 'px' : (r.bottom + 10) + 'px';
-    tutArrowEl.style.setProperty('--tail', tail + 'px');
-    tutArrowEl.classList.toggle('below', !above);
+    /* 提示只留「高亮框 + 底部卡片」两处：去掉贴着目标的“点这里”气泡。
+       气泡常压在要点的按钮上、还会跟着高亮一起晃，反而挡操作又显得乱。
+       目标写进卡片标题，看卡片就知道点哪。 */
+    tutArrowEl.style.display = 'none';
   }
   function tutAdvance() {
     var st = tutCurrent();
@@ -14061,7 +14074,7 @@
     /* 新手引导一旦在本机完成过，就不因为云端旧档缺失 tutDone 而重新弹出 */
     if (d.resetAt !== undefined) resetMarkerAt = numOf(d.resetAt);
     if (d.tutDone) markTutDone();
-    if (typeof d.tutStep === 'number') tutStep = clampInt(d.tutStep, 0, 9);
+    if (typeof d.tutStep === 'number') tutStep = clampInt(d.tutStep, 0, 8);
     bag = numOf(d.bag); vesselLevel = numOf(d.vesselLevel);
     toilet = Math.min(numOf(d.toilet), currentVessel().cap + WARMUP_CAP_BONUS);
     toiletBatches = [];

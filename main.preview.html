@@ -1667,6 +1667,9 @@
   .tech-group.collapsed .tech-group-title { margin-bottom: 0; }
   .tech-card.locked { opacity: .86; }
   .tech-empty { padding: 8px 10px; border-radius: 9px; background: rgba(255,255,255,.5); color: #A97B45; font-size: 9.5px; text-align: center; }
+  .tech-intro { margin: 2px 0 10px; padding: 9px 11px; border-radius: 10px; line-height: 1.5;
+    background: linear-gradient(180deg,#FFF6E4,#FDEBD0); border: 1px dashed rgba(192,103,28,.36);
+    color: #8A5A24; font-size: 10.5px; text-align: center; }
   .tech-btn { padding: 6px 7px 5px; font-size: 10px; flex: 0 0 auto; border-radius: 11px;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
   .tech-tag { font-size: 9px; color: #B05A12; font-weight: 800; flex: 0 0 auto; }
@@ -3491,7 +3494,9 @@
     opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
     backdrop-filter: blur(8px);
   }
-  .guide-card.on { opacity: 1; transform: translateY(0); pointer-events: auto; }
+  .guide-card.on { opacity: 1; transform: translateY(0); pointer-events: none; }
+  /* 卡片只让按钮吃点击，文字区透传：高亮到按钮时不会挡住玩家操作 */
+  .guide-card.on .gd-btn, .guide-card.on .gd-skip { pointer-events: auto; }
   .gd-head { display: flex; align-items: center; gap: 8px; }
   .gd-head b { font-size: 11.5px; color: #6B4222; letter-spacing: .02em; }
   .gd-head span { font-size: 9px; color: #C0671C; flex: 1; font-variant-numeric: tabular-nums; }
@@ -5447,9 +5452,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.preview.js?t=1797473878"></script>
-<script src="cloud.preview.js?t=1797473878"></script>
-<script src="game.preview.js?t=1797473878"></script>
+<script src="config.preview.js?t=1797475687"></script>
+<script src="cloud.preview.js?t=1797475687"></script>
+<script src="game.preview.js?t=1797475687"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {
