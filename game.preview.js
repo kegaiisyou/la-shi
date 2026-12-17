@@ -643,17 +643,12 @@
     return { el: pileEl, pw: pileEl.clientWidth || 340, ph: pileEl.clientHeight || 300,
       x0: pr.left + pr.width / 2 - plr.left, y0: pr.top + pr.height * 0.5 - plr.top };
   }
-  /* 堆形层配置：底层宽、往上逐层收窄，合计 60 = PILE_MAX。
-     列距 / 层距都刻意小于坨的尺寸，让坨互相压叠，而不是一排排立正。 */
-  var PILE_LAYERS = [8, 7, 7, 6, 6, 5, 5, 4, 4, 3, 3, 2];
+  /* 堆形：平顶容器装满感（用户要求，别再堆成中间高的山挡住挤便便区）。
+     6 层 × 10 坨 = 60 = PILE_MAX，顶面一样平、高度压低；
+     列距 / 层距都小于坨尺寸，互相压叠看不到后面的缝；上层错开半格咬住下层。 */
+  var PILE_COLS = 10, PILE_ROWS = 6;
   function pileSlot(i) {
-    var base = 0;
-    for (var L = 0; L < PILE_LAYERS.length; L++) {
-      if (i < base + PILE_LAYERS[L]) return { layer: L, col: i - base, n: PILE_LAYERS[L] };
-      base += PILE_LAYERS[L];
-    }
-    var last = PILE_LAYERS.length - 1;
-    return { layer: last, col: 0, n: PILE_LAYERS[last] };
+    return { layer: Math.floor(i / PILE_COLS), col: i % PILE_COLS, n: PILE_COLS };
   }
   var MERGE_CAP = 5, mergingCount = 0;   /* 同时在飞的「落进堆里被盖住」坨上限 */
   function spawnLandedPoop(skin, combo, dir, instant, geo, order) {
@@ -665,15 +660,18 @@
     if (!g) return;
     var pile = g.el, pw = g.pw, ph = g.ph, x0 = g.x0, y0 = g.y0;
     var ord = merged ? (order || 0) % MERGE_CAP : (order || 0);
-    /* 满堆的飞坨落在堆顶几个位置，别全砸同一个点 */
-    var i = merged ? PILE_MAX - 1 - Math.floor(Math.random() * 5) : landed.length;
+    /* 满堆飞出的坨落在堆体任意位置（会被前排盖住），普通坨按序占下一个槽 */
+    var i = merged ? Math.floor(Math.random() * PILE_MAX) : landed.length;
     var slot = pileSlot(i), layer = slot.layer, col = slot.col, n = slot.n;
-    var step = pw * 0.55 / 5 * (1 - layer * 0.02);
-    var sz = Math.max(20, 46 - layer * 2 + (Math.random() - .5) * 6);
+    /* 上层错开半格咬住下层，列距小于坨宽 → 互相压叠看不到后面的缝 */
+    var stagger = layer % 2 ? 0.5 : 0;
+    var step = pw * 0.78 / PILE_COLS;
+    var sz = Math.max(20, 46 - layer + (Math.random() - .5) * 6);
     var x1 = Math.max(sz / 2, Math.min(pw - sz / 2,
-      pw * 0.5 + (col - (n - 1) / 2) * step + (Math.random() - .5) * 12));
-    var y1 = Math.max(6, ph - 26 - layer * (ph * 0.072) + (Math.random() - .5) * 10);
-    var rot = (Math.random() - .5) * 30 + (dir || 0) * 8;
+      pw * 0.5 + (col - (n - 1) / 2 + stagger) * step + (Math.random() - .5) * 7));
+    /* 层距压低（ph*0.06）、只 6 层：堆顶不再耸到角色面前挡操作区 */
+    var y1 = Math.max(6, ph - 26 - layer * (ph * 0.06) + (Math.random() - .5) * 6);
+    var rot = (Math.random() - .5) * 22 + (dir || 0) * 8;
     /* 真抛物线：每坨起跳高度略有差异，落地时间自然错开 */
     var g0 = 2100, rise = 62 + Math.random() * 46 + ord * 6;
     var vy0 = -Math.sqrt(2 * g0 * rise);
@@ -687,7 +685,8 @@
     el.className = 'landed-poop' + (combo >= 8 ? ' hot' : '') + (instant ? ' instant' : '') +
       (delay > 0 ? ' waiting' : '');
     el.style.cssText = varsStyle(skin) +
-      ';width:' + sz + 'px;height:' + sz + 'px;z-index:' + (10 + i) +
+      /* 前排（下层）盖住后排（上层）底部：i 越小越靠前排，z 越高，看不到后面的缝 */
+      ';width:' + sz + 'px;height:' + sz + 'px;z-index:' + (10 + (PILE_MAX - i)) +
       ';--rot:' + rot.toFixed(1) + 'deg;--flydur:' + T.toFixed(3) + 's;';
     /* 空中是「和挤压时同一个 SVG 形象」，落地才换成便便皮肤插画。
        instant（读档/挂机补坨）直接是落地态，不用生成那棵大 SVG，省下常驻节点。 */
@@ -767,7 +766,7 @@
       var txt = charName(curSkin) + (cnt > 1 ? ' ×' + cnt : '');
       if (hName.textContent !== txt) hName.textContent = txt;
     }
-    var full = toilet >= currentVessel().cap;
+    var full = toilet >= vesselCap();
     helperEl.classList.toggle('off', !autoOn);
     helperEl.classList.toggle('full', autoOn && full);
     if (!autoOn) { helperTime.textContent = '已休息'; helperRing.style.setProperty('--p', '0deg'); return; }
@@ -907,8 +906,8 @@
     var awayMs = elapsed;                 /* 真实离开时长，结算卡要用 */
     var clamped = elapsed > autoOfflineMs;
     if (clamped) elapsed = autoOfflineMs;
-    if (spiritAutoFlushLv() && toilet >= currentVessel().cap) maybeAutoFlush();
-    var room = Math.max(0, currentVessel().cap - toilet);
+    if (spiritAutoFlushLv() && toilet >= vesselCap()) maybeAutoFlush();
+    var room = Math.max(0, vesselCap() - toilet);
     if (!autoOn || room === 0) {
       if (!holdSince) { holdSince = now; persist(); }   /* 暂停期间冻结进度，不清零 */
       return { made: 0, clamped: false, full: true, clipped: false, awayMs: awayMs, countedMs: 0, capMs: autoOfflineMs };
@@ -1923,7 +1922,7 @@
 
   /* 科技树：只花可用便便解锁；容器/挂机仍用单卡渐进展示，普通科技全部显示 */
   var BASE_TECH_NODES = [
-    { id: 'warmup', name: '入门研究 · 开窍', icon: ICONS.bolt, desc: '新手第一课：几秒就完成，先尝尝研究成功的滋味，并解锁「双份挤压技术」', cost: 1, dur: 2, group: 'squeeze' },
+    { id: 'warmup', name: '入门研究 · 开窍', icon: ICONS.bolt, desc: '新手第一课：几秒完成，容器永久多装 2 坨，同时解锁「双份挤压技术」', cost: 1, dur: 2, group: 'squeeze' },
     { id: 'multi2', name: '双份挤压技术', icon: ICONS.bolt, desc: '肠腔分道：按住一次蓄满，同时挤出 2 坨便便', cost: 20, group: 'squeeze' },
     { id: 'multi3', name: '三份挤压技术', icon: ICONS.whirl, desc: '肠腔三分：一次蓄满同时挤出 3 坨便便', cost: 80, group: 'squeeze' },
 
@@ -2381,7 +2380,7 @@
     applyTechUnlock(t);
     persist(); refreshRail(); renderTechPanel(); renderBagPanel();
     banner('研究完成 · ' + t.name); sfxUnlock(); confetti(anchor().x, anchor().y, 26);
-    toast(t.id === 'warmup' ? '开窍成功！下一项「双份挤压」已解锁' :
+    toast(t.id === 'warmup' ? '开窍成功！容器永久 +2 坨，下一项「双份挤压」已解锁' :
       t.vesselLevel ? '容器升级 · ' + currentVessel().name :
       t.autoFlush ? '满桶自动冲水已开启' :
       t.offlineMs ? '挂机时长 · ' + fmtCap(t.offlineMs) :
@@ -6701,6 +6700,13 @@
   function currentVessel() {
     return VESSELS[Math.max(0, Math.min(VESSELS.length - 1, vesselLevel))];
   }
+  /* 容器实际容量 = 当前档基准 + 入门研究「开窍」的永久 +2。
+     判定（满桶/溢出/自动冲水/显示）一律走这里，避免「显示 7 坨却 5 坨就判满」。 */
+  var WARMUP_CAP_BONUS = 2;
+  function vesselCap(v) {
+    var base = (v || currentVessel()).cap;
+    return base + (tech.warmup ? WARMUP_CAP_BONUS : 0);
+  }
   function vesselIndex(v) { var i = VESSELS.indexOf(v); return i < 0 ? 0 : i; }
   /* 容器阶段 → 场景氛围：陶器 / 卫浴 / 水域 / 深海 / 宇宙 */
   function sceneForVessel(i) { return i <= 2 ? 0 : i <= 7 ? 1 : i <= 12 ? 2 : i <= 16 ? 3 : 4; }
@@ -6924,7 +6930,7 @@
         } else {
           /* 老档没有档位：默认蹲坑，但至少选一个装得下现有坨数的档，避免刷新丢屎 */
           vesselLevel = 0;
-          while (vesselLevel + 1 < VESSELS.length && currentVessel().cap < toilet) vesselLevel++;
+          while (vesselLevel + 1 < VESSELS.length && vesselCap() < toilet) vesselLevel++;
         }
         /* 老档只有 vesselLevel：补齐对应容器科技，避免科技树显示未解锁但容器已升级 */
         for (var vi = 1; vi <= vesselLevel; vi++) tech['vessel_' + vi] = true;
@@ -7012,7 +7018,7 @@
     if (skinGranted === null && !localStorage.getItem(SAVE_KEY)) skinGranted = {};
     /* 全新档不再自动发装备：新手套由引导/签到发出，玩家自己穿上，避免一打开装备栏就满格 */
     if (bag > 0) setLocalBest(bag);
-    toilet = clampInt(toilet, 0, currentVessel().cap);   /* 脏数据兜底 */
+    toilet = clampInt(toilet, 0, currentVessel().cap + WARMUP_CAP_BONUS);   /* 脏数据兜底：宽松上限，避免读档晚于 tech 加载时误删开窍 +2 */
     Object.keys(equipped).forEach(function (s) {
       if (!equipUnlocked(equipItemDef(equipped[s]))) delete equipped[s];
     });
@@ -8208,7 +8214,7 @@
 
   var lastBurstFxAt = 0;
   function burst(ev) {
-    var cap = currentVessel().cap;
+    var cap = vesselCap();
     if (toilet >= cap) { pressing = false; pq = 0; overflowSquirt(ev); return; }
     /* 科技决定这一次出几坨；池子剩多少就装多少，不溢出 */
     var mult = Math.max(1, Math.min(Math.round(holdMult() * rbYieldMul()), cap - toilet));
@@ -8309,7 +8315,7 @@
     }
     $('toiletPct').classList.remove('bump'); void $('toiletPct').offsetWidth;
     $('toiletPct').classList.add('bump');
-    if (toilet >= currentVessel().cap) {
+    if (toilet >= vesselCap()) {
       var fullV = currentVessel();
       banner(fullV.name + '满了 · ' + fullV.label + '入袋！');
       toast('点「' + fullV.label + '」把 ' + fmt(toilet) + ' 坨收进背包');
@@ -8323,7 +8329,7 @@
   var lastFullTip = 0;
   function pressOn(e) {
     if (e && e.preventDefault) e.preventDefault();
-    if (toilet >= currentVessel().cap) {
+    if (toilet >= vesselCap()) {
       var t = performance.now(), fv = currentVessel();
       if (t - lastFullTip > 1400) { lastFullTip = t; toast(fv.name + '满了，先' + fv.label + '吧！'); }
       if (!overflowTimer) {                     /* 按住不放就一直往外溢 */
@@ -8468,7 +8474,7 @@
   function spiritAutoFlushLv() { return spiritOn ? (backlineOf(curSkin).eff.autoflush || 0) : 0; }
   function maybeAutoFlush() {
     if (autoFlushing || !spiritAutoFlushLv()) return;
-    if (toilet < currentVessel().cap) return;
+    if (toilet < vesselCap()) return;
     if (Date.now() - lastSpiritFlush < 60000) return;   /* 一分钟最多一次 */
     lastSpiritFlush = Date.now();
     autoFlushing = true;
@@ -8486,7 +8492,7 @@
     if (types > 1) vbonus = Math.min(0.18, (types - 1) * (backlineOf(curSkin).eff.variety || 0));
     var paid = Math.floor(n * (1 + vbonus) * (loss === undefined ? 1 : Math.max(0.4, loss))) + bonus;
     var oldVessel = currentVessel(), vi = vesselIndex(oldVessel);
-    var wasFull = n >= oldVessel.cap;   /* 只有满容器冲水才可能堵 */
+    var wasFull = n >= vesselCap(oldVessel);   /* 只有满容器冲水才可能堵 */
     landed.slice().forEach(function (el) { el.classList.add('flushed'); });
     if (pileEl) pileEl.classList.add('flushing');
     setTimeout(function () { clearLanded(); if (pileEl) pileEl.classList.remove('flushing'); }, 460);
@@ -8708,7 +8714,7 @@
     checkQuests();
     tickResearch();
     if (techResearch && Date.now() - lastResearchPaint > 250) { lastResearchPaint = Date.now(); paintResearch(); }
-    var v = currentVessel(), cap = v.cap, compact = cap > 8;
+    var v = currentVessel(), cap = vesselCap(v), compact = cap > 8;
     $('score').textContent = fmt(bag);
     $('barLv').textContent = 'Lv.' + lv;
     $('barPct').textContent = fmt(bag) + ' / ' + fmt(need(lv));
@@ -9822,7 +9828,7 @@
   function idleSummary() {
     var now = Date.now();
     var step = Math.max(1, autoStep());
-    var cap = currentVessel().cap;
+    var cap = vesselCap();
     var room = Math.max(0, cap - toilet);
     var food = foodBuffAt(now);
     var foodMul = foodWindowMul(Math.max(lastAutoAt, now - 1000), now);
@@ -9898,7 +9904,7 @@
     var v = currentVessel();
     box.innerHTML = '<div class="panel-stat-grid">' +
       '<div class="panel-stat"><label>累计便便</label><b>' + fmt(bag) + '</b></div>' +
-      '<div class="panel-stat"><label>待冲水</label><b>' + fmt(toilet) + ' / ' + fmt(v.cap) + '</b></div>' +
+      '<div class="panel-stat"><label>待冲水</label><b>' + fmt(toilet) + ' / ' + fmt(vesselCap(v)) + '</b></div>' +
       '<div class="panel-stat"><label>当前容器</label><b>' + v.icon + ' ' + v.name + '</b></div>' +
       '<div class="panel-stat"><label>已解锁便便</label><b>' + SKINS.filter(unlocked).length + ' / ' + SKINS.length + '</b></div>' +
       '<div class="panel-stat"><label>已解锁科技</label><b>' + TECH_NODES.filter(function (t) { return techUnlocked(t.id); }).length + ' / ' + TECH_NODES.length + '</b></div>' +
@@ -10292,7 +10298,7 @@
       return '<div class="tech-card done">' +
         '<span class="tech-ico">' + ICONS.check + '</span>' +
         '<div class="tech-info"><b>容器扩容 · 已满级</b>' +
-        '<span>' + curV.icon + ' ' + curV.name + '（' + fmt(curV.cap) + ' 坨）</span>' +
+        '<span>' + curV.icon + ' ' + curV.name + '（' + fmt(vesselCap(curV)) + ' 坨）</span>' +
         '<span class="tech-need">无需继续升级</span></div>' +
         '<span class="tech-tag">已到最大</span></div>';
     }
@@ -10304,8 +10310,8 @@
       (busy ? ' data-qgo="tech" data-qkind="research" data-qfocus="' + esc(next.id) + '"' : '') + '>' +
       '<span class="tech-ico">' + next.icon + '</span>' +
       '<div class="tech-info"><b>容器扩容 · Lv.' + (vesselLevel + 1) + ' → Lv.' + (next.vesselLevel + 1) + '</b>' +
-      '<span>' + curV.icon + ' ' + curV.name + '（' + fmt(curV.cap) + ' 坨）→ ' +
-      targetV.icon + ' ' + targetV.name + '（' + fmt(targetV.cap) + ' 坨）</span>' +
+      '<span>' + curV.icon + ' ' + curV.name + '（' + fmt(vesselCap(curV)) + ' 坨）→ ' +
+      targetV.icon + ' ' + targetV.name + '（' + fmt(vesselCap(targetV)) + ' 坨）</span>' +
       techLockTip(reason) + techProgressHtml(next, cur, q) +
       '</div>' +
       (busy ? '<span class="tech-tag ' + (cur ? 'run' : 'q') + '">' + (cur ? '研究中' : '队列 ' + (q + 1)) + '</span>' :
@@ -10570,7 +10576,7 @@
     if (typeof helperShouldShow === 'function' && !helperShouldShow()) return '未上阵';
     var nm = charName(curSkin) + (helperCount() > 1 ? ' ×' + helperCount() : '');
     if (!autoOn) return nm + ' · 休息中';
-    if (toilet >= currentVessel().cap) return nm + ' · 容器满';
+    if (toilet >= vesselCap()) return nm + ' · 容器满';
     var rate = helperCount() * (1 + helperYieldLv()) * rbYieldMul() * idleTechMul() * 60000 / autoStep() * (foodBuffAt(Date.now()) ? foodBuff.mult : 1);
     var rt = rate >= 10 ? Math.round(rate) : Math.round(rate * 10) / 10;
     return nm + ' · +' + rt + '/分' + (foodBuffAt(Date.now()) ? ' · 料理 ×' + foodBuff.mult.toFixed(2) : '');
@@ -10578,13 +10584,13 @@
   function queueAuxHtml() {
     return '<div class="qd-aux">' +
       '<span class="qd-ax"><em>便灵</em><span id="qdAuxSpirit">' + esc(queueSpiritText()) + '</span></span>' +
-      '<span class="qd-ax"><em>马桶</em><b id="qdAuxToilet">' + fmt(toilet) + ' / ' + fmt(currentVessel().cap) + '</b></span>' +
+      '<span class="qd-ax"><em>马桶</em><b id="qdAuxToilet">' + fmt(toilet) + ' / ' + fmt(vesselCap()) + '</b></span>' +
       '</div>';
   }
   function paintQueueAux() {
     var a = $('qdAuxSpirit'), b = $('qdAuxToilet');
     if (a) a.textContent = queueSpiritText();
-    if (b) b.textContent = fmt(toilet) + ' / ' + fmt(currentVessel().cap);
+    if (b) b.textContent = fmt(toilet) + ' / ' + fmt(vesselCap());
   }
   function executeAction(a) {
     if (!a) return;
@@ -11876,7 +11882,7 @@
       reward: { raw: 40 },
       check: function () { return bag > 0; } },
     { id: 'warmup', title: '科技树：先做个秒懂的小研究',
-      desc: '点「去科技树」，第一项「入门研究 · 开窍」只要 1 便便币、几秒就完成。先尝尝研究成功的滋味——完成后会自动解锁「双份挤压」。',
+      desc: '点「去科技树」，第一项「入门研究 · 开窍」只要 1 便便币、几秒就完成。研究完容器永久多装 2 坨，还会解锁「双份挤压」。',
       panel: 'tech', btn: '去科技树', target: '#tabbar [data-tab="tech"]', tip: '点科技',
       reward: { raw: 30 },
       check: function () { return techUnlocked('warmup'); } },
@@ -12967,7 +12973,7 @@
       '<p class="panel-note">管理猿专用 · 版本 ' + LS_VER + ' · 存档 ' + (saveLen / 1024).toFixed(1) + ' KB · 转生 ' + RB.n + ' 次</p>' +
       '<div class="panel-stat-grid">' +
         '<div class="panel-stat"><label>便便 / 等级</label><b>' + fmt(bag) + ' / Lv.' + lv + '</b></div>' +
-        '<div class="panel-stat"><label>容器</label><b>' + fmt(toilet) + ' / ' + fmt(currentVessel().cap) + '</b></div>' +
+        '<div class="panel-stat"><label>容器</label><b>' + fmt(toilet) + ' / ' + fmt(vesselCap()) + '</b></div>' +
         '<div class="panel-stat"><label>科技 / 自动</label><b>' + techOn + ' / ' + (autoOn ? '开' : '关') + ' · ' + (autoIntervalMs / 1000) + 's</b></div>' +
         '<div class="panel-stat"><label>轮回点</label><b>' + fmt(RB.pts) + ' / 累计 ' + fmt(RB.total) + '</b></div>' +
       '</div>' +
@@ -12987,7 +12993,7 @@
       case 'add10000': devGive(10000); break;
       case 'addN': devGive(Number($('devNum').value)); break;
       case 'fill':
-        toiletReset(); addToilet(currentVessel().cap, curSkin);
+        toiletReset(); addToilet(vesselCap(), curSkin);
         persist(); render(); renderBagPanel(); renderDev(); toast('容器已装满'); break;
       case 'flush':
         try { $('flush').click(); } catch (e) {} break;
@@ -14057,7 +14063,7 @@
     if (d.tutDone) markTutDone();
     if (typeof d.tutStep === 'number') tutStep = clampInt(d.tutStep, 0, 9);
     bag = numOf(d.bag); vesselLevel = numOf(d.vesselLevel);
-    toilet = Math.min(numOf(d.toilet), currentVessel().cap);
+    toilet = Math.min(numOf(d.toilet), currentVessel().cap + WARMUP_CAP_BONUS);
     toiletBatches = [];
     if (Array.isArray(d.tb)) d.tb.forEach(function (b) {
       if (!b || !b.n || b.n <= 0) return;
@@ -14361,7 +14367,7 @@
     if (!Array.isArray(d.offlineReports) || or0.length !== d.offlineReports.length) { d.offlineReports = or0; fixes.push('offlineReports'); }
     else d.offlineReports = or0;
     var cap = 0;
-    try { cap = currentVessel().cap; } catch (e) { cap = 0; }
+    try { cap = currentVessel().cap + WARMUP_CAP_BONUS; } catch (e) { cap = 0; }
     if (cap && numOf(d.toilet) > cap) { d.toilet = cap; fixes.push('toilet>cap'); }
     if (!d.res || typeof d.res !== 'object') {
       d.res = { earned: numOf(d.rawPoop), spent: 0, itemEarned: {}, itemSpent: {} };
@@ -15880,7 +15886,7 @@
   window.LS_AUTO_DEBUG = {
     get: function () {
       return { autoOn: autoOn, lastAutoAt: lastAutoAt, holdSince: holdSince, toilet: toilet, bag: bag,
-               interval: autoIntervalMs, offlineCap: autoOfflineMs, vesselCap: currentVessel().cap };
+               interval: autoIntervalMs, offlineCap: autoOfflineMs, vesselCap: vesselCap() };
     },
     simulate: function (ms) {
       lastAutoAt -= Math.max(0, Number(ms) || 0);

@@ -172,6 +172,14 @@
     position: absolute; left: 0; right: 0; bottom: 6%; height: 40%;
     pointer-events: none; z-index: 3;
   }
+  /* 容器前沿：盖住最底一排便便的下半，制造「装在容器里、看不到后面缝隙」的感觉。
+     颜色跟场景地面走，z 高于落地坨（10~70）但低于 pile-count（6 在别层），不挡数字与操作。 */
+  .poop-pile::after {
+    content: ''; position: absolute; left: 4%; right: 4%; bottom: -2%; height: 16%;
+    z-index: 90; pointer-events: none; border-radius: 0 0 46% 46% / 0 0 100% 100%;
+    background: linear-gradient(180deg, rgba(255,255,255,0) 0%, var(--sc-floor) 58%, var(--sc-floor2) 100%);
+    box-shadow: 0 -2px 6px rgba(80,55,25,.10) inset;
+  }
   .landed-poop {
     position: absolute; left: 0; top: 0; width: 46px; height: 46px;
     pointer-events: none; will-change: transform;
@@ -5439,9 +5447,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.preview.js?t=1797469728"></script>
-<script src="cloud.preview.js?t=1797469728"></script>
-<script src="game.preview.js?t=1797469728"></script>
+<script src="config.preview.js?t=1797473878"></script>
+<script src="cloud.preview.js?t=1797473878"></script>
+<script src="game.preview.js?t=1797473878"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {
