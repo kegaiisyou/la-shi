@@ -2352,7 +2352,12 @@
     if (c <= 20000) return 3600;
     return 7200;
   }
-  function researchDur(t) { return Math.max(5, Math.round(researchBaseDur(t) * researchFactor() * rbResearchMul())); }
+  /* 带显式 dur 的是引导用短科技（如开窍 2 秒）：固定时长，不叠加加速/下限，
+     保证新手第一课稳定就是 2 秒；普通科技才走 5 秒下限和研究加成。 */
+  function researchDur(t) {
+    if (t.dur) return t.dur;
+    return Math.max(5, Math.round(researchBaseDur(t) * researchFactor() * rbResearchMul()));
+  }
   function techById(id) { var r = null; TECH_NODES.forEach(function (n) { if (n.id === id) r = n; }); return r; }
   function researchLeft() {
     if (!techResearch) return 0;
@@ -7898,6 +7903,17 @@
     bannerTimer = setTimeout(function () { bannerEl.classList.remove('show'); }, 2200);
   }
   var bannerTimer = null;
+  /* 轻量提示：装备穿脱/便灵切换这类高频小反馈。贴屏幕上方、只留最新一条、1.6 秒消失，
+     不进多行 toast 队列，也不会压住中间的便便挤压区。 */
+  var miniToastEl = $('miniToast'), miniToastTimer = null;
+  function miniToast(text) {
+    var s = plainNotifyText(text);
+    if (!s || !miniToastEl) return;
+    miniToastEl.textContent = s;
+    miniToastEl.classList.add('show');
+    clearTimeout(miniToastTimer);
+    miniToastTimer = setTimeout(function () { miniToastEl.classList.remove('show'); }, 1600);
+  }
   /* 游戏内确认框：替代原生 window.confirm（移动端原生弹窗体验差、样式不统一）。
      返回 Promise<boolean>；同一时刻只允许一个确认框，避免存档冲突和抢档并发弹两次。 */
   var confirmResolve = null;
@@ -9754,7 +9770,7 @@
       if (gearLocked()) return gearBlock();
       if (!equipUnlocked(it)) return toast('先在背包里获得「' + it.name + '」');
       equipped[it.slot] = it.id; bagPopId = null; persist(); renderBagPanel(); renderEquipPanel();
-      toast('已装备 ' + it.name);
+      miniToast('已装备 ' + it.name);
     });
   }
   /* ===================== 转生面板 ===================== */
@@ -10258,7 +10274,7 @@
     if (epr) {
       if (gearLocked()) return gearBlock();
       delete equipped[equipPopSlot]; equipPopSlot = null;
-      persist(); renderEquipPanel(); toast('已卸下');
+      persist(); renderEquipPanel(); miniToast('已卸下');
       return;
     }
     var epi = t.closest ? t.closest('[data-eqp]') : null;
@@ -10268,7 +10284,7 @@
       if (!eit) return;
       if (!equipUnlocked(eit)) { toast('先在背包里获得「' + eit.name + '」'); return; }
       equipped[eit.slot] = eit.id; equipPopSlot = null;
-      persist(); renderEquipPanel(); toast('已换上 ' + eit.name);
+      persist(); renderEquipPanel(); miniToast('已换上 ' + eit.name);
       return;
     }
     if (gearLocked() && t.closest && (t.closest('[data-equip]') || t.closest('[data-unequip]') || t.closest('[data-spirit-pick]') || t.closest('[data-spirit-off]'))) return gearBlock();
@@ -10280,7 +10296,7 @@
       spiritOn = false;
       try { localStorage.setItem('ls_skin_on', '0'); } catch (e) {}
       settleAuto(); persist(); renderEquipPanel(); renderSkins(); syncHelperVisible(); renderLive();
-      toast('便灵已卸下 · 不产出、不上场');
+      miniToast('便灵已卸下 · 不产出、不上场');
       return;
     }
     var spk = t.closest ? t.closest('[data-spirit-pick]') : null;
@@ -10289,14 +10305,14 @@
       curSkin = sid; spiritOn = true;
       try { localStorage.setItem('ls_skin', sid); localStorage.setItem('ls_skin_on', '1'); } catch (err) {}
       applySkin(true); spiritPick = false; persist(); renderEquipPanel(); renderSkins(); syncHelperVisible(); renderLive();
-      toast('便灵已换成 ' + skinById(sid).name);
+      miniToast('便灵已换成 ' + skinById(sid).name);
       return;
     }
     var sl = t.closest ? t.closest('[data-slot]') : null;
     if (sl) { equipPopSlot = sl.getAttribute('data-slot'); equipSlot = null; renderEquipPanel(); return; }
     var off = t.closest ? t.closest('[data-unequip]') : null;
     if (off) {
-      delete equipped[equipSlot]; persist(); renderEquipPanel(); toast('已卸下');
+      delete equipped[equipSlot]; persist(); renderEquipPanel(); miniToast('已卸下');
       return;
     }
     var item = t.closest ? t.closest('[data-equip]') : null;
@@ -10304,7 +10320,7 @@
       var it = equipItemDef(item.getAttribute('data-equip'));
       if (!it) return;
       if (!equipUnlocked(it)) { toast('先在背包里获得「' + it.name + '」'); return; }
-      equipped[it.slot] = it.id; persist(); renderEquipPanel(); toast('已装备 ' + it.name);
+      equipped[it.slot] = it.id; persist(); renderEquipPanel(); miniToast('已装备 ' + it.name);
     }
   });
 
@@ -12005,13 +12021,23 @@
     tutEl.classList.add('on');
     tutPlace(); tutSpot();
   }
-  /* 卡片贴在页脚上方：页脚高度随屏变化（夜壶条 / 世界频道），实时量 */
+  /* 手机端卡片贴顶（HUD 下方），彻底让开中间的便便挤压区——之前贴底时近 200px 高，
+     正好盖住便便下半截和按压蓄力区；宽屏继续贴页脚上方。位置随 HUD/页脚实时量。 */
   function tutPlace() {
     if (!tutEl) return;
-    var foot = document.querySelector('footer');
-    /* 用页脚顶边算，别只用高度：页脚含安全区/蓄力条时会量少，卡片会压住夜壶条 */
-    var gap = foot ? Math.round(window.innerHeight - foot.getBoundingClientRect().top + 8) : 128;
-    tutEl.style.bottom = gap + 'px';
+    var narrow = window.innerWidth <= 600;
+    tutEl.style.bottom = 'auto';
+    if (narrow) {
+      var hud = document.querySelector('.hud');
+      var hb = hud ? hud.getBoundingClientRect().bottom : 76;
+      tutEl.style.top = Math.round(hb + 8) + 'px';
+    } else {
+      var foot = document.querySelector('footer');
+      /* 用页脚顶边算，别只用高度：页脚含安全区/蓄力条时会量少，卡片会压住夜壶条 */
+      var gap = foot ? Math.round(window.innerHeight - foot.getBoundingClientRect().top + 8) : 128;
+      tutEl.style.top = 'auto';
+      tutEl.style.bottom = gap + 'px';
+    }
   }
   function tutSpot() {
     if (!tutSpotEl) return;

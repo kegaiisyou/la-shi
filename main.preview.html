@@ -2072,6 +2072,22 @@
     border-top: 1px solid rgba(255, 214, 150, .18);
   }
 
+  /* 轻量提示：装备穿脱等高频小反馈专用。
+     贴屏幕上方（远离中间便便挤压区），小胶囊、只显示最新一条、1.6 秒淡出，不挡操作。 */
+  .mini-toast {
+    position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 96px);
+    z-index: 10061; pointer-events: none;
+    transform: translate(-50%, -8px) scale(.96); opacity: 0;
+    max-width: calc(100vw - 48px); width: max-content;
+    padding: 6px 13px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; line-height: 1.35; text-align: center;
+    color: #FFF8E9; background: rgba(74, 47, 22, .86);
+    border: 1px solid rgba(255, 214, 150, .3);
+    box-shadow: 0 4px 12px rgba(45, 24, 6, .24);
+    transition: opacity .18s, transform .22s cubic-bezier(.2,1.3,.4,1);
+  }
+  .mini-toast.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+
   /* ============ 结伴抽卡：仪式感揭晓 ============ */
   .wish-reveal {
     position: fixed; inset: 0; z-index: 10040; display: none;
@@ -4179,10 +4195,18 @@
   .guide-card.on { transform: translate(-50%, 0); }
   @media (max-width: 600px) {
     .guide-card {
-      left: 70px; right: 8px; width: auto; max-width: 356px;
-      transform: translateY(10px);
+      left: 12px; right: 12px; width: auto; max-width: 380px;
+      transform: translateY(-10px); padding: 8px 11px 9px;
     }
     .guide-card.on { transform: translateY(0); }
+    /* 压缩高度：说明最多 2 行、去掉多余留白，卡片贴顶后不侵占中间挤压区 */
+    .gd-bar { margin: 4px 0 5px; }
+    .gd-body span {
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+      overflow: hidden; line-height: 1.4;
+    }
+    .gd-reward { margin-top: 4px; padding: 3px 6px; }
+    .gd-foot { margin-top: 5px; }
   }
   .gd-head { align-items: center; gap: 9px; }
   .gd-head .gd-sig { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 9px; }
@@ -5035,6 +5059,7 @@ try {
 
   <div class="banner" id="banner" aria-hidden="true"></div>
   <div class="toast" id="toast" aria-hidden="true"></div>
+  <div class="mini-toast" id="miniToast" aria-hidden="true"></div>
   <div class="vig" aria-hidden="true"></div>
 </div>
 
@@ -5452,9 +5477,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.preview.js?t=1797475687"></script>
-<script src="cloud.preview.js?t=1797475687"></script>
-<script src="game.preview.js?t=1797475687"></script>
+<script src="config.preview.js?t=1797476735"></script>
+<script src="cloud.preview.js?t=1797476735"></script>
+<script src="game.preview.js?t=1797476735"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {
