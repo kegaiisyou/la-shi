@@ -12021,23 +12021,16 @@
     tutEl.classList.add('on');
     tutPlace(); tutSpot();
   }
-  /* 手机端卡片贴顶（HUD 下方），彻底让开中间的便便挤压区——之前贴底时近 200px 高，
-     正好盖住便便下半截和按压蓄力区；宽屏继续贴页脚上方。位置随 HUD/页脚实时量。 */
+  /* 卡片贴页脚上方：页脚高度随屏变化（夜壶条 / 世界频道），实时量。
+     手机端配合极限压缩的卡片高度（见 game.html 的 max-width:600px 规则），
+     整卡不超过 ~90px，落在便便区下方，不再盖住中间的挤压/蓄力区。 */
   function tutPlace() {
     if (!tutEl) return;
-    var narrow = window.innerWidth <= 600;
-    tutEl.style.bottom = 'auto';
-    if (narrow) {
-      var hud = document.querySelector('.hud');
-      var hb = hud ? hud.getBoundingClientRect().bottom : 76;
-      tutEl.style.top = Math.round(hb + 8) + 'px';
-    } else {
-      var foot = document.querySelector('footer');
-      /* 用页脚顶边算，别只用高度：页脚含安全区/蓄力条时会量少，卡片会压住夜壶条 */
-      var gap = foot ? Math.round(window.innerHeight - foot.getBoundingClientRect().top + 8) : 128;
-      tutEl.style.top = 'auto';
-      tutEl.style.bottom = gap + 'px';
-    }
+    var foot = document.querySelector('footer');
+    /* 用页脚顶边算，别只用高度：页脚含安全区/蓄力条时会量少，卡片会压住夜壶条 */
+    var gap = foot ? Math.round(window.innerHeight - foot.getBoundingClientRect().top + 8) : 128;
+    tutEl.style.top = 'auto';
+    tutEl.style.bottom = gap + 'px';
   }
   function tutSpot() {
     if (!tutSpotEl) return;
