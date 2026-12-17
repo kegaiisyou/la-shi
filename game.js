@@ -643,29 +643,46 @@
     return { el: pileEl, pw: pileEl.clientWidth || 340, ph: pileEl.clientHeight || 300,
       x0: pr.left + pr.width / 2 - plr.left, y0: pr.top + pr.height * 0.5 - plr.top };
   }
+  /* 堆形层配置：底层宽、往上逐层收窄，合计 60 = PILE_MAX。
+     列距 / 层距都刻意小于坨的尺寸，让坨互相压叠，而不是一排排立正。 */
+  var PILE_LAYERS = [8, 7, 7, 6, 6, 5, 5, 4, 4, 3, 3, 2];
+  function pileSlot(i) {
+    var base = 0;
+    for (var L = 0; L < PILE_LAYERS.length; L++) {
+      if (i < base + PILE_LAYERS[L]) return { layer: L, col: i - base, n: PILE_LAYERS[L] };
+      base += PILE_LAYERS[L];
+    }
+    var last = PILE_LAYERS.length - 1;
+    return { layer: last, col: 0, n: PILE_LAYERS[last] };
+  }
+  var MERGE_CAP = 5, mergingCount = 0;   /* 同时在飞的「落进堆里被盖住」坨上限 */
   function spawnLandedPoop(skin, combo, dir, instant, geo, order) {
-    /* 堆满就停手：绝不为了给新坨腾位置把老坨淡出删掉（那是「没冲水却诡异消失」的根因）。
-       静态坨不参与每帧 JS，留着比反复增删 DOM 更省；超额数量由数字表达。 */
-    if (landed.length >= PILE_MAX) return null;
+    /* 堆满后仍放几坨飞出来：保持挤压的飞出反馈，但落地就沉进堆里被盖住、立即消失，
+       不进 landed、不淘汰老坨、也不会无限膨胀（用户要的「自然一点」）。 */
+    var merged = !instant && landed.length >= PILE_MAX;
+    if (merged && mergingCount >= MERGE_CAP) return null;
     var g = geo || pileGeo();
     if (!g) return;
     var pile = g.el, pw = g.pw, ph = g.ph, x0 = g.x0, y0 = g.y0;
-    var i = landed.length, row = Math.floor(i / 5), col = i % 5;
-    /* 层数多时缩到最小 20px 并夹在便池内，别让高处的坨跑出屏幕或变成负尺寸 */
-    var sz = Math.max(20, 46 - row * 2);
-    /* 落点：网格做骨架，加随机错位，避免多坨像排队一样砸在同一条线上 */
-    var x1 = pw * (0.15 + col * 0.18 + (row % 2 ? 0.045 : 0) + (Math.random() - .5) * 0.055);
-    var y1 = Math.max(6, ph - 24 - row * 19 + (Math.random() - .5) * 8);
-    var rot = (Math.random() - .5) * 14 + (dir || 0) * 8;
+    var ord = merged ? (order || 0) % MERGE_CAP : (order || 0);
+    /* 满堆的飞坨落在堆顶几个位置，别全砸同一个点 */
+    var i = merged ? PILE_MAX - 1 - Math.floor(Math.random() * 5) : landed.length;
+    var slot = pileSlot(i), layer = slot.layer, col = slot.col, n = slot.n;
+    var step = pw * 0.55 / 5 * (1 - layer * 0.02);
+    var sz = Math.max(20, 46 - layer * 2 + (Math.random() - .5) * 6);
+    var x1 = Math.max(sz / 2, Math.min(pw - sz / 2,
+      pw * 0.5 + (col - (n - 1) / 2) * step + (Math.random() - .5) * 12));
+    var y1 = Math.max(6, ph - 26 - layer * (ph * 0.072) + (Math.random() - .5) * 10);
+    var rot = (Math.random() - .5) * 30 + (dir || 0) * 8;
     /* 真抛物线：每坨起跳高度略有差异，落地时间自然错开 */
-    var g0 = 2100, rise = 62 + Math.random() * 46 + (order || 0) * 6;
+    var g0 = 2100, rise = 62 + Math.random() * 46 + ord * 6;
     var vy0 = -Math.sqrt(2 * g0 * rise);
     var disc = vy0 * vy0 - 2 * g0 * (y0 - y1);
     var T = (-vy0 + Math.sqrt(disc)) / g0;
     if (!(T > .2 && T < 1.4)) T = .7;
     var vx = (x1 - x0) / T;
-    /* 一次多坨：约 90ms 一坨依次发射，不要一瞬间全扔出去 */
-    var delay = instant ? 0 : (order || 0) * 0.09;
+    /* 一次多坨：约 90ms 一坨依次发射；满堆的吞没坨节奏更紧一点 */
+    var delay = instant ? 0 : ord * (merged ? 0.06 : 0.09);
     var el = document.createElement('div');
     el.className = 'landed-poop' + (combo >= 8 ? ' hot' : '') + (instant ? ' instant' : '') +
       (delay > 0 ? ' waiting' : '');
@@ -682,15 +699,22 @@
     el.style.transform = 'translate(' + ((instant ? x1 : x0) - sz / 2).toFixed(1) + 'px,' +
       ((instant ? y1 : y0) - sz / 2).toFixed(1) + 'px)';
     pile.appendChild(el);
-    landed.push(el);
-    if (!instant) flyers.push({ el: el, x0: x0, y0: y0, vx: vx, vy0: vy0, g: g0,
-      t: 0, T: T, sz: sz, delay: delay });
+    if (merged) {
+      /* 不进 landed：落地就被堆吞掉，整堆数量不变 */
+      mergingCount++;
+      flyers.push({ el: el, x0: x0, y0: y0, vx: vx, vy0: vy0, g: g0,
+        t: 0, T: T, sz: sz, delay: delay, merged: true });
+    } else {
+      landed.push(el);
+      if (!instant) flyers.push({ el: el, x0: x0, y0: y0, vx: vx, vy0: vy0, g: g0,
+        t: 0, T: T, sz: sz, delay: delay });
+    }
     return el;
   }
   function clearLanded() {
     var pile = $('poopPile');
     if (pile) pile.innerHTML = '';
-    landed.length = 0; flyers.length = 0;
+    landed.length = 0; flyers.length = 0; mergingCount = 0;
   }
   /* 把便池补到应有坨数（读档 / 便灵挂机结算都用）：只增量追加，不清空重摆。
      旧版 applyAuto 会 clearLanded + restorePile，整堆闪一下重出现，也是「诡异消失」来源。 */
@@ -7554,6 +7578,14 @@
           /* 飞行用的大 SVG 已完成使命，摘掉：静态坨常驻到冲水，别白养几百个节点 */
           var flySvg = fl.el.querySelector('.poop-svg');
           if (flySvg && flySvg.parentNode) flySvg.parentNode.removeChild(flySvg);
+          if (fl.merged) {
+            /* 落到堆顶就被盖住：短促下沉 + 淡出，随即从 DOM 摘除，不留常驻节点 */
+            fl.el.classList.add('merged');
+            mergingCount = Math.max(0, mergingCount - 1);
+            (function (el) {
+              setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 200);
+            })(fl.el);
+          }
         }
         flyers.splice(f, 1);
       }

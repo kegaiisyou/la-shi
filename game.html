@@ -185,7 +185,16 @@
   .landed-poop.hot svg { filter: drop-shadow(0 0 6px rgba(255,190,90,.85)); }
   .landed-poop.gone { opacity: 0; }
   .landed-poop.gone .poop-inner { animation: none; transform: scale(.7) rotate(var(--rot)); }
-  .landed-poop.instant .poop-inner { animation: none; transform: rotate(var(--rot)); }
+  .landed-poop.instant .poop-inner { animation: none; transform: scale(1, .86) rotate(var(--rot)); }
+  /* 落地坨略被压扁，配合互相叠压的堆形落点，才有「堆」的感觉而不是立正排队 */
+  /* 满堆后飞出来的坨：落到堆顶被盖住，短促压扁下沉 + 淡出，随即从 DOM 摘除 */
+  .landed-poop.merged { animation: poopMerge .18s ease-in forwards; }
+  .landed-poop.merged .poop-inner { animation: poopMergeInner .18s ease-in forwards; }
+  @keyframes poopMerge { 0% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes poopMergeInner {
+    0%   { transform: scale(1, .86) rotate(var(--rot)); }
+    100% { transform: scale(.55, .35) translateY(9px) rotate(var(--rot)); }
+  }
   /* 一次挤多坨：未轮到的坨先藏好并暂停弹射动画，按序发射时才一起启动 */
   .landed-poop.waiting { opacity: 0; }
   .landed-poop.waiting .poop-inner { animation-play-state: paused; }
@@ -205,7 +214,7 @@
     72%  { transform: scale(1.3, 1.3) rotate(var(--rot)); }
     92%  { transform: scale(1.34, .70) rotate(var(--rot)); }
     97%  { transform: scale(.92, 1.08) rotate(var(--rot)); }
-    100% { transform: scale(1) rotate(var(--rot)); }
+    100% { transform: scale(1, .86) rotate(var(--rot)); }
   }
   .char-wrap { position: relative; display: inline-block; transform: translateY(-10%); }
 

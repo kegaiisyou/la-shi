@@ -28,7 +28,7 @@ test('一次挤压只量一次几何：不再每坨都触发 getBoundingClientRe
 
 test('多坨错峰发射：delay + waiting 暂停，飞行循环按序放行', () => {
   const spawn = sliceFn(js, 'spawnLandedPoop', 'function clearLanded');
-  assert.match(spawn, /var delay = instant \? 0 : \(order \|\| 0\) \* 0\.09/, '未按顺序设置发射间隔');
+  assert.match(spawn, /var delay = instant \? 0 : ord \* \(merged \? 0\.06 : 0\.09\)/, '未按顺序设置发射间隔');
   assert.ok(spawn.includes("(delay > 0 ? ' waiting' : '')"), '未给未发射的坨加 waiting');
   assert.ok(spawn.includes('delay: delay'), 'flyer 未携带 delay');
   const loop = js.slice(js.indexOf('/* 飞行屎：JS 驱动真抛物线位移'), js.indexOf('/* 震屏 */'));
@@ -37,22 +37,37 @@ test('多坨错峰发射：delay + waiting 暂停，飞行循环按序放行', (
   assert.ok(html.includes('animation-play-state: paused'), 'waiting 时弹射动画未暂停');
 });
 
-test('落点散开、抛物线高低有差异，避免多坨齐刷刷砸在一处', () => {
+test('堆形落点：底层宽上层窄、互相压叠、加大歪斜，不再是立正网格', () => {
   const spawn = sliceFn(js, 'spawnLandedPoop', 'function clearLanded');
-  assert.match(spawn, /\(Math\.random\(\) - \.5\) \* 0\.055/, '落点缺横向随机错位');
-  assert.match(spawn, /\(Math\.random\(\) - \.5\) \* 8/, '落点缺纵向抖动');
-  assert.match(spawn, /rise = 62 \+ Math\.random\(\) \* 46 \+ \(order \|\| 0\) \* 6/, '起跳高度未按序差异化');
+  assert.match(spawn, /\(Math\.random\(\) - \.5\) \* 12/, '落点缺横向随机错位');
+  assert.match(spawn, /\(Math\.random\(\) - \.5\) \* 10/, '落点缺纵向抖动');
+  assert.match(spawn, /rise = 62 \+ Math\.random\(\) \* 46 \+ ord \* 6/, '起跳高度未按序差异化');
+  assert.ok(js.includes('var PILE_LAYERS = [8, 7, 7, 6, 6, 5, 5, 4, 4, 3, 3, 2];'), '缺堆形层配置');
+  assert.match(spawn, /pileSlot\(i\)/, '落点未按堆形层计算');
+  assert.match(spawn, /pw \* 0\.55 \/ 5 \* \(1 - layer \* 0\.02\)/, '列距未随层收窄');
+  assert.match(spawn, /ph - 26 - layer \* \(ph \* 0\.072\)/, '层距未小于坨高（应互相压叠）');
+  assert.match(spawn, /\(Math\.random\(\) - \.5\) \* 30/, '歪斜角度不够，仍像立正');
+  assert.match(html, /100% \{ transform: scale\(1, \.86\) rotate\(var\(--rot\)\); \}/, '落地坨未压扁');
+  assert.match(html, /scale\(1, \.86\) rotate\(var\(--rot\)\); \}/, 'instant 坨未压扁');
+  // 层配置合计必须等于 PILE_MAX，且逐层递减
+  const layers = JSON.parse(js.match(/var PILE_LAYERS = (\[[^\]]+\]);/)[1]);
+  assert.equal(layers.reduce((a, b) => a + b, 0), 60, '层总数应等于 PILE_MAX');
+  assert.ok(layers.every((n, i) => i === 0 || n <= layers[i - 1]), '层数应逐层收窄');
 });
 
-test('落地坨常驻到冲水：不再淘汰旧坨，堆满后停止新建 DOM', () => {
+test('落地坨常驻到冲水：不淘汰旧坨，堆满后飞出即被堆吞没', () => {
   const spawn = sliceFn(js, 'spawnLandedPoop', 'function clearLanded');
-  assert.ok(spawn.includes('if (landed.length >= PILE_MAX) return null;'),
-    '堆满未停手，会把老坨挤掉');
+  assert.ok(spawn.includes('var merged = !instant && landed.length >= PILE_MAX;'),
+    '堆满未切换到吞没模式');
+  assert.ok(spawn.includes('if (merged && mergingCount >= MERGE_CAP) return null;'),
+    '吞没坨未限流，连挤会爆发 DOM');
+  assert.ok(spawn.includes('mergingCount++;') && spawn.includes(', merged: true }'),
+    '吞没坨未走独立 flyer 分支');
   assert.ok(!spawn.includes('landed.shift()') && !spawn.includes("classList.add('gone')"),
     '仍在淘汰/淡出老坨，玩家没冲水也会看到坨消失');
   assert.ok(js.includes('var landed = [], flyers = [], PILE_MAX = 60;'), '视觉坨上限未放宽');
-  assert.match(spawn, /Math\.max\(20, 46 - row \* 2\)/, '多层时尺寸未兜底，可能变负数');
-  assert.match(spawn, /Math\.max\(6, ph - 24/, '高层落点未夹在便池内');
+  assert.match(spawn, /Math\.max\(20, 46 - layer \* 2/, '多层时尺寸未兜底，可能变负数');
+  assert.match(spawn, /Math\.max\(6, ph - 26 - layer/, '高层落点未夹在便池内');
   assert.ok(js.includes("var target = Math.min(toilet, visualCap());"), 'syncPile 未读应有坨数');
   assert.ok(js.includes("pile.classList.contains('flushing')"), '冲水动画期间未阻止补坨');
   assert.ok(js.includes('syncPile();   /* 增量补坨，不再整堆清空重摆 */'),
@@ -85,6 +100,21 @@ test('落地后摘掉飞行 SVG、instant 坨不生成 SVG（常驻节点不白�
   const loop = js.slice(js.indexOf('/* 飞行屎：JS 驱动真抛物线位移'), js.indexOf('/* 震屏 */'));
   assert.match(loop, /querySelector\('\.poop-svg'\)/, '落地时未摘除飞行 SVG');
   assert.match(loop, /removeChild\(flySvg\)/, '落地时未真正从 DOM 移除 SVG');
+});
+
+test('满堆吞没：落地加 merged、减限流计数、短动画后摘除节点', () => {
+  const loop = js.slice(js.indexOf('/* 飞行屎：JS 驱动真抛物线位移'), js.indexOf('/* 震屏 */'));
+  assert.match(loop, /if \(fl\.merged\)/, '飞行循环未识别吞没坨');
+  assert.match(loop, /classList\.add\('merged'\)/, '落地未加 merged 类');
+  assert.match(loop, /mergingCount = Math\.max\(0, mergingCount - 1\)/, '落地未释放限流计数');
+  assert.match(loop, /removeChild\(el\)/, '吞没坨未从 DOM 摘除');
+  assert.ok(js.includes('landed.length = 0; flyers.length = 0; mergingCount = 0;'),
+    'clearLanded 未重置吞没计数');
+  assert.ok(html.includes('.landed-poop.merged { animation: poopMerge .18s ease-in forwards; }'),
+    '缺吞没淡出动画');
+  assert.ok(html.includes('@keyframes poopMergeInner'), '缺压扁下沉动画');
+  assert.match(html, /@keyframes poopMerge \{ 0% \{ opacity: 1; \} 100% \{ opacity: 0; \} \}/,
+    '吞没动画应只淡出外层，避免覆盖 JS 写的 translate');
 });
 
 test('粒子数仍按 n 生效、几何仍只量一次（.127 回归）', () => {
