@@ -1040,3 +1040,10 @@
 - **性能结论：不会更卡，反而更省**。落地坨是静态 DOM、落地即从 `flyers` 摘除，不参与每帧 JS；代价只在一次性 DOM/内存。为此再压两刀：CSS `.landed-poop.landed, .instant { will-change: auto }` 落地释放合成层；`instant` 坨不生成飞行 SVG、飞行坨落地时 `removeChild` 摘掉那棵大 SVG，只留 `landed-img`。顺手删掉 burst 里无用的 `flyEl`。
 - **实测**：全量 **383/383**；本地 Playwright/Edge 探针 **8/8**（读档摆回、连挤坨数单调不减 `3→13→23→33→43→60`、堆到 60 停手、冲水清空、冲后可重堆、0 JS 错误）。同条件 `.126` 基线稳定 8 坨（每挤 10 坨淘汰 2 坨）；新版 60 坨 **平均帧间隔 18.2ms vs 基线 18.2ms、慢帧 2/749 vs 4/750、DOM 节点 3497 vs 4662**（比旧版 8 坨还少，因落地坨只剩 img）。headless 桌面仍测不出真机 GPU 手感，需手机确认。
 - 按「不频繁发版」约定：只跑 `./scripts/deploy-preview.sh` 更新原短地址试玩通道（批次 `1797441362`），`version.json` / `LS_VER` / `ls_meta.version` / 正式版号 `.126` 全未改动，不出包。线上试玩脚本已核实含 `PILE_MAX = 60`；`check-consistency.sh` PASS 三方一致（预期 INFO 3 个源码未发版）；`smoke-live.mjs` 0 致命错误。
+
+## 2026-12-17（二）— 堆积感 + 满堆后「飞出即被盖住」（无版本变动，仅更试玩通道）
+- 用户反馈：坨是堆着了但「都立起来了，没有堆积感」；建议做成真正的堆积感，并且「再挤还是有便便飞出来，只不过落到堆堆里面被盖住，可以马上消失」，问会不会自然一点。
+- **堆积感（`game.js` + `game.html`）**：废弃 5 列 × N 行严格网格，改 `PILE_LAYERS = [8,7,7,6,6,5,5,4,4,3,3,2]`（合计 60 = `PILE_MAX`）+ `pileSlot(i)` 按层取位；列距 `pw*0.55/5*(1-layer*0.02)`、层距 `ph*0.072` 都**小于坨尺寸**，形成互相压叠；层越往上越窄（山堆轮廓），尺寸按层递减并带随机，歪斜从 ±7° 放大到 ±15°；落地态（含 `instant`）统一 `scale(1,.86)` 压扁。落点 x 夹在 `[sz/2, pw-sz/2]`、y 夹在 `>=6`，不会跑出便池。
+- **满堆吞没**：`spawnLandedPoop` 堆满时不再「直接不出坨」，改走 `merged` 分支——仍生成飞坨做挤压反馈，但**不进 `landed`**；落点取堆顶附近 5 个 slot 之一，`MERGE_CAP=5` 限制同时在飞数量；tick 落地时加 `.landed` 切图片 + 摘飞行 SVG，再加 `.merged` 播 `.18s` 压扁下沉淡出，200ms 后从 DOM 摘除，`mergingCount` 即时回收，`clearLanded()` 重置。外层只淡出（`opacity`），内层 `poopMergeInner` 做 `scale(.55,.35) translateY(9px)`，**不覆盖 JS 写的 translate**。
+- **实测**：全量 **384/384**；Playwright/Edge 探针 **11/11** —— 重叠对 157、底宽 352 / 顶宽 26（上窄下宽）、歪斜范围 45.9°、61 个落地坨都有压扁变换；堆满后再挤能观察到 >60 的飞坨，随后稳定回 60、无 `.merged` 残留；冲水清空、0 JS 错误。帧间隔 **18.0ms**、慢帧 7/1068、DOM 节点 3497（与上一轮持平，吞没坨不常驻）。
+- 按「不频繁发版」约定：只跑 `./scripts/deploy-preview.sh` 更新原短地址试玩通道（批次 `1797469728`），`version.json` / `LS_VER` / `ls_meta.version` / 正式版号 `.126` 全未改动，不出包。线上试玩脚本核实含 `PILE_LAYERS`/`pileSlot`/`merged: true`/`MERGE_CAP`，`main.preview.html` 含 `poopMergeInner`；`check-consistency.sh` PASS 三方一致（预期 INFO 3 个源码未发版）；`smoke-live.mjs` 0 致命错误。
