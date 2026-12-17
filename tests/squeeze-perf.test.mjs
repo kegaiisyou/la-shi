@@ -37,22 +37,26 @@ test('多坨错峰发射：delay + waiting 暂停，飞行循环按序放行', (
   assert.ok(html.includes('animation-play-state: paused'), 'waiting 时弹射动画未暂停');
 });
 
-test('堆形落点：底层宽上层窄、互相压叠、加大歪斜，不再是立正网格', () => {
+test('平顶密堆：矮堆不挡操作区、错层压叠藏缝、前排盖后排，不是中间高的山', () => {
   const spawn = sliceFn(js, 'spawnLandedPoop', 'function clearLanded');
-  assert.match(spawn, /\(Math\.random\(\) - \.5\) \* 12/, '落点缺横向随机错位');
-  assert.match(spawn, /\(Math\.random\(\) - \.5\) \* 10/, '落点缺纵向抖动');
+  assert.match(spawn, /\(Math\.random\(\) - \.5\) \* 7/, '落点缺横向随机错位');
   assert.match(spawn, /rise = 62 \+ Math\.random\(\) \* 46 \+ ord \* 6/, '起跳高度未按序差异化');
-  assert.ok(js.includes('var PILE_LAYERS = [8, 7, 7, 6, 6, 5, 5, 4, 4, 3, 3, 2];'), '缺堆形层配置');
-  assert.match(spawn, /pileSlot\(i\)/, '落点未按堆形层计算');
-  assert.match(spawn, /pw \* 0\.55 \/ 5 \* \(1 - layer \* 0\.02\)/, '列距未随层收窄');
-  assert.match(spawn, /ph - 26 - layer \* \(ph \* 0\.072\)/, '层距未小于坨高（应互相压叠）');
-  assert.match(spawn, /\(Math\.random\(\) - \.5\) \* 30/, '歪斜角度不够，仍像立正');
+  assert.ok(js.includes('var PILE_COLS = 10, PILE_ROWS = 6;'), '缺平顶堆行列配置');
+  assert.match(spawn, /pileSlot\(i\)/, '落点未按堆行列计算');
+  assert.match(spawn, /var stagger = layer % 2 \? 0\.5 : 0;/, '上层未错开半格咬住下层');
+  assert.match(spawn, /var step = pw \* 0\.78 \/ PILE_COLS;/, '列距未收窄到互相压叠');
+  assert.match(spawn, /ph - 26 - layer \* \(ph \* 0\.06\)/, '层距未压低（应矮堆不挡操作区）');
+  assert.match(spawn, /\(Math\.random\(\) - \.5\) \* 22/, '歪斜角度不符');
+  assert.match(spawn, /10 \+ \(PILE_MAX - i\)/, 'z-index 未让前排盖后排（后缝会露出）');
   assert.match(html, /100% \{ transform: scale\(1, \.86\) rotate\(var\(--rot\)\); \}/, '落地坨未压扁');
   assert.match(html, /scale\(1, \.86\) rotate\(var\(--rot\)\); \}/, 'instant 坨未压扁');
-  // 层配置合计必须等于 PILE_MAX，且逐层递减
-  const layers = JSON.parse(js.match(/var PILE_LAYERS = (\[[^\]]+\]);/)[1]);
-  assert.equal(layers.reduce((a, b) => a + b, 0), 60, '层总数应等于 PILE_MAX');
-  assert.ok(layers.every((n, i) => i === 0 || n <= layers[i - 1]), '层数应逐层收窄');
+  // 容器前沿：盖住底排下半，且颜色跟场景变量走
+  assert.match(html, /\.poop-pile::after \{[\s\S]{0,260}var\(--sc-floor\)/, '缺容器前沿遮挡');
+  // 行列合计必须等于 PILE_MAX，且行数足够矮（不超过 8 层）
+  const cols = Number(js.match(/var PILE_COLS = (\d+)/)[1]);
+  const rows = Number(js.match(/PILE_ROWS = (\d+)/)[1]);
+  assert.equal(cols * rows, 60, '行列总数应等于 PILE_MAX');
+  assert.ok(rows <= 8, '堆太高会挡住中间挤便便区域');
 });
 
 test('落地坨常驻到冲水：不淘汰旧坨，堆满后飞出即被堆吞没', () => {
@@ -66,7 +70,7 @@ test('落地坨常驻到冲水：不淘汰旧坨，堆满后飞出即被堆吞�
   assert.ok(!spawn.includes('landed.shift()') && !spawn.includes("classList.add('gone')"),
     '仍在淘汰/淡出老坨，玩家没冲水也会看到坨消失');
   assert.ok(js.includes('var landed = [], flyers = [], PILE_MAX = 60;'), '视觉坨上限未放宽');
-  assert.match(spawn, /Math\.max\(20, 46 - layer \* 2/, '多层时尺寸未兜底，可能变负数');
+  assert.match(spawn, /Math\.max\(20, 46 - layer/, '多层时尺寸未兜底，可能变负数');
   assert.match(spawn, /Math\.max\(6, ph - 26 - layer/, '高层落点未夹在便池内');
   assert.ok(js.includes("var target = Math.min(toilet, visualCap());"), 'syncPile 未读应有坨数');
   assert.ok(js.includes("pile.classList.contains('flushing')"), '冲水动画期间未阻止补坨');
