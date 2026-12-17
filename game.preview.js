@@ -7850,7 +7850,9 @@
      6. 提示 / 飘字
      ============================================================ */
   var bannerEl = $('banner'), toastEl = $('toast'), toastTimer = null;
-  var TOAST_TTL = 3400, TOAST_MAX = 3;
+  /* 提示防遮挡：大 toast 缩短到 2 秒、最多 2 行，并上移到顶部提示区，
+     不再停留在底部和引导卡叠成一坨、也不压中间操作区。 */
+  var TOAST_TTL = 2000, TOAST_MAX = 2;
   var toastLines = [];
   /* 防御层：toast/banner 用 textContent，传进来的 SVG/HTML 会变成一坨源码乱码。
      正常文案不应带标签；这里兜底剥掉，避免以后再有人把一个 icon 直接拼进来。 */
@@ -8970,9 +8972,17 @@
   function nextSkinHint() {
     var left = SKINS.length - SKINS.filter(unlocked).length;
     if (left <= 0) return '全部便灵已收集 · 重复抽到转为共鸣';
-    var free = skinFreeHint();
-    return '还差 ' + left + ' 只 · 结伴优先抽未拥有的' +
-      (free.length ? ' · 可直送：' + free[0] + (free.length > 1 ? ' 等 ' + free.length + ' 种' : '') : '');
+    return '还差 ' + left + ' 只 · 优先抽没拥有的';
+  }
+  /* 免费来源详情收进原生 details 折叠：默认只显示一句主句，想看再点开，
+     不再把「还差几只 + 抽卡规则 + 免费清单」三条信息挤在一行小字里。 */
+  function skinFreeHtml() {
+    var out = [];
+    Object.keys(SKIN_FREE_SOURCE).forEach(function (id) {
+      if (!unlocked(skinById(id))) out.push('<span>▸ ' + charName(id) + ' · ' + SKIN_FREE_SOURCE[id] + '</span>');
+    });
+    if (!out.length) return '';
+    return '<details class="gacha-free"><summary>哪几只能免费拿 (' + out.length + ')</summary>' + out.join('') + '</details>';
   }
   function renderGachaBox() {
     var gb = $('gachaBox'); if (!gb) return;
@@ -8980,7 +8990,8 @@
     gb.innerHTML = '<div class="gacha-card compact"><div class="gacha-head"><b>✨ 结伴</b>' +
       '<span class="gacha-cur">' + ICONS.star + ' 已收集 ' + owned + '/' + SKINS.length + '</span>' +
       '<button type="button" class="primary" data-gacha-go="1">去结伴</button></div>' +
-      '<div class="gacha-next">' + nextSkinHint() + '</div></div>';
+      '<div class="gacha-next">' + nextSkinHint() + skinFreeHtml() + '</div></div>';
+
     var b = gb.querySelector('[data-gacha-go]');
     if (b) b.onclick = function () { openMenu('wish'); };
   }
