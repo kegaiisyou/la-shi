@@ -28,6 +28,7 @@
     dev:   ico('<path d="M4 20l6.6-6.6"/><circle cx="16" cy="8" r="3.4"/><path d="M13.6 10.4L9 15"/>'),
     menu:  ico('<path d="M4 7h16M4 12h16M4 17h16"/>'),
     heart: ico('<path d="M12 20.2C12 20.2 4.2 15.4 4.2 10.2A3.9 3.9 0 0 1 12 8.6 3.9 3.9 0 0 1 19.8 10.2C19.8 15.4 12 20.2 12 20.2Z"/>'),
+    friend: ico('<circle cx="9" cy="8.2" r="3"/><path d="M3.6 19c0-3 2.4-5 5.4-5s5.4 2 5.4 5"/><path d="M16 5.6a3 3 0 0 1 0 5.2M17 14.4c2.1.6 3.4 2.4 3.4 4.6"/>'),
     sound: ico('<path d="M4.6 9.4h2.8l3.6-3.4v11.2l-3.6-3.4H4.6z"/><path d="M15.4 8.6a4.6 4.6 0 0 1 0 6.8"/>'),
     heap:  ico('<circle cx="12" cy="16.2" r="4.3"/><circle cx="12" cy="11.4" r="3.2"/><circle cx="12" cy="7.6" r="2.2"/><path d="M12 3.4l1.6 2.4h-3.2l1.6-2.4Z"/>'),
     pot:   ico('<path d="M7.4 8.4h9.2l1.4 9.8a1.8 1.8 0 0 1-1.8 2.1H7.8a1.8 1.8 0 0 1-1.8-2.1L7.4 8.4Z"/><path d="M9.6 8.4c0-2 1.1-3.4 2.4-3.4s2.4 1.4 2.4 3.4"/><path d="M5.4 6.6c-1.7.3-2.6 1.4-2.6 2.9"/>'),
@@ -6011,6 +6012,18 @@
   );
 
 
+  /* 装备数值倒挂根治（试玩批次）：这批"便灵专属套装 + 黄金/吸血套"的基础属性按收藏向给得偏低，
+     导致打塔掉落的装备普遍弱于免费的新手套，玩家换装反而变弱。按 need 档位给基础属性一个统一放大系数，
+     让 100/300/500 档平均强度依次高于新手套且单调递增（800 档本就够强，不动）。只影响这些套装，
+     新手套 / 制作套 / 单件 uni 套数值不变；系数在 equipStatsAt 一处生效，显示/对比/战斗口径完全一致。 */
+  var EQUIP_STAT_MUL = {
+    os_classic: 3.0, os_gold: 3.0,
+    gold: 1.3,
+    os_jade: 1.65, os_ice: 1.65, os_grape: 1.65, os_lava: 1.65,
+    leech: 1.8,
+    os_rainbow: 1.2, os_shades: 1.2, os_super: 1.2, os_candy: 1.2, os_neon: 1.2,
+    os_popcorn: 1.2, os_bubble: 1.2, os_clock: 1.2
+  };
   function equipSetById(id) { for (var i = 0; i < EQUIP_SETS.length; i++) if (EQUIP_SETS[i].id === id) return EQUIP_SETS[i]; return null; }
   function equipSetFor(id) {
     for (var i = 0; i < EQUIP_ITEMS.length; i++) if (EQUIP_ITEMS[i].id === id) return equipSetById(EQUIP_ITEMS[i].set);
@@ -6501,8 +6514,9 @@
     if (!it) return { hp:0, atk:0, def:0, magic:0, mana:0, crit:0, spd:0 };
     var set = equipSetById(it.set), base = (set && set.slots && set.slots[it.slot]) || {};
     var m = equipLevelCurve(lv), out = {};
-    ['hp','atk','def','magic','mana','spd'].forEach(function(k){ out[k] = Math.round((base[k] || 0) * m); });
-    out.crit = +(((base.crit || 0) * m).toFixed(1));
+    var mul = EQUIP_STAT_MUL[it.set] || 1;
+    ['hp','atk','def','magic','mana','spd'].forEach(function(k){ out[k] = Math.round((base[k] || 0) * m * mul); });
+    out.crit = +(((base.crit || 0) * m * mul).toFixed(1));
     return out;
   }
   function equipStatText(it, lv) {
@@ -9385,6 +9399,108 @@
      12. 排行榜 UI
      ============================================================ */
   var rankSeq = 0;
+
+  /* ===== 好友系统面板 =====
+     与排行榜同构：云端 + 登录闸门 + 6 秒超时给重试出口；数据走 CloudAuth.friend*。
+     3 段：好友列表 / 收到的申请（同意·拒绝）/ 发出的申请（撤回），底部按用户名加好友。 */
+  var friendSeq = 0;
+  function friendEmpty(msg, tip) {
+    return '<div class="rank-empty">' + msg + '</div>' + (tip || '');
+  }
+  function renderFriends() {
+    var box = $('friendBody'); if (!box) return;
+    if (!window.CloudAuth) { box.innerHTML = friendEmpty('云端没连上，刷新后重试'); return; }
+    bootCloud();
+    if (!cloudOn) { box.innerHTML = friendEmpty('未启用云端模式，暂无好友'); return; }
+    var seq = ++friendSeq;
+    box.innerHTML = friendEmpty('加载中…');
+    var slow = setTimeout(function () {
+      if (seq !== friendSeq) return;
+      box.innerHTML = friendEmpty('好友列表加载超时 · 网络慢或云端忙') +
+        '<div class="panel-next"><button type="button" class="ghost" data-fr-retry="1">重试</button></div>';
+      bindFriendActions();
+    }, 6000);
+    ensureLoggedIn(function (ok) {
+      if (seq !== friendSeq) return;
+      if (!ok) {
+        if (slow) clearTimeout(slow);
+        box.innerHTML = friendEmpty('登录后才能加好友 · 好友和申请会存在云端') +
+          '<button type="button" class="rank-tip rank-login" data-fr-login="1">点此登录 / 注册</button>';
+        bindFriendActions();
+        return;
+      }
+      CloudAuth.friendList().then(function (data) {
+        if (seq !== friendSeq) return;
+        if (slow) clearTimeout(slow);
+        paintFriends(box, data || { friends: [], incoming: [], outgoing: [] });
+        bindFriendActions();
+      }).catch(function () {
+        if (seq !== friendSeq) return;
+        if (slow) clearTimeout(slow);
+        box.innerHTML = friendEmpty('好友加载失败 · 稍后重试') +
+          '<div class="panel-next"><button type="button" class="ghost" data-fr-retry="1">重试</button></div>';
+        bindFriendActions();
+      });
+    });
+  }
+  function friendRowHtml(r, actions) {
+    return '<div class="fr-row"><span class="fr-ava">' + esc((r.name || '?').slice(0, 1)) + '</span>' +
+      '<span class="fr-nm">' + esc(r.name || r.uid) + '</span>' +
+      '<span class="fr-act">' + actions + '</span></div>';
+  }
+  function paintFriends(box, d) {
+    var f = d.friends || [], inc = d.incoming || [], out = d.outgoing || [];
+    var h = '<div class="fr-add"><input id="friendName" maxlength="20" placeholder="输入对方用户名" autocomplete="off">' +
+      '<button type="button" class="ghost" data-fr-add="1">加好友</button></div>';
+    h += '<div class="fr-sec"><div class="fr-sec-t">好友 <b>' + f.length + '</b></div>' +
+      (f.length ? f.map(function (r) {
+        return friendRowHtml(r, '<button type="button" class="fr-btn" data-fr-rm="' + esc(r.uid) + '">删除</button>');
+      }).join('') : '<div class="rank-empty">还没有好友，去加一个吧</div>') + '</div>';
+    h += '<div class="fr-sec"><div class="fr-sec-t">收到的申请 <b>' + inc.length + '</b></div>' +
+      (inc.length ? inc.map(function (r) {
+        return friendRowHtml(r, '<button type="button" class="fr-btn ok" data-fr-ok="' + r.id + '">同意</button>' +
+          '<button type="button" class="fr-btn" data-fr-rm="' + esc(r.uid) + '">拒绝</button>');
+      }).join('') : '<div class="rank-empty">暂无新申请</div>') + '</div>';
+    h += '<div class="fr-sec"><div class="fr-sec-t">发出的申请 <b>' + out.length + '</b></div>' +
+      (out.length ? out.map(function (r) {
+        return friendRowHtml(r, '<button type="button" class="fr-btn" data-fr-rm="' + esc(r.uid) + '">撤回</button>');
+      }).join('') : '<div class="rank-empty">暂无待处理申请</div>') + '</div>';
+    box.innerHTML = h;
+  }
+  function bindFriendActions() {
+    var box = $('friendBody'); if (!box) return;
+    function on(sel, fn) { var e = box.querySelector(sel); if (e) e.onclick = fn; }
+    on('[data-fr-login]', openAuth);
+    on('[data-fr-retry]', renderFriends);
+    var add = box.querySelector('[data-fr-add]');
+    if (add) add.onclick = function () {
+      var inp = $('friendName'); if (!inp) return;
+      var name = (inp.value || '').trim();
+      if (!name) return toast('请输入对方用户名');
+      CloudAuth.friendAdd(name).then(function (r) {
+        toast((r && r.msg) || '已发送申请');
+        if (r && r.ok) { inp.value = ''; renderFriends(); }
+      }).catch(function () { toast('加好友失败，稍后重试'); });
+    };
+    Array.prototype.forEach.call(box.querySelectorAll('[data-fr-ok]'), function (b) {
+      b.onclick = function () {
+        CloudAuth.friendAccept(b.getAttribute('data-fr-ok')).then(function (r) {
+          toast((r && r.msg) || '已处理'); renderFriends();
+        }).catch(function () { toast('操作失败，稍后重试'); });
+      };
+    });
+    Array.prototype.forEach.call(box.querySelectorAll('[data-fr-rm]'), function (b) {
+      b.onclick = function () {
+        var uid = b.getAttribute('data-fr-rm');
+        askConfirm('删除好友', '确定移除与 <b>' + esc(uid.slice(2)) + '</b> 的好友关系 / 申请？', '确定', '取消').then(function (ok) {
+          if (!ok) return;
+          CloudAuth.friendRemove(uid).then(function (r) {
+            toast((r && r.msg) || '已删除'); renderFriends();
+          }).catch(function () { toast('操作失败，稍后重试'); });
+        });
+      };
+    });
+  }
   function bindRankActions() {
     var lb2 = document.querySelector('[data-rank-login]');
     if (lb2) lb2.onclick = openAuth;
@@ -12988,6 +13104,7 @@
     { id: 'rb',     icon: ICONS.rb,   label: '转生', title: '轮回转生',    render: renderRebirthPanel, need: rbUnlocked },
     { id: 'wish',   icon: ICONS.wish, label: '结伴', title: '结伴',     render: renderWishPanel },
     { id: 'rank',   icon: ICONS.rank, label: '排行', title: '排行榜',   render: renderRank, need: function () { return lv >= RANK_UNLOCK_LV; } },
+    { id: 'friend', icon: ICONS.friend, label: '好友', title: '好友',   render: renderFriends },
     { id: 'set',    icon: ICONS.set, label: '设置', title: '设置',     render: renderDiag },
     { id: 'dev',    icon: ICONS.dev, label: '调试', title: '调试台', render: renderDev, need: function () { return isAdmin(); } }
   ];

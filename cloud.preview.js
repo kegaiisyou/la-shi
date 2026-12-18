@@ -825,6 +825,94 @@
     }).catch(function () { return false; });
   }
 
+  /* ===== 好友系统（ls_friend）=====
+     身份沿用全站 uid 口径：登录 'u:'+用户名，游客 'a:'+anonid；好友只服务登录账号。
+     一行 = 一对关系：uid 发起 / fid 目标 / status pending→accepted，双方读同一行。
+     读：拉 uid=我 或 fid=我 的行，前端拆成好友 / 收到的申请 / 发出的申请。 */
+  function friendList() {
+    if (!cloud) return Promise.resolve({ friends: [], incoming: [], outgoing: [] });
+    return self().then(function (w) {
+      if (!w || !w.logged) return { friends: [], incoming: [], outgoing: [] };
+      var meUid = w.uid;
+      return send(db.from('ls_friend').select('id,uid,fid,uname,name,status,created_at')
+        .or('uid.eq.' + meUid + ',fid.eq.' + meUid).order('id', { ascending: false }).limit(200))
+        .then(function (res) {
+          var friends = [], incoming = [], outgoing = [];
+          (res.data || []).forEach(function (r) {
+            var mine = r.uid === meUid;
+            var other = mine ? r.fid : r.uid;
+            var otherName = (mine ? r.name : r.uname) || other.slice(2);
+            var row = { id: r.id, uid: other, name: otherName, t: r.created_at };
+            if (r.status === 'accepted') friends.push(row);
+            else if (mine) outgoing.push(row);
+            else incoming.push(row);
+          });
+          return { friends: friends, incoming: incoming, outgoing: outgoing, me: meUid };
+        });
+    }).catch(function () { return { friends: [], incoming: [], outgoing: [] }; });
+  }
+
+  /* 按用户名发起申请：目标必须是已注册账号，不能加自己，一对关系全表唯一。 */
+  function friendAdd(username) {
+    if (!cloud) return Promise.resolve({ ok: false, msg: '云端没连上，刷新后重试' });
+    var target = sanitize(username);
+    if (!target) return Promise.resolve({ ok: false, msg: '请输入对方用户名' });
+    return self().then(function (w) {
+      if (!w || !w.logged) return { ok: false, msg: '登录后才能加好友' };
+      var meUid = w.uid, toUid = 'u:' + target;
+      if (toUid === meUid) return { ok: false, msg: '不能加自己为好友' };
+      return send(db.from('ls_users').select('username,nickname').eq('username', target).limit(1))
+        .then(function (res) {
+          var row = (res.data || [])[0];
+          if (!row) return { ok: false, msg: '找不到这个用户名，确认对方已注册过账号' };
+          var toName = row.nickname || row.username;
+          return send(db.from('ls_friend').select('id,uid,fid,status')
+            .or('and(uid.eq.' + meUid + ',fid.eq.' + toUid + '),and(uid.eq.' + toUid + ',fid.eq.' + meUid + ')')
+            .limit(1)).then(function (ex) {
+            var old = (ex.data || [])[0];
+            if (old) {
+              if (old.status === 'accepted') return { ok: false, msg: '你们已经是好友了' };
+              return { ok: false, msg: old.uid === meUid ? '申请已发出，等对方同意' : '对方已申请加你，去「收到的申请」处理' };
+            }
+            return send(db.from('ls_friend').insert([{
+              uid: meUid, fid: toUid, uname: w.name, name: toName, status: 'pending'
+            }])).then(function () { return { ok: true, msg: '申请已发给 ' + toName }; });
+          });
+        });
+    }).catch(function (e) {
+      var m = errMsg(e);
+      if (/duplicate|unique/i.test(m)) return { ok: false, msg: '已存在好友关系或申请' };
+      return { ok: false, msg: m };
+    });
+  }
+
+  /* 同意申请：只允许 fid=自己 的 pending 行，一步改成 accepted；对方随后读到即成为好友。 */
+  function friendAccept(id) {
+    if (!cloud || !id) return Promise.resolve({ ok: false, msg: '申请不存在' });
+    return self().then(function (w) {
+      if (!w || !w.logged) return { ok: false, msg: '登录后才能处理' };
+      return send(db.from('ls_friend').select('uid,fid,name,status').eq('id', id).limit(1)).then(function (res) {
+        var r = (res.data || [])[0];
+        if (!r) return { ok: false, msg: '申请不存在或已被处理' };
+        if (r.fid !== w.uid) return { ok: false, msg: '只能处理发给自己的申请' };
+        if (r.status === 'accepted') return { ok: true, msg: '已经是好友了' };
+        return send(db.from('ls_friend').update({ status: 'accepted' }).eq('id', id))
+          .then(function () { return { ok: true, msg: '已添加好友 ' + (r.name || r.uid.slice(2)) }; });
+      });
+    }).catch(function (e) { return { ok: false, msg: errMsg(e) }; });
+  }
+
+  /* 删除好友 / 撤回 / 拒绝：删掉这一对之间的那一行（不限方向，但要求自己是其中一方）。 */
+  function friendRemove(uid) {
+    if (!cloud || !uid) return Promise.resolve({ ok: false, msg: '参数错误' });
+    return self().then(function (w) {
+      if (!w || !w.logged) return { ok: false, msg: '登录后才能操作' };
+      return send(db.from('ls_friend').delete()
+        .or('and(uid.eq.' + w.uid + ',fid.eq.' + uid + '),and(uid.eq.' + uid + ',fid.eq.' + w.uid + ')'))
+        .then(function () { return { ok: true, msg: '已删除' }; });
+    }).catch(function (e) { return { ok: false, msg: errMsg(e) }; });
+  }
+
   window.CloudAuth = {
     init: init, isCloud: function () { return cloud; },
     register: register, login: login, emailLogin: emailLogin, bindEmail: bindEmail, logout: logout, me: me, setMe: setMe, storageOk: storageOk,
@@ -843,6 +931,7 @@
     savePush: savePush, savePull: savePull, saveClear: saveClear, deviceId: deviceId,
     identityCheck: identityCheck, repairIdentity: repairIdentity,
     roomCreate: roomCreate, roomGet: roomGet, roomOpen: roomOpen, roomUpdate: roomUpdate, roomSelf: self,
-    profileGet: profileGet, profilePush: profilePush, chatInbox: chatInbox
+    profileGet: profileGet, profilePush: profilePush, chatInbox: chatInbox,
+    friendList: friendList, friendAdd: friendAdd, friendAccept: friendAccept, friendRemove: friendRemove
   };
 })();

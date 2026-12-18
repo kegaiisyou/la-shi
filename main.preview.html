@@ -1966,6 +1966,21 @@
   .rank-empty { text-align: center; color: var(--ink2); font-size: 12.5px; padding: 22px 0; }
   .rank-tip { text-align: center; font-size: 11px; color: #9A6A32; background: rgba(233,163,60,.12); border-radius: 8px; padding: 6px 8px; margin-bottom: 6px; }
 
+  /* ---------- 好友 ---------- */
+  .fr-add { display: flex; gap: 7px; margin-bottom: 12px; }
+  .fr-add input { flex: 1; min-width: 0; min-height: 38px; padding: 8px 11px; border-radius: 11px; font-size: 12px; }
+  .fr-sec { margin-bottom: 14px; }
+  .fr-sec-t { font-size: 11.5px; font-weight: 700; color: #8A5A2A; margin: 0 0 6px 2px; }
+  .fr-sec-t b { color: #C06A22; }
+  .fr-row { display: flex; align-items: center; gap: 9px; padding: 8px; border-radius: 11px; border-bottom: 1px dashed #EEDCBD; }
+  .fr-row:last-child { border-bottom: 0; }
+  .fr-ava { width: 30px; height: 30px; flex: 0 0 30px; border-radius: 50%; background: rgba(233,163,60,.18); color: #8A5A2A;
+    font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+  .fr-nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; }
+  .fr-act { display: flex; gap: 6px; }
+  .fr-btn { border: 1px solid #E2C99F; border-radius: 9px; padding: 5px 10px; font-size: 11px; color: #8A5A2A; background: #FFF8EA; }
+  .fr-btn.ok { border-color: #C06A22; background: #C06A22; color: #FFF9EC; }
+
   /* ---------- 飘字 / 提示 ---------- */
   .pop-num {
     position: fixed; z-index: 60; pointer-events: none;
@@ -1985,7 +2000,7 @@
   /* 庆祝大字改为贴 HUD 下方的顶部细条：不再压在屏幕 27% 的中间操作区。
      药丸形、小字号、从上方滑入淡出，pointer-events:none 完全不挡操作。 */
   .banner {
-    position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 96px); z-index: 61;
+    position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 158px); z-index: 61;
     transform: translateX(-50%); text-align: center; pointer-events: none;
     max-width: calc(100vw - 40px); width: max-content;
     padding: 6px 15px; border-radius: 999px;
@@ -2063,7 +2078,7 @@
   /* 大 toast 上移到顶部提示区（banner 下方），不再压底部、不再和引导卡叠。
      停留 2 秒（见 JS TOAST_TTL）、最多 2 行，字号收紧，彻底让开中间操作区。 */
   .toast {
-  position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 96px);
+  position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 158px);
   z-index: 10060; pointer-events: none;
   transform: translate(-50%, -10px); opacity: 0;
   max-width: min(320px, calc(100vw - 32px)); width: max-content;
@@ -2084,7 +2099,7 @@
   /* 轻量提示：装备穿脱等高频小反馈专用。
      贴屏幕上方（远离中间便便挤压区），小胶囊、只显示最新一条、1.6 秒淡出，不挡操作。 */
   .mini-toast {
-    position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 96px);
+    position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 158px);
     z-index: 10061; pointer-events: none;
     transform: translate(-50%, -8px) scale(.96); opacity: 0;
     max-width: calc(100vw - 48px); width: max-content;
@@ -5312,6 +5327,9 @@ try {
         <section class="panel-pane" id="panel-rank">
           <div id="rankList"><div class="rank-empty">加载中…</div></div>
         </section>
+        <section class="panel-pane" id="panel-friend">
+          <div id="friendBody"><div class="rank-empty">加载中…</div></div>
+        </section>
         <section class="panel-pane" id="panel-set">
           <div class="set-tabs" id="setTabs">
             <button type="button" data-stab="account" class="on"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:5px"><circle cx="12" cy="8.4" r="3.4"/><path d="M5.2 19.4c0-3.4 3-5.6 6.8-5.6s6.8 2.2 6.8 5.6"/></svg>账号</button>
@@ -5529,9 +5547,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.preview.js?t=1797559392"></script>
-<script src="cloud.preview.js?t=1797559392"></script>
-<script src="game.preview.js?t=1797559392"></script>
+<script src="config.preview.js?t=1797562434"></script>
+<script src="cloud.preview.js?t=1797562434"></script>
+<script src="game.preview.js?t=1797562434"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {
