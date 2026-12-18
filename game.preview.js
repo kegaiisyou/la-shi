@@ -9932,7 +9932,7 @@
       '<div class="rb-sect"><b>探索与制作</b><small>离线探索与重复 Boss 已接入 · 自动制作已接入</small></div>' +
       '<div class="panel-stat-grid">' +
         '<div class="panel-stat"><label>当前区域</label><b>' + esc(s.regionName) + '</b></div>' +
-        '<div class="panel-stat"><label>探索速度</label><b>' + dec(s.exploreSpeed, 1) + ' / tick</b></div>' +
+        '<div class="panel-stat"><label>探索速度</label><b>' + dec(s.exploreSpeed, 1) + '% / 秒</b></div>' +
         '<div class="panel-stat"><label>离线续跑</label><b>' + (s.exploreAutoOn ? '已开启' : '未开启') + '</b></div>' +
         '<div class="panel-stat"><label>Boss 今日 · 当前图</label><b>剩 ' + fmt(s.bossLeft) + ' 次</b></div>' +
         '<div class="panel-stat"><label>制作计划</label><b>' + plan + '</b></div>' +

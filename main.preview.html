@@ -4171,9 +4171,25 @@
   .task-head span { line-height: 1.45; }
   .task-ready-tag { flex: none; align-self: flex-start; }
   .task-bar { margin: 9px 0 7px; }
-  .task-tabs button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 2px; }
-  .task-tabs .tab-badge { width: 24px; height: 24px; flex-basis: 24px; border-radius: 8px; }
-  .task-tabs .tab-badge svg { width: 15px; height: 15px; }
+  /* 任务分类：8 个分类原本 flex:1 平分一行，390px 屏每个才 ~41px，
+     图标+「看视频领奖」4 字挤成三行竖排。改成横向可滑动条：按钮定宽不压缩、字号加大、
+     图标与文字横排，右端渐隐提示可继续滑。只影响 .task-tabs，不动设置页/成就墙。 */
+  .task-tabs {
+    flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    gap: 6px; padding: 2px 18px 9px 2px;
+    -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 22px), transparent 100%);
+    mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 22px), transparent 100%);
+  }
+  .task-tabs::-webkit-scrollbar { display: none; }
+  .task-tabs button {
+    flex: 0 0 auto; min-width: 78px;
+    display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 4px;
+    padding: 8px 8px; font-size: 12px; white-space: nowrap;
+  }
+  .task-tabs button span { white-space: nowrap; }
+  .task-tabs .tab-badge { width: 22px; height: 22px; flex: 0 0 22px; border-radius: 7px; }
+  .task-tabs .tab-badge svg { width: 14px; height: 14px; }
   .task-tabs button.on .tab-badge { background: rgba(255,248,236,.22); border-color: rgba(255,248,236,.42); color: #FFF8EC; box-shadow: none; }
 
   /* 技能 / 后勤：徽章 + 文案两栏，不再是一枚孤零零的“技能”文字胶囊 */
@@ -5505,9 +5521,9 @@ try {
 </div>
 
 <script src="vendor/supabase.min.js" onload="window.__sdkReady=true;window.dispatchEvent(new Event('cloudbase-ready'))" onerror="window.__sdkFailed=true"></script>
-<script src="config.preview.js?t=1797549178"></script>
-<script src="cloud.preview.js?t=1797549178"></script>
-<script src="game.preview.js?t=1797549178"></script>
+<script src="config.preview.js?t=1797552784"></script>
+<script src="cloud.preview.js?t=1797552784"></script>
+<script src="game.preview.js?t=1797552784"></script>
 <script>
 /* 6 秒还没进游戏就给出可点的重试，而不是让人对着加载页干等 */
 setTimeout(function () {
