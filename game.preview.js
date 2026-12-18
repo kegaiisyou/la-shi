@@ -129,14 +129,26 @@
     var st = TASK_STYLE[key] || TASK_STYLE.bag;
     return uiBadge(ICONS[st.i] || ICONS.task, st.tone, (cls || '') + ' task-badge');
   }
+  /* 任务 8 分类图标：每类一个专属图标 + 不同剪影，避免「看不出区别 / 全是同一个」。
+     按图标家族规则：同一套 ico() 描边、24 画布、圆角端点，只换主体；
+     剪影测试——星/小鸡/剑/清单/火箭/宝石/奖杯/水晶，两两不同。 */
+  var TASK_TAB_ICONS = {
+    signin: { i: 'star',  tone: 'gold'   },  /* 七日签到：星标打卡 */
+    novice: { i: 'chick', tone: 'green'  },  /* 新手任务：小鸡=新手 */
+    main:   { i: 'sword', tone: 'red'    },  /* 主线任务：剑（避开探索的塔图标） */
+    daily:  { i: 'task',  tone: 'amber'  },  /* 每日任务：清单 */
+    weekly: { i: 'rocket',tone: 'green'  },  /* 周常活动：火箭 */
+    fest:   { i: 'gem',   tone: 'violet' },  /* 节庆活动：宝石礼物 —— 原来漏了图标 */
+    ach:    { i: 'rank',  tone: 'gold'   },  /* 成就墙：奖杯（原来是星，与签到重复） */
+    reward: { i: 'wish',  tone: 'pink'   }   /* 看视频领奖：水晶 */
+  };
   function taskTabBadge(id) {
-    var st = { signin:{i:'star',tone:'gold'}, novice:{i:'chick',tone:'green'},
-               main:{i:'tower',tone:'slate'}, daily:{i:'task',tone:'amber'},
-               ach:{i:'star',tone:'gold'}, weekly:{i:'rocket',tone:'green'},
-               reward:{i:'wish',tone:'gold'} }[id] || {i:'task',tone:'amber'};
+    var st = TASK_TAB_ICONS[id] || { i: 'task', tone: 'amber' };
+    /* 红点统一走 taskReadyCountForCat：它已覆盖 signin/ach/weekly/fest/reward/daily/主线，
+       避免像旧版那样漏掉节庆。数量 >1 时直接显示数字，玩家一眼看出「有几个能领」。 */
+    var n = taskReadyCountForCat(id);
     return uiBadge(ICONS[st.i], st.tone, 'tab-badge') +
-      ((id === 'signin' && signinReady()) || (id === 'ach' && achReadyCount() > 0) ||
-       (id === 'weekly' && weeklyReadyCount() > 0) || (id === 'reward' && rewardReadyCount() > 0) ? '<i class="task-tab-dot"></i>' : '');
+      (n > 0 ? '<i class="task-tab-dot">' + (n > 1 ? n : '') + '</i>' : '');
   }
 
   /* ============================================================
@@ -1940,7 +1952,7 @@
 
   /* 科技树：只花可用便便解锁；容器/挂机仍用单卡渐进展示，普通科技全部显示 */
   var BASE_TECH_NODES = [
-    { id: 'warmup', name: '入门研究 · 开窍', icon: ICONS.bolt, desc: '新手第一课：几秒完成，容器永久多装 2 坨，并展开科技树全部分类', cost: 1, dur: 2, group: 'squeeze' },
+    { id: 'warmup', name: '入门研究 · 开窍', icon: ICONS.spark, desc: '新手第一课：几秒完成，容器永久多装 2 坨，并展开科技树全部分类', cost: 1, dur: 2, group: 'squeeze' },
     { id: 'multi2', name: '双份挤压技术', icon: ICONS.bolt, desc: '肠腔分道：按住一次蓄满，同时挤出 2 坨便便', cost: 20, group: 'squeeze' },
     { id: 'multi3', name: '三份挤压技术', icon: ICONS.whirl, desc: '肠腔三分：一次蓄满同时挤出 3 坨便便', cost: 80, group: 'squeeze' },
 
@@ -1953,7 +1965,7 @@
     { id: 'gold1', name: '黄金固化技术', icon: itemPic('goldpoop'), desc: '有机肥固化成稀有的黄金便便', cost: 150, group: 'craft' },
     { id: 'tissue1', name: '面巾纸编织', icon: itemPic('tissue'), desc: '把神殿的面巾纸编成轻甲与典籍', cost: 60, group: 'craft' },
     { id: 'qslot2', name: '探索队列 · 2 格', icon: ICONS.map, desc: '探索队列多一格，可以排两张图轮着跑', cost: 90, group: 'craft' },
-    { id: 'qslot3', name: '探索队列 · 3 格', icon: ICONS.map, desc: '探索队列再 +1 格，三张图轮着跑', cost: 300, group: 'craft' }
+    { id: 'qslot3', name: '探索队列 · 3 格', icon: ICONS.box, desc: '探索队列再 +1 格，三张图轮着跑', cost: 300, group: 'craft' }
   ];
   /* 旧版科技：已移到便灵后勤，保留定义只为兼容老存档，不再出现在科技树 */
   var LEGACY_AUTOFLUSH_TECH = { id: 'autoflush1', name: '自动冲水', icon: ICONS.faucet, desc: '容器满了自动转入背包，后勤便灵不再停工', cost: 600, group: 'flush', autoFlush: true };
@@ -2142,8 +2154,8 @@
   var CW_COSTS = [500, 2000, 7000, 20000];
   var COMBO_TECH_NODES = [
     { id: 'combo_1', name: '解锁第 1 段连击', icon: ICONS.fire, desc: '连 3 下 → 蓄力 +10% · 5 秒', cost: 120,  group: 'combo' },
-    { id: 'combo_2', name: '解锁第 2 段连击', icon: ICONS.fire, desc: '连 8 下 → 蓄力 +20% · 5 秒',                 cost: 600,  group: 'combo' },
-    { id: 'combo_3', name: '解锁第 3 段连击', icon: ICONS.fire, desc: '连 18 下 → 蓄力 +30% · 5 秒',                cost: 2600, group: 'combo' },
+    { id: 'combo_2', name: '解锁第 2 段连击', icon: ICONS.boom, desc: '连 8 下 → 蓄力 +20% · 5 秒',                 cost: 600,  group: 'combo' },
+    { id: 'combo_3', name: '解锁第 3 段连击', icon: ICONS.anger, desc: '连 18 下 → 蓄力 +30% · 5 秒',                cost: 2600, group: 'combo' },
     { id: 'combo_4', name: '解锁第 4 段连击', icon: ICONS.volcano, desc: '连 28 下 → 蓄力 +42% · 5 秒',                cost: 9000, group: 'combo' }
   ].concat(CB_COSTS.map(function (c, i) {
     var lv = i + 1;
@@ -2188,9 +2200,11 @@
 
   /* 多份挤压：从 5 坨一直开到一次 10 坨，是纯产量台阶 */
   var MULTI_MORE_COSTS = [9000, 22000, 55000, 130000, 320000, 800000];
+  /* 阶梯节点用交替图标：相邻档一眼能分清，又不破坏同系列的家族感 */
+  var MULTI_STEP_ICONS = ['gem', 'star', 'spark'];
   var MULTI_MORE_TECH_NODES = MULTI_MORE_COSTS.map(function (c, i) {
     var n = i + 5;
-    return { id: 'multi' + n, name: n + ' 份挤压技术', icon: ICONS.gem,
+    return { id: 'multi' + n, name: n + ' 份挤压技术', icon: ICONS[MULTI_STEP_ICONS[i % 3]],
       desc: '一次蓄满同时挤出 ' + n + ' 坨便便', cost: c, group: 'squeeze', multiN: n };
   });
 
@@ -2201,7 +2215,7 @@
     return {
       id: 'multi' + n,
       name: n + ' 份挤压技术',
-      icon: ICONS.gem,
+      icon: ICONS[MULTI_STEP_ICONS[(i + 1) % 3]],
       desc: '肠腔扩容：一次蓄满同时挤出 ' + n + ' 坨便便',
       cost: MULTI_HIGH_COSTS[i],
       group: 'squeeze',
@@ -2288,8 +2302,8 @@
     { id: 'burst', name: '<img class="ii" src="assets/art/t_burst.webp" alt=""> 药理冲刺' },
     { id: 'vessel', name: '<img class="ii" src="assets/art/t_vessel.webp" alt=""> 容器与冲水' },
     { id: 'craft', name: '<img class="ii" src="assets/art/t_craft.webp" alt=""> 制作与稀有' },
-    { id: 'queue', name: '<img class="ii" src="assets/art/t_pace.webp" alt=""> 工作队列' },
-    { id: 'research', name: '<img class="ii" src="assets/art/t_pace.webp" alt=""> 研究效率' },
+    { id: 'queue', name: '<img class="ii" src="assets/art/t_auto.webp" alt=""> 工作队列' },
+    { id: 'research', name: '<img class="ii" src="assets/art/t_idle.webp" alt=""> 研究效率' },
     { id: 'idleboost', name: '🌙 挂机产出' },
   ];
 
@@ -2299,7 +2313,9 @@
     if (mm) TECH_PIC[g.id] = itemPic(mm[1]);
     g.head = g.name.replace(/^<img[^>]*>\s*/, '').replace(/^[^\u4e00-\u9fa5A-Za-z0-9]+/, '');
   });
-  TECH_NODES.forEach(function (n) { if (TECH_PIC[n.group]) n.icon = TECH_PIC[n.group]; });
+  /* 分组图只做兜底：节点已有专属图标就保留，避免同组十几项全刷成同一张、玩家分不清。
+     只有极少数没写 icon 的节点才继承分组图。 */
+  TECH_NODES.forEach(function (n) { if (!n.icon && TECH_PIC[n.group]) n.icon = TECH_PIC[n.group]; });
 
   /* ===== 科技研究：不再点一下就解锁，要占研究台跑进度 ===== */
 
@@ -4789,6 +4805,18 @@
       autoPotionHtml() +
       (quickPickSlot ? quickPickHtml() : '') + '</div>';
   }
+  /* 自动用药预设默认收起：装备面板信息密度高，回血线+3开关常驻会挤掉装备格。
+     收起时只留一行状态摘要 + 常驻开关，玩家不用展开也能看出当前配置。
+     展开态只在本次会话记住，不写存档、不增字段。 */
+  var autoPotionOpen = false;
+  function autoPotionBrief(p) {
+    var on = [];
+    if (p.cleanse) on.push('净化');
+    if (p.mana) on.push('补蓝');
+    if (p.buff) on.push('增益');
+    return (p.on ? '已开启' : '已关闭') + ' · 回血' + Math.round(p.hpAt * 100) + '%' +
+      (on.length ? ' · ' + on.join('/') : ' · 无附加');
+  }
   function autoPotionHtml() {
     var p = autoPotion;
     var hpBtns = [0.35, 0.55, 0.75].map(function (v) {
@@ -4799,12 +4827,16 @@
       return '<button type="button" class="arx-chip' + (p[f[0]] ? ' on' : '') +
         '" data-auto-flag="' + f[0] + '">' + (p[f[0]] ? '✓ ' : '') + f[1] + '</button>';
     }).join('');
-    return '<div class="arx' + (p.on ? ' on' : '') + '">' +
-      '<div class="arx-head"><b>自动用药预设</b>' +
-        '<span>战斗中按战况自动使用快捷药水（需放入药水）</span>' +
-        '<button type="button" class="arx-toggle' + (p.on ? ' on' : '') + '" data-auto-toggle="1">' + (p.on ? '已开启' : '已关闭') + '</button></div>' +
+    var detail = autoPotionOpen ? (
       '<div class="arx-row"><em>回血线</em>' + hpBtns + '<small>HP 低于该比例自动喝药</small></div>' +
-      '<div class="arx-row">' + flags + '</div>' +
+      '<div class="arx-row">' + flags + '</div>'
+    ) : '';
+    return '<div class="arx' + (p.on ? ' on' : '') + '">' +
+      '<div class="arx-head">' +
+        '<button type="button" class="arx-fold" data-auto-fold="1"><b>自动用药预设</b><i>' + (autoPotionOpen ? '收起 ▴' : '展开 ▾') + '</i></button>' +
+        '<button type="button" class="arx-toggle' + (p.on ? ' on' : '') + '" data-auto-toggle="1">' + (p.on ? '已开启' : '已关闭') + '</button>' +
+        (autoPotionOpen ? '' : '<span class="arx-brief">' + autoPotionBrief(p) + '</span>') +
+      '</div>' + detail +
     '</div>';
   }
   function quickPickHtml() {
@@ -10230,11 +10262,13 @@
     if (bookBtn) { equipBook = true; equipPopSlot = null; spiritPick = false; renderEquipPanel(); return; }
     var epc = t.closest ? (t.closest('button[data-eqp-close]') || (t.classList.contains('equip-pop-mask') ? t : null)) : null;
     if (epc) { equipPopSlot = null; renderEquipPanel(); return; }
+    var afd = t.closest ? t.closest('[data-auto-fold]') : null;
+    if (afd) { autoPotionOpen = !autoPotionOpen; renderEquipPanel(); return; }
     var atg = t.closest ? t.closest('[data-auto-toggle]') : null;
     if (atg) {
       autoPotion.on = !autoPotion.on;
       persist(); renderEquipPanel();
-      toast(autoPotion.on ? '自动用药已开启' : '自动用药已关闭');
+      miniToast(autoPotion.on ? '自动用药已开启' : '自动用药已关闭');
       return;
     }
     var ahp = t.closest ? t.closest('[data-auto-hp]') : null;
