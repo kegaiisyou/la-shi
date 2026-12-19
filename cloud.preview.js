@@ -829,6 +829,17 @@
      身份沿用全站 uid 口径：登录 'u:'+用户名，游客 'a:'+anonid；好友只服务登录账号。
      一行 = 一对关系：uid 发起 / fid 目标 / status pending→accepted，双方读同一行。
      读：拉 uid=我 或 fid=我 的行，前端拆成好友 / 收到的申请 / 发出的申请。 */
+  /* 把 Supabase 的英文原始错误翻成玩家看得懂的话。典型：ls_friend 迁移未执行时
+     查询抛 PGRST205 "Could not find the table ..."，直接弹给用户就是"点击报错"。 */
+  function friendErrText(e) {
+    var m = errMsg(e) || '';
+    if (/ls_friend|schema cache|PGRST205|relation .*does not exist|undefined_table/i.test(m))
+      return '好友功能还没开通，需要管理员先建好数据表';
+    if (/duplicate|unique|23505/i.test(m)) return '已存在好友关系或申请';
+    if (/permission|42501|denied|unauthorized/i.test(m)) return '没有操作权限，请重新登录后再试';
+    if (/timeout|network|fetch/i.test(m)) return '网络不通，稍后再试';
+    return m.length && m.length <= 60 ? m : '操作失败，稍后重试';
+  }
   function friendList() {
     if (!cloud) return Promise.resolve({ friends: [], incoming: [], outgoing: [] });
     return self().then(function (w) {
@@ -849,7 +860,9 @@
           });
           return { friends: friends, incoming: incoming, outgoing: outgoing, me: meUid };
         });
-    }).catch(function () { return { friends: [], incoming: [], outgoing: [] }; });
+    }).catch(function (e) {
+      return { friends: [], incoming: [], outgoing: [], err: friendErrText(e) };
+    });
   }
 
   /* 按用户名发起申请：目标必须是已注册账号，不能加自己，一对关系全表唯一。 */
@@ -879,11 +892,7 @@
             }])).then(function () { return { ok: true, msg: '申请已发给 ' + toName }; });
           });
         });
-    }).catch(function (e) {
-      var m = errMsg(e);
-      if (/duplicate|unique/i.test(m)) return { ok: false, msg: '已存在好友关系或申请' };
-      return { ok: false, msg: m };
-    });
+    }).catch(function (e) { return { ok: false, msg: friendErrText(e) }; });
   }
 
   /* 同意申请：只允许 fid=自己 的 pending 行，一步改成 accepted；对方随后读到即成为好友。 */
@@ -899,7 +908,7 @@
         return send(db.from('ls_friend').update({ status: 'accepted' }).eq('id', id))
           .then(function () { return { ok: true, msg: '已添加好友 ' + (r.name || r.uid.slice(2)) }; });
       });
-    }).catch(function (e) { return { ok: false, msg: errMsg(e) }; });
+    }).catch(function (e) { return { ok: false, msg: friendErrText(e) }; });
   }
 
   /* 删除好友 / 撤回 / 拒绝：删掉这一对之间的那一行（不限方向，但要求自己是其中一方）。 */
@@ -910,7 +919,7 @@
       return send(db.from('ls_friend').delete()
         .or('and(uid.eq.' + w.uid + ',fid.eq.' + uid + '),and(uid.eq.' + uid + ',fid.eq.' + w.uid + ')'))
         .then(function () { return { ok: true, msg: '已删除' }; });
-    }).catch(function (e) { return { ok: false, msg: errMsg(e) }; });
+    }).catch(function (e) { return { ok: false, msg: friendErrText(e) }; });
   }
 
   window.CloudAuth = {

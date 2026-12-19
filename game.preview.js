@@ -9450,7 +9450,10 @@
   }
   function paintFriends(box, d) {
     var f = d.friends || [], inc = d.incoming || [], out = d.outgoing || [];
-    var h = '<div class="fr-add"><input id="friendName" maxlength="20" placeholder="输入对方用户名" autocomplete="off">' +
+    /* 云端建表未就绪等异常：把中文原因直接摆到面板顶部，别等玩家点了才弹英文 */
+    box.setAttribute('data-fr-err', d.err || '');
+    var h = d.err ? '<div class="rank-tip">' + esc(d.err) + '</div>' : '';
+    h += '<div class="fr-add"><input id="friendName" maxlength="20" placeholder="输入对方用户名" autocomplete="off">' +
       '<button type="button" class="ghost" data-fr-add="1">加好友</button></div>';
     h += '<div class="fr-sec"><div class="fr-sec-t">好友 <b>' + f.length + '</b></div>' +
       (f.length ? f.map(function (r) {
@@ -9474,6 +9477,8 @@
     on('[data-fr-retry]', renderFriends);
     var add = box.querySelector('[data-fr-add]');
     if (add) add.onclick = function () {
+      var frErr = box.getAttribute('data-fr-err');
+      if (frErr) return toast(frErr);
       var inp = $('friendName'); if (!inp) return;
       var name = (inp.value || '').trim();
       if (!name) return toast('请输入对方用户名');
